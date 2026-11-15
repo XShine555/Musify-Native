@@ -9,7 +9,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
+
+namespace Native.Tests.Visual;
 
 internal static class DesktopWindowChecks
 {

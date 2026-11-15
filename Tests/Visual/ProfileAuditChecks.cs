@@ -10,6 +10,8 @@ using Native.Models;
 using Native.Pages;
 using Native.ViewModels;
 
+namespace Native.Tests.Visual;
+
 internal static class ProfileAuditChecks
 {
     public static void Run(string directory)
@@ -42,7 +44,7 @@ internal static class ProfileAuditChecks
             "Visitor profile starts with four followers");
         if (width > 1024)
         {
-            var emptyAction = page.FindControl<Native.Components.EmptyState>("EmptyStateContent")!
+            var emptyAction = page.FindControl<Native.Shared.Components.EmptyState>("EmptyStateContent")!
                 .FindControl<Button>("ActionButton")!;
             Require(emptyAction.IsVisible && (string?)emptyAction.Content == "Seguir",
                 "Desktop empty state exposes its localized follow action");
@@ -190,4 +192,3 @@ internal static class ProfileAuditChecks
         if (!condition) throw new InvalidOperationException(message);
     }
 }
-

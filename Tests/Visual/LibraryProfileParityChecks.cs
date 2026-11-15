@@ -11,6 +11,8 @@ using Native.Models;
 using Native.Pages;
 using Native.ViewModels;
 
+namespace Native.Tests.Visual;
+
 internal static class LibraryProfileParityChecks
 {
     public static void Run(string directory)

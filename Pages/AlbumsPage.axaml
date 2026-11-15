@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.AlbumsPage"
              x:Name="AlbumsRoot"
              x:DataType="vm:MusifyViewModel">
@@ -51,7 +50,7 @@
                                 <Border Classes="library-gallery-cover" Width="185" Height="185"
                                         CornerRadius="13" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                    <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="185" Height="185" />
+                                    <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="185" Height="185" />
                                 </Border>
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
@@ -75,7 +74,7 @@
                             <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
                         <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.Elevated}">
-                                    <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="64" Height="64" />
+                                    <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="64" Height="64" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" FontSize="16"
@@ -110,4 +109,3 @@
         </Grid>
     </Grid>
 </UserControl>
-

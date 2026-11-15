@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Native.Presentation;
+using Native.Shared.Components;
 
 namespace Native.Pages;
 

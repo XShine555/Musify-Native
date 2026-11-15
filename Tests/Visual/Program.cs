@@ -7,8 +7,10 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
 using Native.ViewModels;
+
+namespace Native.Tests.Visual;
 
 internal static class Program
 {

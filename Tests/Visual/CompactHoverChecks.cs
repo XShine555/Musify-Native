@@ -6,7 +6,9 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
+
+namespace Native.Tests.Visual;
 
 /// <summary>
 /// The web's compact lists (max 1024 px) have no row hover. Hovering a row's title button must not paint a

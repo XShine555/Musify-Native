@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Native.Models;
+using Native.Services;
 
-namespace Native.Services;
+namespace Native.Playback;
 
 public sealed class RemoteQueueClient : IAsyncDisposable
 {

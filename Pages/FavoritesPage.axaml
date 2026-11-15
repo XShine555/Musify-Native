@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.FavoritesPage"
              x:Name="FavoritesRoot"
              x:DataType="vm:MusifyViewModel">
@@ -82,7 +81,7 @@
                 <Border Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
-                    <presentation:ArtworkImage CoverKind="Favorite" Width="208" Height="208" />
+                    <components:ArtworkImage CoverKind="Favorite" Width="208" Height="208" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="12">
                     <TextBlock Text="PLAYLIST" Classes="eyebrow" />
@@ -142,7 +141,7 @@
             <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
                 <Border Width="112" Height="112" CornerRadius="16"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                    <presentation:ArtworkImage CoverKind="Favorite" Width="112" Height="112" />
+                    <components:ArtworkImage CoverKind="Favorite" Width="112" Height="112" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
                     <TextBlock Text="PLAYLIST" Classes="eyebrow" />
@@ -174,7 +173,7 @@
                                     <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
                                         <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                            <presentation:ArtworkImage Address="{Binding CoverUrl}" Width="48" Height="48" />
+                                            <components:ArtworkImage Address="{Binding CoverUrl}" Width="48" Height="48" />
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                             <TextBlock Text="{Binding Title}" FontSize="15" LineHeight="21" FontWeight="Medium" TextTrimming="CharacterEllipsis" />

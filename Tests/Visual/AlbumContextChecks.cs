@@ -9,11 +9,13 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Collections;
 using System.Text.Json;
-using Native.Components;
+using Native.Shared.Components;
 using Native;
 using Native.Models;
 using Native.Pages;
 using Native.ViewModels;
+
+namespace Native.Tests.Visual;
 
 internal static class AlbumContextChecks
 {

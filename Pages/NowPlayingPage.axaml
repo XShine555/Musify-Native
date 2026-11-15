@@ -1,7 +1,6 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.ViewModels"
              x:Class="Native.Pages.NowPlayingPage"
              x:DataType="vm:MusifyViewModel">
@@ -44,7 +43,7 @@
                     <Border x:Name="Artwork" Width="300" Height="300" CornerRadius="13" ClipToBounds="True"
                             HorizontalAlignment="Center"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                        <presentation:ArtworkImage Address="{Binding CurrentTrack.CoverUrl}" />
+                        <components:ArtworkImage Address="{Binding CurrentTrack.CoverUrl}" />
                     </Border>
                     <StackPanel x:Name="Metadata" Spacing="4" HorizontalAlignment="Center">
                         <TextBlock x:Name="TitleText" Text="{Binding CurrentTrack.Title}" TextAlignment="Center"
@@ -138,7 +137,7 @@
                                     <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                             Margin="8,0,0,0"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" />
+                                        <components:ArtworkImage Address="{Binding CoverUrl}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="8,0,8,0">
                                         <TextBlock Text="{Binding Title}"

@@ -5,9 +5,11 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Native.Components;
+using Native.Shared.Components;
 using Native;
 using Avalonia.VisualTree;
+
+namespace Native.Tests.Visual;
 
 internal static class IconRenderChecks
 {

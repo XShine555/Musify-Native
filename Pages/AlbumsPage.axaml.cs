@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Native.Shared.Components;
 using Native.ViewModels;
 
 namespace Native.Pages;
@@ -192,9 +193,9 @@ public partial class AlbumsPage : UserControl
         return parent;
     }
 
-    private Components.MusifyIcon CreateMenuIcon(string kind)
+    private MusifyIcon CreateMenuIcon(string kind)
     {
-        var icon = new Components.MusifyIcon { Kind = kind, Size = 18 };
+        var icon = new MusifyIcon { Kind = kind, Size = 18 };
         icon.Bind(TemplatedControl.ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
         return icon;
     }
@@ -248,4 +249,3 @@ public partial class AlbumsPage : UserControl
         MobileAlbumGallery.IsVisible = isCompact && hasAlbums;
     }
 }
-

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Media.Imaging;
 using System.Globalization;
+using Native.Shared.Components;
 using Native.Models;
 using Native.ViewModels;
 
@@ -17,7 +18,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
     private bool? _inlineWideModeOverride;
     private Bitmap? _preview;
     private TextBox _activeTitleInput = null!;
-    private Components.GenrePicker _activeTagsInput = null!;
+    private GenrePicker _activeTagsInput = null!;
     private TextBlock _activeValidationMessage = null!;
     private Button _activeSaveButton = null!;
     private Image _activeCoverPreview = null!;

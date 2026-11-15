@@ -11,6 +11,8 @@ using Native.Models;
 using Native.Pages;
 using Native.ViewModels;
 
+namespace Native.Tests.Visual;
+
 internal static class ListAuditChecks
 {
     public static void Run(string directory)
@@ -394,4 +396,3 @@ internal static class ListAuditChecks
         if (!condition) throw new InvalidOperationException(message);
     }
 }
-

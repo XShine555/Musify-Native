@@ -4,6 +4,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 
+namespace Native.Tests.Visual;
+
 /// <summary>Reports, per page, whether a ScrollViewer has more content than its viewport.</summary>
 internal static class ScrollExtentChecks
 {

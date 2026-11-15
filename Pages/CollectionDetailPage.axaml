@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.CollectionDetailPage"
              x:Name="DetailPage"
              x:DataType="vm:MusifyViewModel">
@@ -56,13 +55,13 @@
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
                     <Grid>
-                        <presentation:ArtworkImage x:Name="PlaylistCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                        <components:ArtworkImage x:Name="PlaylistCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
                                                    Width="208" Height="208"
                                                    IsVisible="{Binding SelectedCollection.IsPlaylist}" />
-                        <presentation:ArtworkImage x:Name="AlbumCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Album"
+                        <components:ArtworkImage x:Name="AlbumCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Album"
                                                    Width="208" Height="208"
                                                    IsVisible="{Binding SelectedCollection.IsAlbum}" />
-                        <presentation:ArtworkImage x:Name="MixCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                        <components:ArtworkImage x:Name="MixCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
                                                    Width="208" Height="208"
                                                    IsVisible="{Binding SelectedCollection.IsMix}" />
                     </Grid>

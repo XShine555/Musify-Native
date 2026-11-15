@@ -9,13 +9,14 @@
   <ItemGroup>
     <Compile Remove="Visual/**/*.cs" />
     <Compile Include="../Services/**/*.cs" Link="Services/%(Filename)%(Extension)" />
-    <Compile Include="../Platform/WindowsDpapiSessionStore.cs" Link="Platform/WindowsDpapiSessionStore.cs" />
-    <Compile Include="../Platform/MacKeychainSessionStore.cs" Link="Platform/MacKeychainSessionStore.cs" />
-    <Compile Include="../Platform/LibsecretSessionStore.cs" Link="Platform/LibsecretSessionStore.cs" />
+    <Compile Include="../Platforms/Desktop/WindowsDpapiSessionStore.cs" Link="Platforms/Desktop/WindowsDpapiSessionStore.cs" />
+    <Compile Include="../Platforms/Desktop/MacKeychainSessionStore.cs" Link="Platforms/Desktop/MacKeychainSessionStore.cs" />
+    <Compile Include="../Platforms/Desktop/LibsecretSessionStore.cs" Link="Platforms/Desktop/LibsecretSessionStore.cs" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
     <Compile Include="../Models/**/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../ViewModels/**/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
     <Compile Include="../Playback/IMediaPlayback.cs" Link="Playback/IMediaPlayback.cs" />
+    <Compile Include="../Playback/MediaPlaybackState.cs" Link="Playback/MediaPlaybackState.cs" />
     <Compile Include="../Playback/ListenTracker.cs" Link="Playback/ListenTracker.cs" />
     <Compile Include="../Playback/RemoteQueueClient.cs" Link="Playback/RemoteQueueClient.cs" />
   </ItemGroup>

@@ -1,7 +1,6 @@
-namespace Native.Services
+namespace Native.Services;
+
+public interface IAccessTokenProvider
 {
-    public interface IAccessTokenProvider
-    {
-        ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default);
-    }
+    ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default);
 }

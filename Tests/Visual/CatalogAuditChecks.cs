@@ -5,8 +5,10 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
 using Native.Pages;
+
+namespace Native.Tests.Visual;
 
 internal static class CatalogAuditChecks
 {

@@ -31,20 +31,14 @@
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
-    <Compile Remove="MainActivity.cs;MainApplication.cs" />
+    <Compile Remove="Platforms/Android/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <Using Remove="Android.App;Android.Widget" />
     <PackageReference Include="Avalonia.Android" Version="12.1.4" />
-    <Compile Remove="Program.cs" />
-    <Compile Remove="Playback/VlcMediaPlayback.cs" />
+    <Compile Remove="Platforms/Desktop/**/*.cs" />
   </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <Compile Remove="Playback/AndroidMediaPlayback.cs" />
-  </ItemGroup>
-
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <ApplicationId>com.musify.app</ApplicationId>

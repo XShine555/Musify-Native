@@ -155,7 +155,7 @@ public partial class HomePage : UserControl
         foreach (var cover in items.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("collection-shelf-cover")))
         {
             cover.Width = cover.Height = compact ? cardWidth - 20 : 185;
-            foreach (var artwork in cover.GetVisualDescendants().OfType<Native.Presentation.ArtworkImage>())
+            foreach (var artwork in cover.GetVisualDescendants().OfType<Native.Shared.Components.ArtworkImage>())
                 artwork.Width = artwork.Height = cover.Width;
         }
     }

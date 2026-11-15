@@ -1,7 +1,6 @@
-namespace Native.Services
+namespace Native.Services;
+
+public sealed class MusifyApiException(HttpStatusCode statusCode, string message)
+    : HttpRequestException(message, null, statusCode)
 {
-    public sealed class MusifyApiException(HttpStatusCode statusCode, string message)
-        : HttpRequestException(message, null, statusCode)
-    {
-    }
 }

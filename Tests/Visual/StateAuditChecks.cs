@@ -4,8 +4,10 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
 using Native.Pages;
+
+namespace Native.Tests.Visual;
 
 internal static class StateAuditChecks
 {

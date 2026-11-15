@@ -1,0 +1,45 @@
+using System.Text.Json.Serialization;
+
+using Native.Models;
+
+namespace Native.Services;
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(Track))]
+[JsonSerializable(typeof(Album))]
+[JsonSerializable(typeof(Playlist))]
+[JsonSerializable(typeof(TrackStream))]
+[JsonSerializable(typeof(UploadReservation))]
+[JsonSerializable(typeof(Page<Track>))]
+[JsonSerializable(typeof(Page<Album>))]
+[JsonSerializable(typeof(Page<Playlist>))]
+[JsonSerializable(typeof(IReadOnlyList<Track>))]
+[JsonSerializable(typeof(IReadOnlyList<Mix>))]
+[JsonSerializable(typeof(Mix))]
+[JsonSerializable(typeof(ListeningStats))]
+[JsonSerializable(typeof(IReadOnlyList<Album>))]
+[JsonSerializable(typeof(IReadOnlyList<AvailableGenre>))]
+[JsonSerializable(typeof(IReadOnlyList<PopulatedGenre>))]
+[JsonSerializable(typeof(TrackSearchPage))]
+[JsonSerializable(typeof(AlbumSearchPage))]
+[JsonSerializable(typeof(TrackUploadUrls))]
+[JsonSerializable(typeof(TrackUploadUrlsRequest))]
+[JsonSerializable(typeof(CreateTrackRequest))]
+[JsonSerializable(typeof(ToggleLikeRequest))]
+[JsonSerializable(typeof(AddPlaylistTrackRequest))]
+[JsonSerializable(typeof(AlbumPlaylistAddResult))]
+[JsonSerializable(typeof(ListeningProgressRequest))]
+[JsonSerializable(typeof(TrackUpdateRequest))]
+[JsonSerializable(typeof(PlaylistWriteRequest))]
+[JsonSerializable(typeof(PlaylistUpdateRequest))]
+[JsonSerializable(typeof(PictureUploadRequest))]
+[JsonSerializable(typeof(AlbumWriteRequest))]
+[JsonSerializable(typeof(AlbumUpdateRequest))]
+[JsonSerializable(typeof(User))]
+[JsonSerializable(typeof(UserSummary))]
+[JsonSerializable(typeof(UserProfile))]
+[JsonSerializable(typeof(Page<UserSummary>))]
+[JsonSerializable(typeof(bool))]
+internal partial class MusifyJsonContext : JsonSerializerContext
+{
+}

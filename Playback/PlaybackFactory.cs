@@ -1,3 +1,9 @@
+#if ANDROID
+using Native.Platforms.Android;
+#else
+using Native.Platforms.Desktop;
+#endif
+
 namespace Native.Playback;
 
 public static class PlaybackFactory

@@ -4,10 +4,9 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Native.Components;
 using Native.Pages;
 using Native.Playback;
-using Native.Presentation;
+using Native.Shared.Components;
 using Native.Services;
 using Native.ViewModels;
 
@@ -120,7 +119,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
     private void RequestPlaylistDeletion(Native.Models.Playlist playlist)
     {
         if (DialogHost.Content is not null) return;
-        var confirmation = new Components.ConfirmationPanel
+        var confirmation = new ConfirmationPanel
         {
             Message = $"Delete playlist ‘{playlist.Name}’ permanently?",
             DataContext = _viewModel
@@ -249,7 +248,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             "AlbumEditor" => new AlbumEditorPage(),
             "TrackEditor" => new TrackEditorPage(),
             "Collection" => new CollectionDetailPage(),
-            "Queue" => new Components.QueuePanel(),
+            "Queue" => new QueuePanel(),
             "Account" => new AccountPanel(),
             "UserProfile" => new UserProfilePage(),
             _ => new HomePage()
@@ -258,7 +257,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         PageHost.Content = page;
         if (page is UploadPage uploadPage) uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
 
-        if (page is Components.QueuePanel queuePage)
+        if (page is QueuePanel queuePage)
         {
             queuePage.SetResponsiveMode(Bounds.Width <= 1024);
             queuePage.CloseRequested += CloseQueuePage;

@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:Native.Shared.Components"
+             xmlns:vm="using:Native.ViewModels"
+             x:Class="Native.Shared.Components.TopBar"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.profile-button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="TopBarGrid" ColumnDefinitions="160,*,350,Auto" ColumnSpacing="16"
+          Height="94" VerticalAlignment="Center" Margin="0,0,40,0" Background="Transparent">
+        <StackPanel x:Name="BrandPanel" Orientation="Horizontal" Spacing="12" Margin="36,0,0,0"
+                    VerticalAlignment="Center">
+            <components:MusifyIcon Kind="Brand" Width="40" Height="30" />
+            <TextBlock Text="Musify" FontSize="22" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel x:Name="GreetingPanel" Grid.Column="1" Margin="3,0,0,0"
+                    VerticalAlignment="Center" Spacing="8" ClipToBounds="True">
+            <Grid x:Name="GreetingHeading" ColumnDefinitions="Auto,*">
+                <TextBlock Text="Hello, " FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock x:Name="GreetingName" Grid.Column="1" Text="{Binding AccountName}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+            </Grid>
+            <Border x:Name="HeadingPlaceholder" Height="32" IsVisible="False" />
+            <TextBlock x:Name="SubtitleText" Text="Your soundtrack starts here." FontSize="13" LineHeight="17" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </StackPanel>
+        <Border x:Name="SearchSurface" Grid.Column="2" Classes="search-field" Height="46" CornerRadius="23"
+                Background="{DynamicResource Musify.Brush.Background.Surface}">
+            <Grid ColumnDefinitions="24,*" ColumnSpacing="12" Margin="16,0">
+                <components:MusifyIcon Kind="Search" Size="24" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                <TextBox x:Name="SearchInput" Grid.Column="1" Classes="search-field"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         PlaceholderText="What do you want to listen to?" BorderThickness="0"
+                         FontSize="14" FontWeight="Normal" Padding="0"
+                         PlaceholderForeground="{DynamicResource Musify.Brush.Text.Secondary}"
+                         Background="Transparent" VerticalContentAlignment="Center"
+                         TextChanged="OnSearchTextChanged"
+                         KeyDown="OnSearchKeyDown" />
+            </Grid>
+        </Border>
+        <StackPanel x:Name="ActionsPanel" Grid.Column="3" Orientation="Horizontal"
+                    Spacing="16" VerticalAlignment="Center">
+        <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button"
+                IsVisible="{Binding IsSignedIn}" AutomationProperties.Name="Notifications"
+                ToolTip.Tip="Notifications">
+            <components:MusifyIcon Kind="Bell" Size="24"
+                                   Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        </Button>
+        <Button x:Name="AccountButton" Classes="profile-button" IsVisible="{Binding IsSignedIn}"
+                    AutomationProperties.Name="Account">
+                <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <Border Width="42" Height="42" CornerRadius="21"
+                            Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                        <TextBlock x:Name="AccountInitials" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}"
+                                   FontSize="14" FontWeight="Medium" />
+                    </Border>
+                    <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontSize="14" FontWeight="Medium" MaxWidth="130" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="profile-menu">
+                        <StackPanel Spacing="4" Width="192">
+                            <Button Classes="profile-menu-item" Click="OnAccountClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <components:MusifyIcon Kind="User" Size="20" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                    <TextBlock Text="Ver perfil" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="profile-menu-item" Command="{Binding SignOutCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <components:MusifyIcon Kind="Logout" Size="20" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                    <TextBlock Text="Cerrar sesión" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <Button x:Name="GuestAccountButton" Classes="profile-button" IsVisible="False"
+                    Click="OnAccountClicked" AutomationProperties.Name="Sign in">
+                <TextBlock Text="Sign in" Foreground="{Binding $parent[Button].Foreground}" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

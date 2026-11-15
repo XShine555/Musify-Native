@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Native.Models;
+using Native.Playback;
 using Native.Services;
 
 namespace Native.Tests;

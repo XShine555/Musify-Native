@@ -1,4 +1,4 @@
-using Native.Components;
+using Native.Shared.Components;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Avalonia;
@@ -8,7 +8,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Input;
 using Native.Models;
-using Native.Presentation;
 using Native.ViewModels;
 
 namespace Native.Pages;
@@ -334,4 +333,3 @@ public partial class CollectionDetailPage : UserControl
         await _viewModel.DeletePlaylistAsync(playlistId);
     }
 }
-

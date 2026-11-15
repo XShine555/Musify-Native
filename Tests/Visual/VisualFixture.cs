@@ -6,12 +6,7 @@ using Native.Playback;
 using Native.Services;
 using Native.ViewModels;
 
-internal enum VisualState
-{
-    Anonymous,
-    Empty,
-    Filled
-}
+namespace Native.Tests.Visual;
 
 internal sealed class VisualFixture : IDisposable
 {
@@ -369,4 +364,3 @@ internal sealed class VisualFixture : IDisposable
         private void Publish(double duration) => StateChanged?.Invoke(new MediaPlaybackState(_isPlaying, _position, duration));
     }
 }
-

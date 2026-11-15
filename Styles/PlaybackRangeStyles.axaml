@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:components="using:Native.Components"
+        xmlns:components="using:Native.Shared.Components"
         xmlns:primitives="using:Avalonia.Controls.Primitives">
     <!-- Shared by the player bar and the Now playing screen. -->
     <Style Selector="components|PlaybackRange.musify-range">

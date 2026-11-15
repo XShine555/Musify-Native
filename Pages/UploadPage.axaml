@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="vm:MusifyViewModel">
+             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
         <Style Selector="Border.upload-editor-surface.compact Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
@@ -56,7 +55,7 @@
                             <Grid Classes="upload-row" MinHeight="72" ColumnDefinitions="7.98*,26.04*,20*,24*,14*,7.98*" Background="Transparent">
                                 <Border Grid.ColumnSpan="6" Classes="row-hover desktop-row-hover" IsHitTestVisible="False" />
                                 <Border Grid.ColumnSpan="6" Classes="draft-mobile-background" IsVisible="False" Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="12" />
-                                <Button Classes="upload-cover" Tag="{Binding}" Click="OnRowCoverClicked" HorizontalAlignment="Left" Margin="20,0,0,0" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Change cover"><Grid><presentation:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid></Button>
+                                <Button Classes="upload-cover" Tag="{Binding}" Click="OnRowCoverClicked" HorizontalAlignment="Left" Margin="20,0,0,0" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Change cover"><Grid><components:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid></Button>
                                 <TextBox Grid.Column="1" Classes="draft-title" Text="{Binding Title, Mode=TwoWay}" PlaceholderText="Enter song title" MaxLength="200" Height="36" MinHeight="36" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" VerticalContentAlignment="Center" Padding="12,0" IsEnabled="{Binding IsEditable}" />
                                 <Button Grid.Column="1" Classes="draft-mobile-main track-table-row in-row" IsVisible="False" IsEnabled="{Binding IsEditable}" Tag="{Binding}" Click="OnEditDraftClicked" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><StackPanel Spacing="4"><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Status}" Classes="page-subtitle" FontSize="11" /></StackPanel></Button>
                                 <Button Grid.Column="1" Classes="icon-button draft-mobile-remove" IsVisible="False" Tag="{Binding}" Click="OnRemoveDraftClicked" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Remove failed file"><components:MusifyIcon Kind="ClosePlain" Size="18" /></Button>

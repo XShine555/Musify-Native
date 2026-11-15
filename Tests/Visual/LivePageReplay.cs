@@ -9,6 +9,8 @@ using Native.Models;
 using Native.Services;
 using Native.ViewModels;
 
+namespace Native.Tests.Visual;
+
 internal static class LivePageReplay
 {
     public static void Run(string snapshotPath, string directory)

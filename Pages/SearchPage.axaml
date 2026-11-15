@@ -1,6 +1,6 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels" xmlns:models="using:Native.Models"
-             xmlns:components="using:Native.Components" xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.SearchPage" x:Name="SearchRoot" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Button.search-album.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
@@ -30,7 +30,7 @@
                     <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Border Classes="search-top" Height="180" CornerRadius="16" Padding="16,16,32,16">
                             <Grid Classes="top-result-layout" ColumnDefinitions="140,*,56" ColumnSpacing="24">
-                                <Border Classes="top-result-cover" Width="140" Height="140" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><presentation:ArtworkImage Address="{Binding CoverUrl}" /></Border>
+                                <Border Classes="top-result-cover" Width="140" Height="140" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="SONG" FontSize="16" LineHeight="21" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBlock Classes="top-result-title" Text="{Binding Title}" FontSize="32" FontWeight="SemiBold" LineHeight="42" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
                                 <Button Grid.Column="2" Width="56" Height="56" Padding="0" Classes="primary-action top-result-play" Command="{Binding PlayCommand}" VerticalAlignment="Center" AutomationProperties.Name="Play top result"><components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" /></Button>
                             </Grid>
@@ -44,14 +44,14 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Button Classes="search-song" Command="{Binding PlayCommand}" Margin="0,0,16,16">
-                            <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><presentation:ArtworkImage Address="{Binding CoverUrl}" /></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
+                            <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
                         </Button>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
             <StackPanel x:Name="AlbumsSection" Spacing="16" IsVisible="False">
                 <StackPanel Spacing="4"><TextBlock Text="Albums" Classes="section-title" /><TextBlock x:Name="AlbumCount" Classes="page-subtitle" /></StackPanel>
-                <ItemsControl x:Name="AlbumResults"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CollectionViewModel"><Button Classes="search-album" Command="{Binding OpenCommand}"><StackPanel Spacing="8"><Border Classes="search-album-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" /></Border><TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Medium" /><TextBlock Text="{Binding ArtistName}" FontSize="11" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <ItemsControl x:Name="AlbumResults"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CollectionViewModel"><Button Classes="search-album" Command="{Binding OpenCommand}"><StackPanel Spacing="8"><Border Classes="search-album-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" /></Border><TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Medium" /><TextBlock Text="{Binding ArtistName}" FontSize="11" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             </StackPanel>
             <StackPanel x:Name="UsersSection" Spacing="16" IsVisible="False">
                 <StackPanel Spacing="4"><TextBlock Text="Users" Classes="section-title" /><TextBlock x:Name="UserCount" Classes="page-subtitle" /></StackPanel>
@@ -62,4 +62,3 @@
         </ScrollViewer>
     </Grid>
 </UserControl>
-

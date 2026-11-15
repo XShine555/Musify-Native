@@ -8,10 +8,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Text.Json;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
 using Native.Models;
 using Native.Pages;
 using Native.ViewModels;
+
+namespace Native.Tests.Visual;
 
 internal static class UploadAuditChecks
 {
@@ -181,7 +183,7 @@ internal static class UploadAuditChecks
 
         Check(RemoveButton().IsEnabled, "Failed draft has a reachable remove action");
         Click(window, RemoveButton());
-        Check(uploadPage.FindControl<Native.Components.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
+        Check(uploadPage.FindControl<Native.Shared.Components.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
             "Removing a failed draft requests confirmation");
         Click(window, uploadPage.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
         Check(uploadPage.Batch.Drafts.Contains(draft), "Cancel preserves the failed draft");

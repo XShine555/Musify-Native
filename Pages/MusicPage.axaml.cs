@@ -4,6 +4,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Native.Shared.Components;
 using Native.ViewModels;
 
 namespace Native.Pages;
@@ -175,7 +176,7 @@ public partial class MusicPage : UserControl
             try
             {
                 GenreFilter.ItemsSource = new[] { new ComboBoxItem { Content = "All genres" } }
-                    .Concat(genres.Select(value => new ComboBoxItem { Content = Components.GenrePicker.DisplayName(value), Tag = value }))
+                    .Concat(genres.Select(value => new ComboBoxItem { Content = GenrePicker.DisplayName(value), Tag = value }))
                     .ToArray();
                 GenreFilter.SelectedItem = selectedGenre is null
                     ? GenreFilter.Items.Cast<ComboBoxItem>().First()

@@ -1,6 +1,5 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation" x:Class="Native.Pages.TrackEditorPage" x:DataType="vm:MusifyViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.TrackEditorPage" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="StackPanel.track-status TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
         <Style Selector="StackPanel.track-status.queued TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Queued}" /></Style>
@@ -30,7 +29,7 @@
                     <Border x:Name="MobileCoverFrame" Width="200" Height="200"
                             CornerRadius="{DynamicResource Musify.Radius.Large}" ClipToBounds="True">
                         <Grid>
-                            <presentation:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" />
+                            <components:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" />
                             <Image x:Name="MobileCoverPreview" Stretch="UniformToFill" />
                             <TextBlock x:Name="MobileCoverPlaceholder" Text="Add cover" IsVisible="False"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
@@ -78,7 +77,7 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="16">
             <Button x:Name="DesktopCoverButton" Width="136" Height="136" Padding="0" HorizontalAlignment="Center" Click="OnChooseCoverClicked" BorderThickness="0" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.Raised}" AutomationProperties.Name="Choose cover">
-              <Border Width="136" Height="136" CornerRadius="12" ClipToBounds="True"><Grid><presentation:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" /><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /></Grid></Border>
+              <Border Width="136" Height="136" CornerRadius="12" ClipToBounds="True"><Grid><components:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" /><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /></Grid></Border>
             </Button>
             <StackPanel Spacing="16" MaxWidth="400" HorizontalAlignment="Stretch">
               <StackPanel Spacing="8"><TextBlock Text="TITLE *" FontSize="11" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBox x:Name="DesktopTitleInput" PlaceholderText="Song title" Height="44" MaxLength="200" TextChanged="OnTitleChanged" /></StackPanel>
@@ -101,7 +100,7 @@
                 AutomationProperties.Name="Choose cover">
             <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True">
                 <Grid>
-                    <presentation:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" />
+                    <components:ArtworkImage Address="{Binding SelectedTrack.CoverUrl}" />
                     <Image x:Name="InlineCoverPreview" Stretch="UniformToFill" />
                 </Grid>
             </Border>

@@ -7,7 +7,9 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Components;
+using Native.Shared.Components;
+
+namespace Native.Tests.Visual;
 
 /// <summary>Both halves of the player progress track must stay painted in every pointer state.</summary>
 internal static class ProgressTrackChecks

@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.AlbumEditorPage"
              x:Name="AlbumEditorRoot"
              x:DataType="vm:MusifyViewModel">
@@ -177,7 +176,7 @@
                                                     <Grid ColumnDefinitions="42,*,28" ColumnSpacing="10">
                                                         <Border Classes="album-song-cover" Width="42" Height="42" CornerRadius="8" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                                            <presentation:ArtworkImage Width="42" Height="42"
+                                                            <components:ArtworkImage Width="42" Height="42"
                                                                 Address="{Binding CoverUrl}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
@@ -214,7 +213,7 @@
                                                     <Grid ColumnDefinitions="42,*,28" ColumnSpacing="10">
                                                         <Border Classes="album-song-cover" Width="42" Height="42" CornerRadius="8" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                                            <presentation:ArtworkImage Width="42" Height="42"
+                                                            <components:ArtworkImage Width="42" Height="42"
                                                                 Address="{Binding CoverUrl}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
@@ -305,7 +304,7 @@
                                       Background="{DynamicResource Musify.Brush.Background.Surface}">
                                     <Border Width="40" Height="40" CornerRadius="8"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <presentation:ArtworkImage Width="40" Height="40" Address="{Binding CoverUrl}"
+                                        <components:ArtworkImage Width="40" Height="40" Address="{Binding CoverUrl}"
                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14"
@@ -328,6 +327,3 @@
         </Grid>
     </Grid>
 </UserControl>
-
-
-

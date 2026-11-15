@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Native.Tests;
 using Native.Services;
 using Native.Playback;
 
@@ -115,29 +116,3 @@ static void Assert(bool condition, string name)
     if (!condition) throw new Exception("Failed: " + name);
     Console.WriteLine("PASS: " + name);
 }
-
-sealed class TokenProvider : IAccessTokenProvider
-{
-    public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<string?>("test-token");
-}
-
-sealed class RecordingHandler : HttpMessageHandler
-{
-    public string Response { get; set; } = "{}";
-    public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
-    public Uri? Address { get; private set; }
-    public HttpMethod? Method { get; private set; }
-    public string? Body { get; private set; }
-    public string? Authorization { get; private set; }
-    public int RequestCount { get; private set; }
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        RequestCount++;
-        Address = request.RequestUri;
-        Method = request.Method;
-        Authorization = request.Headers.Authorization?.ToString();
-        Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-        return new HttpResponseMessage(Status) { Content = new StringContent(Response, Encoding.UTF8, "application/json") };
-    }
-}
-

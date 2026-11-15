@@ -1,6 +1,5 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation" x:Class="Native.Pages.PlaylistEditorPage"
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.PlaylistEditorPage"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="TextBlock.playlist-label"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /><Setter Property="LetterSpacing" Value="0.4" /></Style>
@@ -23,7 +22,7 @@
                         <Button x:Name="ChooseCoverButton" Width="240" Height="240" Click="OnChooseCoverClicked" Background="{DynamicResource Musify.Brush.Background.Raised}" BorderThickness="0" CornerRadius="14" Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" HorizontalAlignment="Center">
                             <Grid>
                                 <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
-                                <Border x:Name="ExistingCover" IsVisible="False" ClipToBounds="True"><presentation:ArtworkImage Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist" /></Border>
+                                <Border x:Name="ExistingCover" IsVisible="False" ClipToBounds="True"><components:ArtworkImage Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist" /></Border>
                                 <StackPanel x:Name="CoverHint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="16">
                                     <TextBlock x:Name="CoverFileName" Text="Add cover" FontSize="16" FontWeight="Medium" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                     <TextBlock Text="JPG or PNG - Up to 10 MB" Classes="page-subtitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />

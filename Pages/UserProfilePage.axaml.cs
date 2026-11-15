@@ -3,7 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
-using Native.Presentation;
+using Native.Shared.Components;
 using Native.ViewModels;
 
 namespace Native.Pages;
@@ -100,14 +100,14 @@ public partial class UserProfilePage : UserControl
         UpdateResponsiveLayout(Bounds.Width);
     }
 
-    private void OnSeeAllSongsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private void OnSeeAllSongsClickeded(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         _showAllSongs = true;
         UpdateProfileContent();
         ProfileScroll.Offset = new Vector(0, 0);
     }
 
-    private void OnBackToProfileClick(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private void OnBackToProfileClickeded(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         _showAllSongs = false;
         UpdateProfileContent();
@@ -272,4 +272,3 @@ public partial class UserProfilePage : UserControl
         }
     }
 }
-

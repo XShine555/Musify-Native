@@ -4,8 +4,6 @@ using System.Threading.Tasks;
 
 namespace Native.Playback;
 
-public sealed record MediaPlaybackState(bool IsPlaying, double PositionSeconds, double DurationSeconds, string? Error = null);
-
 public interface IMediaPlayback : IDisposable
 {
     event Action<MediaPlaybackState>? StateChanged;

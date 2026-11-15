@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.ViewModels"
-             xmlns:components="using:Native.Components"
-             xmlns:presentation="using:Native.Presentation"
+             xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.HomePage"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
@@ -89,7 +88,7 @@
                                 <Grid Classes="recent-identity" ColumnDefinitions="64,*" ColumnSpacing="12">
                                     <Border Classes="recent-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" />
+                                        <components:ArtworkImage Address="{Binding CoverUrl}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" />
@@ -117,7 +116,7 @@
                                 <StackPanel Spacing="5">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                        <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
                                     </Border>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
@@ -143,7 +142,7 @@
                                 <StackPanel Spacing="5">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                        <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
                                     </Border>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
