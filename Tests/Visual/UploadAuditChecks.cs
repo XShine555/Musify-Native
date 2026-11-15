@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -106,9 +106,14 @@ internal static class UploadAuditChecks
             }
             File.WriteAllText(Path.Combine(directory, $"native-upload-stress-{width}.json"), JsonSerializer.Serialize(new
             {
-                width, height, draftCount = page.Batch.Drafts.Count, genreCount = manyGenres.Length,
-                rowHeight = firstRow.Bounds.Height, genreHeight = picker.Bounds.Height,
-                reviewViewport = review.Viewport.Height, reviewExtent = review.Extent.Height,
+                width,
+                height,
+                draftCount = page.Batch.Drafts.Count,
+                genreCount = manyGenres.Length,
+                rowHeight = firstRow.Bounds.Height,
+                genreHeight = picker.Bounds.Height,
+                reviewViewport = review.Viewport.Height,
+                reviewExtent = review.Extent.Height,
                 finalActionVisible = finalAction.IsEffectivelyVisible
             }, new JsonSerializerOptions { WriteIndented = true }));
             using (var frame = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96)))

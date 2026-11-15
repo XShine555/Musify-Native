@@ -7,6 +7,11 @@
 *.env
 Properties/launchSettings.json
 
+# Native test and review outputs
+/Tests/**/bin/
+/Tests/**/obj/
+/.artifacts/
+
 *.userprefs
 
 mono_crash.*
@@ -65,7 +70,6 @@ BenchmarkDotNet.Artifacts/
 project.lock.json
 project.fragment.lock.json
 artifacts/
-.artifacts/
 
 ScaffoldingReadMe.txt
 

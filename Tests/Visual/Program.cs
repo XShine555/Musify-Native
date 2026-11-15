@@ -414,11 +414,15 @@ internal static class Program
         frame.Save(Path.Combine(directory, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
         var layout = window.GetVisualDescendants().OfType<Control>().Where(control => control.IsEffectivelyVisible).Select(control => new
         {
-            type = control.GetType().Name, control.Name,
+            type = control.GetType().Name,
+            control.Name,
             path = string.Join("/", control.GetVisualAncestors().OfType<Control>().Select(parent => parent.Name ?? parent.GetType().Name).Reverse()),
-            position = control.TranslatePoint(default, window)?.ToString(), bounds = control.Bounds.Size.ToString(),
-            text = (control as TextBlock)?.Text, fontSize = (control as TextBlock)?.FontSize,
-            weight = (control as TextBlock)?.FontWeight.ToString(), color = (control as TextBlock)?.Foreground?.ToString()
+            position = control.TranslatePoint(default, window)?.ToString(),
+            bounds = control.Bounds.Size.ToString(),
+            text = (control as TextBlock)?.Text,
+            fontSize = (control as TextBlock)?.FontSize,
+            weight = (control as TextBlock)?.FontWeight.ToString(),
+            color = (control as TextBlock)?.Foreground?.ToString()
         });
         File.WriteAllText(Path.Combine(directory, name + ".json"), System.Text.Json.JsonSerializer.Serialize(layout, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("Rendered: " + name);

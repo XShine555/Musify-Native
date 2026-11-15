@@ -179,8 +179,8 @@ internal static class TextColorParityChecks
             var text = (comboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? comboBox.PlaceholderText;
             var presenters = comboBox.GetVisualDescendants().OfType<ContentPresenter>().ToArray();
             if (presenters.Length == 0)
-                    samples.Add(new ColorSample($"{scope} ComboBox {comboBox.Name}", text, ColorOf(comboBox.Foreground), null,
-                        IsEnabled: comboBox.IsEnabled));
+                samples.Add(new ColorSample($"{scope} ComboBox {comboBox.Name}", text, ColorOf(comboBox.Foreground), null,
+                    IsEnabled: comboBox.IsEnabled));
             else
                 foreach (var presenter in presenters)
                     samples.Add(new ColorSample($"{scope} ComboBox {comboBox.Name}", text,

@@ -122,7 +122,7 @@ public partial class UploadPage : UserControl
             for (var column = 0; column < 6; column++)
                 row.ColumnDefinitions[column].Width = compact
                     ? column == 0 ? new GridLength(72) : column == 1 ? new GridLength(1, GridUnitType.Star) : new GridLength(0)
-                    : new GridLength(columnStars[column], GridUnitType.Star);            foreach (var control in row.GetVisualDescendants().OfType<Control>())
+                    : new GridLength(columnStars[column], GridUnitType.Star); foreach (var control in row.GetVisualDescendants().OfType<Control>())
             {
                 if (control.Classes.Contains("draft-mobile-main") || control.Classes.Contains("draft-mobile-background")) control.IsVisible = compact;
                 if (control.Classes.Contains("draft-mobile-remove"))
@@ -170,8 +170,12 @@ public partial class UploadPage : UserControl
         {
             var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
             if (storage is null) return;
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Choose songs", AllowMultiple = true,
-                FileTypeFilter = [new FilePickerFileType("Audio files") { Patterns = ["*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.ogg", "*.oga", "*.opus", "*.wma", "*.aiff", "*.aif"] }] });
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Choose songs",
+                AllowMultiple = true,
+                FileTypeFilter = [new FilePickerFileType("Audio files") { Patterns = ["*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.ogg", "*.oga", "*.opus", "*.wma", "*.aiff", "*.aif"] }]
+            });
             foreach (var file in files) _batch.Add(await CreateAssetAsync(file, false));
             RefreshBatch();
         }
@@ -184,8 +188,12 @@ public partial class UploadPage : UserControl
         {
             var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
             if (storage is null || !draft.IsEditable || _batch?.IsBusy == true) return;
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Choose cover", AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }] });
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Choose cover",
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }]
+            });
             if (files.FirstOrDefault() is not { } file) return;
             var asset = await CreateAssetAsync(file, true);
             await using var stream = await asset.OpenRead();

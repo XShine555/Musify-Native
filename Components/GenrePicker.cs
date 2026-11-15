@@ -34,8 +34,16 @@ public sealed class GenrePicker : UserControl
         _panel.Children.Clear();
         foreach (var genre in _selected)
         {
-            var pill = new Button { Content = DisplayName(genre) + "  ×", FontSize = 13, MinHeight = 30,
-                Padding = new Thickness(10, 4), CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(0), Margin = new Thickness(0, 4, 8, 4) };
+            var pill = new Button
+            {
+                Content = DisplayName(genre) + "  ×",
+                FontSize = 13,
+                MinHeight = 30,
+                Padding = new Thickness(10, 4),
+                CornerRadius = new CornerRadius(15),
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 4, 8, 4)
+            };
             pill.Classes.Add("genre-pill");
             pill.Bind(BackgroundProperty, this.GetResourceObservable(PillBackgroundResource));
             pill.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Primary"));
@@ -54,8 +62,20 @@ public sealed class GenrePicker : UserControl
         }
         object addContent = IconOnly ? new MusifyIcon { Kind = "Plus", Size = 16 } : "+ Add";
         if (addContent is MusifyIcon plusIcon) plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
-        var add = new Button { Content = addContent, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-            Padding = new Thickness(0), FontSize = 13, MinHeight = IconOnly ? 24 : 38, MinWidth = IconOnly ? 24 : 0, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = menu.Items.OfType<MenuItem>().Any(item => item.IsEnabled), Flyout = menu };
+        var add = new Button
+        {
+            Content = addContent,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            FontSize = 13,
+            MinHeight = IconOnly ? 24 : 38,
+            MinWidth = IconOnly ? 24 : 0,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            IsEnabled = menu.Items.OfType<MenuItem>().Any(item => item.IsEnabled),
+            Flyout = menu
+        };
         add.Classes.Add("text-action");
         add.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Secondary"));
         AutomationProperties.SetName(add, "Add genre");
@@ -68,7 +88,11 @@ public sealed class GenrePicker : UserControl
 
     public static string DisplayName(string genre) => genre switch
     {
-        "HipHop" => "Hip Hop", "RnB" => "R&B", "DrumAndBass" => "Drum and Bass", "KPop" => "K-Pop", "Lofi" => "Lo-fi",
+        "HipHop" => "Hip Hop",
+        "RnB" => "R&B",
+        "DrumAndBass" => "Drum and Bass",
+        "KPop" => "K-Pop",
+        "Lofi" => "Lo-fi",
         _ => Regex.Replace(genre, "([a-z0-9])([A-Z])", "$1 $2")
     };
 }
