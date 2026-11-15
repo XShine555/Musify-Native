@@ -1,0 +1,15 @@
+{
+  "profiles": {
+    "Musify.Local": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "MUSIFY_API_BASE_URL": "http://localhost:5111",
+        "MUSIFY_OIDC_ISSUER": "http://host.docker.internal:8088",
+        "MUSIFY_OIDC_CLIENT_ID": "<native-public-client-id>",
+        "MUSIFY_OIDC_REDIRECT_URI": "http://127.0.0.1:17453/callback",
+        "MUSIFY_OIDC_SCOPE": "openid profile email offline_access urn:zitadel:iam:org:project:id:<api-project-id>:aud",
+        "MUSIFY_OIDC_ALLOW_INSECURE_HTTP": "true"
+      }
+    }
+  }
+}

@@ -1,8 +1,25 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Native.App"
-             RequestedThemeVariant="Default">
+             RequestedThemeVariant="Dark"> <!-- Dark only for now; no UI switches the theme. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Native/Resources/Colors.axaml" />
+                <ResourceInclude Source="avares://Native/Resources/Dimensions.axaml" />
+                <ResourceInclude Source="avares://Native/Resources/Typography.axaml" />
+                <ResourceInclude Source="avares://Native/Resources/Brushes.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Native/Styles/ControlStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/ButtonInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/InputInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/SelectInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/AlbumContextMenuStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/PlaybackRangeStyles.axaml" />
     </Application.Styles>
 </Application>

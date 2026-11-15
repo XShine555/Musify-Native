@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace Native;
 
@@ -10,13 +11,16 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        // Apply the web's grayscale text edges to windows and detached popup roots.
+        Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
+            TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow { Content = new MainView() };
+            desktop.MainWindow = new MainWindow();
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime activity)
         {

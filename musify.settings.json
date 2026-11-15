@@ -1,0 +1,7 @@
+{
+  "apiBaseUrl": "",
+  "oidcIssuer": "",
+  "oidcClientId": "",
+  "oidcRedirectUri": "",
+  "oidcScope": "openid profile email offline_access"
+}

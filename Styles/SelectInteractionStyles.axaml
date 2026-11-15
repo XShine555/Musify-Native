@@ -1,0 +1,97 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Musify.GenreMenuPresenterTheme" TargetType="MenuFlyoutPresenter"
+                      BasedOn="{StaticResource {x:Type MenuFlyoutPresenter}}">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+            <Setter Property="Padding" Value="8" />
+        </ControlTheme>
+        <ControlTheme x:Key="Musify.GenreMenuItemTheme" TargetType="MenuItem"
+                      BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+            <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.MenuItemHeight}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style Selector="^:not(:disabled) /template/ ContentPresenter">
+                <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            </Style>
+            <Style Selector="^:pointerover /template/ ContentPresenter">
+                <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+                <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.4" />
+                <Setter Property="Cursor" Value="Arrow" />
+            </Style>
+            <Style Selector="^:disabled /template/ ContentPresenter">
+                <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+        </ControlTheme>
+        <!-- Keep the Fluent ComboBox template, selection, and keyboard behavior. Replace only
+             template state visuals that differ from the WebApp dropdown trigger. -->
+        <ControlTheme x:Key="Musify.ComboBoxTheme"
+                      TargetType="ComboBox"
+                      BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.4" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Background">
+                <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+                <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
+                <Setter Property="BorderThickness" Value="{Binding $parent[ComboBox].BorderThickness}" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Background">
+                <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+                <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
+                <Setter Property="BorderThickness" Value="{Binding $parent[ComboBox].BorderThickness}" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ Border#HighlightBackground">
+                <Setter Property="IsVisible" Value="False" />
+                <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
+            </Style>
+            <!-- Web Dropdown: chevron flips when open; the menu opens below the trigger on a flat dropdown surface. -->
+            <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+                <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            </Style>
+            <Style Selector="^:dropdownopen /template/ PathIcon#DropDownGlyph">
+                <Setter Property="RenderTransform" Value="rotate(180deg)" />
+            </Style>
+            <Style Selector="^ /template/ Popup#PART_Popup">
+                <Setter Property="Placement" Value="Bottom" />
+                <Setter Property="VerticalOffset" Value="4" />
+            </Style>
+            <Style Selector="^ /template/ Border#PopupBorder">
+                <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+                <Setter Property="Padding" Value="4" />
+                <Setter Property="BoxShadow" Value="none" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="ComboBox">
+        <Setter Property="Theme" Value="{StaticResource Musify.ComboBoxTheme}" />
+        <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+    </Style>
+    <!-- Web Dropdown option: 40 px row, small radius, 4 px between rows. -->
+    <Style Selector="ComboBoxItem">
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.MenuItemHeight}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBoxItem:nth-last-child(1)">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter, ComboBoxItem:selected:focus /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+</Styles>

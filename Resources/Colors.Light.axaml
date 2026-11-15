@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Musify.Brush.Input.Selection" Color="#3165CF" />
+    <SolidColorBrush x:Key="Musify.Brush.Input.SelectedText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Musify.Brush.Status.ProcessedBackground" Color="#E3F2EB" />
+
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Purple.Background" Color="#F2EFFD" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Purple.Text" Color="#6D628E" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Mint.Background" Color="#EAF7F4" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Mint.Text" Color="#537D73" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Pink.Background" Color="#FDEEF7" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Pink.Text" Color="#8D607B" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Red.Background" Color="#FEEEED" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Red.Text" Color="#915F5C" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Blue.Background" Color="#EBF3FE" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Blue.Text" Color="#576F90" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Amber.Background" Color="#FDF5E4" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Amber.Text" Color="#8E7441" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Teal.Background" Color="#E9F6F7" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Teal.Text" Color="#4F777B" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Orange.Background" Color="#FDF0E6" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Orange.Text" Color="#8D6546" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Green.Background" Color="#EFF7EA" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Green.Text" Color="#647D54" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Yellow.Background" Color="#FBF7E5" />
+    <SolidColorBrush x:Key="Musify.Brush.Genre.Yellow.Text" Color="#877C45" />
+
+    <SolidColorBrush x:Key="Musify.Brush.Background.Base" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Sidebar" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Player" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Surface" Color="#F6F6F6" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Raised" Color="#EFEFEF" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.OnRaised" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="Musify.Brush.Text.Primary" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="Musify.Brush.Text.Secondary" Color="#595959" />
+    <SolidColorBrush x:Key="Musify.Brush.Text.OnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Musify.Brush.Accent.Primary" Color="#237A5A" />
+    <SolidColorBrush x:Key="Musify.Brush.Accent.Soft" Color="#E3F2EB" />
+    <SolidColorBrush x:Key="Musify.Brush.Border.Subtle" Color="#D4D4D4" />
+    <SolidColorBrush x:Key="Musify.Brush.Scrollbar" Color="#D4D4D4" />
+    <SolidColorBrush x:Key="Musify.Brush.Icon.Primary" Color="#262626" />
+    <SolidColorBrush x:Key="Musify.Brush.Icon.Secondary" Color="#666666" />
+    <SolidColorBrush x:Key="Musify.Brush.Icon.Accent" Color="#237A5A" />
+    <SolidColorBrush x:Key="Musify.Brush.Status.Queued" Color="#8A5A00" />
+    <SolidColorBrush x:Key="Musify.Brush.Status.Error" Color="#B42318" />
+    <SolidColorBrush x:Key="Musify.Brush.Status.Processed" Color="#217346" />
+    <SolidColorBrush x:Key="Musify.Brush.CoverPlaceholder.Blue" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.ImagePlaceholder" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Hover" Color="#E1E1E1" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Elevated" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.RowHoverContent" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.SidebarHover" Color="#E1E1E1" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.SidebarSelected" Color="#EFEFEF" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Dropdown" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Musify.Brush.EmptyState.BadgeRaised" Color="#F0F0F0" />
+</ResourceDictionary>

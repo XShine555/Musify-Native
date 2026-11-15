@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels"
+             xmlns:components="using:Native.Components"
+             xmlns:presentation="using:Native.Presentation"
+             x:Class="Native.Pages.FavoritesPage"
+             x:Name="FavoritesRoot"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+        </Style>
+        <Style Selector="TextBlock.collection-title">
+            <Setter Property="LetterSpacing" Value="-0.8" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Hero}" />
+            <Setter Property="LineHeight" Value="44" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
+        </Style>
+        <Style Selector="TextBlock.collection-description">
+            <Setter Property="LineHeight" Value="24" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.collection-meta">
+            <Setter Property="LineHeight" Value="24" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.collection-title-compact">
+            <Setter Property="RenderTransform" Value="translate(0px,-4px)" />
+            <Setter Property="FontSize" Value="32" />
+            <Setter Property="LineHeight" Value="32" />
+            <Setter Property="LetterSpacing" Value="-0.8" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.collection-description-compact">
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.collection-meta-compact">
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Button.collection-play">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- The web's compact list (max 1024 px) has no row hover; Fluent's partial hover on the title button must not show. -->
+        <Style Selector="Button.mobile-track-main:pointerover /template/ ContentPresenter, Button.mobile-track-main:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.mobile-track-main">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.favorite-like">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <ScrollViewer x:Name="DesktopFavoritesScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="DesktopFavorites" Margin="24,32,24,24" Spacing="16">
+            <Grid ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="208">
+                <Border Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
+                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
+                        VerticalAlignment="Center">
+                    <presentation:ArtworkImage CoverKind="Favorite" Width="208" Height="208" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="12">
+                    <TextBlock Text="PLAYLIST" Classes="eyebrow" />
+                    <TextBlock Text="Favorites" Classes="collection-title" />
+                    <TextBlock Text="Your favorite songs in one playlist" Classes="collection-description" />
+                    <StackPanel Orientation="Horizontal" Spacing="24">
+                        <TextBlock Text="{Binding FavoriteTrackCount, StringFormat='{}{0} songs'}" Classes="collection-meta" />
+                        <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
+                        <TextBlock Text="{Binding FavoriteDurationText}" Classes="collection-meta" />
+                        <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
+                        <TextBlock Text="Public" Classes="collection-meta" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="56" IsVisible="{Binding HasFavoriteTracks}">
+                <Button Classes="collection-play icon-button" Command="{Binding PlayFavoritesCommand}"
+                        AutomationProperties.Name="Play favorites">
+                    <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                </Button>
+                <Border Grid.Column="2" Height="44" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.Raised}" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="20,*" ColumnSpacing="8" Margin="16,0">
+                        <components:MusifyIcon Kind="SearchOutlined" Size="20" VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                        <TextBox x:Name="DesktopSearch" Grid.Column="1" Padding="0" Background="Transparent" PlaceholderText="Search your liked songs" VerticalContentAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+            <Border Background="{DynamicResource Musify.Brush.Background.Raised}"
+                    CornerRadius="16" Padding="12,12,12,24" MinHeight="360" IsVisible="{Binding HasFavoriteTracks}">
+                <Grid RowDefinitions="56,*">
+                    <Grid ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40" VerticalAlignment="Top" Margin="0,8,0,0">
+                        <TextBlock Grid.Column="1" Text="Title" Classes="table-heading" VerticalAlignment="Center" Margin="16,0" />
+                        <TextBlock Grid.Column="2" Text="Album" Classes="table-heading" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="Duration" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl x:Name="DesktopTracks" Grid.Row="1">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TrackViewModel">
+                                <components:SongTableRow RemoveCommand="{Binding ToggleLikeCommand}" RemoveCommandParameter="{x:Null}" RemoveLabel="Remove from favorites" RemoveIcon="Close" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+            <Border x:Name="DesktopEmpty" IsVisible="{Binding !HasFavoriteTracks}"
+                    Background="{DynamicResource Musify.Brush.Background.Surface}"
+                    CornerRadius="16" Height="569" Padding="32">
+                <components:EmptyState Title="No favorites yet"
+                                       Description="Save the songs you love and they’ll show up here."
+                                       IconKind="SearchOutlined" ActionLabel="Explore music"
+                                       ActionCommand="{Binding ExploreCommand}"
+                                       Centered="True" ContentSized="True" BadgeTone="Raised" />
+            </Border>
+        </StackPanel>
+        </ScrollViewer>
+
+        <Grid x:Name="MobileFavorites" Margin="24,16,24,24" RowDefinitions="Auto,Auto,*" RowSpacing="24" IsVisible="False">
+            <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
+                <Border Width="112" Height="112" CornerRadius="16"
+                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                    <presentation:ArtworkImage CoverKind="Favorite" Width="112" Height="112" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock Text="PLAYLIST" Classes="eyebrow" />
+                    <TextBlock Text="Favorites" Classes="collection-title-compact" />
+                    <TextBlock Text="Your saved songs." Classes="collection-description-compact" />
+                    <TextBlock Text="{Binding FavoritesMetadataText}" Classes="collection-meta-compact" />
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="48" IsVisible="{Binding HasFavoriteTracks}">
+                <Button Classes="collection-play icon-button" Command="{Binding PlayFavoritesCommand}"
+                        AutomationProperties.Name="Play favorites">
+                    <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                </Button>
+                <Border Grid.Column="1" Height="48" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.Surface}">
+                    <Grid ColumnDefinitions="20,*" ColumnSpacing="8" Margin="16,0">
+                        <components:MusifyIcon Kind="SearchOutlined" Size="20" VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                        <TextBox x:Name="MobileSearch" Grid.Column="1" FontSize="13" LineHeight="18" Padding="0" Background="Transparent" PlaceholderText="Search liked songs..." VerticalContentAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+            <Border Grid.Row="2" Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" ClipToBounds="True"
+                    IsVisible="{Binding HasFavoriteTracks}">
+                <ScrollViewer x:Name="MobileTracksScroll" VerticalScrollBarVisibility="Hidden">
+                <ItemsControl x:Name="MobileTracks">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrackViewModel">
+                            <Grid ColumnDefinitions="*,24" Height="72" Margin="12,0" ColumnSpacing="12">
+                                <Button Grid.Column="0" Classes="mobile-track-main" Command="{Binding PlayCommand}">
+                                    <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
+                                        <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                            <presentation:ArtworkImage Address="{Binding CoverUrl}" Width="48" Height="48" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding Title}" FontSize="15" LineHeight="21" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding ArtistName}" FontSize="12" LineHeight="18" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="favorite-like icon-button"
+                                        HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Width="24"
+                                        Command="{Binding ToggleLikeCommand}" AutomationProperties.Name="Remove from favorites">
+                                    <components:MusifyIcon Kind="FavoriteOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Accent.Primary}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="2" IsVisible="{Binding !HasFavoriteTracks}"
+                    Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" Padding="24">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <components:EmptyState Title="No favorites yet"
+                                       Description="Save songs to find them here."
+                                       IconKind="Heart" ActionLabel="Explore music"
+                                       ActionCommand="{Binding ExploreCommand}"
+                                       Centered="True" ContentSized="True" BadgeTone="Raised" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

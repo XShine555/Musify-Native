@@ -1,31 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Native.MainView">
-    <Grid Background="#111318" RowDefinitions="*,Auto">
-        <StackPanel HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Spacing="12">
-            <TextBlock Text="MUSIFY"
-                       HorizontalAlignment="Center"
-                       Foreground="#A78BFA"
-                       FontSize="16"
-                       FontWeight="Bold"
-                       LetterSpacing="4" />
-            <TextBlock Text="¡Hola desde Avalonia!"
-                       HorizontalAlignment="Center"
-                       Foreground="White"
-                       FontSize="26"
-                       FontWeight="SemiBold" />
-            <TextBlock Text="Esta pantalla ya se ejecuta en Android."
-                       HorizontalAlignment="Center"
-                       Foreground="#A1A1AA"
-                       FontSize="15" />
-        </StackPanel>
-        <TextBlock Grid.Row="1"
-                   Text="Android · .NET 10 · Avalonia 12"
-                   HorizontalAlignment="Center"
-                   Margin="16,20,16,28"
-                   Foreground="#71717A"
-                   FontSize="12" />
+             xmlns:components="using:Native.Components"
+             xmlns:vm="using:Native.ViewModels"
+             x:Class="Native.MainView"
+             Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+             FontFamily="{DynamicResource Musify.Typography.FontFamily}"
+             FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.workspace">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
+        </Style>
+        <Style Selector="Border.workspace.mobile">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="RootGrid"
+          Background="{DynamicResource Musify.Brush.Background.Base}"
+          ColumnDefinitions="288,*"
+          RowDefinitions="94,*,16,112,16">
+        <components:SideBar x:Name="DesktopNavigation" Grid.Row="1" Grid.RowSpan="4" />
+        <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />
+        <Border x:Name="Workspace" Classes="workspace" Grid.Column="1" Grid.Row="1"
+                Margin="0,0,16,0" ClipToBounds="True">
+            <!-- No busy bar or inline error text here: errors will be shown in a modal in a future change. -->
+            <ContentControl x:Name="PageHost" ClipToBounds="True" />
+        </Border>
+        <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"
+                               Width="285" HorizontalAlignment="Right" Margin="0,0,16,0"
+                               IsVisible="False" />
+        <components:PlayerBar x:Name="PlayerBar" Grid.Column="1" Grid.Row="3"
+                              Margin="0,0,16,0" IsVisible="{Binding HasCurrentTrack}" />
+        <components:BottomNavigation x:Name="NavigationBar" Grid.Column="1" Grid.Row="4"
+                                     IsVisible="False" />
+        <components:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="5" Grid.ColumnSpan="2"
+                               IsVisible="False" />
+        <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="DialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="TrackEditorHost" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" IsVisible="False" />
     </Grid>
 </UserControl>

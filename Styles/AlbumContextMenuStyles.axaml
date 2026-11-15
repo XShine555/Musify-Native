@@ -1,0 +1,82 @@
+﻿<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="ContextMenu.musify-album-context">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Width" Value="240" />
+    </Style>
+
+    <Style Selector="MenuItem.musify-album-context-item">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.ExtraSmall}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-context-item /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+        <Setter Property="Background" Value="{Binding $parent[MenuItem].Background}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-context-item:pointerover /template/ ContentPresenter,
+                    MenuItem.musify-album-context-item:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-context-item:pointerover /template/ Border#PART_LayoutRoot,
+                    MenuItem.musify-album-context-item:pressed /template/ Border#PART_LayoutRoot,
+                    MenuItem.musify-album-context-item:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-context-item.unavailable:disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="Opacity" Value="0.48" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-context-item.unavailable:disabled /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="MenuItem.musify-album-playlist-item">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Regular}" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-playlist-item /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+        <Setter Property="Background" Value="{Binding $parent[MenuItem].Background}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-playlist-item:pointerover /template/ ContentPresenter,
+                    MenuItem.musify-album-playlist-item:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+    </Style>
+    <Style Selector="MenuItem.musify-album-playlist-item:pointerover /template/ Border#PART_LayoutRoot,
+                    MenuItem.musify-album-playlist-item:pressed /template/ Border#PART_LayoutRoot,
+                    MenuItem.musify-album-playlist-item:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <!-- Class added at runtime to the popup surface of the "Add to playlist" submenu (see AlbumsPage and MusicContextMenuController). -->
+    <Style Selector="Border.musify-album-playlist-submenu-surface">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+</Styles>

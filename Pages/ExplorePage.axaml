@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels"
+             xmlns:models="using:Native.Models"
+             xmlns:components="using:Native.Components"
+             x:Class="Native.Pages.ExplorePage"
+             x:Name="ExploreRoot"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.genre-pill">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="12,6,10,6" />
+            <Setter Property="Margin" Value="0,0,16,16" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="PageContent" Margin="24" Spacing="16">
+            <components:PageHeader Title="Explore"
+                                   Subtitle="Discover songs to match your mood." />
+            <ItemsControl x:Name="GenreList" ItemsSource="{Binding Search.Genres}" MaxWidth="620" HorizontalAlignment="Left">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:PopulatedGenre">
+                        <Button Classes="genre-pill neutral-rounded"
+                                Content="{Binding Genre, Converter={x:Static components:GenrePicker.DisplayNameConverter}}"
+                                Tag="{Binding Genre}"
+                                Click="OnGenreClicked" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,132 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Native.Components;
+using Native.ViewModels;
+
+namespace Native.Pages;
+
+/// <summary>
+/// Full-screen Now playing view. Wide windows show only the artwork and metadata, as the web does;
+/// windows up to 1024 px also show the transport controls and the up-next list.
+/// </summary>
+public partial class NowPlayingPage : UserControl
+{
+    private const double CompactBreakpoint = 1024;
+    private MusifyViewModel? _viewModel;
+
+    public event Action? CloseRequested;
+
+    public NowPlayingPage()
+    {
+        InitializeComponent();
+        SizeChanged += (_, eventArgs) => ApplyResponsiveLayout(eventArgs.NewSize);
+        DataContextChanged += (_, _) => ObserveViewModel();
+        AttachedToVisualTree += (_, _) => ObserveViewModel();
+        DetachedFromVisualTree += (_, _) => StopObserving();
+        KeyDown += OnPageKeyDown;
+        ProgressSlider.AttachPointerInput(() => _viewModel?.SeekCommand.Execute(null));
+        ProgressSlider.KeyUp += (_, _) => _viewModel?.SeekCommand.Execute(null);
+    }
+
+    public void FocusBackButton() => BackButton.Focus();
+
+    private void OnBackClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
+
+    private void OnPageKeyDown(object? sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != Key.Escape) return;
+        CloseRequested?.Invoke();
+        eventArgs.Handled = true;
+    }
+
+    private void ApplyResponsiveLayout(Size size)
+    {
+        var isCompact = size.Width <= CompactBreakpoint;
+        ControlsPanel.IsVisible = isCompact && (_viewModel?.HasCurrentTrack ?? false);
+        QueueSection.IsVisible = isCompact && (_viewModel?.HasCurrentTrack ?? false);
+
+        ScreenPanel.Margin = isCompact ? new Thickness(24) : new Thickness(24, 24, 24, 24);
+        StagePanel.Spacing = isCompact ? 16 : 20;
+        StagePanel.Margin = new Thickness(0, isCompact ? 24 : 0, 0, isCompact ? 0 : 24);
+
+        var artworkSize = isCompact
+            ? Math.Max(180, Math.Min(300, size.Width - 48))
+            : Math.Max(240, Math.Min(480, Math.Min(size.Width - 64, size.Height - 360)));
+        Artwork.Width = Artwork.Height = artworkSize;
+
+        TitleText.MaxWidth = isCompact ? Math.Max(0, size.Width - 48) : Math.Min(600, size.Width * 0.7);
+        ArtistText.MaxWidth = TitleText.MaxWidth;
+        TitleText.FontSize = isCompact ? 22 : 38;
+        TitleText.LineHeight = isCompact ? 28 : 44;
+        TitleText.LetterSpacing = isCompact ? -0.2 : -0.8;
+        ArtistText.FontSize = isCompact ? 14 : 16;
+        ArtistText.LineHeight = isCompact ? 20 : 24;
+
+        // Web: clamp(16px, 7vw, 28px) gap between transport buttons.
+        TransportPanel.Spacing = Math.Clamp(size.Width * 0.07, 16, 28);
+
+        BackRow.Margin = isCompact ? new Thickness(0) : new Thickness(0);
+        if (!isCompact)
+        {
+            // Center the artwork block in the remaining height on wide windows.
+            StagePanel.Margin = new Thickness(0, Math.Max(0, (size.Height - artworkSize - 220) / 2), 0, 24);
+        }
+    }
+
+    private void ObserveViewModel()
+    {
+        StopObserving();
+        _viewModel = DataContext as MusifyViewModel;
+        if (_viewModel is null) return;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.Queue.CollectionChanged += OnQueueChanged;
+        UpdateState();
+        ApplyResponsiveLayout(Bounds.Size);
+    }
+
+    private void StopObserving()
+    {
+        if (_viewModel is null) return;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.Queue.CollectionChanged -= OnQueueChanged;
+        _viewModel = null;
+    }
+
+    private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateState();
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is nameof(MusifyViewModel.IsPlaying) or nameof(MusifyViewModel.IsShuffle)
+            or nameof(MusifyViewModel.IsRepeat))
+        {
+            UpdateState();
+        }
+        else if (eventArgs.PropertyName is nameof(MusifyViewModel.HasCurrentTrack))
+        {
+            ApplyResponsiveLayout(Bounds.Size);
+            // Nothing to show once playback is cleared (for example after signing out).
+            if (!_viewModel!.HasCurrentTrack) CloseRequested?.Invoke();
+        }
+    }
+
+    private void UpdateState()
+    {
+        if (_viewModel is null) return;
+        PlayIcon.Kind = _viewModel.IsPlaying ? "Pause" : "Play";
+        SetAccent(ShuffleIcon, _viewModel.IsShuffle);
+        SetAccent(RepeatIcon, _viewModel.IsRepeat);
+        EmptyQueueText.IsVisible = _viewModel.Queue.Count == 0;
+    }
+
+    private static void SetAccent(MusifyIcon icon, bool accent)
+    {
+        var resource = accent ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary";
+        if (icon.Tag as string == resource) return;
+        icon.Tag = resource;
+        icon.Bind(MusifyIcon.ForegroundProperty, icon.GetResourceObservable(resource));
+    }
+}

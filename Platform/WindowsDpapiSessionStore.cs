@@ -1,0 +1,84 @@
+#if !ANDROID
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Native.Services
+{
+    /// <summary>
+    /// Protects the session value with Windows DPAPI (current-user scope) and stores the blob under %LOCALAPPDATA%.
+    /// The blob can only be decrypted by the same Windows user on the same machine.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public sealed class WindowsDpapiSessionStore : ISecureSessionStore
+    {
+        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Musify.Native.Session.v1");
+        private readonly string _path;
+
+        public WindowsDpapiSessionStore(string? path = null)
+        {
+            _path = path ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Musify", "session.bin");
+        }
+
+        public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                if (!File.Exists(_path))
+                {
+                    return null;
+                }
+
+                var protectedBytes = await File.ReadAllBytesAsync(_path, cancellationToken);
+                var plaintext = ProtectedData.Unprotect(protectedBytes, Entropy, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(plaintext);
+            }
+            catch (Exception exception) when (exception is CryptographicException or IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Musify session store could not read the stored session: {exception.GetType().Name}");
+                await ClearAsync(CancellationToken.None);
+                return null;
+            }
+        }
+
+        public async ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken = default)
+        {
+            var temporaryPath = _path + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+                var protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser);
+                await File.WriteAllBytesAsync(temporaryPath, protectedBytes, cancellationToken);
+                File.Move(temporaryPath, _path, overwrite: true);
+                return true;
+            }
+            catch (Exception exception) when (exception is CryptographicException or IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Musify session store could not save the session: {exception.GetType().Name}");
+                TryDelete(temporaryPath);
+                return false;
+            }
+        }
+
+        public ValueTask ClearAsync(CancellationToken cancellationToken = default)
+        {
+            TryDelete(_path);
+            TryDelete(_path + ".tmp");
+            return ValueTask.CompletedTask;
+        }
+
+        private static void TryDelete(string path)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Musify session store could not delete a file: {exception.GetType().Name}");
+            }
+        }
+    }
+}
+#endif

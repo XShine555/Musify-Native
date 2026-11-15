@@ -1,0 +1,44 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ControlTheme x:Key="Musify.Theme.TextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Style Selector="^:empty /template/ TextBlock#PART_Placeholder">
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#PART_BorderElement, ^:focus /template/ Border#PART_BorderElement">
+                <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+                <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+                <Setter Property="BorderThickness" Value="{Binding BorderThickness, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <!-- Preserve Fluent's editing, IME, selection and clipboard implementation.
+         Only its visual states change: web fields keep their surface and insets while typing. -->
+    <Style Selector="TextBox">
+        <Setter Property="Theme" Value="{StaticResource Musify.Theme.TextBox}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Musify.Brush.Input.Selection}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Musify.Brush.Input.SelectedText}" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="TextBox[AcceptsReturn=False]">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox:pointerover, TextBox:focus">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
+        <Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+        <Setter Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+        <Setter Property="LineHeight" Value="{Binding LineHeight, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="TextBox.search-field">
+        <Setter Property="SelectionBrush" Value="{DynamicResource Musify.Brush.Input.Selection}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Musify.Brush.Input.SelectedText}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+</Styles>

@@ -1,0 +1,214 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels"
+             xmlns:components="using:Native.Components"
+             xmlns:controls="using:Avalonia.Controls.Primitives"
+             xmlns:presentation="using:Native.Presentation"
+             x:Class="Native.Pages.UserProfilePage"
+             x:Name="ProfileRoot"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.profile-card-title">
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
+            <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Size21}" />
+        </Style>
+        <Style Selector="TextBlock.profile-label">
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.ExtraSmall}" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.profile-name">
+            <Setter Property="FontSize" Value="40" />
+            <Setter Property="LineHeight" Value="52" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
+        </Style>
+        <Style Selector="TextBlock.profile-name-compact">
+            <Setter Property="FontSize" Value="32" />
+            <Setter Property="LineHeight" Value="38" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
+        </Style>
+        <Style Selector="TextBlock.profile-counts">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Button.profile-follow">
+            <Setter Property="MinWidth" Value="120" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="Border.profile-avatar">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        </Style>
+        <Style Selector="TextBlock.profile-avatar-initials">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+            <Setter Property="FontSize" Value="48" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.profile-avatar-initials.compact">
+            <Setter Property="FontSize" Value="32" />
+        </Style>
+        <Style Selector="TextBlock.profile-section-title">
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.HeadingMedium}" />
+            <Setter Property="LineHeight" Value="28" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
+        </Style>
+        <Style Selector="Button.profile-card">
+            <Setter Property="Padding" Value="10,10,10,24" />
+            <Setter Property="Width" Value="205" />
+            <Setter Property="MinHeight" Value="282" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Margin" Value="0,0,16,16" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.profile-card-cover">
+            <Setter Property="Width" Value="185" />
+            <Setter Property="Height" Value="185" />
+            <Setter Property="CornerRadius" Value="13" />
+        </Style>
+        <Style Selector="Button.profile-card.compact">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="MinHeight" Value="72" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.profile-card-cover.compact">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="Button.created-song-card">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.created-song-card:pointerover /template/ ContentPresenter, Button.created-song-card:focus-visible /template/ ContentPresenter, Button.created-song-card:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="PageContent" Margin="24" Spacing="24">
+            <StackPanel x:Name="AllSongsNavigation" IsVisible="False" Spacing="12">
+                <Button x:Name="BackToProfileButton" Classes="text-action" Content="Back to profile" HorizontalAlignment="Left" Height="18" MinHeight="0" FontSize="13" Padding="0" Click="OnBackToProfileClick" />
+                <TextBlock x:Name="AllSongsCount" Classes="profile-section-title" />
+            </StackPanel>
+            <Border x:Name="ProfileHeader" Background="{DynamicResource Musify.Brush.Background.Raised}"
+                    CornerRadius="16" Padding="24" MinHeight="196">
+                <Grid x:Name="IdentityGrid" ColumnDefinitions="148,*,Auto" RowDefinitions="*,Auto" ColumnSpacing="24">
+                    <Border x:Name="Avatar" Classes="profile-avatar" Width="148" Height="148"
+                            CornerRadius="74" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock x:Name="InitialsText" Classes="profile-avatar-initials" />
+                    </Border>
+                    <StackPanel x:Name="IdentityDetails" Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                        <TextBlock Text="PROFILE" Classes="profile-label" />
+                        <TextBlock x:Name="DesktopName" Text="{Binding ProfileUser.Name}" Classes="profile-name"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="CompactName" Text="{Binding ProfileUser.Name}" Classes="profile-name-compact"
+                                   TextTrimming="CharacterEllipsis" IsVisible="False" />
+                        <TextBlock x:Name="ProfileCounts" Classes="profile-counts" />
+                    </StackPanel>
+                    <Button x:Name="FollowButton" Grid.Column="2" Classes="profile-follow primary-action"
+                            Command="{Binding ToggleProfileFollowCommand}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="EmptyProfile" IsVisible="False" Background="{DynamicResource Musify.Brush.Background.Surface}"
+                    CornerRadius="16" MinHeight="637" Padding="40">
+                <components:EmptyState x:Name="EmptyStateContent" Title="Aún no ha compartido nada"
+                                       Description="Síguele para saber cuándo publique algo y vuelve más tarde."
+                                       IconKind="SearchOutlined" Centered="True" ContentSized="True" BadgeTone="Raised" />
+            </Border>
+
+            <StackPanel x:Name="PlaylistsSection" Spacing="16">
+                <TextBlock Text="Playlists" Classes="profile-section-title" />
+                <ItemsControl x:Name="PlaylistsGallery" ItemsSource="{Binding ProfilePlaylists}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionViewModel">
+                            <Button Classes="profile-card" Command="{Binding OpenCommand}">
+                                <StackPanel Classes="profile-card-content" Spacing="8">
+                                    <Border Classes="profile-card-cover" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                    </Border>
+                                    <StackPanel Classes="profile-card-details" Spacing="2">
+                                        <TextBlock Text="{Binding Title}" Classes="profile-card-title"
+                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding TrackCountText}" Classes="page-subtitle" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel x:Name="CreatedSongsSection" Spacing="16">
+                <Grid x:Name="CreatedSongsHeadingRow" ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="CreatedSongsHeading" Text="Created songs" Classes="profile-section-title" />
+                    <Button x:Name="SeeAllSongsButton" Grid.Column="1" Classes="text-action" Content="See all" Height="18" MinHeight="0" FontSize="13" VerticalAlignment="Center" Click="OnSeeAllSongsClick"
+                            Foreground="{DynamicResource Musify.Brush.Accent.Primary}" Padding="0" />
+                </Grid>
+                <ItemsControl x:Name="CreatedSongsList" ItemsSource="{Binding ProfileTracks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><controls:UniformGrid Columns="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrackViewModel">
+                            <Button Classes="created-song-card" Command="{Binding PlayCommand}"
+                                    HorizontalAlignment="Stretch">
+                                <Grid Classes="created-song-content" ColumnDefinitions="64,*" ColumnSpacing="8">
+                                    <Border Classes="created-song-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
+                                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" Width="64" Height="64" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="created-song-title" Text="{Binding Title}" FontSize="16" LineHeight="21"
+                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ArtistName}" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel x:Name="AlbumsSection" Spacing="16">
+                <TextBlock Text="Created albums" Classes="profile-section-title" />
+                <ItemsControl x:Name="AlbumsGallery" ItemsSource="{Binding ProfileAlbums}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionViewModel">
+                            <Button Classes="profile-card" Command="{Binding OpenCommand}">
+                                <StackPanel Classes="profile-card-content" Spacing="8">
+                                    <Border Classes="profile-card-cover" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                        <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="185" Height="185" />
+                                    </Border>
+                                    <StackPanel Classes="profile-card-details" Spacing="2">
+                                        <TextBlock Text="{Binding Title}" Classes="profile-card-title"
+                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding TrackCountText}" Classes="page-subtitle" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
+

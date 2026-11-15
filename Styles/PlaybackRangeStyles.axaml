@@ -1,0 +1,34 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Native.Components"
+        xmlns:primitives="using:Avalonia.Controls.Primitives">
+    <!-- Shared by the player bar and the Now playing screen. -->
+    <Style Selector="components|PlaybackRange.musify-range">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="MinHeight" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        <Setter Property="TrackBackground" Value="{DynamicResource Musify.Brush.Border.Subtle}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="components:PlaybackRange">
+                <primitives:Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}"
+                                  Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}">
+                    <primitives:Track.DecreaseButton>
+                        <RepeatButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{TemplateBinding Foreground}" Focusable="False">
+                            <RepeatButton.Template><ControlTemplate><Border Background="{TemplateBinding Background}" Height="4" CornerRadius="2" VerticalAlignment="Center" /></ControlTemplate></RepeatButton.Template>
+                        </RepeatButton>
+                    </primitives:Track.DecreaseButton>
+                    <primitives:Track.IncreaseButton>
+                        <RepeatButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{TemplateBinding TrackBackground}" Focusable="False">
+                            <RepeatButton.Template><ControlTemplate><Border Background="{TemplateBinding Background}" Height="4" CornerRadius="2" VerticalAlignment="Center" /></ControlTemplate></RepeatButton.Template>
+                        </RepeatButton>
+                    </primitives:Track.IncreaseButton>
+                    <primitives:Track.Thumb>
+                        <Thumb Width="{TemplateBinding ThumbSize}" Height="{TemplateBinding ThumbSize}" Background="{TemplateBinding Foreground}">
+                            <Thumb.Template><ControlTemplate><Ellipse Fill="{TemplateBinding Background}" /></ControlTemplate></Thumb.Template>
+                        </Thumb>
+                    </primitives:Track.Thumb>
+                </primitives:Track>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

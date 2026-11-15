@@ -5,6 +5,7 @@
 *.userosscache
 *.sln.docstates
 *.env
+Properties/launchSettings.json
 
 *.userprefs
 

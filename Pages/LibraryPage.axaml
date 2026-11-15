@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Native.ViewModels"
+             xmlns:components="using:Native.Components"
+             xmlns:controls="using:Avalonia.Controls.Primitives"
+             xmlns:presentation="using:Native.Presentation"
+             x:Class="Native.Pages.LibraryPage"
+             x:Name="LibraryRoot"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="PlaylistDesktopPanel">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="PlaylistPhonePanel">
+            <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Button.library-gallery-card">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Margin" Value="0,0,16,16" />
+        </Style>
+        <Style Selector="Button.library-gallery-card.compact">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        </Style>
+        <Style Selector="Button.library-shortcut"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    </UserControl.Styles>
+    <Grid>
+    <ScrollViewer x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="PageContent" Margin="24" Spacing="24">
+            <Grid ColumnDefinitions="*,Auto" Height="72">
+                <components:PageHeader Title="Your library"
+                                       Subtitle="All your playlists in one place." />
+                <Button x:Name="CreateAction" Grid.Column="1" Content="Create playlist"
+                        Command="{Binding CreatePlaylistCommand}" Classes="primary-action"
+                        VerticalAlignment="Center" />
+            </Grid>
+            <controls:UniformGrid x:Name="MobileShortcuts" Columns="2" Margin="-4" IsVisible="False">
+                <Button Content="My songs" Tag="Music" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Albums" Tag="Albums" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Favorites" Tag="Favorites" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Upload music" Tag="Upload" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+            </controls:UniformGrid>
+            <ScrollViewer x:Name="PlaylistGalleryScroll" IsVisible="{Binding HasPlaylists}"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="PlaylistGallery" ItemsSource="{Binding Playlists}"
+                          ItemsPanel="{StaticResource PlaylistDesktopPanel}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CollectionViewModel">
+                        <Button Classes="library-gallery-card" Command="{Binding OpenCommand}">
+                            <StackPanel Spacing="8">
+                                <Border Classes="library-gallery-cover" Width="185" Height="185"
+                                        CornerRadius="13" ClipToBounds="True"
+                                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                    <presentation:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                </Border>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding TrackCountText}" Classes="collection-card-subtitle" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </ScrollViewer>
+            <Border x:Name="EmptyArea" IsVisible="{Binding !HasPlaylists}"
+                    Background="{DynamicResource Musify.Brush.Background.Surface}"
+                    CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
+                    MinHeight="480" Padding="32">
+                <components:EmptyState Title="Your library is empty"
+                                       Description="Create your first playlist to start building your library."
+                                       IconKind="PlusOutlined"
+                                       ActionLabel="Create playlist"
+                                       ActionCommand="{Binding CreatePlaylistCommand}"
+                                       ActionSize="Small"
+                                       Centered="True" ContentSized="True"
+                                       BadgeTone="Raised" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+        <Button x:Name="MobileCreate" Classes="library-mobile-create"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,16"
+                Command="{Binding CreatePlaylistCommand}" IsVisible="False"
+                AutomationProperties.Name="Create playlist">
+            <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+        </Button>
+    </Grid>
+</UserControl>

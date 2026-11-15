@@ -1,0 +1,112 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <Thickness x:Key="Musify.FocusRing.Thickness">2</Thickness>
+        <!-- Focus adorners are shown by Avalonia for keyboard navigation, not pointer focus. -->
+        <FocusAdornerTemplate x:Key="Musify.FocusAdorner">
+            <Border BorderBrush="{DynamicResource Musify.Brush.Accent.Primary}"
+                    BorderThickness="{DynamicResource Musify.FocusRing.Thickness}"
+                    CornerRadius="{DynamicResource Musify.Radius.Medium}"
+                    Margin="0" />
+        </FocusAdornerTemplate>
+    </Styles.Resources>
+
+    <Style Selector=":is(Button)">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector=":is(Button):disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.bottom-navigation-item:pointerover /template/ ContentPresenter, Button.bottom-navigation-item:pressed /template/ ContentPresenter,
+                     Button.profile-button:pointerover /template/ ContentPresenter, Button.profile-button:pressed /template/ ContentPresenter,
+                     Button.music-row-action:pointerover /template/ ContentPresenter, Button.music-row-action:pressed /template/ ContentPresenter,
+                     Button.music-track:pressed /template/ ContentPresenter, Button.mobile-album-action:pointerover /template/ ContentPresenter, Button.mobile-album-action:pressed /template/ ContentPresenter,
+                     Button.search-category:pointerover /template/ ContentPresenter, Button.search-category:pressed /template/ ContentPresenter,
+                     Button.upload-cover:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.recent-track:pressed /template/ ContentPresenter, Button.collection-shelf-card:pressed /template/ ContentPresenter,
+                     Button.library-gallery-card:pointerover /template/ ContentPresenter, Button.library-gallery-card:pressed /template/ ContentPresenter,
+                     Button.profile-card:pointerover /template/ ContentPresenter, Button.profile-card:pressed /template/ ContentPresenter,
+                     Button.search-song:pointerover /template/ ContentPresenter, Button.search-song:pressed /template/ ContentPresenter,
+                     Button.search-album:pointerover /template/ ContentPresenter, Button.search-album:pressed /template/ ContentPresenter,
+                     Button.genre-pill:pointerover /template/ ContentPresenter, Button.genre-pill:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
+    <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter, Button.sidebar-item:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarHover}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
+    <Style Selector="Button.sidebar-item.active:pointerover /template/ ContentPresenter, Button.sidebar-item.active:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarSelected}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
+    <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.music-track, Button.search-category, Button.upload-cover, Button.genre-pill, Button.sidebar-item">
+        <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+    </Style>
+
+    <!-- Fluent templates animate their state presenters. These controls have no matching
+         WebApp hover or pressed treatment, so keep their presenters bound to the owner. -->
+    <Style Selector="Button.primary-action:pointerover /template/ ContentPresenter, Button.primary-action:pressed /template/ ContentPresenter,
+                    Button.secondary-action:pointerover /template/ ContentPresenter, Button.secondary-action:pressed /template/ ContentPresenter,
+                    Button.icon-button:pointerover /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter,
+                    Button.text-action:pointerover /template/ ContentPresenter, Button.text-action:pressed /template/ ContentPresenter,
+                    Button.player-icon-button:pointerover /template/ ContentPresenter, Button.player-icon-button:pressed /template/ ContentPresenter,
+                    ToggleButton.player-icon-button:pointerover /template/ ContentPresenter, ToggleButton.player-icon-button:pressed /template/ ContentPresenter,
+                    Button.mobile-header-action:pointerover /template/ ContentPresenter, Button.mobile-header-action:pressed /template/ ContentPresenter,
+                    Button.album-cover-picker:pointerover /template/ ContentPresenter, Button.album-cover-picker:pressed /template/ ContentPresenter,
+                    Button.album-song-action:pointerover /template/ ContentPresenter, Button.album-song-action:pressed /template/ ContentPresenter,
+                    Button.empty-state-action:pointerover /template/ ContentPresenter, Button.empty-state-action:pressed /template/ ContentPresenter,
+                    Button.library-mobile-create:pointerover /template/ ContentPresenter, Button.library-mobile-create:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ToggleButton.player-icon-button:pointerover /template/ ContentPresenter, ToggleButton.player-icon-button:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding $parent[ToggleButton].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[ToggleButton].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+
+    <!-- Disabled buttons remain inert but retain their authored colors in the WebApp. -->
+    <Style Selector="Button.primary-action:disabled /template/ ContentPresenter, Button.secondary-action:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+
+    <Style Selector="Button.primary-action:pointerover, Button.primary-action:pressed,
+                    Button.secondary-action:pointerover, Button.secondary-action:pressed,
+                    Button.icon-button:pointerover, Button.icon-button:pressed,
+                    Button.text-action:pointerover, Button.text-action:pressed,
+                    Button.player-icon-button:pointerover, Button.player-icon-button:pressed,
+                    Button.mobile-header-action:pointerover, Button.mobile-header-action:pressed,
+                    Button.album-cover-picker:pointerover, Button.album-cover-picker:pressed,
+                    Button.album-song-action:pointerover, Button.album-song-action:pressed,
+                    Button.empty-state-action:pointerover, Button.empty-state-action:pressed,
+                    Button.library-mobile-create:pointerover, Button.library-mobile-create:pressed">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ToggleButton.player-icon-button:pointerover, ToggleButton.player-icon-button:pressed">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+
+    <Style Selector="Button.primary-action:focus-visible, Button.secondary-action:focus-visible,
+                    Button.icon-button:focus-visible, Button.text-action:focus-visible,
+                    Button.neutral-rounded:focus-visible, Button.player-icon-button:focus-visible,
+                    ToggleButton.player-icon-button:focus-visible, Button.mobile-header-action:focus-visible,
+                    Button.album-cover-picker:focus-visible, Button.album-song-action:focus-visible,
+                    Button.empty-state-action:focus-visible, Button.library-mobile-create:focus-visible">
+        <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+    </Style>
+</Styles>
