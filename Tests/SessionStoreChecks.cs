@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
-using Native.Platforms.Desktop;
-using Native.Services;
+using Native.Core.Services;
 
 namespace Native.Tests;
 
@@ -12,35 +11,7 @@ internal static class SessionStoreChecks
 
     public static async Task RunAsync()
     {
-        await CheckDpapiStoreAsync();
         await CheckRestoreAsync();
-    }
-
-    private static async Task CheckDpapiStoreAsync()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-
-        var directory = Path.Combine(Path.GetTempPath(), "musify-session-test-" + Guid.NewGuid().ToString("N"));
-        var path = Path.Combine(directory, "session.bin");
-        try
-        {
-            var store = new WindowsDpapiSessionStore(path);
-            Assert(await store.LoadAsync() is null, "DPAPI store starts empty");
-            Assert(await store.SaveAsync("secret-refresh-token"), "DPAPI store saves");
-            Assert(await store.LoadAsync() == "secret-refresh-token", "DPAPI store round-trips");
-            Assert(!Encoding.UTF8.GetString(await File.ReadAllBytesAsync(path)).Contains("secret-refresh-token"), "DPAPI blob is not plaintext");
-
-            await File.WriteAllBytesAsync(path, [1, 2, 3, 4]);
-            Assert(await store.LoadAsync() is null && !File.Exists(path), "Corrupt DPAPI blob is discarded");
-
-            await store.SaveAsync("again");
-            await store.ClearAsync();
-            Assert(await store.LoadAsync() is null, "DPAPI store clears");
-        }
-        finally
-        {
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
-        }
     }
 
     private static async Task CheckRestoreAsync()

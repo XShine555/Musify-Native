@@ -37,7 +37,7 @@ All detailed command output is preserved in `.artifacts/refactor/phase-0/`. No a
 
 ## Phase 1 — Mechanical standardization
 
-Status: complete; awaiting parent review.
+Status: complete; parent review approved.
 
 Phase 1 changes:
 
@@ -60,3 +60,33 @@ Validation results:
 | Visual parity | Pass: all 95 phase1 PNGs match the 95 phase0 reference PNGs by SHA256. |
 
 Detailed build, test, formatter, and visual comparison output is preserved in `.artifacts/refactor/phase-1/`. No behavior or API wire contracts were changed. Phase 2 remains pending parent review.
+
+## Phase 2 — Core boundary and MVVM toolkit
+
+Status: complete; awaiting parent review.
+
+Phase 2 changes:
+
+- Add `Native.Core`, a `net10.0` AOT-compatible library with the CommunityToolkit.Mvvm 8.4.2 dependency. Move models, API/auth/session services, non-platform playback code, and ViewModels into path-matched `Native.Core.*` namespaces. Move command helpers to `Native.Core/Mvvm/`.
+- Exclude nested Core sources from the app compile globs and reference Core from the app. Keep `PlaybackFactory`, `SecureSessionStoreFactory`, and platform implementations in the app. Add app, Core, console-test, and VisualTests projects to `Native.slnx`.
+- Link `musify.settings.json` as an embedded resource in Core and remove the app's duplicate resource. Auth configuration tests verify the embedded fallback and environment-variable precedence.
+- Inject `IAuthenticationRedirectFlow` into Core authentication. Keep desktop loopback/browser handling in `Platforms/Desktop/`, Android intent/callback handling and its registered URI validation in `Platforms/Android/`, and create the flow through an app-side factory. Preserve the five-minute timeout, callback redirect/state checks, PKCE S256 exchange, token exchange, and Android `MainActivity` callback dispatch.
+- Change the console test harness to reference only Core. Move the Windows DPAPI integration check to VisualTests, which references the app. Its temporary files stay under Native `.artifacts`.
+- Use Toolkit `ObservableObject` directly instead of a handwritten observable base. Convert the simple `TrackViewModel` properties and `UploadDraftViewModel.IsExplicit` to generated observable properties. Use Toolkit `RelayCommand` for synchronous commands. Keep the existing async command helpers because their UI `Execute` path enforces `CanExecute` and single-flight execution while `ExecuteAsync` deliberately bypasses those guards.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and 0 errors. |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and 0 errors. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 warnings and 0 errors. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`. Includes fake redirect checks for valid PKCE exchange, rejected redirect/state, cancellation, and embedded configuration fallback/precedence. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| Visual checks | Pass: ran `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-2/visual`; all headless checks completed at 390, 768, 1025, 1200, and 1360 px. |
+| Visual parity | Pass: all 95 phase2 PNGs match the 95 phase1 PNGs by SHA256. |
+| Formatter | Pass: `dotnet format Native.slnx --verify-no-changes --no-restore --severity warn`; exit code 0. The workspace reports that Android references did not load; the Android build above passed separately. The solution now includes all four app/Core/test projects. |
+| Boundaries | Pass: Core has no Avalonia, Android, LibVLC, or `Native.Platforms` references; `Tests/Native.Tests.csproj` references Core only. DPAPI coverage runs in the app-referencing VisualTests harness. |
+| Diff hygiene | Pass: `git diff --check` is clean. |
+
+Detailed build, test, formatter, and visual comparison output is preserved in `.artifacts/refactor/phase-2/`. Environment notes: the sandbox could not reach NuGet for the new package, so `CommunityToolkit.Mvvm` was restored once through the approved project-scoped restore and is now cached. The desktop-only VisualTests project-reference build needs `-m:1` in this environment; its parallel child-worker negotiation exited with no reported errors. Formatting workspace Android-reference warnings remain an environment limitation, covered by the separate passing Android build. No device, emulator, browser, or real service was used.

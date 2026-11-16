@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using LibVLCSharp.Shared;
-using Native.Playback;
+using Native.Core.Playback;
 
 namespace Native.Platforms.Desktop;
 
@@ -59,7 +59,7 @@ public sealed class VlcMediaPlayback : IMediaPlayback
             return;
         }
 
-        Core.Initialize();
+        LibVLCSharp.Shared.Core.Initialize();
         _library = new LibVLC("--no-video", "--quiet");
         _player = new MediaPlayer(_library);
         _player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());

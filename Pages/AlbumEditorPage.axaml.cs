@@ -4,8 +4,8 @@ using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Media.Imaging;
-using Native.Models;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

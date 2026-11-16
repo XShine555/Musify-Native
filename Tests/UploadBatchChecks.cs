@@ -1,5 +1,5 @@
-using Native.Models;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.ViewModels;
 
 namespace Native.Tests;
 

@@ -3,7 +3,6 @@ using Android.Content.PM;
 using Avalonia.Android;
 using Android.Content;
 using Android.OS;
-using Native.Services;
 
 namespace Native.Platforms.Android;
 
@@ -34,7 +33,7 @@ public class MainActivity : AvaloniaMainActivity
     {
         if (System.Uri.TryCreate(intent?.DataString, System.UriKind.Absolute, out var callback))
         {
-            AuthenticationService.HandleCallback(callback);
+            AndroidAuthenticationRedirectFlow.HandleCallback(callback);
         }
     }
 }

@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Native.Models;
-using Native.Playback;
-using Native.Services;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.Playback;
+using Native.Core.Services;
+using Native.Core.ViewModels;
 
 namespace Native.Tests;
 

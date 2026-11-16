@@ -8,7 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
 
@@ -26,6 +26,8 @@ internal static class Program
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, ShouldRenderOnUIThread = true })
             .SetupWithoutStarting();
+
+        Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).GetAwaiter().GetResult();
 
         if (args.Length >= 2 && args[1] == "text-colors")
         {
@@ -239,7 +241,7 @@ internal static class Program
         var uploadPage = (Native.Pages.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         foreach (var title in new[] { "Midnight City", "Space Song", "Sunset Lover" })
         {
-            var draft = uploadPage.Batch!.Add(new Native.Models.UploadAsset(title + ".mp3", "mp3", "audio/mpeg", 3, () => Task.FromResult<Stream>(new MemoryStream([1, 2, 3]))));
+            var draft = uploadPage.Batch!.Add(new Native.Core.Models.UploadAsset(title + ".mp3", "mp3", "audio/mpeg", 3, () => Task.FromResult<Stream>(new MemoryStream([1, 2, 3]))));
         }
         Capture(window, outputDirectory, $"native-upload-review-{width}");
         if (width <= 1024) VerifyListViewport(view, "ReviewScroll", 80);

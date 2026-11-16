@@ -5,8 +5,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Native.Models;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

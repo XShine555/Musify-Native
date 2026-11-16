@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="vm:MusifyViewModel">
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
         <Style Selector="Border.upload-editor-surface.compact Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>

@@ -3,6 +3,7 @@ using Native.Platforms.Android;
 #else
 using Native.Platforms.Desktop;
 #endif
+using Native.Core.Services;
 
 namespace Native.Services;
 

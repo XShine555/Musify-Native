@@ -5,9 +5,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Native;
-using Native.Models;
-using Native.Services;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.Services;
+using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
 

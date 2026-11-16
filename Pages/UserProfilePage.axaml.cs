@@ -4,7 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

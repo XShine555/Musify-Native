@@ -67,7 +67,7 @@ internal static class CatalogAuditChecks
             Wait(window, () => fixture.ViewModel.Search.Users.Count > 0);
             var userCard = page.FindControl<ItemsControl>("UserResults")!.GetVisualDescendants().OfType<Button>()
                 .First(button => button.Classes.Contains("search-user"));
-            var selectedUser = (Native.Models.UserSummary)userCard.DataContext!;
+            var selectedUser = (Native.Core.Models.UserSummary)userCard.DataContext!;
             Click(window, userCard);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is UserProfilePage &&
                                fixture.ViewModel.ProfileUser?.Id == selectedUser.Id && !fixture.ViewModel.IsBusy);
@@ -84,7 +84,7 @@ internal static class CatalogAuditChecks
             var returnedExplore = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Check(fixture.ViewModel.Search.Tracks.Count > 0, "Explore return is exercised with previous search results still loaded");
             Program.Capture(window, directory, $"explore-after-search-{width}");
-            Check(!returnedExplore.GetVisualDescendants().OfType<Button>().Any(button => button.DataContext is Native.ViewModels.TrackViewModel),
+            Check(!returnedExplore.GetVisualDescendants().OfType<Button>().Any(button => button.DataContext is Native.Core.ViewModels.TrackViewModel),
                 "Explore contains genre navigation and does not leak the previous search's song rows");
 
             var disabled = new Button { IsEnabled = false };

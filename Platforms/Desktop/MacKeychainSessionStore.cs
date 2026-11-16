@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
-using Native.Services;
+using Native.Core.Services;
 
 namespace Native.Platforms.Desktop;
 

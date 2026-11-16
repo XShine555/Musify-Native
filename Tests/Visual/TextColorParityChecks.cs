@@ -67,8 +67,8 @@ internal static class TextColorParityChecks
         view.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
         var genrePicker = new GenrePicker();
-        genrePicker.SetOptions([new Native.Models.AvailableGenre("Pop", Array.Empty<string>()),
-            new Native.Models.AvailableGenre("Rock", Array.Empty<string>())]);
+        genrePicker.SetOptions([new Native.Core.Models.AvailableGenre("Pop", Array.Empty<string>()),
+            new Native.Core.Models.AvailableGenre("Rock", Array.Empty<string>())]);
         genrePicker.SetSelected(["Pop"]);
         var primaryButton = new Button { Content = "Upload songs", Classes = { "primary-action" } };
         var secondaryButton = new Button { Content = "Add genre", Classes = { "text-action" } };

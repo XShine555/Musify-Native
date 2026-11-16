@@ -6,7 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Controls.Chrome;
 using Avalonia.Media;
 using System.Globalization;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
 

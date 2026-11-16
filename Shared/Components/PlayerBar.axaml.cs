@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input;
 using System.ComponentModel;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
 

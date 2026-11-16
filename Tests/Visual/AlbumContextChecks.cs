@@ -11,9 +11,9 @@ using System.Collections;
 using System.Text.Json;
 using Native.Shared.Components;
 using Native;
-using Native.Models;
+using Native.Core.Models;
 using Native.Pages;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
 

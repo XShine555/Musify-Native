@@ -1,7 +1,7 @@
 #if !ANDROID
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Native.Services;
+using Native.Core.Services;
 
 namespace Native.Platforms.Desktop;
 

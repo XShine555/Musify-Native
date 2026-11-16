@@ -5,10 +5,12 @@ using Avalonia.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Native.Pages;
+using Native.Core.Playback;
 using Native.Playback;
 using Native.Shared.Components;
+using Native.Core.Services;
 using Native.Services;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native;
 
@@ -57,7 +59,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             var playback = PlaybackFactory.Create();
             try
             {
-                var authentication = new AuthenticationService(_authenticationHttpClient!, null, SecureSessionStoreFactory.Create());
+                var authentication = new AuthenticationService(_authenticationHttpClient!, null, SecureSessionStoreFactory.Create(),
+                    AuthenticationRedirectFlowFactory.Create());
                 var options = MusifyApiOptions.FromEnvironment();
                 var api = new MusifyApiClient(_httpClient!, options, authentication);
                 var remoteQueue = new RemoteQueueClient(_httpClient!, options, authentication);
@@ -116,7 +119,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         }
     }
 
-    private void RequestPlaylistDeletion(Native.Models.Playlist playlist)
+    private void RequestPlaylistDeletion(Native.Core.Models.Playlist playlist)
     {
         if (DialogHost.Content is not null) return;
         var confirmation = new ConfirmationPanel

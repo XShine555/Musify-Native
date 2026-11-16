@@ -37,7 +37,7 @@ public partial class SideBar : UserControl
 
     private void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is Button { Tag: Native.ViewModels.CollectionViewModel collection })
+        if (sender is Button { Tag: Native.Core.ViewModels.CollectionViewModel collection })
         {
             collection.OpenCommand.Execute(null);
         }

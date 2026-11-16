@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels"
+             xmlns:vm="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
              xmlns:controls="using:Avalonia.Controls.Primitives"
              x:Class="Native.Pages.UserProfilePage"

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Native.Services;
+using Native.Core.Services;
 
 namespace Native.Tests;
 
@@ -16,6 +16,12 @@ internal static class AuthConfigChecks
         try
         {
             foreach (var key in keys) Environment.SetEnvironmentVariable(key, null);
+            Assert(NativeConfiguration.GetValue("MUSIFY_OIDC_SCOPE", "oidcScope") == "openid profile email offline_access",
+                "Core reads the embedded settings fallback");
+            Environment.SetEnvironmentVariable("MUSIFY_OIDC_SCOPE", "  openid custom  ");
+            Assert(NativeConfiguration.GetValue("MUSIFY_OIDC_SCOPE", "oidcScope") == "openid custom",
+                "Environment configuration overrides the embedded fallback");
+            Environment.SetEnvironmentVariable("MUSIFY_OIDC_SCOPE", null);
             Assert(NativeAuthOptions.FromEnvironment() is null, "Missing OIDC configuration stays unconfigured");
 
             Configure("http://host.docker.internal:8088/realms/musify", "http://127.0.0.1:56618/callback", null);

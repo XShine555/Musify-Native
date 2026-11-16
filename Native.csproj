@@ -10,12 +10,13 @@
     <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
     <OptimizationPreference Condition="'$(TargetFramework)' == 'net10.0'">Speed</OptimizationPreference>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Native.Core/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
-    <EmbeddedResource Include="musify.settings.json" />
+    <Compile Remove="Native.Core/**/*.cs" />
+    <ProjectReference Include="Native.Core/Native.Core.csproj" />
     <AvaloniaResource Include="Assets/**" />
     <PackageReference Include="Avalonia" Version="12.1.4" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />

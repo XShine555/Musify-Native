@@ -7,9 +7,9 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Models;
+using Native.Core.Models;
 using Native.Pages;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
 

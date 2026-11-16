@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.MusicPage"
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.MusicPage"
              x:Name="MusicRoot" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Button.music-track:disabled /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Opacity" Value="1" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" /></Style>

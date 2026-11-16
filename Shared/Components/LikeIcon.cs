@@ -4,7 +4,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
 

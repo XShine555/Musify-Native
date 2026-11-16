@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using System.Collections.Specialized;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

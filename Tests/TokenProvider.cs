@@ -1,4 +1,4 @@
-using Native.Services;
+using Native.Core.Services;
 
 namespace Native.Tests;
 

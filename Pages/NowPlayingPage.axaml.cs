@@ -5,7 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Native.Shared.Components;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

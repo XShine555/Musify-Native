@@ -1,6 +1,6 @@
 using Android.Media;
 using Avalonia.Threading;
-using Native.Playback;
+using Native.Core.Playback;
 
 namespace Native.Platforms.Android;
 

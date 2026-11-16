@@ -1,0 +1,17 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Native.Core.Playback;
+
+public interface IMediaPlayback : IDisposable
+{
+    event Action<MediaPlaybackState>? StateChanged;
+    event Action? Ended;
+    Task PlayAsync(Uri streamUri, double? previewDurationSeconds = null, CancellationToken cancellationToken = default);
+    void Pause();
+    void Resume();
+    void Stop();
+    void Seek(double positionSeconds);
+    void SetVolume(double volume);
+}

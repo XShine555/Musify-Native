@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 

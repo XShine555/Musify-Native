@@ -5,7 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Data.Converters;
 using System.Text.RegularExpressions;
-using Native.Models;
+using Native.Core.Models;
 
 namespace Native.Shared.Components;
 

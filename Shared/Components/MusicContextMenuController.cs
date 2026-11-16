@@ -6,8 +6,8 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using Native.Models;
-using Native.ViewModels;
+using Native.Core.Models;
+using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
 

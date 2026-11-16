@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
-using Native.ViewModels;
+using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
@@ -163,7 +163,7 @@ public partial class AlbumsPage : UserControl
         }
     }
 
-    private MenuItem CreatePlaylistMenuItem(Native.Models.Album album)
+    private MenuItem CreatePlaylistMenuItem(Native.Core.Models.Album album)
     {
         var playlists = _viewModel?.Playlists.Where(item => item.Playlist is not null).ToArray() ?? [];
         var parent = new MenuItem
