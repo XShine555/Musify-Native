@@ -4,7 +4,7 @@ using System.Text.Json;
 using Native.Core.Models;
 using Native.Core.Services;
 
-namespace Native.Core.Playback;
+namespace Native.Core.PlayBack;
 
 public sealed class RemoteQueueClient : IAsyncDisposable
 {

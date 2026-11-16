@@ -6,7 +6,7 @@ using Native.Core.Features.Library;
 using Native.Core.Features.Profile;
 using Native.Core.Mvvm;
 using Native.Core.Models;
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 using Native.Core.Services;
 using Native.Core.State;
 using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;

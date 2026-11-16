@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Native.Core.Playback;
+namespace Native.Core.PlayBack;
 
 /// <summary>Reports cumulative audible time, excluding seeks and paused intervals.</summary>
 public sealed class ListenTracker(

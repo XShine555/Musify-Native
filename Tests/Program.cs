@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using Native.Tests;
 using Native.Core.Services;
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 
 var trackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 Native.Tests.NavigationChecks.Run();

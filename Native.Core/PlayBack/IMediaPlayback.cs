@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Native.Core.Playback;
+namespace Native.Core.PlayBack;
 
 public interface IMediaPlayback : IDisposable
 {

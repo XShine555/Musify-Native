@@ -3,7 +3,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Native.Core.Models;
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 using Native.Core.State;
 using Native.Core.Services;
 using Native.Core.ViewModels;

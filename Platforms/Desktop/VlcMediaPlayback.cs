@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using LibVLCSharp.Shared;
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 
 namespace Native.Platforms.Desktop;
 

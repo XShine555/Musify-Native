@@ -3,9 +3,9 @@ using Native.Platforms.Android;
 #else
 using Native.Platforms.Desktop;
 #endif
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 
-namespace Native.Playback;
+namespace Native.PlayBack;
 
 public static class PlaybackFactory
 {

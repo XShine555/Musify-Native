@@ -1,9 +1,9 @@
 using Avalonia.Controls;
-using Native.Core.Playback;
+using Native.Core.PlayBack;
 using Native.Core.Services;
 using Native.Core.State;
 using Native.Core.ViewModels;
-using Native.Playback;
+using Native.PlayBack;
 using Native.Services;
 using Native.Shell.Services;
 
