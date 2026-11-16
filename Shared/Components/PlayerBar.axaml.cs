@@ -1,4 +1,5 @@
 using Avalonia;
+using Native.Core.Features.Player;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input;
@@ -21,9 +22,9 @@ public partial class PlayerBar : UserControl
         DataContextChanged += OnDataContextChanged;
         AttachedToVisualTree += (_, _) => ObserveViewModel();
         DetachedFromVisualTree += (_, _) => StopObserving();
-        ProgressSlider.AttachPointerInput(() => (DataContext as MusifyViewModel)?.SeekCommand.Execute(null));
+        ProgressSlider.AttachPointerInput(() => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null));
         VolumeSlider.AttachPointerInput(null);
-        ProgressSlider.KeyUp += (_, _) => (DataContext as MusifyViewModel)?.SeekCommand.Execute(null);
+        ProgressSlider.KeyUp += (_, _) => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null);
     }
 
     public void SetApplicationWidth(double width)
@@ -86,7 +87,7 @@ public partial class PlayerBar : UserControl
 
         if (DataContext is MusifyViewModel viewModel)
         {
-            UpdatePlaybackIcon(viewModel.IsPlaying);
+            UpdatePlaybackIcon(viewModel.Player.IsPlaying);
         }
     }
 
@@ -128,16 +129,16 @@ public partial class PlayerBar : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MusifyViewModel.CurrentTrack) or nameof(MusifyViewModel.IsPlaying) or nameof(MusifyViewModel.Volume) or nameof(MusifyViewModel.IsShuffle) or nameof(MusifyViewModel.IsRepeat)) UpdateIconStates();
+        if (eventArgs.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.IsPlaying) or nameof(PlayerViewModel.Volume) or nameof(PlayerViewModel.IsShuffle) or nameof(PlayerViewModel.IsRepeat)) UpdateIconStates();
     }
 
     private void UpdateIconStates()
     {
         if (_viewModel is null) return;
-        UpdatePlaybackIcon(_viewModel.IsPlaying);
-        BindIconColor(ShuffleActionIcon, _viewModel.IsShuffle);
-        BindIconColor(RepeatActionIcon, _viewModel.IsRepeat);
-        VolumeIcon.Kind = _viewModel.Volume <= 0 ? "VolumeOff" : _viewModel.Volume <= 0.5 ? "VolumeDown" : "Volume";
+        UpdatePlaybackIcon(_viewModel.Player.IsPlaying);
+        BindIconColor(ShuffleActionIcon, _viewModel.Player.IsShuffle);
+        BindIconColor(RepeatActionIcon, _viewModel.Player.IsRepeat);
+        VolumeIcon.Kind = _viewModel.Player.Volume <= 0 ? "VolumeOff" : _viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";
     }
 
     private static void BindIconColor(MusifyIcon icon, bool accent)

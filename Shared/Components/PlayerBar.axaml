@@ -46,52 +46,52 @@
                         Cursor="Hand" Focusable="True" AutomationProperties.Name="Open now playing"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         PointerReleased="OnCoverPointerReleased" KeyDown="OnCoverKeyDown">
-                    <components:ArtworkImage Address="{Binding CurrentTrack.CoverUrl}"
+                    <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
                                                 />
                 </Border>
                 <StackPanel x:Name="CurrentDetails" Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding CurrentTrack.Title}" FontSize="14" FontWeight="Medium" LineHeight="20"
+                    <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="14" FontWeight="Medium" LineHeight="20"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding CurrentTrack.ArtistName}" FontSize="11" LineHeight="16"
+                    <TextBlock Text="{Binding Player.CurrentTrack.ArtistName}" FontSize="11" LineHeight="16"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <Button x:Name="LikeButton" Grid.Column="2" Classes="player-icon-button" Width="24" Height="32"
-                        Command="{Binding CurrentTrack.ToggleLikeCommand}"
-                        IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding HasCurrentTrack}"
+                        Command="{Binding Player.CurrentTrack.ToggleLikeCommand}"
+                        IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding Player.HasCurrentTrack}"
                         ToolTip.Tip="Like track" AutomationProperties.Name="Like track">
-                    <components:LikeIcon Track="{Binding CurrentTrack}" Size="24" ArtworkScale="1.1,1.1" />
+                    <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" ArtworkScale="1.1,1.1" />
                 </Button>
             </Grid>
             <Grid x:Name="PlaybackPanel" Grid.Column="1" RowDefinitions="40,14" RowSpacing="8"
                   VerticalAlignment="Center" MinWidth="216">
                 <StackPanel x:Name="PlaybackButtons" Orientation="Horizontal"
                             HorizontalAlignment="Center" Spacing="16">
-                    <ToggleButton x:Name="ShuffleButton" Classes="player-icon-button" IsChecked="{Binding IsShuffle, Mode=OneWay}"
-                                  Command="{Binding ToggleShuffleCommand}" ToolTip.Tip="Shuffle playback"
+                    <ToggleButton x:Name="ShuffleButton" Classes="player-icon-button" IsChecked="{Binding Player.IsShuffle, Mode=OneWay}"
+                                  Command="{Binding Player.ToggleShuffleCommand}" ToolTip.Tip="Shuffle playback"
                                   AutomationProperties.Name="Shuffle playback">
                         <components:MusifyIcon x:Name="ShuffleActionIcon" Kind="Shuffle" Size="16" ArtworkScale="1.25,1.25"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </ToggleButton>
-                    <Button x:Name="PreviousButton" Classes="player-icon-button" Command="{Binding PreviousCommand}"
+                    <Button x:Name="PreviousButton" Classes="player-icon-button" Command="{Binding Player.PreviousCommand}"
                             ToolTip.Tip="Previous track" AutomationProperties.Name="Previous track">
                         <components:MusifyIcon Kind="Previous" Size="16" ArtworkScale="1.7692307692307692,1.775"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
                     <Button x:Name="PlayButton" Width="40" Height="40" CornerRadius="20"
-                            Classes="primary-action" Command="{Binding PlayPauseCommand}"
+                            Classes="primary-action" Command="{Binding Player.PlayPauseCommand}"
                             ToolTip.Tip="Play or pause" AutomationProperties.Name="Play or pause">
                         <Button.Template><ControlTemplate><Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource Musify.Brush.Accent.Primary}" HorizontalAlignment="Center" VerticalAlignment="Center"><!-- Local Background keeps state styles (disabled, hover) from painting a square over the circle. --><ContentPresenter Background="Transparent" CornerRadius="20" Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" /></Border></ControlTemplate></Button.Template>
                         <components:MusifyIcon x:Name="PlaybackActionIcon" Kind="Play" Size="20" ArtworkScale="1.4545454545454546,1.4285714285714286"
                                                Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                     </Button>
-                    <Button x:Name="NextButton" Classes="player-icon-button" Command="{Binding NextCommand}"
+                    <Button x:Name="NextButton" Classes="player-icon-button" Command="{Binding Player.NextCommand}"
                             ToolTip.Tip="Next track" AutomationProperties.Name="Next track">
                         <components:MusifyIcon Kind="Next" Size="16" ArtworkScale="1.7692307692307692,1.775"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
-                    <ToggleButton x:Name="RepeatButton" Classes="player-icon-button" IsChecked="{Binding IsRepeat, Mode=OneWay}"
-                                  Command="{Binding ToggleRepeatCommand}" ToolTip.Tip="Repeat playback"
+                    <ToggleButton x:Name="RepeatButton" Classes="player-icon-button" IsChecked="{Binding Player.IsRepeat, Mode=OneWay}"
+                                  Command="{Binding Player.ToggleRepeatCommand}" ToolTip.Tip="Repeat playback"
                                   AutomationProperties.Name="Repeat playback">
                         <components:MusifyIcon x:Name="RepeatActionIcon" Kind="Repeat" Size="16" ArtworkScale="1.224553,1.150266"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -99,21 +99,21 @@
                 </StackPanel>
                 <Grid x:Name="ProgressPanel" Grid.Row="1" ColumnDefinitions="30,*,30"
                       ColumnSpacing="16" Height="14" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding PositionText}" FontSize="11"
+                    <TextBlock Text="{Binding Player.PositionText}" FontSize="11"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                VerticalAlignment="Center" />
                     <components:PlaybackRange x:Name="ProgressSlider" Classes="musify-range" Grid.Column="1" Minimum="0"
-                            Maximum="{Binding DurationSeconds}"
-                            Value="{Binding SeekPositionSeconds, Mode=TwoWay}"
-                            IsEnabled="{Binding CanSeek}" SmallChange="0.1" LargeChange="10" MinWidth="40" />
-                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="11"
+                            Maximum="{Binding Player.DurationSeconds}"
+                            Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
+                            IsEnabled="{Binding Player.CanSeek}" SmallChange="0.1" LargeChange="10" MinWidth="40" />
+                    <TextBlock Grid.Column="2" Text="{Binding Player.DurationText}" FontSize="11"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                VerticalAlignment="Center" />
                 </Grid>
             </Grid>
             <Grid x:Name="DevicePanel" Grid.Column="2" ColumnDefinitions="24,24,*,24" ColumnSpacing="16"
                         VerticalAlignment="Center" MinWidth="124" MaxWidth="235">
-                <Button x:Name="TakeOverButton" Width="24" Classes="player-icon-button" Command="{Binding TakeOverPlaybackCommand}"
+                <Button x:Name="TakeOverButton" Width="24" Classes="player-icon-button" Command="{Binding Player.TakeOverPlaybackCommand}"
                         IsVisible="{Binding IsSignedIn}" ToolTip.Tip="Play on this device"
                         AutomationProperties.Name="Play on this device">
                     <components:MusifyIcon Kind="Monitor" Size="24"
@@ -123,7 +123,7 @@
                                        Foreground="{DynamicResource Musify.Brush.Icon.Secondary}"
                                        VerticalAlignment="Center" />
                 <components:PlaybackRange x:Name="VolumeSlider" ThumbSize="0" Grid.Column="2" Classes="musify-range volume-range" Foreground="{DynamicResource Musify.Brush.Text.Primary}" Minimum="0" Maximum="1"
-                        Value="{Binding Volume, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1" MinWidth="80"
+                        Value="{Binding Player.Volume, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1" MinWidth="80"
                         ToolTip.Tip="Volume" VerticalAlignment="Center" />
                 <Button x:Name="QueueButton" Grid.Column="3" Width="24" Classes="player-icon-button" Click="OnQueueClicked"
                         IsVisible="{Binding IsSignedIn}" ToolTip.Tip="Open queue"

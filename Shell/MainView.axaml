@@ -32,7 +32,7 @@
                                Width="285" HorizontalAlignment="Right" Margin="0,0,16,0"
                                IsVisible="False" />
         <components:PlayerBar x:Name="PlayerBar" Grid.Column="1" Grid.Row="3"
-                              Margin="0,0,16,0" IsVisible="{Binding HasCurrentTrack}" />
+                              Margin="0,0,16,0" IsVisible="{Binding Player.HasCurrentTrack}" />
         <components:BottomNavigation x:Name="NavigationBar" Grid.Column="1" Grid.Row="4"
                                      IsVisible="False" />
         <components:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="5" Grid.ColumnSpan="2"

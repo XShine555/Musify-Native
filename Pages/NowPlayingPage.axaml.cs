@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Native.Core.Features.Player;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
@@ -28,8 +29,8 @@ public partial class NowPlayingPage : UserControl
         AttachedToVisualTree += (_, _) => ObserveViewModel();
         DetachedFromVisualTree += (_, _) => StopObserving();
         KeyDown += OnPageKeyDown;
-        ProgressSlider.AttachPointerInput(() => _viewModel?.SeekCommand.Execute(null));
-        ProgressSlider.KeyUp += (_, _) => _viewModel?.SeekCommand.Execute(null);
+        ProgressSlider.AttachPointerInput(() => _viewModel?.Player.SeekCommand.Execute(null));
+        ProgressSlider.KeyUp += (_, _) => _viewModel?.Player.SeekCommand.Execute(null);
     }
 
     public void FocusBackButton() => BackButton.Focus();
@@ -46,8 +47,8 @@ public partial class NowPlayingPage : UserControl
     private void ApplyResponsiveLayout(Size size)
     {
         var isCompact = size.Width <= CompactBreakpoint;
-        ControlsPanel.IsVisible = isCompact && (_viewModel?.HasCurrentTrack ?? false);
-        QueueSection.IsVisible = isCompact && (_viewModel?.HasCurrentTrack ?? false);
+        ControlsPanel.IsVisible = isCompact && (_viewModel?.Player.HasCurrentTrack ?? false);
+        QueueSection.IsVisible = isCompact && (_viewModel?.Player.HasCurrentTrack ?? false);
 
         ScreenPanel.Margin = isCompact ? new Thickness(24) : new Thickness(24, 24, 24, 24);
         StagePanel.Spacing = isCompact ? 16 : 20;
@@ -83,7 +84,7 @@ public partial class NowPlayingPage : UserControl
         _viewModel = DataContext as MusifyViewModel;
         if (_viewModel is null) return;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        _viewModel.Queue.CollectionChanged += OnQueueChanged;
+        _viewModel.Queue.Items.CollectionChanged += OnQueueChanged;
         UpdateState();
         ApplyResponsiveLayout(Bounds.Size);
     }
@@ -92,7 +93,7 @@ public partial class NowPlayingPage : UserControl
     {
         if (_viewModel is null) return;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel.Queue.CollectionChanged -= OnQueueChanged;
+        _viewModel.Queue.Items.CollectionChanged -= OnQueueChanged;
         _viewModel = null;
     }
 
@@ -100,26 +101,26 @@ public partial class NowPlayingPage : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MusifyViewModel.IsPlaying) or nameof(MusifyViewModel.IsShuffle)
-            or nameof(MusifyViewModel.IsRepeat))
+        if (eventArgs.PropertyName is nameof(PlayerViewModel.IsPlaying) or nameof(PlayerViewModel.IsShuffle)
+            or nameof(PlayerViewModel.IsRepeat))
         {
             UpdateState();
         }
-        else if (eventArgs.PropertyName is nameof(MusifyViewModel.HasCurrentTrack))
+        else if (eventArgs.PropertyName is nameof(PlayerViewModel.HasCurrentTrack))
         {
             ApplyResponsiveLayout(Bounds.Size);
             // Nothing to show once playback is cleared (for example after signing out).
-            if (!_viewModel!.HasCurrentTrack) CloseRequested?.Invoke();
+            if (!_viewModel!.Player.HasCurrentTrack) CloseRequested?.Invoke();
         }
     }
 
     private void UpdateState()
     {
         if (_viewModel is null) return;
-        PlayIcon.Kind = _viewModel.IsPlaying ? "Pause" : "Play";
-        SetAccent(ShuffleIcon, _viewModel.IsShuffle);
-        SetAccent(RepeatIcon, _viewModel.IsRepeat);
-        EmptyQueueText.IsVisible = _viewModel.Queue.Count == 0;
+        PlayIcon.Kind = _viewModel.Player.IsPlaying ? "Pause" : "Play";
+        SetAccent(ShuffleIcon, _viewModel.Player.IsShuffle);
+        SetAccent(RepeatIcon, _viewModel.Player.IsRepeat);
+        EmptyQueueText.IsVisible = _viewModel.Queue.Items.Count == 0;
     }
 
     private static void SetAccent(MusifyIcon icon, bool accent)

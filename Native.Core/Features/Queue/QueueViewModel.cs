@@ -1,0 +1,36 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Native.Core.Mvvm;
+using Native.Core.PlayBack;
+using Native.Core.ViewModels;
+
+namespace Native.Core.Features.Queue;
+
+/// <summary>The playback queue and its reorder and remove commands, backed by the playback coordinator.</summary>
+public sealed class QueueViewModel : ObservableObject
+{
+    private readonly PlaybackCoordinator _playback;
+
+    public QueueViewModel(PlaybackCoordinator playback)
+    {
+        _playback = playback;
+        RemoveQueueEntryCommand = new AsyncParameterCommand<TrackViewModel>(track => _playback.RemoveQueueEntryAsync(track),
+            track => track.QueueEntryId is not null && _playback.CanControlPlayback);
+        MoveQueueEntryCommand = new AsyncParameterCommand<QueueEntryMoveRequest>(request => _playback.MoveQueueEntryAsync(request),
+            _ => _playback.CanControlPlayback);
+        _playback.CommandsChanged += () =>
+        {
+            RemoveQueueEntryCommand.NotifyCanExecuteChanged();
+            MoveQueueEntryCommand.NotifyCanExecuteChanged();
+        };
+        _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+    }
+
+    /// <summary>Queue entries, kept in sync with the coordinator's queue collection.</summary>
+    public ObservableCollection<TrackViewModel> Items => _playback.Queue;
+    public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
+    public bool HasCurrentTrack => _playback.HasCurrentTrack;
+    public bool IsSignedIn => _playback.IsSignedIn;
+    public AsyncParameterCommand<TrackViewModel> RemoveQueueEntryCommand { get; }
+    public AsyncParameterCommand<QueueEntryMoveRequest> MoveQueueEntryCommand { get; }
+}

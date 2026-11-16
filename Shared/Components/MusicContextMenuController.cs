@@ -104,8 +104,8 @@ public sealed class MusicContextMenuController : IDisposable
             items.Add(BuildPlaylistPicker(track));
         }
 
-        if (track.QueueEntryId is not null && _viewModel.RemoveQueueEntryCommand.CanExecute(track))
-            items.Add(Action("Remove from queue", "TrashOutlined", true, () => _viewModel.RemoveQueueEntryCommand.Execute(track)));
+        if (track.QueueEntryId is not null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
+            items.Add(Action("Remove from queue", "TrashOutlined", true, () => _viewModel.Queue.RemoveQueueEntryCommand.Execute(track)));
 
         if (_viewModel.Library.CanManageSelectedCollection &&
             _viewModel.Library.SelectedCollection is { Playlist: { } playlist } selected &&

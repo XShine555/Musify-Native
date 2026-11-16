@@ -3,6 +3,8 @@ using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Features.Home;
 using Native.Core.Features.Library;
+using Native.Core.Features.Player;
+using Native.Core.Features.Queue;
 using Native.Core.Features.Profile;
 using Native.Core.Mvvm;
 using Native.Core.Models;
@@ -40,8 +42,10 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         _navigation = navigation ?? new NavigationService();
         Playback = new PlaybackCoordinator(_api, playback, _session, _remoteQueue, _uiDispatcher, RunLoadingAsync,
             SetError, ClearError, message => ErrorMessage = message, PlaybackSources, CreateQueueTrack, OnRemotePlaybackSessionReset);
-        Playback.CommandsChanged += NotifyPlaybackCommands;
-        Playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+        Player = new PlayerViewModel(Playback);
+        Queue = new QueueViewModel(Playback);
+        Player.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+        Queue.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         ProfileViewModel? profileViewModel = null;
         Library = new LibraryViewModel(_api, _session, libraryStore, trackLibrary, playlistLibrary, albumLibrary,
             _uiDispatcher, _navigation, RunLoadingAsync, SetError, ClearError, () => ErrorMessage, PlayTrackAsync, PlayCollectionAsync,
@@ -63,16 +67,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             Playback.PlayTracksAsync, Playback.StartRemotePlaybackAsync, _remoteQueue is not null, _session, SignInCommand, ExploreCommand);
         Library.PlaylistsChanged += OnLibraryPlaylistsChanged;
         OnLibraryPlaylistsChanged();
-        PlayPauseCommand = new AsyncRelayCommand(() => Playback.TogglePlaybackAsync(), () => Playback.CurrentTrack is not null && Playback.CanControlPlayback);
-        PreviousCommand = new AsyncRelayCommand(() => Playback.PlayPreviousAsync(), () => IsSignedIn && Playback.CanControlPlayback && Playback.CurrentQueue.Count > 0);
-        NextCommand = new AsyncRelayCommand(() => Playback.PlayNextAsync(), () => IsSignedIn && Playback.CanControlPlayback && Playback.CurrentQueue.Count > 0);
-        ToggleShuffleCommand = new AsyncRelayCommand(() => Playback.ToggleShuffleAsync(), () => IsSignedIn && Playback.CanControlPlayback);
-        ToggleRepeatCommand = new AsyncRelayCommand(() => Playback.ToggleRepeatAsync(), () => IsSignedIn && Playback.CanControlPlayback);
-        SeekCommand = new AsyncRelayCommand(() => SeekAsync(Playback.SeekPositionSeconds), () => Playback.CanSeek);
-        TakeOverPlaybackCommand = new AsyncRelayCommand(() => Playback.TakeOverPlaybackAsync(), () => IsSignedIn && _remoteQueue is not null && Playback.IsPlayingOnAnotherDevice);
-        RemoveQueueEntryCommand = new AsyncParameterCommand<TrackViewModel>(track => Playback.RemoveQueueEntryAsync(track), track => track.QueueEntryId is not null && Playback.CanControlPlayback);
-        MoveQueueEntryCommand = new AsyncParameterCommand<QueueEntryMoveRequest>(request => Playback.MoveQueueEntryAsync(request), _ => Playback.CanControlPlayback);
-
         _session.Changed += OnSessionChanged;
         ExploreTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasExploreTracks));
     }
@@ -82,7 +76,8 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public LibraryViewModel Library { get; }
     public HomeViewModel Home { get; }
     public ObservableCollection<TrackViewModel> ExploreTracks { get; } = [];
-    public ObservableCollection<TrackViewModel> Queue => Playback.Queue;
+    public PlayerViewModel Player { get; }
+    public QueueViewModel Queue { get; }
     public string DisplayName => _session.CurrentUser?.Name ?? string.Empty;
     public string Initials => string.Concat(DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
 
@@ -122,27 +117,11 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public string? CurrentAccountId => _session.AccountId;
     public bool IsAuthenticated => IsSignedIn;
     public bool CanLike => IsSignedIn;
-    public bool IsPlaybackOwnedByThisDevice => Playback.IsPlaybackOwnedByThisDevice;
-    public bool IsPlayingOnAnotherDevice => Playback.IsPlayingOnAnotherDevice;
-    public bool CanSeek => Playback.CanSeek;
     public bool CanSignIn => _session.IsConfigured;
     public string AccountName => _session.CurrentUser?.Name ?? (_session.IsConfigured ? "Not signed in" : "Sign in unavailable");
-    public string PlaybackActionText => Playback.PlaybackActionText;
     public SearchViewModel Search { get; }
     public ProfileViewModel Profile { get; }
     public ObservableCollection<TrackViewModel> SearchResults => Search.Tracks;
-    public bool IsPlaying => Playback.IsPlaying;
-    public bool IsShuffle => Playback.IsShuffle;
-    public bool IsRepeat => Playback.IsRepeat;
-    public double Volume { get => Playback.Volume; set => Playback.Volume = value; }
-    public double PositionSeconds => Playback.PositionSeconds;
-    public double SeekPositionSeconds { get => Playback.SeekPositionSeconds; set => Playback.SeekPositionSeconds = value; }
-    public double DurationSeconds => Playback.DurationSeconds;
-    public string PositionText => Playback.PositionText;
-    public string DurationText => Playback.DurationText;
-    public TrackViewModel? CurrentTrack => Playback.CurrentTrack;
-    public bool HasCurrentTrack => Playback.HasCurrentTrack;
-    public IReadOnlyList<TrackViewModel> CurrentQueue => Playback.CurrentQueue;
 
     public AsyncRelayCommand SearchCommand { get; }
     public AsyncRelayCommand LoadMoreCommand { get; }
@@ -150,15 +129,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public AsyncRelayCommand SignInCommand { get; }
     public AsyncRelayCommand SignOutCommand { get; }
     public RelayCommand ExploreCommand { get; }
-    public AsyncRelayCommand PlayPauseCommand { get; }
-    public AsyncRelayCommand PreviousCommand { get; }
-    public AsyncRelayCommand NextCommand { get; }
-    public AsyncRelayCommand ToggleShuffleCommand { get; }
-    public AsyncRelayCommand ToggleRepeatCommand { get; }
-    public AsyncRelayCommand SeekCommand { get; }
-    public AsyncRelayCommand TakeOverPlaybackCommand { get; }
-    public AsyncParameterCommand<TrackViewModel> RemoveQueueEntryCommand { get; }
-    public AsyncParameterCommand<QueueEntryMoveRequest> MoveQueueEntryCommand { get; }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -314,13 +284,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         await Playback.PlayTracksAsync(collection.Tracks.ToList());
     }
 
-    public void Seek(double positionSeconds) => _ = SeekAsync(positionSeconds);
-
-    public Task SeekAsync(double positionSeconds, CancellationToken cancellationToken = default) =>
-        Playback.SeekAsync(positionSeconds, cancellationToken);
-
-    public void SetVolume(double volume) => Volume = volume;
-
     public void Dispose()
     {
         _ = DisposeAsync();
@@ -366,18 +329,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         Profile.InvalidatePendingRequests();
         Home.InvalidatePendingRequests();
         Search.InvalidateSessionRequests();
-    }
-
-    private void NotifyPlaybackCommands()
-    {
-        SeekCommand.NotifyCanExecuteChanged();
-        PlayPauseCommand.NotifyCanExecuteChanged();
-        PreviousCommand.NotifyCanExecuteChanged();
-        NextCommand.NotifyCanExecuteChanged();
-        ToggleShuffleCommand.NotifyCanExecuteChanged();
-        ToggleRepeatCommand.NotifyCanExecuteChanged();
-        TakeOverPlaybackCommand.NotifyCanExecuteChanged();
-        RemoveQueueEntryCommand.NotifyCanExecuteChanged();
     }
 
     private void UpdateSearchFollowState(string userId, bool isFollowing)
@@ -476,10 +427,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         OnPropertyChanged(nameof(CanLike));
         OnPropertyChanged(nameof(AccountName));
         OnPropertyChanged(nameof(CanSignIn));
-        OnPropertyChanged(nameof(IsPlaybackOwnedByThisDevice));
-        OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
-        OnPropertyChanged(nameof(CanSeek));
-        NotifyPlaybackCommands();
+        Player.NotifyAccountChanged();
     }
 
     private async Task PlayFavoritesAsync()

@@ -1,4 +1,5 @@
 using Avalonia;
+using Native.Core.Features.Player;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
@@ -103,7 +104,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
 
     private void OpenNowPlaying()
     {
-        if (!_viewModel.HasCurrentTrack || NowPlayingHost.Content is not null) return;
+        if (!_viewModel.Player.HasCurrentTrack || NowPlayingHost.Content is not null) return;
         var page = new NowPlayingPage { DataContext = _viewModel };
         page.CloseRequested += CloseNowPlaying;
         NowPlayingHost.Content = page;
@@ -268,7 +269,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
 
     private void ToggleQueue()
     {
-        if (Bounds.Width > 1024 && _viewModel.HasCurrentTrack && _viewModel.IsSignedIn)
+        if (Bounds.Width > 1024 && _viewModel.Player.HasCurrentTrack && _viewModel.IsSignedIn)
         {
             _isQueueOpen = !_isQueueOpen;
             UpdateLayoutMode();
@@ -290,7 +291,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
     {
         var isDesktop = Bounds.Width > 1024;
         var isCompact = Bounds.Width <= 600;
-        var hasPlayer = _viewModel.HasCurrentTrack;
+        var hasPlayer = _viewModel.Player.HasCurrentTrack;
         var isFullScreenQueue = _isFullScreenQueue || NowPlayingHost.Content is not null;
 
         if (_isFullScreenQueue && isDesktop)
@@ -372,7 +373,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MusifyViewModel.HasCurrentTrack) or nameof(MusifyViewModel.IsSignedIn))
+        if (eventArgs.PropertyName is nameof(PlayerViewModel.HasCurrentTrack) or nameof(MusifyViewModel.IsSignedIn))
         {
             UpdateLayoutMode();
         }

@@ -312,13 +312,13 @@ internal static class Program
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        if (viewModel.PositionSeconds < 110 || viewModel.PositionSeconds > 140) throw new InvalidOperationException("Clicking the playback range did not seek the media engine.");
+        if (viewModel.Player.PositionSeconds < 110 || viewModel.Player.PositionSeconds > 140) throw new InvalidOperationException("Clicking the playback range did not seek the media engine.");
         var volume = window.GetVisualDescendants().OfType<Slider>().Single(control => control.Name == "VolumeSlider");
         point = volume.TranslatePoint(new Point(volume.Bounds.Width * 0.25, volume.Bounds.Height / 2), window)!.Value;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        if (viewModel.Volume < 0.15 || viewModel.Volume > 0.35) throw new InvalidOperationException("Clicking the volume range did not set the requested level.");
+        if (viewModel.Player.Volume < 0.15 || viewModel.Player.Volume > 0.35) throw new InvalidOperationException("Clicking the volume range did not set the requested level.");
         Console.WriteLine("PASS: Player ranges seek and change volume through headless pointer input.");
     }
 
@@ -373,8 +373,8 @@ internal static class Program
 
         playTask.GetAwaiter().GetResult();
         viewModel.Library.MyTracks.Remove(referenceTrack);
-        viewModel.Volume = 0.67;
-        viewModel.Seek(19);
+        viewModel.Player.Volume = 0.67;
+        viewModel.Player.Seek(19);
         Dispatcher.UIThread.RunJobs();
     }
 

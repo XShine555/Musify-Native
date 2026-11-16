@@ -33,26 +33,26 @@
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
             </Grid>
-            <StackPanel x:Name="DesktopCurrentTrack" DockPanel.Dock="Top" IsVisible="{Binding HasCurrentTrack}" Spacing="16"
+            <StackPanel x:Name="DesktopCurrentTrack" DockPanel.Dock="Top" IsVisible="{Binding Player.HasCurrentTrack}" Spacing="16"
                         Margin="0,0,0,16">
                 <Border Width="247" Height="247" CornerRadius="15" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                    <components:ArtworkImage Address="{Binding CurrentTrack.CoverUrl}"
+                    <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
                                                Width="247" Height="247" />
                 </Border>
                 <Grid ColumnDefinitions="*,32" ColumnSpacing="12">
                     <StackPanel VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="{Binding CurrentTrack.Title}" FontSize="18" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="18" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding CurrentTrack.ArtistName}" FontSize="13"
+                        <TextBlock Text="{Binding Player.CurrentTrack.ArtistName}" FontSize="13"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Button Grid.Column="1" Classes="icon-button"
-                            Command="{Binding CurrentTrack.ToggleLikeCommand}"
-                            IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding HasCurrentTrack}"
+                            Command="{Binding Player.CurrentTrack.ToggleLikeCommand}"
+                            IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding Player.HasCurrentTrack}"
                             AutomationProperties.Name="Like current track" ToolTip.Tip="Like current track">
-                        <components:LikeIcon Track="{Binding CurrentTrack}" Size="24" />
+                        <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" />
                     </Button>
                 </Grid>
             </StackPanel>
@@ -80,13 +80,13 @@
                 <Grid ColumnDefinitions="96,*" ColumnSpacing="16">
                     <Border Width="96" Height="96" CornerRadius="12" ClipToBounds="True"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                        <components:ArtworkImage Address="{Binding CurrentTrack.CoverUrl}"
+                        <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
                                                    Width="96" Height="96" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="{Binding CurrentTrack.Title}" FontSize="18"
+                        <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="18"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding CurrentTrack.ArtistName}" FontSize="14"
+                        <TextBlock Text="{Binding Player.CurrentTrack.ArtistName}" FontSize="14"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -99,7 +99,7 @@
                            VerticalAlignment="Center" />
             </Grid>
             <ScrollViewer x:Name="QueueScrollViewer" VerticalScrollBarVisibility="Hidden">
-                <ItemsControl ItemsSource="{Binding Queue}">
+                <ItemsControl ItemsSource="{Binding Queue.Items}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Grid ColumnDefinitions="*,32" ColumnSpacing="8" Margin="0,0,0,12">
@@ -120,7 +120,7 @@
                                     </Grid>
                                 </Button>
                                 <Button Grid.Column="1" Classes="icon-button"
-                                        Command="{Binding #QueueRoot.DataContext.RemoveQueueEntryCommand}"
+                                        Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="Remove from queue"
                                         AutomationProperties.Name="Remove from queue">
                                     <components:MusifyIcon Kind="Close" Size="18"

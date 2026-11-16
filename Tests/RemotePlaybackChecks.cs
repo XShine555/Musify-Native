@@ -26,23 +26,23 @@ internal static class RemotePlaybackChecks
         var viewModel = host.ViewModel;
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "Remote playback initializes with the catalog: " + viewModel.ErrorMessage);
-        Check(viewModel.CurrentTrack?.Id == TrackId && audio.PlayCalls == 0,
+        Check(viewModel.Player.CurrentTrack?.Id == TrackId && audio.PlayCalls == 0,
             "Restoring a shared queue displays its track without starting audio");
-        Check(viewModel.TakeOverPlaybackCommand.CanExecute(null) && !viewModel.PlayPauseCommand.CanExecute(null),
+        Check(viewModel.Player.TakeOverPlaybackCommand.CanExecute(null) && !viewModel.Player.PlayPauseCommand.CanExecute(null),
             "A different active device requires explicit playback takeover");
-        await viewModel.SeekAsync(90);
+        await viewModel.Player.SeekAsync(90);
         Check(handler.SeekRequests == 0 && audio.SeekCalls == 0, "Seeking cannot change another device's playback");
 
-        await viewModel.TakeOverPlaybackCommand.ExecuteAsync();
-        Check(remote.OwnsPlayback && !viewModel.IsPlaying, "Taking over a paused session preserves its paused state");
+        await viewModel.Player.TakeOverPlaybackCommand.ExecuteAsync();
+        Check(remote.OwnsPlayback && !viewModel.Player.IsPlaying, "Taking over a paused session preserves its paused state");
         Check(audio.PlayCalls == 0, "Taking over a paused session never briefly starts native audio");
-        await viewModel.SeekAsync(34);
-        Check(handler.SeekRequests == 1 && remote.Snapshot?.State.PositionSeconds == 34 && viewModel.PositionSeconds == 34,
+        await viewModel.Player.SeekAsync(34);
+        Check(handler.SeekRequests == 1 && remote.Snapshot?.State.PositionSeconds == 34 && viewModel.Player.PositionSeconds == 34,
             "Owned seeking updates the authoritative queue and the visible position");
-        await viewModel.PlayPauseCommand.ExecuteAsync();
-        Check(viewModel.IsPlaying && audio.PlayCalls > 0, "A paused restored session starts real audio when Play is requested");
+        await viewModel.Player.PlayPauseCommand.ExecuteAsync();
+        Check(viewModel.Player.IsPlaying && audio.PlayCalls > 0, "A paused restored session starts real audio when Play is requested");
         await auth.SignOutAsync();
-        Check(viewModel.CurrentTrack is null && viewModel.Queue.Count == 0 && audio.StopCalls > 0,
+        Check(viewModel.Player.CurrentTrack is null && viewModel.Queue.Items.Count == 0 && audio.StopCalls > 0,
             "Signing out cancels remote playback and clears the visible queue");
     }
 

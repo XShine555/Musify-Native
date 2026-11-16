@@ -86,7 +86,7 @@ internal static class WorkflowChecks
         delayedStream.SetResult();
         await playTask;
         Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
-        Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 && viewModel.Queue.Count == 0 && viewModel.CurrentTrack is null,
+        Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 && viewModel.Queue.Items.Count == 0 && viewModel.Player.CurrentTrack is null,
             "Sign-out clears private music and playback state");
 
         auth.SetUser(new("owner", "Owner"));

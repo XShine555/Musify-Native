@@ -33,11 +33,11 @@ public partial class QueuePanel : UserControl
         QueueSurface.Classes.Set("mobile", isMobile);
         QueueSurface.Padding = isMobile ? new Avalonia.Thickness(24) : new Avalonia.Thickness(16);
         DesktopHeader.IsVisible = !isMobile;
-        DesktopCurrentTrack.IsVisible = !isMobile && ((DataContext as Native.Core.ViewModels.MusifyViewModel)?.HasCurrentTrack ?? false);
+        DesktopCurrentTrack.IsVisible = !isMobile && ((DataContext as Native.Core.ViewModels.MusifyViewModel)?.Player.HasCurrentTrack ?? false);
         QueueDivider.IsVisible = !isMobile;
         MobileHeader.IsVisible = isMobile;
         MobileNowPlayingLabel.IsVisible = isMobile;
-        MobileCurrentTrack.IsVisible = isMobile && ((DataContext as Native.Core.ViewModels.MusifyViewModel)?.HasCurrentTrack ?? false);
+        MobileCurrentTrack.IsVisible = isMobile && ((DataContext as Native.Core.ViewModels.MusifyViewModel)?.Player.HasCurrentTrack ?? false);
         UpNextText.Text = isMobile ? "Up next" : "UP NEXT";
         UpNextText.Classes.Set("mobile", isMobile);
         UpNextHeader.Margin = isMobile ? new Avalonia.Thickness(0, 24, 0, 8) : new Avalonia.Thickness(0, 0, 0, 12);

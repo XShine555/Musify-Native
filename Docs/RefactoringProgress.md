@@ -255,3 +255,26 @@ Validation results:
 | VisualTests build | Pass: 0 errors. |
 | Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.5/visual/`. |
 | Visual parity | Pass: all 95 phase 4.5 PNGs match phase 4.2 by SHA256 (checked per file). |
+
+## Phase 4.6 — Player and queue view models
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/Features/Player/PlayerViewModel.cs`: now-playing state, transport commands (play/pause, previous, next, shuffle, repeat, seek, take over), volume, and account-change notification, all backed by `PlaybackCoordinator`.
+- Add `Native.Core/Features/Queue/QueueViewModel.cs`: the queue items, current track, and the remove and move commands.
+- `MusifyViewModel` composes `Player` and `Queue`, forwards their property notifications for existing subscribers, and no longer owns playback commands or playback properties.
+- Bindings in `PlayerBar`, `NowPlayingPage`, `QueuePanel`, `MainView` and the music context menu now use `Player.` and `Queue.Items` paths. The code-behind uses the same members through the child view models.
+- Console and VisualTests references updated to the child view models.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: 0 errors. |
+| Android build | Pass: 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0. |
+| VisualTests build | Pass: 0 errors. |
+| Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.6/visual/`. |
+| Visual parity | Pass: all 95 phase 4.6 PNGs match phase 4.2 by SHA256 (checked per file). |

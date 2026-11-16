@@ -140,28 +140,28 @@ internal static class MusicGeometryChecks
         var row = FindWideSummary(page, track.Id);
         var title = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == track.Title);
         PageInteractionChecks.Click(window, title);
-        Wait(window, () => viewModel.CurrentTrack?.Id == track.Id);
-        Check(viewModel.CurrentTrack?.Id == track.Id, "Wide song title pointer playback uses the fixture player");
+        Wait(window, () => viewModel.Player.CurrentTrack?.Id == track.Id);
+        Check(viewModel.Player.CurrentTrack?.Id == track.Id, "Wide song title pointer playback uses the fixture player");
 
         var secondTrack = viewModel.Library.MyTracks[1];
         var secondRow = FindWideSummary(page, secondTrack.Id);
         secondRow.Focus();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        Wait(window, () => viewModel.CurrentTrack?.Id == secondTrack.Id);
-        Check(viewModel.CurrentTrack?.Id == secondTrack.Id, "Wide song row Enter playback uses keyboard input");
+        Wait(window, () => viewModel.Player.CurrentTrack?.Id == secondTrack.Id);
+        Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id, "Wide song row Enter playback uses keyboard input");
 
         var delete = row.GetVisualDescendants().OfType<Button>()
             .Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Delete song");
         PageInteractionChecks.Click(window, delete);
-        Check(viewModel.CurrentTrack?.Id == secondTrack.Id,
+        Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id,
             "Clicking the disabled delete action does not play the song row");
 
         PageInteractionChecks.Click(window, title);
-        Wait(window, () => viewModel.CurrentTrack?.Id == track.Id);
+        Wait(window, () => viewModel.Player.CurrentTrack?.Id == track.Id);
         secondRow.Focus();
         window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
-        Wait(window, () => viewModel.CurrentTrack?.Id == secondTrack.Id);
-        Check(viewModel.CurrentTrack?.Id == secondTrack.Id, "Wide song row Space playback uses keyboard input");
+        Wait(window, () => viewModel.Player.CurrentTrack?.Id == secondTrack.Id);
+        Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id, "Wide song row Space playback uses keyboard input");
     }
 
     private static Grid FindWideSummary(MusicPage page, Guid trackId) => page.GetVisualDescendants().OfType<Grid>()
@@ -182,7 +182,7 @@ internal static class MusicGeometryChecks
             grid.DataContext is TrackViewModel item && item.Id == track.Id);
         var status = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "StatusText");
         PageInteractionChecks.Click(window, status);
-        Wait(window, () => viewModel.CurrentTrack?.Id == track.Id);
-        Check(viewModel.CurrentTrack?.Id == track.Id, "Compact row metadata pointer playback uses the fixture player");
+        Wait(window, () => viewModel.Player.CurrentTrack?.Id == track.Id);
+        Check(viewModel.Player.CurrentTrack?.Id == track.Id, "Compact row metadata pointer playback uses the fixture player");
     }
 }
