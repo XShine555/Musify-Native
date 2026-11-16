@@ -233,3 +233,25 @@ Validation results:
 | Visual parity | Pass: all 95 phase 4.4 PNGs match phase 4.2 by SHA256 (checked per file with PIL). |
 
 The 95-capture parity gate is the first valid one since phase 4.2.
+
+## Phase 4.5 — PlaybackCoordinator
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/PlayBack/PlaybackCoordinator.cs` (local queue, stream loading, play/pause, next/previous, seek, shuffle/repeat, ended handling, listen tracking, identity and private-state reset), `PlaybackCoordinator.Remote.cs` (remote start/take-over/select/remove/move, polling, remote operations), and `PlaybackCoordinator.Snapshot.cs` (snapshot application, checkpoints, remote session reset, queue errors). The split keeps each file below the 300-line limit.
+- `MusifyViewModel` creates the coordinator, subscribes to its `CommandsChanged` and forwards its `PropertyChanged`, and exposes the playback state as read-only forwarders. Commands call the coordinator. Pages and bindings are unchanged.
+- Add `Native.Core/Mvvm/CollectionOps.cs` for the collection helpers shared by the coordinator and the view model. `RemoveById` keeps the original single-item behavior.
+- Event subscriptions for playback and remote queue move into the coordinator; the view model keeps only session, profile, home and search invalidation, passed to it as callbacks.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: 0 errors. |
+| Android build | Pass: 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0, including the remote playback and queue checks. |
+| VisualTests build | Pass: 0 errors. |
+| Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.5/visual/`. |
+| Visual parity | Pass: all 95 phase 4.5 PNGs match phase 4.2 by SHA256 (checked per file). |
