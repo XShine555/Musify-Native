@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Native.Pages;
+using Native.Features.Home;
 using Native.Features.Profile;
 using Native.Core.Playback;
 using Native.Playback;
@@ -211,7 +212,12 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             NativeRoute.UserProfile => new UserProfilePage(),
             _ => new HomePage()
         };
-        page.DataContext = page is UserProfilePage ? _viewModel.Profile : _viewModel;
+        page.DataContext = page switch
+        {
+            UserProfilePage => _viewModel.Profile,
+            HomePage => _viewModel.Home,
+            _ => _viewModel
+        };
         PageHost.Content = page;
         if (page is UploadPage uploadPage) uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
 

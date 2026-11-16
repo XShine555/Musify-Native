@@ -24,7 +24,7 @@ internal static class ScrollExtentChecks
                 var host = view.FindControl<ContentControl>("PageHost")!;
                 foreach (var scroll in host.GetVisualDescendants().OfType<ScrollViewer>())
                     Console.WriteLine($"{state} {page} {width}: extent={scroll.Extent.Height:0.#} viewport={scroll.Viewport.Height:0.#} overflow={scroll.Extent.Height - scroll.Viewport.Height:0.#} name={scroll.Name}");
-                if (host.Content is Native.Pages.HomePage home && home.FindControl<StackPanel>("PageContent") is { } content)
+                if (host.Content is Native.Features.Home.HomePage home && home.FindControl<StackPanel>("PageContent") is { } content)
                     foreach (var child in content.Children)
                         Console.WriteLine($"    child {child.GetType().Name} {(child as Control)?.Name} visible={child.IsVisible} h={child.Bounds.Height:0.#}");
                 window.Close();

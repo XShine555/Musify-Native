@@ -5,6 +5,7 @@ using Native.Core.Models;
 using Native.Core.Playback;
 using Native.Core.Services;
 using Native.Core.ViewModels;
+using Native.Core.Features.Home;
 using Native.Core.Features.Profile;
 using Native.App;
 using Native.Shell.Services;
@@ -37,6 +38,7 @@ internal sealed class VisualFixture : IDisposable
     }
 
     public MusifyViewModel ViewModel { get; }
+    public HomeViewModel Home => ViewModel.Home;
     public ProfileViewModel Profile => ViewModel.Profile;
     public AppComposition Composition { get; }
     public int PlaybackDisposeCount => _playback.DisposeCount;

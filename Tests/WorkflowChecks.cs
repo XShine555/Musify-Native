@@ -27,7 +27,7 @@ internal static class WorkflowChecks
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "Signed-in initialization completes: " + viewModel.ErrorMessage);
         Check(viewModel.Playlists.Single().TrackCount == 1, "Playlist summaries use the API's authoritative song count");
-        Check(viewModel.HomePlaylists.Single().TrackCount == 1, "Home playlist cards reuse their loaded playlist song count");
+        Check(viewModel.Home.HomePlaylists.Single().TrackCount == 1, "Home playlist cards reuse their loaded playlist song count");
         Check(viewModel.MyTracks.Count == 1 && viewModel.MyTracks[0].Track.OwnerUserId == "owner", "Management excludes coauthored tracks owned by another user");
 
         viewModel.CreateAlbumCommand.Execute(null);
@@ -50,7 +50,7 @@ internal static class WorkflowChecks
         Check(!viewModel.HasError, "A successful library retry clears partial-load failures");
 
         await viewModel.ExploreTracks[0].ToggleLikeCommand.ExecuteAsync();
-        Check(viewModel.ExploreTracks[0].IsLiked && viewModel.RecentTracks[0].IsLiked && viewModel.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
+        Check(viewModel.ExploreTracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked && viewModel.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
             "Favorite state stays consistent across independent rows");
         Check(viewModel.FavoriteTracks.Count == 1, "Favorite result uses backend state");
 
@@ -103,6 +103,22 @@ internal static class WorkflowChecks
         Check(viewModel.MyTracks.Count == 0 && viewModel.Playlists.Count == 0 && viewModel.Albums.Count == 0,
             "A delayed playlist detail response cannot repopulate private data after sign-out");
         await viewModel.DisposeAsync();
+
+        var accountAuth = new TestAuthentication();
+        var delayedHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var accountHandler = new RoutingHandler { ListeningHistoryDelay = delayedHistory.Task };
+        using var accountHttp = new HttpClient(accountHandler);
+        var accountApi = new MusifyApiClient(accountHttp, new(new Uri("https://musify.test/api/")), accountAuth);
+        var queuedDispatcher = new QueuedDispatcher();
+        var accountViewModel = new MusifyViewModel(accountApi, new TestPlayback(), accountAuth, uiDispatcher: queuedDispatcher);
+        var accountLoad = accountViewModel.InitializeAsync();
+        await accountHandler.ListeningHistoryRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        accountAuth.SetUser(new("next-owner", "Next Owner"));
+        delayedHistory.SetResult();
+        await accountLoad;
+        Check(accountViewModel.Home.RecentTracks.Count == 0 && queuedDispatcher.PendingCount == 1,
+            "Account change invalidates a successful Home response before its UI-dispatched handler runs");
+        await accountViewModel.DisposeAsync();
     }
 
     private static string Page(string items) => "{\"items\":[" + items + "],\"pageNumber\":1,\"pageSize\":50,\"pageCount\":1,\"totalItemCount\":1,\"hasPreviousPage\":false,\"hasNextPage\":false}";
@@ -130,6 +146,8 @@ internal static class WorkflowChecks
         public TaskCompletionSource StreamRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource LibraryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource PlaylistDetailRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ListeningHistoryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task? ListeningHistoryDelay { get; set; }
         public TaskCompletionSource UploadRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool UploadWasCancelled { get; private set; }
 
@@ -149,6 +167,11 @@ internal static class WorkflowChecks
             }
             if (path == "/api/albums/users/owner" && FailAlbumLibrary)
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            if (path == "/api/users/owner/listening-history" && ListeningHistoryDelay is not null)
+            {
+                ListeningHistoryRequested.TrySetResult();
+                await ListeningHistoryDelay.WaitAsync(cancellationToken);
+            }
             string content;
             if (path.EndsWith("/stream"))
             {
@@ -208,6 +231,13 @@ internal static class WorkflowChecks
         public Task SignInAsync(CancellationToken cancellationToken = default) { SetUser(new("owner", "Owner")); return Task.CompletedTask; }
         public Task SignOutAsync(CancellationToken cancellationToken = default) { SetUser(null); return Task.CompletedTask; }
         public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(CurrentUser is null ? null : "test-token");
+    }
+
+    private sealed class QueuedDispatcher : IUiDispatcher
+    {
+        private readonly Queue<Action> _pending = new();
+        public int PendingCount => _pending.Count;
+        public void Post(Action action) => _pending.Enqueue(action);
     }
 
     private sealed class TestPlayback : IMediaPlayback

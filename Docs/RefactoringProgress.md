@@ -122,7 +122,7 @@ The full MainView code-behind remains 368 lines as shell route rendering/layout 
 
 ## Phase 4.1 — Profile feature extraction
 
-Status: implementation and validation complete; awaiting parent review.
+Status: complete; parent review approved.
 
 Changes:
 
@@ -148,3 +148,33 @@ Validation results:
 | Diff hygiene | Pass: `git diff --check` is clean. |
 
 No real service or live account was used. The live-page check replays the repository's saved API snapshot; the other feature checks use local fake API responses.
+
+## Phase 4.2 — Home feature extraction
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/Features/Home/HomeViewModel.cs` (`Native.Core.Features.Home`, 219 lines) and the separate `HomeLoadRequest` contract. Home owns recent listening tracks, mixes, listening stats and their display text, the three-item library playlist projection, and the Listen now selection workflow. The Toolkit async command preserves single-flight UI execution.
+- Preserve the existing loading order: load up to six mixes during signed-in initialization before catalog search; load up to ten listening-history tracks and stats after search. Errors remain partial-load errors and are aggregated with the library errors in their previous order.
+- Move `HomePage` to `Native/Features/Home/` and bind directly to `HomeViewModel` with matching compiled bindings. The code-behind continues to own width-responsive presentation behavior; moving that view logic remains phase 5 work.
+- Compose one `Home` child in `MusifyViewModel` and remove root-owned Home collections, properties, command, and Listen now workflow. The root continues to orchestrate load timing and supplies narrow track/collection and playback callbacks. `SignInCommand` and `ExploreCommand` are passed as temporary navigation/session actions; phase 4.3 SessionState and Shell navigation contracts are the replacement seam.
+- Keep stale-response protection inside Home with both request supersession and account-generation checks. `OnCurrentUserChanged` increments the generation and synchronously invalidates Home before UI dispatch. Remote reset, private-session clear, and disposal also invalidate requests.
+- Update the Home route, fixture accessors, library projection, and existing track state checks. Console coverage verifies limits, derived stats, playlist cards, account reset, latest successful response, successful stale-response rejection, synchronous invalidation before queued UI handling, and local/remote/mix Listen now choices.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, with the two existing AVLN3001 injected-constructor warnings for MainView and MainWindow. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`, including Home loading, stale success, account invalidation, and Listen now choices. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. |
+| Focused visual checks | Pass: `catalog` and `states`. The moved Home route is also exercised by the full capture suite at all five viewport widths. |
+| Full visual checks | Pass: headless captures at 390, 768, 1025, 1200, and 1360 px under `.artifacts/refactor/phase-4.2/visual/`. |
+| Visual parity | Pass: 95 phase4.2 PNGs match phase4.1 by SHA256; 0 changed, missing, or extra captures. |
+| Formatter | Pass: `dotnet format Native.slnx --verify-no-changes --no-restore --severity warn`; exit code 0. The workspace reports that Android references did not load; the separate Android build passed. |
+| Diff hygiene | Pass: `git diff --check` is clean. |
+
+Command output and captures are saved under `.artifacts/refactor/phase-4.2/`. No live account, real service, device, or emulator was used. Phase 4.3 remains gated on parent review.

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Native.Core.Features.Home;
 using Native.Core.Features.Profile;
 using Native.Core.Mvvm;
 using Native.Core.Models;
@@ -33,7 +34,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private double _durationSeconds;
     private bool _hasMoreSearchResults;
     private bool _albumCreationBlocked;
-    private bool _hasListeningStats;
     private bool _isSigningIn;
     private string? _currentUserId;
     private TrackViewModel? _currentTrack;
@@ -92,7 +92,9 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             _navigation.Navigate(NativeRoute.PlaylistEditor);
         });
         ExploreCommand = new RelayCommand(() => _navigation.Navigate(NativeRoute.Explore));
-        ListenNowCommand = new AsyncRelayCommand(ListenNowAsync, () => RecentTracks.Count > 0 || Mixes.Any(collection => collection.Mix?.ItemCount > 0));
+        Home = new HomeViewModel(_api, CreateTrackViewModel, OpenCollectionAsync, PlayCollectionAsync,
+            PlayTracksAsync, StartRemotePlaybackAsync, _remoteQueue is not null, () => IsSignedIn,
+            () => _currentUserId, () => Volatile.Read(ref _privateDataGeneration), SignInCommand, ExploreCommand);
         PlayFavoritesCommand = new AsyncRelayCommand(PlayFavoritesAsync, () => HasFavoriteTracks);
         PlayPauseCommand = new AsyncRelayCommand(TogglePlaybackAsync, () => CurrentTrack is not null && CanControlPlayback);
         PreviousCommand = new AsyncRelayCommand(PlayPreviousAsync, () => IsSignedIn && CanControlPlayback && _queue.Count > 0);
@@ -132,7 +134,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             _remoteQueue.Error += OnRemoteQueueError;
             _remoteQueue.SessionReset += OnRemoteSessionReset;
         }
-        RecentTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecentTracks));
         ExploreTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasExploreTracks));
         FavoriteTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFavoriteTracks));
         Playlists.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasPlaylists));
@@ -144,10 +145,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             RemoveTrackFromSelectedPlaylistCommand.NotifyCanExecuteChanged();
         };
         Albums.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasAlbums));
-        RecentTracks.CollectionChanged += (_, _) => NotifyHomePresentation();
-        Mixes.CollectionChanged += (_, _) => NotifyHomePresentation();
-        Playlists.CollectionChanged += (_, _) => NotifyHomePresentation();
-        HomePlaylists.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasHomePlaylists)); NotifyHomePresentation(); };
         FavoriteTracks.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(FavoriteTrackCount));
@@ -165,30 +162,18 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
 
     public event Action? PlaylistSaveRequested;
 
-    public ObservableCollection<TrackViewModel> RecentTracks { get; } = [];
+    public HomeViewModel Home { get; }
     public ObservableCollection<TrackViewModel> FavoriteTracks { get; } = [];
     public ObservableCollection<TrackViewModel> MyTracks { get; } = [];
     public ObservableCollection<TrackViewModel> ExploreTracks { get; } = [];
     public ObservableCollection<TrackViewModel> Queue { get; } = [];
     public ObservableCollection<CollectionViewModel> Collections { get; } = [];
     public ObservableCollection<CollectionViewModel> Playlists { get; } = [];
-    public ObservableCollection<CollectionViewModel> HomePlaylists { get; } = [];
     public ObservableCollection<CollectionViewModel> Albums { get; } = [];
-    public ObservableCollection<CollectionViewModel> Mixes { get; } = [];
     public ObservableCollection<AvailableGenre> AvailableGenres { get; } = [];
     public ObservableCollection<string> PlaylistVisibilityOptions { get; } = ["Private", "Public"];
-    public int ListeningTracksThisWeek { get; private set; }
-    public int ListeningSecondsThisWeek { get; private set; }
-    public int ListeningStreakDays { get; private set; }
-    public bool HasListeningStats => _hasListeningStats;
-    public bool HasHomeContent => RecentTracks.Count > 0 || Mixes.Count > 0 || HomePlaylists.Count > 0;
-    public bool HasHomePlaylists => HomePlaylists.Count > 0;
-    public bool IsAnonymousHome => !IsSignedIn;
     public string DisplayName => _authentication?.CurrentUser?.Name ?? string.Empty;
     public string Initials => string.Concat(DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
-    public string HomeNewSongsText => HasHomeContent && HasListeningStats ? ListeningTracksThisWeek.ToString() : "0";
-    public string HomeListeningTimeText => HasHomeContent && HasListeningStats ? $"{ListeningSecondsThisWeek / 3600}h {ListeningSecondsThisWeek % 3600 / 60}m" : "0h 0m";
-    public string HomeStreakText => $"{(HasHomeContent && HasListeningStats ? ListeningStreakDays : 0)} days";
     public int FavoriteTrackCount => FavoriteTracks.Count;
     public string FavoriteDurationText
     {
@@ -199,7 +184,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         }
     }
     public string FavoritesMetadataText => $"{FavoriteTrackCount} songs· {FavoriteDurationText} · Public";
-    public string ListeningTimeThisWeekText => TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm");
 
     public string SearchText { get => Search.Query; set { Search.Query = value; OnPropertyChanged(); } }
     public string CreatePlaylistName { get => _createPlaylistName; set { if (SetProperty(ref _createPlaylistName, value)) SavePlaylistCommand.NotifyCanExecuteChanged(); } }
@@ -233,7 +217,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             }
         }
     }
-    public bool HasRecentTracks => RecentTracks.Count > 0;
     public bool HasExploreTracks => ExploreTracks.Count > 0;
     public bool HasFavoriteTracks => FavoriteTracks.Count > 0;
     public bool HasPlaylists => Playlists.Count > 0;
@@ -306,7 +289,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public RelayCommand CreatePlaylistCommand { get; }
     public RelayCommand CreateAlbumCommand { get; }
     public RelayCommand ExploreCommand { get; }
-    public AsyncRelayCommand ListenNowCommand { get; }
     public AsyncRelayCommand PlayFavoritesCommand { get; }
     public AsyncRelayCommand PlayPauseCommand { get; }
     public AsyncRelayCommand PreviousCommand { get; }
@@ -330,6 +312,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         if (_api is null) return;
         ClearError();
         var privateDataLoadErrors = new List<Exception>();
+        HomeLoadRequest? homeLoadRequest = null;
         await RunLoadingAsync(async token =>
         {
             if (_authentication is { CurrentUser: null } && !Volatile.Read(ref _isSigningIn))
@@ -344,6 +327,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             if (_authentication?.CurrentUser is { } currentUser)
             {
                 _currentUserId = currentUser.Id;
+                homeLoadRequest = Home.BeginLoad(currentUser.Id, Volatile.Read(ref _privateDataGeneration));
                 if (_remoteQueue is not null)
                 {
                     try
@@ -362,23 +346,20 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                 if (userIdForLoad != _currentUserId) return;
-                var mixesResult = await TryLoadAsync(() => _api!.GetMixesAsync(token), token);
+                var mixesError = await Home.LoadMixesAsync(homeLoadRequest.Value, token);
                 if (userIdForLoad != _currentUserId) return;
-                if (mixesResult.Error is null)
-                    Replace(Mixes, mixesResult.Value!.Take(6).Select(mix => new CollectionViewModel(mix.Title, mix.Subtitle, mix.ItemCount, OpenCollectionAsync, PlayCollectionAsync, mix: mix)));
-                else privateDataLoadErrors.Add(mixesResult.Error);
+                if (mixesError is not null) privateDataLoadErrors.Add(mixesError);
             }
             else
             {
                 _currentUserId = null;
-                SetListeningStatsAvailable(false);
+                Home.ClearForAnonymousInitialization();
                 Clear(FavoriteTracks);
                 Clear(MyTracks);
                 Clear(Playlists);
-                Clear(HomePlaylists);
+                Home.SetHomePlaylists([]);
                 Clear(Albums);
                 Clear(Collections);
-                Clear(Mixes);
             }
 
             await Search.LoadGenresAsync();
@@ -386,32 +367,9 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             Replace(ExploreTracks, Search.Tracks);
             _hasMoreSearchResults = Search.HasMoreTracks;
             LoadMoreCommand.NotifyCanExecuteChanged();
-            if (_currentUserId is not null)
+            if (homeLoadRequest is { } request && _currentUserId is not null)
             {
-                SetListeningStatsAvailable(false);
-                var historyResult = await TryLoadAsync(() => _api!.GetListeningHistoryAsync(_currentUserId, token), token);
-                if (userIdForLoad != _currentUserId) return;
-                if (historyResult.Error is null)
-                {
-                    Replace(RecentTracks, historyResult.Value!.Take(10).Select(CreateTrackViewModel));
-                    OnPropertyChanged(nameof(HasRecentTracks));
-                }
-                else privateDataLoadErrors.Add(historyResult.Error);
-
-                var statsResult = await TryLoadAsync(() => _api!.GetListeningStatsAsync(_currentUserId, token), token);
-                if (userIdForLoad != _currentUserId) return;
-                if (statsResult.Error is null)
-                {
-                    ListeningTracksThisWeek = statsResult.Value!.TracksThisWeek;
-                    ListeningSecondsThisWeek = statsResult.Value.SecondsThisWeek;
-                    ListeningStreakDays = statsResult.Value.StreakDays;
-                    SetListeningStatsAvailable(true);
-                    OnPropertyChanged(nameof(ListeningTracksThisWeek));
-                    OnPropertyChanged(nameof(ListeningSecondsThisWeek));
-                    OnPropertyChanged(nameof(ListeningStreakDays));
-                    OnPropertyChanged(nameof(ListeningTimeThisWeekText));
-                }
-                else privateDataLoadErrors.Add(statsResult.Error);
+                privateDataLoadErrors.AddRange(await Home.LoadListeningDataAsync(request, token));
             }
             if (privateDataLoadErrors.Count > 0)
                 SetError(new AggregateException("Some signed-in data could not be loaded.", privateDataLoadErrors));
@@ -449,22 +407,13 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         if (_api is null || _authentication?.CurrentUser is not { } user)
         {
             _currentUserId = null;
-            SetListeningStatsAvailable(false);
+            Home.ClearForViewerChange();
             Clear(FavoriteTracks);
             Clear(MyTracks);
             Clear(Playlists);
             Clear(Albums);
             Clear(Collections);
             _likedTrackIds.Clear();
-            Clear(Mixes);
-            Replace(RecentTracks, []);
-            ListeningTracksThisWeek = 0;
-            ListeningSecondsThisWeek = 0;
-            ListeningStreakDays = 0;
-            OnPropertyChanged(nameof(ListeningTracksThisWeek));
-            OnPropertyChanged(nameof(ListeningSecondsThisWeek));
-            OnPropertyChanged(nameof(ListeningStreakDays));
-            OnPropertyChanged(nameof(ListeningTimeThisWeekText));
             NotifyAccountProperties();
             return;
         }
@@ -910,7 +859,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             if (generation != Volatile.Read(ref _privateDataGeneration) || userId != _currentUserId) return null;
             errors.AddRange(playlistErrors);
             Replace(Playlists, playlistSummaries);
-            Replace(HomePlaylists, Playlists.Take(3));
+            Home.SetHomePlaylists(Playlists.Take(3));
         }
         else errors.Add(playlistPage.Error);
 
@@ -933,7 +882,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         var playlistCollections = await LoadPlaylistSummariesAsync(playlists, cancellationToken, playlistErrors);
         if (generation != Volatile.Read(ref _privateDataGeneration) || userId != _currentUserId) return;
         Replace(Playlists, playlistCollections);
-        Replace(HomePlaylists, Playlists.Take(3));
+        Home.SetHomePlaylists(Playlists.Take(3));
         Replace(Collections, Playlists.Concat(Albums));
         if (playlistErrors.Count > 0) SetError(new AggregateException("Some playlist details could not be loaded.", playlistErrors));
     }
@@ -987,7 +936,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     }
 
     private IEnumerable<TrackViewModel> AllLoadedTrackViewModels() =>
-        ExploreTracks.Concat(RecentTracks).Concat(FavoriteTracks).Concat(MyTracks).Concat(Search.Tracks)
+        ExploreTracks.Concat(Home.RecentTracks).Concat(FavoriteTracks).Concat(MyTracks).Concat(Search.Tracks)
         .Concat(Profile.ProfileTracks).Concat(Queue).Concat(SelectedCollection?.Tracks ?? [])
             .Concat(Collections.Concat(Profile.ProfileAlbums).Concat(Profile.ProfilePlaylists).SelectMany(collection => collection.Tracks));
 
@@ -1034,7 +983,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             await StartTrackAsync(track);
             return;
         }
-        var source = new[] { Search.Tracks, ExploreTracks, RecentTracks, FavoriteTracks, MyTracks }
+        var source = new[] { Search.Tracks, ExploreTracks, Home.RecentTracks, FavoriteTracks, MyTracks }
             .Select(collection => collection.AsEnumerable())
             .Concat(SelectedCollection is null ? [] : [SelectedCollection.Tracks.AsEnumerable()])
             .FirstOrDefault(items => items.Any(item => ReferenceEquals(item, track)));
@@ -1392,6 +1341,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     {
         Interlocked.Increment(ref _privateDataGeneration);
         Profile.InvalidatePendingRequests();
+        Home.InvalidatePendingRequests();
         _uiDispatcher.Post(() =>
         {
             CancelCurrentPlayback();
@@ -1537,6 +1487,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     {
         Interlocked.Increment(ref _privateDataGeneration);
         Profile.InvalidatePendingRequests();
+        Home.InvalidatePendingRequests();
         var signInFlow = Volatile.Read(ref _isSigningIn);
         _uiDispatcher.Post(() => HandleCurrentUserChanged(signInFlow));
     }
@@ -1567,13 +1518,13 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private async Task ClearPrivateSessionAsync()
     {
         Profile.InvalidatePendingRequests();
+        Home.InvalidatePendingRequests();
         _remotePollingCancellation?.Cancel();
         if (_listenTracker is not null) await _listenTracker.ResetAsync();
         CancelCurrentPlayback();
         _playback.Stop();
         Interlocked.Increment(ref _playbackRequestId);
         _currentUserId = null;
-        SetListeningStatsAvailable(false);
         IsShuffle = false;
         IsRepeat = false;
         var previousCollection = SelectedCollection;
@@ -1584,18 +1535,15 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         PreviousCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
         _likedTrackIds.Clear();
-        foreach (var track in ExploreTracks.Concat(Search.Tracks).Concat(RecentTracks).Concat(MyTracks).Concat(FavoriteTracks).Concat(Profile.ProfileTracks).Concat(Queue).Concat(previousCollection?.Tracks ?? []))
+        foreach (var track in ExploreTracks.Concat(Search.Tracks).Concat(Home.RecentTracks).Concat(MyTracks).Concat(FavoriteTracks).Concat(Profile.ProfileTracks).Concat(Queue).Concat(previousCollection?.Tracks ?? []))
             track.IsLiked = false;
         Clear(FavoriteTracks);
         Clear(MyTracks);
         Clear(Playlists);
-        Clear(HomePlaylists);
         Clear(Albums);
         Clear(Collections);
-        Clear(Mixes);
-        Clear(RecentTracks);
+        Home.ClearForViewerChange();
         Profile.ClearForViewerChange();
-        OnPropertyChanged(nameof(HasRecentTracks));
     }
 
     private async Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default)
@@ -1637,6 +1585,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     {
         Interlocked.Increment(ref _privateDataGeneration);
         Profile.InvalidatePendingRequests();
+        Home.InvalidatePendingRequests();
         Interlocked.Increment(ref _playbackRequestId);
         CancelCurrentPlayback();
         _playback.StateChanged -= OnPlaybackStateChanged;
@@ -1686,7 +1635,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     {
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(Initials));
-        OnPropertyChanged(nameof(IsAnonymousHome));
+        Home.NotifyAccountStateChanged();
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(CurrentAccountId));
         OnPropertyChanged(nameof(IsAuthenticated));
@@ -1702,38 +1651,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         NextCommand.NotifyCanExecuteChanged();
         ToggleShuffleCommand.NotifyCanExecuteChanged();
         ToggleRepeatCommand.NotifyCanExecuteChanged();
-    }
-
-    private void SetListeningStatsAvailable(bool isAvailable)
-    {
-        var hasChanged = _hasListeningStats != isAvailable;
-        _hasListeningStats = isAvailable;
-        if (hasChanged) OnPropertyChanged(nameof(HasListeningStats));
-        NotifyHomePresentation();
-    }
-
-    private void NotifyHomePresentation()
-    {
-        OnPropertyChanged(nameof(HasHomeContent));
-        OnPropertyChanged(nameof(HomeNewSongsText));
-        OnPropertyChanged(nameof(HomeListeningTimeText));
-        OnPropertyChanged(nameof(HomeStreakText));
-        ListenNowCommand.NotifyCanExecuteChanged();
-    }
-
-    private async Task ListenNowAsync()
-    {
-        if (RecentTracks.Count > 0)
-        {
-            if (_remoteQueue is not null && IsSignedIn)
-                await StartRemotePlaybackAsync(new SelectionPlaybackContext(RecentTracks.Select(track => track.Id).ToArray()), new BeginningPlaybackStart());
-            else
-                await PlayTracksAsync(RecentTracks.ToArray());
-            return;
-        }
-
-        var mix = Mixes.FirstOrDefault(collection => collection.Mix?.ItemCount > 0);
-        if (mix is not null) await PlayCollectionAsync(mix);
     }
 
     private async Task PlayFavoritesAsync()

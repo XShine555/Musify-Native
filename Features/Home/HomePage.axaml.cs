@@ -1,13 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using System.Collections.Specialized;
-using Native.Core.ViewModels;
+using Native.Core.Features.Home;
 
-namespace Native.Pages;
+namespace Native.Features.Home;
 
 public partial class HomePage : UserControl
 {
-    private MusifyViewModel? _viewModel;
+    private HomeViewModel? _viewModel;
 
     public HomePage()
     {
@@ -39,7 +39,7 @@ public partial class HomePage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = DataContext as HomeViewModel;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -68,7 +68,7 @@ public partial class HomePage : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MusifyViewModel.HasListeningStats) or nameof(MusifyViewModel.HasHomeContent))
+        if (eventArgs.PropertyName is nameof(HomeViewModel.HasListeningStats) or nameof(HomeViewModel.HasHomeContent))
             UpdateLayoutForWidth(Bounds.Width);
     }
 

@@ -8,6 +8,7 @@ using Native;
 using Native.Shared.Components;
 using Native.Pages;
 using Native.Features.Profile;
+using Native.Features.Home;
 
 namespace Native.Tests.Visual;
 

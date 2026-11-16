@@ -1,9 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:vm="using:Native.Core.Features.Home"
+             xmlns:core="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
-             x:Class="Native.Pages.HomePage"
-             x:DataType="vm:MusifyViewModel">
+             x:Class="Native.Features.Home.HomePage"
+             x:DataType="vm:HomeViewModel">
     <UserControl.Styles>
         <Style Selector="Border.home-hero"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
         <Style Selector="Border.home-hero.responsive"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
@@ -82,7 +83,7 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TrackViewModel">
+                        <DataTemplate x:DataType="core:TrackViewModel">
                             <Button Classes="recent-track" Command="{Binding PlayCommand}"
                                     AutomationProperties.Name="Play track">
                                 <Grid Classes="recent-identity" ColumnDefinitions="64,*" ColumnSpacing="12">
@@ -111,7 +112,7 @@
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="205" ItemHeight="258" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CollectionViewModel">
+                        <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
                                 <StackPanel Spacing="5">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
@@ -137,7 +138,7 @@
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="205" ItemHeight="258" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CollectionViewModel">
+                        <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
                                 <StackPanel Spacing="5">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
