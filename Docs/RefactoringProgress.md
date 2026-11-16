@@ -278,3 +278,24 @@ Validation results:
 | VisualTests build | Pass: 0 errors. |
 | Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.6/visual/`. |
 | Visual parity | Pass: all 95 phase 4.6 PNGs match phase 4.2 by SHA256 (checked per file). |
+
+## Phase 4.7 — Shell state
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/Features/Shell/ShellViewModel.cs`, which owns the application-wide busy state and the single error message. `RunAsync` replaces the view model's loading helper with the same single-flight count, account-generation check, and cancellation behavior.
+- `MusifyViewModel` composes `Shell` and forwards `ErrorMessage`, `HasError`, `IsLoading` and `IsBusy`. Error and loading notifications still reach the command and child view models through the same callbacks. Playback error messages go through `Shell.SetErrorMessage`.
+- `MusifyViewModel` is 459 lines after this phase (1,861 at the start of phase 4). It still owns session orchestration (sign-in, sign-out, account reset, initialization), which the plan's 250-line target would move in a later step.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: 0 errors. |
+| Android build | Pass: 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0. |
+| VisualTests build | Pass: 0 errors. |
+| Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.7/visual/`. |
+| Visual parity | Pass: all 95 phase 4.7 PNGs match phase 4.2 by SHA256 (checked per file). |

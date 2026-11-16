@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Features.Home;
 using Native.Core.Features.Library;
 using Native.Core.Features.Player;
+using Native.Core.Features.Shell;
 using Native.Core.Features.Queue;
 using Native.Core.Features.Profile;
 using Native.Core.Mvvm;
@@ -22,9 +23,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private readonly RemoteQueueClient? _remoteQueue;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly INavigationService _navigation;
-    private int _loadingCount;
-    private string _errorMessage = string.Empty;
-    private bool _isLoading;
     private bool _hasMoreSearchResults;
     private bool _isSigningIn;
     private string? _loadedAccountId;
@@ -40,8 +38,9 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         _remoteQueue = remoteQueue;
         _uiDispatcher = uiDispatcher ?? new ImmediateUiDispatcher();
         _navigation = navigation ?? new NavigationService();
+        Shell = new ShellViewModel(_session, OnErrorChanged, OnLoadingChanged);
         Playback = new PlaybackCoordinator(_api, playback, _session, _remoteQueue, _uiDispatcher, RunLoadingAsync,
-            SetError, ClearError, message => ErrorMessage = message, PlaybackSources, CreateQueueTrack, OnRemotePlaybackSessionReset);
+            SetError, ClearError, message => Shell.SetErrorMessage(message), PlaybackSources, CreateQueueTrack, OnRemotePlaybackSessionReset);
         Player = new PlayerViewModel(Playback);
         Queue = new QueueViewModel(Playback);
         Player.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
@@ -82,37 +81,12 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public string Initials => string.Concat(DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
 
     public string SearchText { get => Search.Query; set { Search.Query = value; OnPropertyChanged(); } }
-    public string ErrorMessage
-    {
-        get => _errorMessage;
-        private set
-        {
-            if (!SetProperty(ref _errorMessage, value)) return;
-            OnPropertyChanged(nameof(HasError));
-            Library.NotifyErrorChanged();
-        }
-    }
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool IsLoading
-    {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                SearchCommand.NotifyCanExecuteChanged();
-                LoadMoreCommand.NotifyCanExecuteChanged();
-                RefreshCommand.NotifyCanExecuteChanged();
-                SignInCommand.NotifyCanExecuteChanged();
-                SignOutCommand.NotifyCanExecuteChanged();
-                Library.NotifyApplicationLoadingChanged();
-                Profile.NotifyApplicationLoadingChanged();
-                OnPropertyChanged(nameof(IsBusy));
-            }
-        }
-    }
+    public ShellViewModel Shell { get; }
+    public string ErrorMessage => Shell.ErrorMessage;
+    public bool HasError => Shell.HasError;
+    public bool IsLoading => Shell.IsLoading;
+    public bool IsBusy => Shell.IsBusy;
     public bool HasExploreTracks => ExploreTracks.Count > 0;
-    public bool IsBusy => IsLoading;
     public bool IsSignedIn => _session.CurrentUser is not null;
     public string? CurrentAccountId => _session.AccountId;
     public bool IsAuthenticated => IsSignedIn;
@@ -386,24 +360,27 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         Profile.ClearForViewerChange();
     }
 
-    private async Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default)
+    private Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default) =>
+        Shell.RunAsync(action, cancellationToken);
+
+    private void OnErrorChanged()
     {
-        var generation = _session.Generation;
-        using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var token = operationCancellation.Token;
-        var operationDepth = Interlocked.Increment(ref _loadingCount);
-        if (operationDepth == 1) ClearError();
-        IsLoading = true;
-        try
-        {
-            await action(token);
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception)
-        {
-            if (generation == _session.Generation) SetError(exception);
-        }
-        finally { IsLoading = Interlocked.Decrement(ref _loadingCount) > 0; }
+        OnPropertyChanged(nameof(ErrorMessage));
+        OnPropertyChanged(nameof(HasError));
+        Library.NotifyErrorChanged();
+    }
+
+    private void OnLoadingChanged()
+    {
+        OnPropertyChanged(nameof(IsLoading));
+        OnPropertyChanged(nameof(IsBusy));
+        SearchCommand.NotifyCanExecuteChanged();
+        LoadMoreCommand.NotifyCanExecuteChanged();
+        RefreshCommand.NotifyCanExecuteChanged();
+        SignInCommand.NotifyCanExecuteChanged();
+        SignOutCommand.NotifyCanExecuteChanged();
+        Library.NotifyApplicationLoadingChanged();
+        Profile.NotifyApplicationLoadingChanged();
     }
 
 
@@ -457,15 +434,9 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         throw new InvalidDataException("The Musify API returned more than 1000 pages.");
     }
 
-    private void ClearError()
-    {
-        ErrorMessage = string.Empty;
-    }
+    private void ClearError() => Shell.ClearError();
 
-    private void SetError(Exception exception)
-    {
-        ErrorMessage = exception.Message;
-    }
+    private void SetError(Exception exception) => Shell.SetError(exception);
 
     private static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
 
