@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Native.Pages;
+using Native.Features.Profile;
 using Native.Core.Playback;
 using Native.Playback;
 using Native.Shared.Components;
@@ -129,7 +130,10 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
     {
         if (route == NativeRoute.Account)
         {
-            _ = _viewModel.OpenOwnProfileCommand.ExecuteAsync();
+            if (_viewModel.CurrentAccountId is { } userId)
+                _ = _viewModel.Profile.LoadUserProfileAsync(userId);
+            else
+                _ = _viewModel.SignInCommand.ExecuteAsync();
             return;
         }
         RenderRoute(route);
@@ -207,7 +211,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             NativeRoute.UserProfile => new UserProfilePage(),
             _ => new HomePage()
         };
-        page.DataContext = _viewModel;
+        page.DataContext = page is UserProfilePage ? _viewModel.Profile : _viewModel;
         PageHost.Content = page;
         if (page is UploadPage uploadPage) uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
 

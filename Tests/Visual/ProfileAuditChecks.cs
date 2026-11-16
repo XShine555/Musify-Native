@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models;
 using Native.Pages;
+using Native.Features.Profile;
 using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
@@ -33,8 +34,8 @@ internal static class ProfileAuditChecks
         window.Show();
         Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("profile-visitor").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("profile-visitor").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var followButton = page.FindControl<Button>("FollowButton")!;
         Require(followButton.IsVisible && page.FindControl<Border>("EmptyProfile")!.IsVisible,
@@ -74,13 +75,13 @@ internal static class ProfileAuditChecks
         window.Show();
         Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         var playableTrack = fixture.ViewModel.MyTracks.FirstOrDefault(track => track.CanPlay)
             ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
         playableTrack.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         for (var index = 1; index <= 30; index++)
-            fixture.ViewModel.ProfileTracks.Add(CreateTrack($"Audit profile song {index}"));
+            fixture.Profile.ProfileTracks.Add(CreateTrack($"Audit profile song {index}"));
         Pump(window);
 
         var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;

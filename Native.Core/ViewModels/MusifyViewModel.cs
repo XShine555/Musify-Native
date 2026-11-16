@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Native.Core.Features.Profile;
 using Native.Core.Mvvm;
 using Native.Core.Models;
 using Native.Core.Playback;
@@ -58,9 +59,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private long _lastRemotePositionRevision = -1;
     private Guid? _lastRemoteEntryId;
     private Guid? _preparedPlaybackEntryId;
-    private UserProfile? _profileUser;
-    private bool _isFollowingProfile;
-    private int _profileRequestId;
 
     public MusifyViewModel(MusifyApiClient api, IMediaPlayback playback, IAuthenticationSession? authentication = null,
         RemoteQueueClient? remoteQueue = null, IUiDispatcher? uiDispatcher = null, INavigationService? navigation = null)
@@ -74,7 +72,10 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         if (_api is not null)
             _listenTracker = new ListenTracker((listenId, seconds) => _api!.RecordListeningProgressAsync(listenId, seconds), exception => SetError(exception));
         Search = new SearchViewModel(_api, CreateTrackViewModel, CreateAlbumViewModel, SetError, ClearError);
-        Search.UserProfileRequested += userId => _ = LoadUserProfileAsync(userId);
+        Profile = new ProfileViewModel(_api, _authentication, _navigation, CreateTrackViewModel, CreateAlbumViewModel,
+            CreateProfilePlaylistViewModel, RunLoadingAsync, ClearError, () => Volatile.Read(ref _privateDataGeneration),
+            () => _currentUserId, () => IsLoading, UpdateSearchFollowState);
+        Search.UserProfileRequested += userId => _ = Profile.LoadUserProfileAsync(userId);
         SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading && _api is not null);
         LoadMoreCommand = new AsyncRelayCommand(LoadMoreAsync, () => !IsLoading && _api is not null && _hasMoreSearchResults);
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(), () => !IsLoading);
@@ -91,11 +92,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             _navigation.Navigate(NativeRoute.PlaylistEditor);
         });
         ExploreCommand = new RelayCommand(() => _navigation.Navigate(NativeRoute.Explore));
-        OpenOwnProfileCommand = new AsyncRelayCommand(async () =>
-        {
-            if (_authentication?.CurrentUser is { } user) await LoadUserProfileAsync(user.Id);
-            else await SignInAsync();
-        });
         ListenNowCommand = new AsyncRelayCommand(ListenNowAsync, () => RecentTracks.Count > 0 || Mixes.Any(collection => collection.Mix?.ItemCount > 0));
         PlayFavoritesCommand = new AsyncRelayCommand(PlayFavoritesAsync, () => HasFavoriteTracks);
         PlayPauseCommand = new AsyncRelayCommand(TogglePlaybackAsync, () => CurrentTrack is not null && CanControlPlayback);
@@ -123,8 +119,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             _editorReturnRoute = NativeRoute.Albums;
             _navigation.Navigate(NativeRoute.AlbumEditor);
         });
-        ToggleProfileFollowCommand = new AsyncRelayCommand(ToggleProfileFollowAsync, () => ProfileUser is not null && ProfileUser.Id != _currentUserId && IsSignedIn && !IsLoading);
-        OpenUserProfileCommand = new AsyncParameterCommand<UserSummary>(user => LoadUserProfileAsync(user.Id));
         TakeOverPlaybackCommand = new AsyncRelayCommand(TakeOverPlaybackAsync, () => IsSignedIn && _remoteQueue is not null && IsPlayingOnAnotherDevice);
         RemoveQueueEntryCommand = new AsyncParameterCommand<TrackViewModel>(RemoveQueueEntryAsync, track => track.QueueEntryId is not null && CanControlPlayback);
         MoveQueueEntryCommand = new AsyncParameterCommand<QueueEntryMoveRequest>(MoveQueueEntryAsync, _ => CanControlPlayback);
@@ -234,7 +228,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                 SignInCommand.NotifyCanExecuteChanged();
                 SignOutCommand.NotifyCanExecuteChanged();
                 SavePlaylistCommand.NotifyCanExecuteChanged();
-                ToggleProfileFollowCommand.NotifyCanExecuteChanged();
+                Profile.NotifyApplicationLoadingChanged();
                 OnPropertyChanged(nameof(IsBusy));
             }
         }
@@ -265,20 +259,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public string AccountName => _authentication?.CurrentUser?.Name ?? (_authentication is null ? "Sign in unavailable" : "Not signed in");
     public string PlaybackActionText => IsPlaying ? "Pause" : "Play";
     public SearchViewModel Search { get; }
-    public UserProfile? ProfileUser
-    {
-        get => _profileUser;
-        private set { if (SetProperty(ref _profileUser, value)) ToggleProfileFollowCommand.NotifyCanExecuteChanged(); }
-    }
-    public bool IsOwnProfile => IsSignedIn && ProfileUser?.Id == _authentication?.CurrentUser?.Id;
-    public bool IsFollowingProfile
-    {
-        get => _isFollowingProfile;
-        private set { if (SetProperty(ref _isFollowingProfile, value)) ToggleProfileFollowCommand.NotifyCanExecuteChanged(); }
-    }
-    public ObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
-    public ObservableCollection<CollectionViewModel> ProfileAlbums { get; } = [];
-    public ObservableCollection<CollectionViewModel> ProfilePlaylists { get; } = [];
+    public ProfileViewModel Profile { get; }
     public ObservableCollection<TrackViewModel> SearchResults => Search.Tracks;
     public bool IsPlaying
     {
@@ -319,7 +300,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public AsyncRelayCommand SearchCommand { get; }
     public AsyncRelayCommand LoadMoreCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
-    public AsyncRelayCommand OpenOwnProfileCommand { get; }
     public AsyncRelayCommand SignInCommand { get; }
     public AsyncRelayCommand SignOutCommand { get; }
     public RelayCommand UploadCommand { get; }
@@ -341,8 +321,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public AsyncParameterCommand<TrackViewModel> RemoveTrackFromSelectedPlaylistCommand { get; }
     public AsyncParameterCommand<TrackViewModel> EditTrackCommand { get; }
     public AsyncParameterCommand<TrackViewModel> DeleteTrackCommand { get; }
-    public AsyncRelayCommand ToggleProfileFollowCommand { get; }
-    public AsyncParameterCommand<UserSummary> OpenUserProfileCommand { get; }
     public AsyncRelayCommand TakeOverPlaybackCommand { get; }
     public AsyncParameterCommand<TrackViewModel> RemoveQueueEntryCommand { get; }
     public AsyncParameterCommand<QueueEntryMoveRequest> MoveQueueEntryCommand { get; }
@@ -790,56 +768,6 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         }, cancellationToken);
     }
 
-    public async Task LoadUserProfileAsync(string userId, CancellationToken cancellationToken = default)
-    {
-        if (_api is null || string.IsNullOrWhiteSpace(userId)) return;
-        var requestId = Interlocked.Increment(ref _profileRequestId);
-        var viewerGeneration = Volatile.Read(ref _privateDataGeneration);
-        ClearError();
-        await RunLoadingAsync(async token =>
-        {
-            var profileTask = _api.GetUserProfileAsync(userId, token);
-            var tracksTask = FetchAllPagesAsync(page => _api.GetUserTracksAsync(userId, page, 50, token));
-            var albumsTask = FetchAllPagesAsync(page => _api.GetUserAlbumsAsync(userId, page, 50, token));
-            var playlistsTask = FetchAllPagesAsync(page => _api.GetUserPlaylistsAsync(userId, onlyPublic: userId != _currentUserId, pageNumber: page, pageSize: 50, cancellationToken: token));
-            await Task.WhenAll(profileTask, tracksTask, albumsTask, playlistsTask);
-            var profilePlaylists = await LoadPlaylistSummariesAsync(await playlistsTask, token);
-            if (requestId != Volatile.Read(ref _profileRequestId) || viewerGeneration != Volatile.Read(ref _privateDataGeneration)) return;
-
-            var profile = await profileTask;
-            ProfileUser = profile;
-            IsFollowingProfile = profile.IsFollowing;
-            Replace(ProfileTracks, (await tracksTask)
-                .Where(track => track.OwnerUserId == userId && string.Equals(track.AudioStatus, "Completed", StringComparison.OrdinalIgnoreCase))
-                .Select(CreateTrackViewModel));
-            Replace(ProfileAlbums, (await albumsTask).Select(CreateAlbumViewModel));
-            Replace(ProfilePlaylists, profilePlaylists);
-            _navigation.Navigate(NativeRoute.UserProfile);
-        }, cancellationToken);
-    }
-
-    private async Task ToggleProfileFollowAsync()
-    {
-        if (_api is null || ProfileUser is not { } profile || profile.Id == _currentUserId) return;
-        var generation = Volatile.Read(ref _privateDataGeneration);
-        await RunLoadingAsync(async token =>
-        {
-            EnsureSignedIn();
-            if (IsFollowingProfile) await _api.UnfollowUserAsync(profile.Id, token);
-            else await _api.FollowUserAsync(profile.Id, token);
-            if (generation != Volatile.Read(ref _privateDataGeneration) || _authentication?.CurrentUser is null || ProfileUser?.Id != profile.Id) return;
-            IsFollowingProfile = !IsFollowingProfile;
-            ProfileUser = profile with
-            {
-                IsFollowing = IsFollowingProfile,
-                FollowersCount = Math.Max(0, profile.FollowersCount + (IsFollowingProfile ? 1 : -1))
-            };
-            for (var index = 0; index < Search.Users.Count; index++)
-                if (Search.Users[index].Id == profile.Id)
-                    Search.Users[index] = Search.Users[index] with { IsFollowedByViewer = IsFollowingProfile };
-        });
-    }
-
     public async Task AddTrackToPlaylistAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken = default)
     {
         await RunLoadingAsync(async token =>
@@ -1045,12 +973,23 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
 
     private CollectionViewModel CreateAlbumViewModel(Album album) => new(album.Title, album.Description, album.TrackCount,
         OpenCollectionAsync, PlayCollectionAsync, album: album, coverUrl: _api?.GetAlbumCoverUri(album.Id).ToString(),
-        artistName: ProfileUser?.Id == album.OwnerUserId ? ProfileUser.Name : _authentication?.CurrentUser?.Id == album.OwnerUserId ? AccountName : null);
+        artistName: Profile.ProfileUser?.Id == album.OwnerUserId ? Profile.ProfileUser.Name : _authentication?.CurrentUser?.Id == album.OwnerUserId ? AccountName : null);
+
+    private CollectionViewModel CreateProfilePlaylistViewModel(Playlist playlist, int trackCount) => new(
+        playlist.Name, playlist.Description, trackCount, OpenCollectionAsync, PlayCollectionAsync,
+        playlist: playlist, coverUrl: _api?.GetPlaylistCoverUri(playlist.Id).ToString());
+
+    private void UpdateSearchFollowState(string userId, bool isFollowing)
+    {
+        for (var index = 0; index < Search.Users.Count; index++)
+            if (Search.Users[index].Id == userId)
+                Search.Users[index] = Search.Users[index] with { IsFollowedByViewer = isFollowing };
+    }
 
     private IEnumerable<TrackViewModel> AllLoadedTrackViewModels() =>
         ExploreTracks.Concat(RecentTracks).Concat(FavoriteTracks).Concat(MyTracks).Concat(Search.Tracks)
-        .Concat(ProfileTracks).Concat(Queue).Concat(SelectedCollection?.Tracks ?? [])
-            .Concat(Collections.Concat(ProfileAlbums).Concat(ProfilePlaylists).SelectMany(collection => collection.Tracks));
+        .Concat(Profile.ProfileTracks).Concat(Queue).Concat(SelectedCollection?.Tracks ?? [])
+            .Concat(Collections.Concat(Profile.ProfileAlbums).Concat(Profile.ProfilePlaylists).SelectMany(collection => collection.Tracks));
 
     private async Task ToggleLikeAsync(TrackViewModel track)
     {
@@ -1452,6 +1391,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private void OnRemoteSessionReset()
     {
         Interlocked.Increment(ref _privateDataGeneration);
+        Profile.InvalidatePendingRequests();
         _uiDispatcher.Post(() =>
         {
             CancelCurrentPlayback();
@@ -1596,6 +1536,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
     {
         Interlocked.Increment(ref _privateDataGeneration);
+        Profile.InvalidatePendingRequests();
         var signInFlow = Volatile.Read(ref _isSigningIn);
         _uiDispatcher.Post(() => HandleCurrentUserChanged(signInFlow));
     }
@@ -1625,7 +1566,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
 
     private async Task ClearPrivateSessionAsync()
     {
-        Interlocked.Increment(ref _profileRequestId);
+        Profile.InvalidatePendingRequests();
         _remotePollingCancellation?.Cancel();
         if (_listenTracker is not null) await _listenTracker.ResetAsync();
         CancelCurrentPlayback();
@@ -1643,7 +1584,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         PreviousCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
         _likedTrackIds.Clear();
-        foreach (var track in ExploreTracks.Concat(Search.Tracks).Concat(RecentTracks).Concat(MyTracks).Concat(FavoriteTracks).Concat(ProfileTracks).Concat(Queue).Concat(previousCollection?.Tracks ?? []))
+        foreach (var track in ExploreTracks.Concat(Search.Tracks).Concat(RecentTracks).Concat(MyTracks).Concat(FavoriteTracks).Concat(Profile.ProfileTracks).Concat(Queue).Concat(previousCollection?.Tracks ?? []))
             track.IsLiked = false;
         Clear(FavoriteTracks);
         Clear(MyTracks);
@@ -1653,11 +1594,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         Clear(Collections);
         Clear(Mixes);
         Clear(RecentTracks);
-        Clear(ProfileTracks);
-        Clear(ProfileAlbums);
-        Clear(ProfilePlaylists);
-        ProfileUser = null;
-        IsFollowingProfile = false;
+        Profile.ClearForViewerChange();
         OnPropertyChanged(nameof(HasRecentTracks));
     }
 
@@ -1699,7 +1636,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private async Task DisposeCoreAsync()
     {
         Interlocked.Increment(ref _privateDataGeneration);
-        Interlocked.Increment(ref _profileRequestId);
+        Profile.InvalidatePendingRequests();
         Interlocked.Increment(ref _playbackRequestId);
         CancelCurrentPlayback();
         _playback.StateChanged -= OnPlaybackStateChanged;

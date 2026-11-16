@@ -119,3 +119,32 @@ Validation results:
 | Diff hygiene | Pass: git diff --check is clean. |
 
 The full MainView code-behind remains 368 lines as shell route rendering/layout orchestration; phase 5 is responsible for extracting reusable layout/presenter components. It was not split into partial classes to mask its size. Detailed command output is under .artifacts/refactor/phase-3/ (ignored build/verification artifacts). No real service, device, emulator, or browser was used.
+
+## Phase 4.1 — Profile feature extraction
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Extract profile loading, follow/unfollow, request supersession, profile collections, and profile state into `Native.Core/Features/Profile/ProfileViewModel.cs` (`Native.Core.Features.Profile`, 214 lines). The Core feature uses CommunityToolkit async commands and keeps the app's shared error/loading behavior through a narrow callback, plus focused item factories, the current account generation, account ID, and search follow-state callback.
+- Move `UserProfilePage` to `Native/Features/Profile/` (`Native.Features.Profile`) and bind its `DataContext` and compiled XAML bindings to `ProfileViewModel`. Preserve the existing layout and code-behind behavior; responsive layout extraction remains phase 5 work.
+- Keep `MusifyViewModel` as a feature composition owner with one `Profile` child property. Remove its profile state, properties, and commands. Search user selection and the shell Account intent now call the child; the profile page receives the child directly.
+- Preserve the account boundary: `OnCurrentUserChanged` increments the private-data generation and invalidates the profile request synchronously before posting UI work. Remote session reset, private-session clear, and disposal also invalidate pending profile requests. Profile responses commit only for the latest request and unchanged account generation.
+- Retain existing global error semantics: a same-account superseded request that fails may still surface its error, while old-account failures remain suppressed by the root generation guard. Console checks separately gate successful stale responses and stale failures for request supersession and account changes before UI dispatch, and verify follow/unfollow count plus `Search.Users` propagation.
+- Migrate the visual fixture and profile checks. Preserve the null-parameter disabled state of the user-profile command.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Two existing AVLN3001 warnings note that the injected `MainView` and `MainWindow` have no public parameterless constructors. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`, including profile request supersession, account-generation invalidation before queued UI dispatch, unchanged stale-error behavior, command parameter validation, and follow/unfollow state propagation. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
+| Focused visual modes | Pass: `profile`, `library-profile`, `catalog`, and `live`. These cover the moved page at phone/tablet/desktop widths, visitor follow, user-result navigation, and live-payload replay. |
+| Full visual checks | Pass: headless captures at 390, 768, 1025, 1200, and 1360 px under `.artifacts/refactor/phase-4.1/visual/`. |
+| Visual parity | Pass: all 95 phase4.1 PNGs match phase3 by SHA256; 0 changed, missing, or extra captures. |
+| Formatter | Pass: `dotnet format Native.slnx --verify-no-changes --no-restore --severity warn`; exit code 0. The formatter workspace warns that Android references did not load; the Android build above passed separately. Changed C# files also pass the scoped whitespace verification. |
+| Diff hygiene | Pass: `git diff --check` is clean. |
+
+No real service or live account was used. The live-page check replays the repository's saved API snapshot; the other feature checks use local fake API responses.

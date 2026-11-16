@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models;
 using Native.Pages;
+using Native.Features.Profile;
 using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
@@ -106,11 +107,11 @@ internal static class LibraryProfileParityChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1024, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.ProfilePlaylists, 8, "Tablet profile playlist", longTitles: true);
-        AddAlbums(fixture.ViewModel.ProfileAlbums, 8, "Tablet profile album");
+        AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Tablet profile playlist", longTitles: true);
+        AddAlbums(fixture.Profile.ProfileAlbums, 8, "Tablet profile album");
         Pump(window);
 
         var page = Page<UserProfilePage>(view);
@@ -152,11 +153,11 @@ internal static class LibraryProfileParityChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.ProfilePlaylists, 8, "Phone profile playlist", longTitles: true);
-        AddAlbums(fixture.ViewModel.ProfileAlbums, 8, "Phone profile album");
+        AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Phone profile playlist", longTitles: true);
+        AddAlbums(fixture.Profile.ProfileAlbums, 8, "Phone profile album");
         Pump(window);
 
         var page = Page<UserProfilePage>(view);

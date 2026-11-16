@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:profileVm="using:Native.Core.Features.Profile"
              xmlns:components="using:Native.Shared.Components"
              xmlns:controls="using:Avalonia.Controls.Primitives"
-             x:Class="Native.Pages.UserProfilePage"
+             x:Class="Native.Features.Profile.UserProfilePage"
              x:Name="ProfileRoot"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="profileVm:ProfileViewModel">
     <UserControl.Styles>
         <Style Selector="TextBlock.profile-card-title">
             <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
@@ -116,7 +117,7 @@
                         <TextBlock x:Name="ProfileCounts" Classes="profile-counts" />
                     </StackPanel>
                     <Button x:Name="FollowButton" Grid.Column="2" Classes="profile-follow primary-action"
-                            Command="{Binding ToggleProfileFollowCommand}" VerticalAlignment="Center" />
+                            Command="{Binding ToggleFollowCommand}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
 

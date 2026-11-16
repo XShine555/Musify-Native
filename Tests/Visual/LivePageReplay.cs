@@ -44,7 +44,7 @@ internal static class LivePageReplay
                 Check(model);
                 Program.Capture(window, directory, $"live-{destination.ToLowerInvariant()}-{width}");
             }
-            model.LoadUserProfileAsync(authentication.CurrentUser.Id).GetAwaiter().GetResult();
+            model.Profile.LoadUserProfileAsync(authentication.CurrentUser.Id).GetAwaiter().GetResult();
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-profile-{width}");
             if (model.Playlists.Count > 0)

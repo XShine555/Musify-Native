@@ -285,7 +285,7 @@ internal static class Program
         Capture(window, outputDirectory, $"native-search-songs-{width}");
         fixture.PrepareProfile();
         fixture.ViewModel.SearchText = "";
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
         Capture(window, outputDirectory, $"native-profile-{width}");
         Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
         fixture.ViewModel.SearchText = "";

@@ -6,6 +6,7 @@ using Native.Core.Playback;
 
 var trackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 Native.Tests.NavigationChecks.Run();
+await Native.Tests.ProfileViewModelChecks.RunAsync();
 Native.Tests.AuthConfigChecks.Run();
 await Native.Tests.AuthRedirectChecks.RunAsync();
 await Native.Tests.SessionStoreChecks.RunAsync();

@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models;
 using Native.Pages;
+using Native.Features.Profile;
 using Native.Core.ViewModels;
 
 namespace Native.Tests.Visual;
@@ -219,15 +220,15 @@ internal static class ListAuditChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
         for (var index = 1; index <= 30; index++)
-            fixture.ViewModel.ProfileTracks.Add(CreateTrack($"Audit profile track {index}", ["Pop"]));
-        for (var index = fixture.ViewModel.ProfilePlaylists.Count + 1; index <= 8; index++)
-            fixture.ViewModel.ProfilePlaylists.Add(CreatePlaylistCollection($"Audit profile playlist {index}"));
-        for (var index = fixture.ViewModel.ProfileAlbums.Count + 1; index <= 8; index++)
-            fixture.ViewModel.ProfileAlbums.Add(CreateAlbumCollection($"Audit profile album {index}"));
+            fixture.Profile.ProfileTracks.Add(CreateTrack($"Audit profile track {index}", ["Pop"]));
+        for (var index = fixture.Profile.ProfilePlaylists.Count + 1; index <= 8; index++)
+            fixture.Profile.ProfilePlaylists.Add(CreatePlaylistCollection($"Audit profile playlist {index}"));
+        for (var index = fixture.Profile.ProfileAlbums.Count + 1; index <= 8; index++)
+            fixture.Profile.ProfileAlbums.Add(CreateAlbumCollection($"Audit profile album {index}"));
         Pump(window);
 
         var page = Page<UserProfilePage>(view);
@@ -237,7 +238,7 @@ internal static class ListAuditChecks
         var lastAlbum = page.FindControl<ItemsControl>("AlbumsGallery")!.GetVisualDescendants().OfType<Button>()
             .Single(button => button.DataContext is CollectionViewModel collection && collection.Title == "Audit profile album 8");
         VerifyControlInsideViewport(scroll, lastAlbum);
-        Require(fixture.ViewModel.ProfilePlaylists.Count == 8 && fixture.ViewModel.ProfileAlbums.Count == 8,
+        Require(fixture.Profile.ProfilePlaylists.Count == 8 && fixture.Profile.ProfileAlbums.Count == 8,
             "Profile fixture contains eight playlists and eight albums");
         Close(window, view);
     }
@@ -249,16 +250,16 @@ internal static class ListAuditChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1360, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.ProfileUser is not null);
+        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
-        fixture.ViewModel.ProfileTracks.Clear();
-        fixture.ViewModel.ProfileAlbums.Clear();
-        fixture.ViewModel.ProfilePlaylists.Clear();
+        fixture.Profile.ProfileTracks.Clear();
+        fixture.Profile.ProfileAlbums.Clear();
+        fixture.Profile.ProfilePlaylists.Clear();
         Pump(window);
 
         var page = Page<UserProfilePage>(view);
-        Require(fixture.ViewModel.IsOwnProfile, "Profile fixture is the signed-in owner");
+        Require(fixture.Profile.IsOwnProfile, "Profile fixture is the signed-in owner");
         Require(!page.FindControl<Border>("EmptyProfile")!.IsVisible, "Empty visitor state is hidden for an empty owner profile");
         Require(page.FindControl<StackPanel>("PlaylistsSection")!.IsVisible &&
                 page.FindControl<StackPanel>("CreatedSongsSection")!.IsVisible &&

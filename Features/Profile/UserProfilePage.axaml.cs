@@ -4,13 +4,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
+using Native.Core.Features.Profile;
 using Native.Core.ViewModels;
 
-namespace Native.Pages;
+namespace Native.Features.Profile;
 
 public partial class UserProfilePage : UserControl
 {
-    private MusifyViewModel? _viewModel;
+    private ProfileViewModel? _viewModel;
     private bool _showAllSongs;
 
     public UserProfilePage()
@@ -32,7 +33,7 @@ public partial class UserProfilePage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = DataContext as ProfileViewModel;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -55,7 +56,7 @@ public partial class UserProfilePage : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(MusifyViewModel.ProfileUser) or nameof(MusifyViewModel.IsFollowingProfile))
+        if (eventArgs.PropertyName is nameof(ProfileViewModel.ProfileUser) or nameof(ProfileViewModel.IsFollowingProfile))
             UpdateProfileContent();
     }
 
@@ -93,7 +94,7 @@ public partial class UserProfilePage : UserControl
         FollowButton.Content = _viewModel.IsFollowingProfile ? "Unfollow" : "Follow";
         FollowButton.IsVisible = !_viewModel.IsOwnProfile;
         EmptyStateContent.ActionLabel = _viewModel.IsFollowingProfile ? "Dejar de seguir" : "Seguir";
-        EmptyStateContent.ActionCommand = _viewModel.ToggleProfileFollowCommand;
+        EmptyStateContent.ActionCommand = _viewModel.ToggleFollowCommand;
         var initials = string.Join(string.Empty, profile.Name.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Take(2).Select(part => part[..1])).ToUpperInvariant();
         InitialsText.Text = initials;

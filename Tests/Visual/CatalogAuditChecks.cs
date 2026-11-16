@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
 using Native.Pages;
+using Native.Features.Profile;
 
 namespace Native.Tests.Visual;
 
@@ -70,9 +71,9 @@ internal static class CatalogAuditChecks
             var selectedUser = (Native.Core.Models.UserSummary)userCard.DataContext!;
             Click(window, userCard);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is UserProfilePage &&
-                               fixture.ViewModel.ProfileUser?.Id == selectedUser.Id && !fixture.ViewModel.IsBusy);
+                               fixture.Profile.ProfileUser?.Id == selectedUser.Id && !fixture.ViewModel.IsBusy);
             var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            Check(profile.DataContext == fixture.ViewModel && fixture.ViewModel.ProfileUser?.Id == selectedUser.Id,
+            Check(profile.DataContext == fixture.Profile && fixture.Profile.ProfileUser?.Id == selectedUser.Id,
                 "Clicking a user result opens that user's profile");
             var homeButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.NativeRoute.Home);
             Click(window, homeButton);
