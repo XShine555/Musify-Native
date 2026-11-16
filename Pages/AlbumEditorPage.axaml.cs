@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
-using Native.Core.Models;
 using Native.Core.Services;
 using Native.Core.Features.Library;
 using Native.Core.ViewModels;
@@ -12,8 +11,6 @@ namespace Native.Pages;
 
 public partial class AlbumEditorPage : UserControl
 {
-    private UploadAsset? _coverAsset;
-    private bool _choosingSongs;
     private Bitmap? _preview;
     private CancellationTokenSource? _filePickerCancellation;
 
@@ -63,73 +60,20 @@ public partial class AlbumEditorPage : UserControl
         SongSearchSurface.Margin = new Thickness(0, fitsOnOneLine ? 0 : gap, 0, 0);
     }
 
-    private void SetValidation(string message)
-    {
-        ValidationMessage.Text = MobileValidationMessage.Text = message;
-        ValidationMessage.IsVisible = message.Length > 0;
-        MobileValidationMessage.IsVisible = message.Length > 0;
-    }
-
-    private void OnSongSearchChanged(object? sender, TextChangedEventArgs eventArgs)
-    {
-        var query = (sender as TextBox)?.Text?.Trim() ?? string.Empty;
-        foreach (var row in this.GetVisualDescendants().OfType<Control>().Where(control => control.Tag is TrackViewModel))
-        {
-            var track = (TrackViewModel)row.Tag!;
-            row.Classes.Set("filtered-out", !track.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !track.ArtistName.Contains(query, StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
     private void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is Button { Tag: TrackViewModel track }) track.IsAlbumTrackSelected = true;
-        UpdateSelectionCount();
+        if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel) viewModel.Editor.Album.AddSong(track);
     }
 
     private void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is Button { Tag: TrackViewModel track }) track.IsAlbumTrackSelected = false;
-        UpdateSelectionCount();
-    }
-
-    private void UpdateSelectionCount()
-    {
-        var count = (DataContext as LibraryViewModel)?.MyTracks.Count(track => track.IsAlbumTrackSelected) ?? 0;
-        MobileSongsCount.Text = $"Step 2 of 2 · {count} songs selected.";
-    }
-
-    private void OnCancelClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (DataContext is not LibraryViewModel viewModel) return;
-        foreach (var track in viewModel.MyTracks) track.IsAlbumTrackSelected = false;
-        viewModel.Editor.Album.ResetForCreation();
-        viewModel.Editor.CancelEditorCommand.Execute(null);
-    }
-
-    private void OnBackClicked(object? sender, RoutedEventArgs eventArgs) => SetMobileStep(false);
-
-    private void OnMobileSubmitClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (_choosingSongs) { OnSaveClicked(sender, eventArgs); return; }
-        SetMobileStep(true);
-    }
-
-    private void SetMobileStep(bool choosingSongs)
-    {
-        _choosingSongs = choosingSongs;
-        MobileDetails.IsVisible = !choosingSongs;
-        MobileSongs.IsVisible = choosingSongs;
-        MobileBackButton.IsVisible = choosingSongs;
-        MobileCancelButton.IsVisible = !choosingSongs;
-        MobileHeaderTitle.Text = choosingSongs ? "Choose songs" : "Create album";
-        MobileSubmitButton.Content = choosingSongs ? "Create album" : "Choose songs";
-        UpdateSelectionCount();
+        if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel) viewModel.Editor.Album.RemoveSong(track);
     }
 
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         if (FilePickerService is not { } filePicker) return;
+        if (DataContext is not LibraryViewModel viewModel) return;
         _filePickerCancellation?.Cancel();
         using var pickerCancellation = new CancellationTokenSource();
         _filePickerCancellation = pickerCancellation;
@@ -141,31 +85,19 @@ public partial class AlbumEditorPage : UserControl
                 await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
                 if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverAsset = selectedAsset;
+                viewModel.Editor.Album.SetCover(selectedAsset);
                 DesktopCoverPreview.Source = MobileCoverPreview.Source = preview;
                 _preview?.Dispose(); _preview = preview;
-                DesktopCoverHint.IsVisible = MobileCoverHint.IsVisible = false;
             }
         }
         catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            SetValidation($"Unable to open the selected cover image: {exception.Message}");
+            viewModel.Editor.Album.ShowValidation($"Unable to open the selected cover image: {exception.Message}");
         }
         finally
         {
             if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
         }
-    }
-
-    private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        if (MobileEditor.IsVisible) ReleaseYearInput.Text = MobileReleaseYearInput.Text;
-        if (DataContext is not LibraryViewModel viewModel) return;
-        var editor = viewModel.Editor.Album;
-        editor.ReleaseYearText = ReleaseYearInput.Text ?? string.Empty;
-        editor.SetCover(_coverAsset);
-        await editor.SaveCommand.ExecuteAsync(null);
-        SetValidation(editor.ValidationMessage);
     }
 }

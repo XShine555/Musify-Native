@@ -11,6 +11,9 @@ public sealed class UploadBatchViewModel(Func<TrackUploadRequest, Task<string?>>
     public bool IsBusy { get => _isBusy; private set { if (SetProperty(ref _isBusy, value)) NotifySummary(); } }
     public int ReadyCount => Drafts.Count(draft => draft.IsReady);
     public bool CanUpload => !IsBusy && ReadyCount > 0;
+    public bool HasDrafts => Drafts.Count > 0;
+    public bool CanAddFiles => !IsBusy;
+    public string UploadButtonText => $"Upload {ReadyCount} ready";
     public string Summary => $"{Drafts.Count} {(Drafts.Count == 1 ? "file" : "files")} · {ReadyCount} ready · {Drafts.Count(draft => draft.Stage == "Error" || draft.IsEditable && !draft.IsReady)} to fix · {Drafts.Count(draft => draft.Stage == "Processing")} processing";
     public UploadDraftViewModel Add(UploadAsset audio)
     {
@@ -53,5 +56,13 @@ public sealed class UploadBatchViewModel(Func<TrackUploadRequest, Task<string?>>
         }
         finally { IsBusy = false; }
     }
-    private void NotifySummary() { OnPropertyChanged(nameof(Summary)); OnPropertyChanged(nameof(ReadyCount)); OnPropertyChanged(nameof(CanUpload)); }
+    private void NotifySummary()
+    {
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(ReadyCount));
+        OnPropertyChanged(nameof(CanUpload));
+        OnPropertyChanged(nameof(HasDrafts));
+        OnPropertyChanged(nameof(CanAddFiles));
+        OnPropertyChanged(nameof(UploadButtonText));
+    }
 }

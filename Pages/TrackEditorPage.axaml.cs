@@ -1,28 +1,19 @@
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
-using System.Globalization;
 using Native.Shared.Components;
-using Native.Core.Models;
 using Native.Core.Services;
 using Native.Core.Features.Library;
-using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class TrackEditorPage : UserControl, IDisposable
 {
-    private UploadAsset? _coverAsset;
     private bool _isCompact;
     private bool _isInlineDesktop;
     private bool? _inlineWideLayout;
     private bool? _inlineWideModeOverride;
     private Bitmap? _preview;
     private CancellationTokenSource? _filePickerCancellation;
-    private TextBox _activeTitleInput = null!;
-    private GenrePicker _activeTagsInput = null!;
-    private TextBlock _activeValidationMessage = null!;
-    private Button _activeSaveButton = null!;
-    private Image _activeCoverPreview = null!;
 
     public IFilePickerService? FilePickerService { get; set; }
 
@@ -58,7 +49,6 @@ public partial class TrackEditorPage : UserControl, IDisposable
     {
         _isCompact = isCompact;
         ApplyEditorMode();
-        UpdateSaveState();
         UpdateCoverSize();
     }
 
@@ -66,7 +56,6 @@ public partial class TrackEditorPage : UserControl, IDisposable
     {
         _isInlineDesktop = isInline;
         ApplyEditorMode();
-        UpdateSaveState();
         UpdateCoverSize();
     }
 
@@ -80,27 +69,10 @@ public partial class TrackEditorPage : UserControl, IDisposable
     private void ApplyEditorMode()
     {
         ApplyInlineGridLayout();
-        var nextTitleInput = _isCompact ? MobileTitleInput : _isInlineDesktop ? InlineTitleInput : DesktopTitleInput;
-        var nextTagsInput = _isCompact ? MobileTagsInput : _isInlineDesktop ? InlineTagsInput : DesktopTagsInput;
-        var nextValidationMessage = _isCompact ? MobileValidationMessage : _isInlineDesktop ? InlineValidationMessage : DesktopValidationMessage;
-        var nextCoverPreview = _isCompact ? MobileCoverPreview : _isInlineDesktop ? InlineCoverPreview : DesktopCoverPreview;
-        if (_activeTitleInput is not null && !ReferenceEquals(_activeTitleInput, nextTitleInput))
-        {
-            nextTitleInput.Text = _activeTitleInput.Text;
-            nextTagsInput.SetSelected(_activeTagsInput.SelectedGenres);
-            nextValidationMessage.Text = _activeValidationMessage.Text;
-            nextValidationMessage.IsVisible = _activeValidationMessage.IsVisible;
-            nextCoverPreview.Source = _preview;
-            if (_isCompact && _preview is not null) MobileCoverPlaceholder.IsVisible = false;
-        }
         MobileEditor.IsVisible = _isCompact;
         InlineDesktopEditor.IsVisible = !_isCompact && _isInlineDesktop;
         DesktopEditor.IsVisible = !_isCompact && !_isInlineDesktop;
-        _activeTitleInput = _isCompact ? MobileTitleInput : _isInlineDesktop ? InlineTitleInput : DesktopTitleInput;
-        _activeTagsInput = _isCompact ? MobileTagsInput : _isInlineDesktop ? InlineTagsInput : DesktopTagsInput;
-        _activeValidationMessage = _isCompact ? MobileValidationMessage : _isInlineDesktop ? InlineValidationMessage : DesktopValidationMessage;
-        _activeSaveButton = _isCompact ? MobileSaveButton : _isInlineDesktop ? InlineSaveButton : DesktopSaveButton;
-        _activeCoverPreview = _isCompact ? MobileCoverPreview : _isInlineDesktop ? InlineCoverPreview : DesktopCoverPreview;
+        if (DataContext is LibraryViewModel viewModel) viewModel.Editor.Track.IsInlineLayout = _isInlineDesktop && !_isCompact;
     }
 
     private void ApplyInlineGridLayout()
@@ -136,17 +108,12 @@ public partial class TrackEditorPage : UserControl, IDisposable
         Grid.SetColumn(InlineEditorActions, wide ? 7 : 5);
         Grid.SetColumnSpan(InlineValidationMessage, wide ? 8 : 6);
         InlineAddedText.IsVisible = wide;
-        if (DataContext is LibraryViewModel { Editor.SelectedTrack: { } selectedTrack })
-        {
-            var createdAt = selectedTrack.Track.CreatedAt;
-            var utcDate = createdAt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(createdAt, DateTimeKind.Utc) : createdAt.ToUniversalTime();
-            InlineAddedText.Text = utcDate.ToString("MMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
-        }
     }
 
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         if (FilePickerService is not { } filePicker) return;
+        if (DataContext is not LibraryViewModel viewModel) return;
         _filePickerCancellation?.Cancel();
         using var pickerCancellation = new CancellationTokenSource();
         _filePickerCancellation = pickerCancellation;
@@ -158,9 +125,8 @@ public partial class TrackEditorPage : UserControl, IDisposable
                 await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
                 if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverAsset = selectedAsset;
-                _activeCoverPreview.Source = preview;
-                if (_isCompact) MobileCoverPlaceholder.IsVisible = false;
+                viewModel.Editor.Track.SetCover(selectedAsset);
+                MobileCoverPreview.Source = DesktopCoverPreview.Source = InlineCoverPreview.Source = preview;
                 _preview?.Dispose();
                 _preview = preview;
             }
@@ -168,7 +134,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
         catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            ShowError($"Unable to open the selected cover image: {exception.Message}");
+            viewModel.Editor.Track.ShowValidation($"Unable to open the selected cover image: {exception.Message}");
         }
         finally
         {
@@ -178,38 +144,23 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private void InitializeFields()
     {
-        if (DataContext is not LibraryViewModel { Editor.SelectedTrack: { } track } root) return;
+        if (DataContext is not LibraryViewModel { Editor.SelectedTrack: not null } viewModel) return;
 
-        MobileTitleInput.Text = DesktopTitleInput.Text = InlineTitleInput.Text = track.Title;
-        MobileTagsInput.SetSelected(track.Track.Tags);
-        DesktopTagsInput.SetSelected(track.Track.Tags);
-        InlineTagsInput.SetSelected(track.Track.Tags);
-        DesktopExplicitIndicator.IsChecked = track.Track.IsExplicit;
-        DesktopSongIndex.Text = $"Song {root.MyTracks.IndexOf(track) + 1} of {root.MyTracks.Count}";
-        MobileCoverPlaceholder.IsVisible = string.IsNullOrWhiteSpace(track.CoverUrl);
-        _coverAsset = null;
+        var editor = viewModel.Editor.Track;
+        MobileTagsInput.SetSelected(editor.Tags);
+        DesktopTagsInput.SetSelected(editor.Tags);
+        InlineTagsInput.SetSelected(editor.Tags);
         MobileCoverPreview.Source = DesktopCoverPreview.Source = InlineCoverPreview.Source = null;
         _preview?.Dispose();
         _preview = null;
+        editor.IsInlineLayout = _isInlineDesktop && !_isCompact;
         ApplyInlineGridLayout();
-        UpdateSaveState();
     }
 
-    private void OnTitleChanged(object? sender, TextChangedEventArgs eventArgs) => UpdateSaveState();
-
-    private void OnMetadataChanged(object? sender, EventArgs eventArgs) => UpdateSaveState();
-
-    private bool IsSaving => DataContext is LibraryViewModel { Editor.Track.IsSaving: true };
-
-    private void UpdateSaveState()
+    // The genre pickers are imperative controls; each one's selection is mirrored into the shared editor state.
+    private void OnGenresChanged(object? sender, EventArgs eventArgs)
     {
-        var valid = !string.IsNullOrWhiteSpace(_activeTitleInput?.Text) && _activeTagsInput?.SelectedGenres.Count > 0;
-        var canSave = valid && !IsSaving && DataContext is LibraryViewModel { Editor.SelectedTrack: not null, IsLoading: false };
-        if (_activeSaveButton is not null)
-        {
-            _activeSaveButton.IsEnabled = canSave;
-            _activeSaveButton.Content = IsSaving ? "Saving..." : _isInlineDesktop && !_isCompact ? "Save" : "Save changes";
-        }
+        if (sender is GenrePicker picker && DataContext is LibraryViewModel viewModel) viewModel.Editor.Track.Tags = picker.SelectedGenres;
     }
 
     private void UpdateCoverSize()
@@ -221,35 +172,4 @@ public partial class TrackEditorPage : UserControl, IDisposable
         MobileCoverFrame.Width = size;
         MobileCoverFrame.Height = size;
     }
-
-    private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        if (DataContext is not LibraryViewModel viewModel || viewModel.Editor.Track.Track is null)
-        {
-            ShowError("Choose one of your uploaded songs to edit.");
-            return;
-        }
-
-        var editor = viewModel.Editor.Track;
-        editor.Title = _activeTitleInput.Text ?? string.Empty;
-        editor.Tags = _activeTagsInput.SelectedGenres;
-        editor.SetCover(_coverAsset);
-        ClearError();
-        await editor.SaveCommand.ExecuteAsync(null);
-        if (!string.IsNullOrEmpty(editor.ValidationMessage)) ShowError(editor.ValidationMessage);
-    }
-
-    private void ShowError(string message)
-    {
-        _activeValidationMessage.Text = message;
-        _activeValidationMessage.IsVisible = true;
-    }
-
-    private void ClearError()
-    {
-        MobileValidationMessage.Text = DesktopValidationMessage.Text = string.Empty;
-        InlineValidationMessage.Text = string.Empty;
-        MobileValidationMessage.IsVisible = DesktopValidationMessage.IsVisible = InlineValidationMessage.IsVisible = false;
-    }
-
 }

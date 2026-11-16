@@ -2,17 +2,13 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
-using Avalonia.VisualTree;
-using Native.Core.Models;
 using Native.Core.Services;
 using Native.Core.Features.Library;
-using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class PlaylistEditorPage : UserControl
 {
-    private UploadAsset? _coverAsset;
     private Bitmap? _preview;
     private CancellationTokenSource? _filePickerCancellation;
 
@@ -21,11 +17,6 @@ public partial class PlaylistEditorPage : UserControl
     public PlaylistEditorPage()
     {
         InitializeComponent();
-        ValidationMessage.PropertyChanged += (_, eventArgs) =>
-        {
-            if (eventArgs.Property == TextBlock.TextProperty) ValidationMessage.IsVisible = !string.IsNullOrWhiteSpace(ValidationMessage.Text);
-        };
-        DataContextChanged += (_, _) => UpdateEditorMode();
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         AttachedToVisualTree += (_, _) => { UpdateResponsiveLayout(); NameInput.Focus(); };
         DetachedFromVisualTree += (_, _) =>
@@ -67,21 +58,10 @@ public partial class PlaylistEditorPage : UserControl
         DescriptionInput.Height = compact ? 84 : 124;
     }
 
-    private void UpdateEditorMode()
-    {
-        var isEditing = DataContext is LibraryViewModel { SelectedCollection.Playlist: not null };
-        EditorTitle.Text = isEditing ? "Edit playlist" : "Create playlist";
-        EditorSubtitle.Text = "Add a cover and your playlist details.";
-        SaveButton.Content = isEditing ? "Save changes" : "Create playlist";
-        ExistingCover.IsVisible = isEditing;
-        CoverHint.IsVisible = !isEditing;
-        ChooseCoverButton.IsVisible = true;
-        CoverFileName.Text = "Add cover";
-    }
-
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         if (FilePickerService is not { } filePicker) return;
+        if (DataContext is not LibraryViewModel viewModel) return;
         _filePickerCancellation?.Cancel();
         using var pickerCancellation = new CancellationTokenSource();
         _filePickerCancellation = pickerCancellation;
@@ -93,29 +73,19 @@ public partial class PlaylistEditorPage : UserControl
                 await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
                 if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverAsset = selectedAsset;
+                viewModel.Editor.Playlist.SetCover(selectedAsset);
                 SelectedCoverPreview.Source = preview;
                 _preview?.Dispose(); _preview = preview;
-                ExistingCover.IsVisible = CoverHint.IsVisible = false;
             }
         }
         catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            ValidationMessage.Text = $"Unable to open the selected cover image: {exception.Message}";
+            viewModel.Editor.Playlist.ShowValidation($"Unable to open the selected cover image: {exception.Message}");
         }
         finally
         {
             if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
         }
-    }
-
-    private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        if (DataContext is not LibraryViewModel viewModel) return;
-        var editor = viewModel.Editor.Playlist;
-        editor.SetCover(_coverAsset);
-        await editor.SaveCommand.ExecuteAsync(null);
-        ValidationMessage.Text = editor.ValidationMessage;
     }
 }

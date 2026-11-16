@@ -16,6 +16,7 @@ using Native.Shared.Components;
 using Native.Core.Services;
 using Native.App;
 using Native.Core.ViewModels;
+using Native.Core.Features.Editors;
 
 namespace Native.Shell;
 
@@ -220,7 +221,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
             CollectionDetailPage => new CollectionDetailViewModel(_viewModel.Library, _viewModel.ExploreTracks, _viewModel.ExploreCommand),
             HomePage => _viewModel.Home,
-            LibraryPage or UploadPage or AlbumEditorPage or
+            UploadPage => new UploadViewModel(_viewModel.Library),
+            LibraryPage or AlbumEditorPage or
                 PlaylistEditorPage or TrackEditorPage => _viewModel.Library,
             _ => _viewModel
         };

@@ -19,6 +19,9 @@ public sealed partial class TrackViewModel : ObservableObject
     private bool _isAlbumTrackSelected;
 
     [ObservableProperty]
+    private bool _isFilteredOutOfAlbumSearch;
+
+    [ObservableProperty]
     private int _rowNumber;
 
     public TrackViewModel(Track track, Func<TrackViewModel, Task> play, Func<TrackViewModel, Task> toggleLike,

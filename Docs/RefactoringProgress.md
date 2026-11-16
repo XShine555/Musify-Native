@@ -396,3 +396,35 @@ Validation results:
 | Visual checks | Pass: full headless run, exit 0. Output: `.artifacts/refactor/phase-5d/visual/`. |
 | Visual parity | Pass: all 95 phase 5d PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5d-final.txt` against the phase 4.2 hashes. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` are clean for every file touched in this slice, including `Tests/Visual/CollectionAuditChecks.cs`. |
+
+## Phase 5 — Minimal code-behind (slice 5)
+
+Status: slice complete. The four editor and upload pages keep only view initialization, `UpdateResponsiveLayout`, picker and bitmap plumbing, and focus or keyboard handling. The rest of phase 5 (for example the music and albums pages, and the responsive layouts in `MainView`) is pending.
+
+- `PlaylistEditorViewModel` owns the visibility as the new enum `PlaylistVisibility` (no string literals), the dialog title and save label, the cover state (`ShowExistingCover`, `ShowCoverHint`), and the validation message with its visibility. The save button runs `SaveCommand`.
+- `AlbumEditorViewModel` owns the release year text, the song search text (`SongSearchText`, applied to a new `TrackViewModel.IsFilteredOutOfAlbumSearch` flag that the rows bind with `Classes.filtered-out`), the mobile two-step flow (`MobileSubmitCommand`, `MobileBackCommand`, header and submit text), the selected song count text, and the cover hint and validation. `LibraryEditorViewModel.CancelAlbumCommand` clears the song selection before it cancels the editor.
+- `TrackEditorViewModel` owns the title and genres (the three layout inputs bind to one title), the save label and `CanSave`, the explicit flag, the song position text, the compact cover placeholder, and the validation message. The view sets `IsInlineLayout` so the inline editor keeps its "Save" label. The genre pickers are imperative controls, so the view mirrors each picker's selection into `Tags`.
+- `UploadViewModel` now carries the library reference, the batch, the draft editor, the page error, the removal confirmation and `UploadCommand`. `MainView` creates one per visit, so the upload page's `DataContext` is the upload view model. The new `UploadDraftEditorViewModel` owns the open draft's title, genres, explicit flag, pending cover, file count text and validation. `UploadBatchViewModel` gains `HasDrafts`, `CanAddFiles` and `UploadButtonText`.
+- Code-behind that remains: `UpdateResponsiveLayout` and its helpers in each page, the file pickers and cover bitmaps, the per-row picker wiring in `UploadPage`, and the add/remove song click forwarding in `AlbumEditorPage`.
+
+File sizes (`wc -l`, before to after): `Pages/UploadPage.axaml.cs` 280 to 275; `Pages/TrackEditorPage.axaml.cs` 255 to 175; `Pages/AlbumEditorPage.axaml.cs` 171 to 103; `Pages/PlaylistEditorPage.axaml.cs` 121 to 91. View models: `AlbumEditorViewModel.cs` 113 to 209; `TrackEditorViewModel.cs` 143 to 190; `PlaylistEditorViewModel.cs` 139 to 170; `UploadViewModel.cs` 24 to 96; `UploadBatchViewModel.cs` 57 to 68. New: `UploadDraftEditorViewModel.cs` 97 and `PlaylistVisibility.cs` 7. Every file stays within the limits (250 for view models, 300 for other files).
+
+Behavior differences:
+
+- Playlist visibility: a server value other than `Public` now loads as `Private`, and a save sends `Private` back. Before, the raw string was sent back unchanged. Only values other than `Public` and `Private` are affected.
+- Save, create and upload buttons now go through commands whose `CanExecute` checks the saving and loading state. A second click during a save is ignored, where the old click handler ran the save again. The headless captures do not cover that state.
+- The album search box (desktop and mobile) now shares one query. Before, each box held its own text. Changing the width between the two layouts now shows the same query in the box that was hidden.
+- The album song filter is stored on the shared track rows and cleared when the album editor resets. Rows that appear later (for example after a library refresh during a search) now follow the current query.
+- The track editor's save label and enabled state now follow the view model on every change, including after a failed save. Before, they refreshed only on certain events, so a failed save could leave the label stale until the next edit.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The three warnings predate this slice (CS8602 in `LibraryViewModel.cs`, two AVLN3001). Output: `.artifacts/refactor/phase-5e-build-desktop.txt`. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the two AVLN3001 warnings. Output: `.artifacts/refactor/phase-5e-build-android.txt`. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5e-console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
+| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5e/visual`, exit 0, no failures. Output: `.artifacts/refactor/phase-5e-visual.txt`. |
+| Visual parity | Pass: all 95 phase 5e PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5e.txt` against `.artifacts/refactor/parity-ref-5e.txt`. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every `.cs` file touched in this slice (list in `.artifacts/refactor/phase-5e-files.txt`). The XAML files are not checked by `dotnet format`. |

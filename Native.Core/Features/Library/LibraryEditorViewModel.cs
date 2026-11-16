@@ -39,6 +39,7 @@ public sealed class LibraryEditorViewModel : ObservableObject
         CreatePlaylistCommand = new RelayCommand(BeginPlaylistCreation);
         CreateAlbumCommand = new RelayCommand(BeginAlbumCreation);
         CancelEditorCommand = new RelayCommand(() => _navigation.Navigate(_returnRoute, recordHistory: false));
+        CancelAlbumCommand = new RelayCommand(() => { Album.ClearSongSelection(); Album.ResetForCreation(); CancelEditorCommand.Execute(null); });
         EditPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<CollectionViewModel>(OpenPlaylistEditorAsync,
             collection => collection is not null && _canEditPlaylist(collection));
         EditTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(OpenTrackEditorAsync,
@@ -53,6 +54,7 @@ public sealed class LibraryEditorViewModel : ObservableObject
     public RelayCommand CreatePlaylistCommand { get; }
     public RelayCommand CreateAlbumCommand { get; }
     public RelayCommand CancelEditorCommand { get; }
+    public RelayCommand CancelAlbumCommand { get; }
     public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<CollectionViewModel> EditPlaylistCommand { get; }
     public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel> EditTrackCommand { get; }
 

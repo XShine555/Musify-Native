@@ -5,43 +5,39 @@ using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Native.Shared.Components;
-using Native.Core.Models;
 using Native.Core.Services;
 using Native.Core.Features.Editors;
-using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class UploadPage : UserControl
 {
-    private UploadBatchViewModel? _batch;
-    private UploadViewModel? _upload;
-    private UploadDraftViewModel? _editing;
-    private UploadDraftViewModel? _pendingRemoval;
-    private UploadAsset? _editorCover;
     private Bitmap? _editorPreview;
     private readonly HashSet<GenrePicker> _preparedPickers = [];
     private readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
     private bool _detached;
     private CancellationTokenSource? _filePickerCancellation;
     public event Action? EditorVisibilityChanged;
-    public bool IsEditorOpen => DraftEditor.IsVisible;
-    public bool HasFiles => _batch?.Drafts.Count > 0;
-    public UploadBatchViewModel? Batch => _batch;
+    public bool IsEditorOpen => Vm?.Editor.IsOpen == true;
+    public bool HasFiles => Vm?.Batch.HasDrafts == true;
+    public UploadBatchViewModel? Batch => Vm?.Batch;
     public IFilePickerService? FilePickerService { get; set; }
+
+    private UploadViewModel? Vm => DataContext as UploadViewModel;
 
     public UploadPage()
     {
         InitializeComponent();
         UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new()));
-        DataContextChanged += (_, _) => InitializeBatch();
+        DataContextChanged += (_, _) => AttachViewModel();
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         DraftItems.LayoutUpdated += (_, _) => PrepareRows();
+        EditorGenres.SelectionChanged += (_, _) => { if (Vm is { } viewModel) viewModel.Editor.Tags = EditorGenres.SelectedGenres; };
         AttachedToVisualTree += async (_, _) =>
         {
             _detached = false;
-            if (DataContext is LibraryViewModel root) await root.LoadAvailableGenresAsync();
+            if (Vm is { } viewModel) await viewModel.Library.LoadAvailableGenresAsync();
             PrepareRows();
         };
         DetachedFromVisualTree += (_, _) =>
@@ -55,35 +51,32 @@ public partial class UploadPage : UserControl
         };
     }
 
-    private void InitializeBatch()
+    private void AttachViewModel()
     {
-        if (DataContext is not LibraryViewModel root) return;
-        _upload = new UploadViewModel(root);
-        _batch = _upload.Batch;
-        _batch.PropertyChanged += (_, _) => RefreshBatch();
-        DraftItems.ItemsSource = _batch.Drafts;
-        RefreshBatch();
+        if (Vm is not { } viewModel) return;
+        viewModel.Batch.PropertyChanged += (_, _) => RefreshLayout();
+        viewModel.Editor.Closed += OnEditorClosed;
+        RefreshLayout();
     }
 
-    private void RefreshBatch()
+    private void RefreshLayout()
     {
-        if (_batch is null) return;
-        var hasFiles = _batch.Drafts.Count > 0;
-        EmptyPanel.IsVisible = !hasFiles;
-        ReviewPanel.IsVisible = hasFiles;
-        BatchSummary.Text = MobileSummary.Text = _batch.Summary;
-        UploadAllButton.IsEnabled = MobileUploadButton.IsEnabled = _batch.CanUpload;
-        AddMoreButton.IsEnabled = MobileAddButton.IsEnabled = !_batch.IsBusy;
-        DraftItems.IsEnabled = !_batch.IsBusy;
-        MobileUploadButton.Content = $"Upload {_batch.ReadyCount} ready";
         UpdateResponsiveLayout();
+        EditorVisibilityChanged?.Invoke();
+    }
+
+    private void OnEditorClosed()
+    {
+        EditorCoverPreview.Source = null;
+        _editorPreview?.Dispose();
+        _editorPreview = null;
         EditorVisibilityChanged?.Invoke();
     }
 
     private void UpdateResponsiveLayout()
     {
         var compact = (this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024;
-        var hasFiles = _batch?.Drafts.Count > 0;
+        var hasFiles = Vm?.Batch.HasDrafts == true;
         PageContent.Margin = compact ? new Thickness(24, hasFiles ? 24 : 16, 24, 24) : new Thickness(24);
         UploadHeader.Subtitle = hasFiles ? compact ? string.Empty : "Add multiple songs, fill in any missing details, and publish them all at once."
             : compact ? "Add audio files to get started." : "Check each file and complete any missing details.";
@@ -131,7 +124,8 @@ public partial class UploadPage : UserControl
             for (var column = 0; column < 6; column++)
                 row.ColumnDefinitions[column].Width = compact
                     ? column == 0 ? new GridLength(72) : column == 1 ? new GridLength(1, GridUnitType.Star) : new GridLength(0)
-                    : new GridLength(columnStars[column], GridUnitType.Star); foreach (var control in row.GetVisualDescendants().OfType<Control>())
+                    : new GridLength(columnStars[column], GridUnitType.Star);
+            foreach (var control in row.GetVisualDescendants().OfType<Control>())
             {
                 if (control.Classes.Contains("draft-mobile-main") || control.Classes.Contains("draft-mobile-background")) control.IsVisible = compact;
                 if (control.Classes.Contains("draft-mobile-remove"))
@@ -152,11 +146,11 @@ public partial class UploadPage : UserControl
 
     private void PrepareRows()
     {
-        if (DataContext is not LibraryViewModel root) return;
+        if (Vm is not { } viewModel) return;
         foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
         {
             if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker)) continue;
-            picker.SetOptions(root.AvailableGenres);
+            picker.SetOptions(viewModel.Library.AvailableGenres);
             picker.SetSelected(draft.Tags);
             picker.SelectionChanged += (_, _) => draft.Tags = picker.SelectedGenres;
         }
@@ -174,7 +168,7 @@ public partial class UploadPage : UserControl
 
     private async void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_batch is null || _batch.IsBusy || FilePickerService is not { } filePicker) return;
+        if (Vm is not { } viewModel || viewModel.Batch.IsBusy || FilePickerService is not { } filePicker) return;
         _filePickerCancellation?.Cancel();
         using var pickerCancellation = new CancellationTokenSource();
         _filePickerCancellation = pickerCancellation;
@@ -183,7 +177,7 @@ public partial class UploadPage : UserControl
             await foreach (var asset in filePicker.PickAudioFilesAsync(pickerCancellation.Token))
             {
                 if (_detached || pickerCancellation.IsCancellationRequested) break;
-                _batch.Add(asset);
+                viewModel.Batch.Add(asset);
             }
         }
         catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
@@ -191,13 +185,13 @@ public partial class UploadPage : UserControl
         finally
         {
             if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
-            if (!_detached) RefreshBatch();
+            if (!_detached) RefreshLayout();
         }
     }
 
     private async Task ChooseCoverAsync(UploadDraftViewModel draft)
     {
-        if (!draft.IsEditable || _batch?.IsBusy == true || FilePickerService is not { } filePicker) return;
+        if (!draft.IsEditable || Vm?.Batch.IsBusy == true || FilePickerService is not { } filePicker) return;
         _filePickerCancellation?.Cancel();
         using var pickerCancellation = new CancellationTokenSource();
         _filePickerCancellation = pickerCancellation;
@@ -208,10 +202,10 @@ public partial class UploadPage : UserControl
             await using var stream = await asset.OpenRead();
             var bitmap = new Bitmap(stream);
             if (_detached || pickerCancellation.IsCancellationRequested) { bitmap.Dispose(); return; }
-            if (_editing == draft)
+            if (Vm is { } viewModel && ReferenceEquals(viewModel.Editor.Draft, draft))
             {
                 EditorCoverPreview.Source = bitmap;
-                _editorPreview?.Dispose(); _editorPreview = bitmap; _editorCover = asset;
+                _editorPreview?.Dispose(); _editorPreview = bitmap; viewModel.Editor.SetCover(asset);
                 return;
             }
             if (_previews.Remove(draft, out var old)) old.Dispose();
@@ -232,49 +226,50 @@ public partial class UploadPage : UserControl
         if ((this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024) { OnEditDraftClicked(sender, eventArgs); return; }
         if (sender is Control { Tag: UploadDraftViewModel draft }) await ChooseCoverAsync(draft);
     }
-    private async void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs) { if (_editing is { } draft) await ChooseCoverAsync(draft); }
+
+    private async void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (Vm?.Editor.Draft is { } draft) await ChooseCoverAsync(draft);
+    }
+
     private void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Control { Tag: UploadDraftViewModel draft } || DataContext is not LibraryViewModel root || !draft.IsEditable || _batch?.IsBusy == true) return;
-        _editing = draft;
-        EditorTitle.Text = draft.Title;
-        EditorExplicit.IsChecked = draft.IsExplicit;
-        EditorGenres.SetOptions(root.AvailableGenres);
+        if (sender is not Control { Tag: UploadDraftViewModel draft } || Vm is not { } viewModel || !viewModel.OpenEditor(draft)) return;
+        EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
         EditorGenres.SetSelected(draft.Tags);
-        EditorFileCount.Text = $"File {_batch!.Drafts.IndexOf(draft) + 1} of {_batch.Drafts.Count}";
         EditorCoverPreview.Source = _previews.GetValueOrDefault(draft);
-        EditorError.IsVisible = false;
-        DraftEditor.IsVisible = true;
         EditorVisibilityChanged?.Invoke();
     }
+
     private void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_editing is null) return;
-        if (string.IsNullOrWhiteSpace(EditorTitle.Text)) { EditorError.Text = "Enter a song title."; EditorError.IsVisible = true; return; }
-        _editing.Title = EditorTitle.Text.Trim(); _editing.Tags = EditorGenres.SelectedGenres; _editing.IsExplicit = EditorExplicit.IsChecked == true;
-        if (_editorCover is not null && _editorPreview is not null)
+        if (Vm is not { } viewModel || !viewModel.Editor.TrySave() || viewModel.Editor.Draft is not { } draft) return;
+        if (_editorPreview is { } preview)
         {
-            _editing.Cover = _editorCover;
-            if (_previews.Remove(_editing, out var previous)) previous.Dispose();
-            _previews[_editing] = _editorPreview;
-            _editorPreview = null; _editorCover = null;
+            if (_previews.Remove(draft, out var previous)) previous.Dispose();
+            _previews[draft] = preview;
+            _editorPreview = null;
             PrepareRows();
         }
-        foreach (var picker in _preparedPickers.Where(picker => picker.Tag == _editing)) picker.SetSelected(_editing.Tags);
-        CloseEditor();
+        foreach (var picker in _preparedPickers.Where(picker => picker.Tag == draft)) picker.SetSelected(draft.Tags);
+        viewModel.Editor.Close();
     }
-    private void OnCloseEditorClicked(object? sender, RoutedEventArgs eventArgs) => CloseEditor();
-    private void CloseEditor()
+
+    private void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        DraftEditor.IsVisible = false; _editing = null;
-        EditorCoverPreview.Source = null;
-        _editorPreview?.Dispose(); _editorPreview = null; _editorCover = null;
-        EditorVisibilityChanged?.Invoke();
+        if (sender is Control { Tag: UploadDraftViewModel draft }) Vm?.RequestRemoval(draft);
     }
-    private void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs) { if (sender is Control { Tag: UploadDraftViewModel draft }) RequestRemoval(draft); }
-    private void OnRemoveEditorClicked(object? sender, RoutedEventArgs eventArgs) { if (_editing is { } draft) RequestRemoval(draft); }
-    private void RequestRemoval(UploadDraftViewModel draft) { if (_batch?.IsBusy == true) return; _pendingRemoval = draft; RemoveConfirmation.Message = $"Remove ‘{draft.Title}’ from this upload?"; RemoveConfirmation.IsOpen = true; }
-    private void OnRemoveConfirmed(object? sender, EventArgs eventArgs) { if (_pendingRemoval is not { } draft) return; _batch?.Remove(draft); if (_editing == draft) CloseEditor(); if (_previews.Remove(draft, out var preview)) preview.Dispose(); _pendingRemoval = null; RefreshBatch(); }
-    private async void OnUploadClicked(object? sender, RoutedEventArgs eventArgs) { if (_batch is null) return; ValidationMessage.IsVisible = false; await _batch.UploadReadyAsync(); if (_batch.Drafts.FirstOrDefault(draft => draft.Error is not null) is { } failed) ShowError(failed.Error!); }
-    private void ShowError(string message) { ValidationMessage.Text = message; ValidationMessage.IsVisible = true; }
+
+    private void OnRemoveEditorClicked(object? sender, RoutedEventArgs eventArgs)
+    {
+        if (Vm is { Editor.Draft: { } draft } viewModel) viewModel.RequestRemoval(draft);
+    }
+
+    private void OnRemoveConfirmed(object? sender, EventArgs eventArgs)
+    {
+        if (Vm?.ConfirmRemoval() is not { } removed) return;
+        if (_previews.Remove(removed, out var preview)) preview.Dispose();
+    }
+
+    private void ShowError(string message) => Vm?.ShowError(message);
 }
