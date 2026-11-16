@@ -7,15 +7,15 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Native.Shared.Components;
-using Native.Core.Features.Library;
+using Native.Core.Features.Albums;
 using Native.Core.ViewModels;
+using Native.Shared.Components;
 
 namespace Native.Pages;
 
 public partial class AlbumsPage : UserControl
 {
-    private LibraryViewModel? _viewModel;
+    private AlbumsViewModel? _albums;
     private ContextMenu? _activeAlbumMenu;
     private Button? _activeAlbumCard;
     private TopLevel? _albumMenuOwner;
@@ -41,23 +41,23 @@ public partial class AlbumsPage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as LibraryViewModel;
-        if (_viewModel is not null)
-            _viewModel.Albums.CollectionChanged += OnAlbumsChanged;
+        _albums = (DataContext as MusifyViewModel)?.Albums;
+        if (_albums is not null)
+            _albums.Items.CollectionChanged += OnAlbumsChanged;
         UpdateResponsiveLayout(Bounds.Width);
     }
 
     private void UnbindViewModel()
     {
-        if (_viewModel is not null) _viewModel.Albums.CollectionChanged -= OnAlbumsChanged;
-        _viewModel = null;
+        if (_albums is not null) _albums.Items.CollectionChanged -= OnAlbumsChanged;
+        _albums = null;
     }
 
     private void OnAlbumsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateResponsiveLayout(Bounds.Width);
 
     private void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Button card || card.DataContext is not CollectionViewModel { Album: { } album } || _viewModel is null)
+        if (sender is not Button card || card.DataContext is not CollectionViewModel { Album: { } album } || _albums is null)
             return;
 
         _activeAlbumMenu?.Close();
@@ -166,17 +166,16 @@ public partial class AlbumsPage : UserControl
 
     private MenuItem CreatePlaylistMenuItem(Native.Core.Models.Album album)
     {
-        var playlists = _viewModel?.Playlists.Where(item => item.Playlist is not null).ToArray() ?? [];
+        var playlists = _albums?.PlaylistTargets() ?? [];
         var parent = new MenuItem
         {
             Header = CreateMenuHeader("Añadir álbum a una playlist", "Musify.Brush.Text.Secondary"),
-            IsEnabled = playlists.Length > 0,
+            IsEnabled = playlists.Count > 0,
             Classes = { "musify-album-context-item" }
         };
 
-        foreach (var collection in playlists)
+        foreach (var playlist in playlists)
         {
-            var playlist = collection.Playlist!;
             var item = new MenuItem
             {
                 Header = CreateMenuHeader(playlist.Name, "Musify.Brush.Text.Primary"),
@@ -185,8 +184,8 @@ public partial class AlbumsPage : UserControl
             Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
             item.Click += async (_, _) =>
             {
-                if (_viewModel is not null)
-                    await _viewModel.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
+                if (_albums is not null)
+                    await _albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
             };
             parent.Items.Add(item);
         }
@@ -233,7 +232,7 @@ public partial class AlbumsPage : UserControl
     {
         var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
         var isCompact = applicationWidth <= 1024;
-        var hasAlbums = _viewModel?.Albums.Count > 0;
+        var hasAlbums = _albums?.HasAlbums == true;
         PageContent.Margin = isCompact ? new Avalonia.Thickness(24, 16, 24, 24) : new Avalonia.Thickness(24);
         AlbumsHeader.Subtitle = isCompact
             ? "Create albums and organize your music."

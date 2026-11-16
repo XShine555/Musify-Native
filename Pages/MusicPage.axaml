@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.MusicPage"
-             x:Name="MusicRoot" x:DataType="lib:LibraryViewModel">
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:music="using:Native.Core.Features.Music" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.MusicPage"
+             x:Name="MusicRoot" x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Button.music-track:disabled /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Opacity" Value="1" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" /></Style>
         <Style Selector="StackPanel.track-status TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
@@ -26,19 +26,19 @@
         <Grid x:Name="DesktopMusic" Margin="24" RowDefinitions="60,*" RowSpacing="16">
             <Grid ColumnDefinitions="*,Auto">
                 <components:PageHeader Title="Uploaded songs" Subtitle="Manage, edit, and track your songs in one place." />
-                <Button Grid.Column="1" Content="Upload songs" Classes="primary-action" Command="{Binding Editor.UploadCommand}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Upload songs" Classes="primary-action" Command="{Binding Library.Editor.UploadCommand}" VerticalAlignment="Center" />
             </Grid>
-            <Border x:Name="DesktopTrackLibrary" Grid.Row="1" Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="16" Padding="24" ClipToBounds="True">
+            <Border x:Name="DesktopTrackLibrary" Grid.Row="1" IsVisible="{Binding Music.HasTracks}" Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="16" Padding="24" ClipToBounds="True">
                 <Grid RowDefinitions="44,28,40,*">
                     <Grid x:Name="MusicFilters" ColumnDefinitions="200,200,*" ColumnSpacing="16">
-                        <ComboBox x:Name="GenreFilter" PlaceholderText="All genres" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnFilterChanged" />
-                        <ComboBox x:Name="StatusFilter" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnFilterChanged">
-                            <ComboBoxItem Content="All statuses" /><ComboBoxItem Content="Processed" /><ComboBoxItem Content="Queued" /><ComboBoxItem Content="Processing" /><ComboBoxItem Content="Errors" />
+                        <ComboBox x:Name="GenreFilter" PlaceholderText="All genres" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnGenreChanged" />
+                        <ComboBox x:Name="StatusFilter" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnStatusChanged">
+                            <ComboBoxItem Content="All statuses" Tag="{x:Static music:MusicStatusFilter.All}" /><ComboBoxItem Content="Processed" Tag="{x:Static music:MusicStatusFilter.Processed}" /><ComboBoxItem Content="Queued" Tag="{x:Static music:MusicStatusFilter.Queued}" /><ComboBoxItem Content="Processing" Tag="{x:Static music:MusicStatusFilter.Processing}" /><ComboBoxItem Content="Errors" Tag="{x:Static music:MusicStatusFilter.Errors}" />
                         </ComboBox>
                         <Border x:Name="SongFilterSurface" Grid.Column="2" Height="44" MaxWidth="480" HorizontalAlignment="Right" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.OnRaised}" Padding="16,0">
                             <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
                                 <components:MusifyIcon Kind="Search" Size="24" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                                <TextBox x:Name="SongSearch" Grid.Column="1" Classes="search-field" PlaceholderText="Search your songs" TextChanged="OnSearchChanged" Background="Transparent" BorderThickness="0" Padding="0" FontSize="13" LineHeight="18" AutomationProperties.Name="Search your songs" />
+                                <TextBox x:Name="SongSearch" Grid.Column="1" Classes="search-field" PlaceholderText="Search your songs" Text="{Binding Music.SearchText, Mode=TwoWay}" Background="Transparent" BorderThickness="0" Padding="0" FontSize="13" LineHeight="18" AutomationProperties.Name="Search your songs" />
                             </Grid>
                         </Border>
                     </Grid>
@@ -52,7 +52,7 @@
                         <TextBlock Grid.Column="6" Classes="music-table-heading" Text="Duration" />
                     </Grid>
                     <ScrollViewer x:Name="DesktopTracksScroll" Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Hidden">
-                        <ItemsControl x:Name="DesktopTracks" Width="{Binding Viewport.Width, ElementName=DesktopTracksScroll}">
+                        <ItemsControl x:Name="DesktopTracks" ItemsSource="{Binding Music.DisplayedTracks}" Width="{Binding Viewport.Width, ElementName=DesktopTracksScroll}">
                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid x:Name="MusicTrackRow" RowDefinitions="Auto,Auto" MinHeight="88">
                                     <Grid x:Name="MusicTrackSummary" Classes="music-compact-row" Classes.playable="{Binding CanPlay}" Background="Transparent" ColumnDefinitions="4,2*,*,120,40,112,4" ColumnSpacing="8" MinHeight="88" Focusable="True" KeyDown="OnTrackRowKeyDown" PointerReleased="OnTrackRowPointerReleased" AutomationProperties.Name="{Binding Title}">
@@ -72,7 +72,7 @@
                                     </StackPanel>
                                     <TextBlock Grid.Column="4" Text="{Binding DurationText}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
-                                        <Button Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="16" /></Button>
+                                        <Button Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="16" /></Button>
                                         <Button Classes="music-row-action" IsEnabled="False" ToolTip.Tip="Song deletion interaction is not designed yet" Click="OnDeleteTrackClicked" Tag="{Binding}" AutomationProperties.Name="Delete song"><components:MusifyIcon Kind="Trash" Size="16" /></Button>
                                     </StackPanel>
                                     </Grid>
@@ -86,10 +86,10 @@
                                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><Border Classes="row-pill" Padding="12,7" MaxWidth="{Binding $parent[ItemsControl].Bounds.Width}" CornerRadius="20"><TextBlock Text="{Binding Converter={x:Static components:GenrePicker.DisplayNameConverter}}" TextTrimming="CharacterEllipsis" FontSize="13" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></Border></DataTemplate></ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <StackPanel Grid.Column="4" Classes="track-status" Classes.queued="{Binding IsQueued}" Classes.error="{Binding HasAudioError}" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right"><Border Width="8" Height="8" CornerRadius="4" Background="{Binding Foreground, ElementName=WideStatusText}" VerticalAlignment="Center" /><TextBlock x:Name="WideStatusText" Text="{Binding AudioStatusText}" FontSize="13" /></StackPanel>
-                                        <TextBlock x:Name="AddedDateText" Grid.Column="5" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                        <TextBlock x:Name="AddedDateText" Grid.Column="5" Text="{Binding AddedDateText}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                         <TextBlock Grid.Column="6" Text="{Binding DurationText}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                         <StackPanel Grid.Column="7" Classes="music-wide-actions" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                                            <Button Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="16" /></Button>
+                                            <Button Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="16" /></Button>
                                             <Button Classes="music-row-action" IsEnabled="False" ToolTip.Tip="Song deletion interaction is not designed yet" Click="OnDeleteTrackClicked" Tag="{Binding}" AutomationProperties.Name="Delete song"><components:MusifyIcon Kind="Trash" Size="16" /></Button>
                                         </StackPanel>
                                     </Grid>
@@ -100,44 +100,44 @@
                     </ScrollViewer>
                     <TextBlock x:Name="NoMatchingTracks" Grid.Row="3" Text="No songs match your filters."
                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" IsVisible="False" />
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" IsVisible="{Binding Music.HasNoMatchingTracks}" />
                 </Grid>
             </Border>
-            <Border x:Name="DesktopEmptyArea" Grid.Row="1" IsVisible="False"
+            <Border x:Name="DesktopEmptyArea" Grid.Row="1" IsVisible="{Binding !Music.HasTracks}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Padding="24" MinHeight="504">
                 <components:EmptyState Title="No songs yet"
                                        Description="Upload songs to start building your music library."
                                        IconKind="SearchOutlined" ActionLabel="Upload songs"
-                                       ActionCommand="{Binding Editor.UploadCommand}"
+                                       ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
         </Grid>
         <Grid x:Name="MobileMusic" Margin="24,16,24,16" RowDefinitions="Auto,*" RowSpacing="16" IsVisible="False">
-            <StackPanel Spacing="8"><TextBlock x:Name="MobileHeading" Text="Uploaded songs" FontSize="26" FontWeight="SemiBold" LineHeight="32" LetterSpacing="-0.4" /><TextBlock x:Name="MobileSubtitle" Text="Tap a song to play it, or use the pencil to edit it." FontSize="14" LineHeight="20" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
+            <StackPanel Spacing="8"><TextBlock x:Name="MobileHeading" Text="{Binding Music.HeadingText}" FontSize="26" FontWeight="SemiBold" LineHeight="32" LetterSpacing="-0.4" /><TextBlock x:Name="MobileSubtitle" Text="{Binding Music.SubtitleText}" FontSize="14" LineHeight="20" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
-                <ItemsControl x:Name="MobileTracks">
+                <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Library.MyTracks}">
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Border Height="52" Margin="0,0,0,8" Padding="8" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.Surface}">
                             <Grid ColumnDefinitions="*,32">
                                 <Button Classes="music-track" Command="{Binding PlayCommand}" HorizontalAlignment="Stretch"><Grid ColumnDefinitions="32,*" ColumnSpacing="8"><Border Width="32" Height="32" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border><TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></Grid></Button>
-                                <Button Grid.Column="1" Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="20" /></Button>
+                                <Button Grid.Column="1" Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="Edit song"><components:MusifyIcon Kind="Edit" Size="20" /></Button>
                             </Grid>
                         </Border>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-            <Border x:Name="MobileEmptyArea" Grid.Row="1" IsVisible="False"
+            <Border x:Name="MobileEmptyArea" Grid.Row="1" IsVisible="{Binding !Music.HasTracks}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Padding="24">
                 <components:EmptyState Title="No songs yet"
                                        Description="Upload songs to start building your music library."
                                        IconKind="SearchOutlined" ActionLabel="Upload songs"
-                                       ActionCommand="{Binding Editor.UploadCommand}"
+                                       ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
-            <Button x:Name="FloatingUpload" Classes="library-mobile-create" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding Editor.UploadCommand}" AutomationProperties.Name="Upload songs"><components:MusifyIcon Kind="Plus" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" /></Button>
+            <Button x:Name="FloatingUpload" Classes="library-mobile-create" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding Music.HasTracks}" Command="{Binding Library.Editor.UploadCommand}" AutomationProperties.Name="Upload songs"><components:MusifyIcon Kind="Plus" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" /></Button>
         </Grid>
-        <components:ConfirmationPanel x:Name="DeleteConfirmation" Confirmed="OnDeleteConfirmed" />
+        <components:ConfirmationPanel x:Name="DeleteConfirmation" Message="{Binding Music.DeleteConfirmationMessage}" IsOpen="{Binding Music.IsDeleteConfirmationOpen, Mode=TwoWay}" Confirmed="OnDeleteConfirmed" />
     </Grid>
 </UserControl>

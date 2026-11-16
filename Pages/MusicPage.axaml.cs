@@ -1,23 +1,20 @@
-using System.Collections.ObjectModel;
+using System.ComponentModel;
 using Avalonia;
-using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Native.Shared.Components;
-using Native.Core.Features.Library;
+using Native.Core.Features.Music;
 using Native.Core.ViewModels;
+using Native.Shared.Components;
 
 namespace Native.Pages;
 
 public partial class MusicPage : UserControl
 {
-    private TrackViewModel? _trackPendingDelete;
-    private LibraryViewModel? _viewModel;
-    private bool _updatingGenreFilter;
-    private bool? _wideTableLayout;
+    private MusicLibraryViewModel? _music;
     private TrackEditorPage? _pendingInlineEditor;
-    private readonly ObservableCollection<TrackViewModel> _displayedTracks = [];
+    private bool _updatingFilters;
+    private bool? _wideTableLayout;
 
     public TrackEditorPage? InlineEditor => DesktopTracks.GetVisualDescendants().OfType<ContentControl>()
         .Select(control => control.Content)
@@ -27,7 +24,6 @@ public partial class MusicPage : UserControl
     public MusicPage()
     {
         InitializeComponent();
-        DesktopTracks.ItemsSource = _displayedTracks;
         DesktopTracks.LayoutUpdated += (_, _) =>
         {
             UpdateResponsiveLayout();
@@ -36,14 +32,19 @@ public partial class MusicPage : UserControl
         };
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         DataContextChanged += (_, _) => BindViewModel();
-        AttachedToVisualTree += (_, _) => { BindViewModel(); UpdateResponsiveLayout(); };
-        DetachedFromVisualTree += (_, _) => { if (_viewModel is not null) _viewModel.MyTracks.CollectionChanged -= OnTracksChanged; _viewModel = null; };
+        AttachedToVisualTree += (_, _) =>
+        {
+            BindViewModel();
+            _music?.ResetFilters();
+            UpdateResponsiveLayout();
+        };
+        DetachedFromVisualTree += (_, _) => UnbindViewModel();
     }
 
     public bool MountInlineEditor(TrackEditorPage editor)
     {
         _pendingInlineEditor = editor;
-        if (_viewModel?.Editor.SelectedTrack is not { } selectedTrack) return false;
+        if (DataContext is not MusifyViewModel { Library.Editor.SelectedTrack: { } selectedTrack }) return false;
         var host = DesktopTracks.GetVisualDescendants().OfType<ContentControl>()
             .FirstOrDefault(control => control.Name == "InlineEditorHost" &&
                 control.DataContext is TrackViewModel track && track.Id == selectedTrack.Id);
@@ -103,16 +104,6 @@ public partial class MusicPage : UserControl
                 compactSummary.IsVisible = !editing && !wideTable;
             if (wideSummary is not null && wideSummary.IsVisible != (!editing && wideTable))
                 wideSummary.IsVisible = !editing && wideTable;
-            if (wideSummary is not null && row.DataContext is TrackViewModel track)
-            {
-                var date = wideSummary.GetVisualDescendants().OfType<TextBlock>()
-                    .FirstOrDefault(text => text.Name == "AddedDateText");
-                if (date is not null)
-                {
-                    var formattedDate = FormatAddedDate(track.Track.CreatedAt);
-                    if (date.Text != formattedDate) date.Text = formattedDate;
-                }
-            }
             // Web compact-row: 12 px padding around a 48 px cover (72 px) with an 8 px gap, like the wide rows.
             var rowHeight = 72;
             if (row.MinHeight != rowHeight) row.MinHeight = rowHeight;
@@ -126,27 +117,62 @@ public partial class MusicPage : UserControl
         if (MusicFilters.ColumnDefinitions[1].Width != selectColumnWidth) MusicFilters.ColumnDefinitions[1].Width = selectColumnWidth;
         var searchWidth = Math.Min(480, Math.Max(0, filterWidth - 2 * selectWidth - 32));
         if (SongFilterSurface.Width != searchWidth) SongFilterSurface.Width = searchWidth;
-        var hasTracks = _viewModel?.MyTracks.Count > 0;
-        if (DesktopTrackLibrary.IsVisible != hasTracks) DesktopTrackLibrary.IsVisible = hasTracks;
-        if (DesktopEmptyArea.IsVisible == hasTracks) DesktopEmptyArea.IsVisible = !hasTracks;
-        if (MobileEmptyArea.IsVisible == hasTracks) MobileEmptyArea.IsVisible = !hasTracks;
-        if (FloatingUpload.IsVisible != hasTracks) FloatingUpload.IsVisible = hasTracks;
-        var heading = hasTracks ? "Uploaded songs" : "Music";
-        if (MobileHeading.Text != heading) MobileHeading.Text = heading;
-        var subtitle = hasTracks ? "Tap a song to play it, or use the pencil to edit it." : "Manage your songs and their details.";
-        if (MobileSubtitle.Text != subtitle) MobileSubtitle.Text = subtitle;
     }
 
     private void BindViewModel()
     {
-        if (_viewModel is not null) _viewModel.MyTracks.CollectionChanged -= OnTracksChanged;
-        _viewModel = DataContext as LibraryViewModel;
-        if (_viewModel is not null) _viewModel.MyTracks.CollectionChanged += OnTracksChanged;
-        MobileTracks.ItemsSource = _viewModel?.MyTracks;
-        RefreshTracks();
+        UnbindViewModel();
+        _music = (DataContext as MusifyViewModel)?.Music;
+        if (_music is null) return;
+        _music.PropertyChanged += OnMusicPropertyChanged;
+        SyncFilterControls();
     }
 
-    private void OnTracksChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs eventArgs) => RefreshTracks();
+    private void UnbindViewModel()
+    {
+        if (_music is not null) _music.PropertyChanged -= OnMusicPropertyChanged;
+        _music = null;
+    }
+
+    private void OnMusicPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => SyncFilterControls();
+
+    /// <summary>Mirrors the view model's genre and status choices into the two filter combo boxes.</summary>
+    private void SyncFilterControls()
+    {
+        if (_music is null) return;
+        _updatingFilters = true;
+        try
+        {
+            var genres = _music.GenreOptions;
+            if (GenreFilter.ItemsSource is not ComboBoxItem[] current || !current.Select(item => item.Tag as string).SequenceEqual(genres))
+            {
+                GenreFilter.ItemsSource = genres
+                    .Select(genre => new ComboBoxItem { Content = genre is null ? "All genres" : GenrePicker.DisplayName(genre), Tag = genre })
+                    .ToArray();
+            }
+
+            var genreItem = GenreFilter.Items.Cast<ComboBoxItem>().FirstOrDefault(item => Equals(item.Tag, _music.SelectedGenre));
+            if (genreItem is not null && !ReferenceEquals(GenreFilter.SelectedItem, genreItem)) GenreFilter.SelectedItem = genreItem;
+
+            var statusItem = StatusFilter.Items.Cast<ComboBoxItem>().FirstOrDefault(item => Equals(item.Tag, _music.SelectedStatus));
+            if (statusItem is not null && !ReferenceEquals(StatusFilter.SelectedItem, statusItem)) StatusFilter.SelectedItem = statusItem;
+        }
+        finally
+        {
+            _updatingFilters = false;
+        }
+    }
+
+    private void OnGenreChanged(object? sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!_updatingFilters && _music is not null) _music.SelectedGenre = (GenreFilter.SelectedItem as ComboBoxItem)?.Tag as string;
+    }
+
+    private void OnStatusChanged(object? sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!_updatingFilters && _music is not null)
+            _music.SelectedStatus = (StatusFilter.SelectedItem as ComboBoxItem)?.Tag is MusicStatusFilter status ? status : MusicStatusFilter.All;
+    }
 
     private Grid? GetActiveSummary(Grid row)
     {
@@ -154,68 +180,9 @@ public partial class MusicPage : UserControl
         return row.GetVisualDescendants().OfType<Grid>().FirstOrDefault(grid => grid.Name == expectedName);
     }
 
-    private static string FormatAddedDate(DateTime date)
-    {
-        var utcDate = date.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : date.ToUniversalTime();
-        return utcDate.ToString("MMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
-    }
-    private void OnSearchChanged(object? sender, TextChangedEventArgs eventArgs) => RefreshTracks();
-    private void OnFilterChanged(object? sender, SelectionChangedEventArgs eventArgs)
-    {
-        if (!_updatingGenreFilter) RefreshTracks();
-    }
-
-    private void RefreshTracks()
-    {
-        if (DesktopTracks is null || _viewModel is null) return;
-        var selectedGenre = (GenreFilter.SelectedItem as ComboBoxItem)?.Tag as string;
-        var genres = _viewModel.MyTracks.SelectMany(track => track.Track.Tags).Distinct().Order(StringComparer.Ordinal).ToArray();
-        var previousGenres = GenreFilter.ItemsSource as ComboBoxItem[];
-        if (previousGenres is null || !previousGenres.Skip(1).Select(item => item.Tag as string).SequenceEqual(genres))
-        {
-            _updatingGenreFilter = true;
-            try
-            {
-                GenreFilter.ItemsSource = new[] { new ComboBoxItem { Content = "All genres" } }
-                    .Concat(genres.Select(value => new ComboBoxItem { Content = GenrePicker.DisplayName(value), Tag = value }))
-                    .ToArray();
-                GenreFilter.SelectedItem = selectedGenre is null
-                    ? GenreFilter.Items.Cast<ComboBoxItem>().First()
-                    : GenreFilter.Items.Cast<ComboBoxItem>().FirstOrDefault(item => Equals(item.Tag, selectedGenre))
-                        ?? GenreFilter.Items.Cast<ComboBoxItem>().First();
-            }
-            finally
-            {
-                _updatingGenreFilter = false;
-            }
-        }
-        var query = SongSearch.Text?.Trim() ?? string.Empty;
-        var genre = (GenreFilter.SelectedItem as ComboBoxItem)?.Tag as string;
-        var status = (StatusFilter.SelectedItem as ComboBoxItem)?.Content as string;
-        var tracks = _viewModel.MyTracks.Where(track => (query.Length == 0 || $"{track.Title} {track.ArtistName}".Contains(query, StringComparison.OrdinalIgnoreCase))
-            && (genre is null or "All genres" || track.Track.Tags.Contains(genre))
-            && (status is null or "All statuses" || status switch
-            {
-                "Processed" => string.Equals(track.Track.AudioStatus, "Completed", StringComparison.OrdinalIgnoreCase),
-                "Queued" => string.Equals(track.Track.AudioStatus, "Pending", StringComparison.OrdinalIgnoreCase) || string.Equals(track.Track.AudioStatus, "Queued", StringComparison.OrdinalIgnoreCase),
-                "Processing" => string.Equals(track.Track.AudioStatus, "Processing", StringComparison.OrdinalIgnoreCase),
-                "Errors" => string.Equals(track.Track.AudioStatus, "Failed", StringComparison.OrdinalIgnoreCase),
-                _ => false
-            })).ToArray();
-        _displayedTracks.Clear();
-        foreach (var track in tracks) _displayedTracks.Add(track);
-        NoMatchingTracks.IsVisible = _viewModel.MyTracks.Count > 0 && _displayedTracks.Count == 0;
-        UpdateResponsiveLayout();
-    }
-
     private void OnDeleteTrackClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not LibraryViewModel viewModel || sender is not Button { Tag: TrackViewModel track } || viewModel.IsLoading)
-            return;
-
-        _trackPendingDelete = track;
-        DeleteConfirmation.Message = $"Delete ‘{track.Title}’ permanently?";
-        DeleteConfirmation.IsOpen = true;
+        if (sender is Button { Tag: TrackViewModel track }) _music?.RequestDelete(track);
     }
 
     private void OnTrackRowPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
@@ -254,9 +221,6 @@ public partial class MusicPage : UserControl
 
     private async void OnDeleteConfirmed(object? sender, EventArgs eventArgs)
     {
-        if (_trackPendingDelete is not { } track || DataContext is not LibraryViewModel viewModel) return;
-        _trackPendingDelete = null;
-
-        await viewModel.DeleteTrackAsync(track.Id);
+        if (_music is not null) await _music.ConfirmDeleteAsync();
     }
 }

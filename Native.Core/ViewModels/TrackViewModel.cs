@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Mvvm;
 using Native.Core.Models;
@@ -55,9 +56,15 @@ public sealed partial class TrackViewModel : ObservableObject
     public bool HasAudioError => string.Equals(Track.AudioStatus, "Failed", StringComparison.OrdinalIgnoreCase);
     public bool IsQueued => !CanPlay && !HasAudioError;
     public string DurationText => TimeSpan.FromSeconds(Math.Max(0, Track.Duration)).ToString(Track.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+    public string AddedDateText => FormatAddedDate(Track.CreatedAt);
     public string? CoverUrl => _coverUrl;
     public bool CanPlay => string.Equals(Track.AudioStatus, "Completed", StringComparison.OrdinalIgnoreCase);
     public AsyncRelayCommand PlayCommand { get; }
     public AsyncRelayCommand ToggleLikeCommand { get; }
 
+    private static string FormatAddedDate(DateTime date)
+    {
+        var utcDate = date.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : date.ToUniversalTime();
+        return utcDate.ToString("MMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
+    }
 }

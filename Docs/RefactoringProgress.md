@@ -337,3 +337,31 @@ Validation results:
 | Console checks | Pass: 150 PASS lines, exit 0. |
 | VisualTests build and run | Pass. |
 | Visual parity | Pass: all 95 captures match phase 4.2 by SHA256 (checked per file). |
+
+## Phase 5 — Music and albums view models (slice 3)
+
+Status: slice complete; the rest of phase 5 is pending.
+
+- Add `Native.Core/Features/Music/MusicLibraryViewModel.cs` and `MusicStatusFilter.cs`. The view model owns the uploaded songs search text, the genre and status filters, the filtered list, the genre choices, the empty and no-match states, the heading and subtitle, and the pending delete confirmation. It is composed as `MusifyViewModel.Music` and reads the tracks from `LibraryViewModel`.
+- Add `Native.Core/Features/Albums/AlbumsViewModel.cs` and `AlbumPlaylistTarget.cs`. It exposes the album cards, the albums empty state, and the playlists an album can be added to. It is composed as `MusifyViewModel.Albums`.
+- `TrackViewModel.AddedDateText` takes over the "Added" date formatting that `MusicPage` ran for every row.
+- `MusicPage` and `AlbumsPage` use `MusifyViewModel` as their `DataContext`, so `Shell/MainView.axaml.cs` no longer routes them to `Library`. Their bindings use `Music.*`, `Albums.*` and `Library.*` paths. `MusicPage` shows `Music.DisplayedTracks` and `Library.MyTracks` (mobile list) directly.
+- `MusicPage` keeps `ComboBoxItem` entries in both filters, because the color checks inspect them. The genre entries are built from `Music.GenreOptions`, and each status entry carries a `MusicStatusFilter` tag. The filters reset when the page opens, which matches the empty filters of the page that was previously created on each navigation.
+- Code-behind that remains: view initialization, `UpdateResponsiveLayout`, inline editor mounting, row pointer and key handling, combo box synchronization, and forwarding of the delete confirmation. `AlbumsPage` keeps the album context menu construction and its keyboard handling, which are purely visual.
+- `LibraryPage` has no filtering, sorting or form state. Its remaining code is responsive layout, gallery sizing and shortcut routing, so it is unchanged in this slice.
+- Behavior difference: a track tag that is literally named "All genres" was treated as "no genre filter" by the old string comparison; it is now filtered like any other genre. No other behavior was changed.
+- Files changed in this slice were converted to CRLF to match `.editorconfig`. Git stores them as LF (`core.autocrlf=true`), so `git diff` shows only the real edits.
+
+File size notes: `Pages/MusicPage.axaml.cs` falls from 262 to 226 lines. `Pages/AlbumsPage.axaml.cs` falls from 252 to 251 lines; its remaining size is the context menu construction, which is visual. `Pages/LibraryPage.axaml.cs` stays at 124 lines. `MusicLibraryViewModel.cs` is 129 lines and `AlbumsViewModel.cs` is 27 lines, both below the 250-line limit. `MusifyViewModel.cs` is 477 lines (470 at the start of this slice).
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Warnings: the two existing AVLN3001 injected-constructor warnings and one CS8602 in `LibraryViewModel.cs`, which this slice does not change. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-5c-console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| Visual checks | Pass: full headless run, exit 0, with the existing editor, list, music and album checks. Output under `.artifacts/refactor/phase-5c/visual/`. The VisualTests project was not changed. |
+| Visual parity | Pass: all 95 phase 5c PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra captures. Comparison: `.artifacts/refactor/parity-5c.txt` against `.artifacts/refactor/parity-ref-5c.txt`. |
+| Formatter | Not clean repo-wide. Every file changed in this slice passes. The remaining findings predate this slice: files untouched here are LF while `.editorconfig` requires CRLF (for example `Native.Core/Features/Editors/AlbumEditorViewModel.cs`), and `Tests/SessionStateChecks.cs` has three whitespace findings. Output: `.artifacts/refactor/phase-5c-verify.txt`. |
