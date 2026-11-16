@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Features.Home;
+using Native.Core.Features.Favorites;
 using Native.Core.Features.Library;
 using Native.Core.Features.Player;
 using Native.Core.Features.Shell;
@@ -52,6 +53,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                 : _session.CurrentUser?.Id == ownerId ? AccountName : null,
             PlayFavoritesAsync,
             () => IsLoading);
+        Favorites = new FavoritesViewModel(Library);
         Search = new SearchViewModel(_api, _session, track => Library.CreateTrackViewModel(track), Library.CreateAlbumViewModel, SetError, ClearError);
         Profile = profileViewModel = new ProfileViewModel(_api, _session, _navigation, track => Library.CreateTrackViewModel(track), Library.CreateAlbumViewModel,
             (playlist, count) => Library.CreatePlaylistViewModel(playlist, count), RunLoadingAsync, ClearError, () => IsLoading, UpdateSearchFollowState);
@@ -75,6 +77,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public LibraryViewModel Library { get; }
     public HomeViewModel Home { get; }
     public ObservableCollection<TrackViewModel> ExploreTracks { get; } = [];
+    public FavoritesViewModel Favorites { get; }
     public PlayerViewModel Player { get; }
     public QueueViewModel Queue { get; }
     public string DisplayName => _session.CurrentUser?.Name ?? string.Empty;
@@ -277,6 +280,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         Home.InvalidatePendingRequests();
         _session.Changed -= OnSessionChanged;
         Library.PlaylistsChanged -= OnLibraryPlaylistsChanged;
+        Favorites.Dispose();
         Library.Dispose();
         await Playback.DisposeAsync();
     }

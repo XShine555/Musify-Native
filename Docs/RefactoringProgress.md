@@ -299,3 +299,24 @@ Validation results:
 | VisualTests build | Pass: 0 errors. |
 | Visual checks | Pass: full headless run; output under `.artifacts/refactor/phase-4.7/visual/`. |
 | Visual parity | Pass: all 95 phase 4.7 PNGs match phase 4.2 by SHA256 (checked per file). |
+
+## Phase 5 — Minimal code-behind (in progress)
+
+Status: first slice complete; the rest of the phase is pending.
+
+Changes so far:
+
+- Move the liked-songs filter, the displayed list and the row numbering out of `FavoritesPage` into `Native.Core/Features/Favorites/FavoritesViewModel.cs`. The search boxes bind to `Favorites.SearchText` and the lists to `Favorites.DisplayedTracks`. `FavoritesPage` keeps only the responsive layout.
+- The visual test that manipulated the favorites list now uses the view model.
+
+Remaining in phase 5: the other page code-behinds (collection detail, upload, user profile, music, albums, track and album editors, search) and the responsive layouts in `MainView` (381 lines).
+
+Validation results for this slice:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: 0 errors. |
+| Android build | Pass: 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0. |
+| VisualTests build and run | Pass. |
+| Visual parity | Pass: all 95 captures match phase 4.2 by SHA256 (checked per file). |

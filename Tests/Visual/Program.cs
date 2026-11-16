@@ -216,11 +216,11 @@ internal static class Program
         {
             VerifyListViewport(view, "MobileTracksScroll", 24);
             var favorites = (Native.Pages.FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            var tracks = favorites.DisplayedTracks.ToArray();
-            while (favorites.DisplayedTracks.Count > 1) favorites.DisplayedTracks.RemoveAt(1);
+            var tracks = fixture.ViewModel.Favorites.DisplayedTracks.ToArray();
+            while (fixture.ViewModel.Favorites.DisplayedTracks.Count > 1) fixture.ViewModel.Favorites.DisplayedTracks.RemoveAt(1);
             window.UpdateLayout();
             VerifyListViewport(view, "MobileTracksScroll", 24);
-            foreach (var track in tracks.Skip(1)) favorites.DisplayedTracks.Add(track);
+            foreach (var track in tracks.Skip(1)) fixture.ViewModel.Favorites.DisplayedTracks.Add(track);
             window.UpdateLayout();
             var scroll = favorites.FindControl<ScrollViewer>("MobileTracksScroll")!;
             scroll.ScrollToEnd();
