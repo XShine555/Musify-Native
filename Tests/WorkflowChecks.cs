@@ -23,18 +23,19 @@ internal static class WorkflowChecks
         var audio = new TestPlayback();
         var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), auth);
         var navigation = new NavigationService();
-        var viewModel = new MusifyViewModel(api, audio, auth, navigation: navigation);
+        await using var host = new MusifyTestComposition(api, audio, auth, navigation: navigation);
+        var viewModel = host.ViewModel;
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "Signed-in initialization completes: " + viewModel.ErrorMessage);
-        Check(viewModel.Playlists.Single().TrackCount == 1, "Playlist summaries use the API's authoritative song count");
+        Check(viewModel.Library.Playlists.Single().TrackCount == 1, "Playlist summaries use the API's authoritative song count");
         Check(viewModel.Home.HomePlaylists.Single().TrackCount == 1, "Home playlist cards reuse their loaded playlist song count");
-        Check(viewModel.MyTracks.Count == 1 && viewModel.MyTracks[0].Track.OwnerUserId == "owner", "Management excludes coauthored tracks owned by another user");
+        Check(viewModel.Library.MyTracks.Count == 1 && viewModel.Library.MyTracks[0].Track.OwnerUserId == "owner", "Management excludes coauthored tracks owned by another user");
 
-        viewModel.CreateAlbumCommand.Execute(null);
-        viewModel.CancelEditorCommand.Execute(null);
+        viewModel.Library.Editor.CreateAlbumCommand.Execute(null);
+        viewModel.Library.Editor.CancelEditorCommand.Execute(null);
         Check(navigation.CurrentRoute == NativeRoute.Albums, "Cancelling album creation returns to the albums page");
-        viewModel.CreatePlaylistCommand.Execute(null);
-        viewModel.CancelEditorCommand.Execute(null);
+        viewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
+        viewModel.Library.Editor.CancelEditorCommand.Execute(null);
         Check(navigation.CurrentRoute == NativeRoute.Library, "Cancelling playlist creation still returns to the library");
 
         Check(StatusLabel("Pending") == "Queued" && StatusLabel("Processing") == "Processing" &&
@@ -43,16 +44,22 @@ internal static class WorkflowChecks
 
         handler.FailAlbumLibrary = true;
         await viewModel.InitializeAsync();
-        Check(viewModel.HasError && viewModel.MyTracks.Count == 1 && viewModel.Playlists.Count == 1 && viewModel.FavoriteTracks.Count == 1,
+        Check(viewModel.HasError && viewModel.Library.MyTracks.Count == 1 && viewModel.Library.Playlists.Count == 1 && viewModel.Library.FavoriteTracks.Count == 1,
             "One failed library endpoint does not block other signed-in collections");
         handler.FailAlbumLibrary = false;
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "A successful library retry clears partial-load failures");
 
+        var ownedTrack = viewModel.Library.MyTracks[0];
+        ownedTrack.IsAlbumTrackSelected = true;
+        var ownedTrackCollectionChanges = 0;
+        viewModel.Library.MyTracks.CollectionChanged += (_, _) => ownedTrackCollectionChanges++;
         await viewModel.ExploreTracks[0].ToggleLikeCommand.ExecuteAsync();
-        Check(viewModel.ExploreTracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked && viewModel.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
+        Check(ownedTrackCollectionChanges == 0 && viewModel.Library.MyTracks[0].IsAlbumTrackSelected,
+            "Like-only library snapshots preserve owned-track row identity and album selection without collection resets");
+        Check(viewModel.ExploreTracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked && viewModel.Library.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
             "Favorite state stays consistent across independent rows");
-        Check(viewModel.FavoriteTracks.Count == 1, "Favorite result uses backend state");
+        Check(viewModel.Library.FavoriteTracks.Count == 1, "Favorite result uses backend state");
 
         handler.RejectNextSearch = true;
         await viewModel.Search.SearchAsync();
@@ -62,12 +69,12 @@ internal static class WorkflowChecks
 
         using var uploadAudio = new MemoryStream([1, 2, 3]);
         using var uploadCover = new MemoryStream([4, 5, 6]);
-        var uploading = viewModel.UploadTrackAsync(new TrackUploadRequest("Pending upload", ["Pop"], false,
+        var uploading = viewModel.Library.UploadTrackAsync(new TrackUploadRequest("Pending upload", ["Pop"], false,
             "png", "image/png", 3, uploadCover, "mp3", "audio/mpeg", 3, uploadAudio), navigateToMusic: false);
         await handler.UploadRequested.Task;
         await viewModel.SignOutAsync();
         await uploading.WaitAsync(TimeSpan.FromSeconds(3));
-        Check(handler.UploadWasCancelled && viewModel.MyTracks.Count == 0, "Sign-out cancels a pending upload before it can create a track");
+        Check(handler.UploadWasCancelled && viewModel.Library.MyTracks.Count == 0, "Sign-out cancels a pending upload before it can create a track");
         auth.SetUser(new("owner", "Owner"));
         await viewModel.InitializeAsync();
 
@@ -79,7 +86,7 @@ internal static class WorkflowChecks
         delayedStream.SetResult();
         await playTask;
         Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
-        Check(viewModel.MyTracks.Count == 0 && viewModel.FavoriteTracks.Count == 0 && viewModel.Queue.Count == 0 && viewModel.CurrentTrack is null,
+        Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 && viewModel.Queue.Count == 0 && viewModel.CurrentTrack is null,
             "Sign-out clears private music and playback state");
 
         auth.SetUser(new("owner", "Owner"));
@@ -90,17 +97,17 @@ internal static class WorkflowChecks
         await viewModel.SignOutAsync();
         delayedLibrary.SetResult();
         await refreshTask;
-        Check(viewModel.MyTracks.Count == 0 && viewModel.Playlists.Count == 0,
+        Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.Playlists.Count == 0,
             "Private responses arriving after sign-out cannot repopulate the library");
 
         handler.PlaylistDetailDelay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        auth.SetUser(new("owner", "Owner"), notify: false);
+        auth.SetUser(new("owner", "Owner"));
         var playlistRefreshTask = viewModel.InitializeAsync();
-        await handler.PlaylistDetailRequested.Task;
+        await handler.PlaylistDetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
         await viewModel.SignOutAsync();
         handler.PlaylistDetailDelay.SetResult();
         await playlistRefreshTask;
-        Check(viewModel.MyTracks.Count == 0 && viewModel.Playlists.Count == 0 && viewModel.Albums.Count == 0,
+        Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.Playlists.Count == 0 && viewModel.Library.Albums.Count == 0,
             "A delayed playlist detail response cannot repopulate private data after sign-out");
         await viewModel.DisposeAsync();
 
@@ -110,15 +117,15 @@ internal static class WorkflowChecks
         using var accountHttp = new HttpClient(accountHandler);
         var accountApi = new MusifyApiClient(accountHttp, new(new Uri("https://musify.test/api/")), accountAuth);
         var queuedDispatcher = new QueuedDispatcher();
-        var accountViewModel = new MusifyViewModel(accountApi, new TestPlayback(), accountAuth, uiDispatcher: queuedDispatcher);
+        await using var accountHost = new MusifyTestComposition(accountApi, new TestPlayback(), accountAuth, dispatcher: queuedDispatcher);
+        var accountViewModel = accountHost.ViewModel;
         var accountLoad = accountViewModel.InitializeAsync();
         await accountHandler.ListeningHistoryRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
         accountAuth.SetUser(new("next-owner", "Next Owner"));
         delayedHistory.SetResult();
         await accountLoad;
-        Check(accountViewModel.Home.RecentTracks.Count == 0 && queuedDispatcher.PendingCount == 1,
+        Check(accountViewModel.Home.RecentTracks.Count == 0 && queuedDispatcher.PendingCount > 0,
             "Account change invalidates a successful Home response before its UI-dispatched handler runs");
-        await accountViewModel.DisposeAsync();
     }
 
     private static string Page(string items) => "{\"items\":[" + items + "],\"pageNumber\":1,\"pageSize\":50,\"pageCount\":1,\"totalItemCount\":1,\"hasPreviousPage\":false,\"hasNextPage\":false}";

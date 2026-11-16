@@ -178,3 +178,31 @@ Validation results:
 | Diff hygiene | Pass: `git diff --check` is clean. |
 
 Command output and captures are saved under `.artifacts/refactor/phase-4.2/`. No live account, real service, device, or emulator was used. Phase 4.3 remains gated on parent review.
+
+## Phase 4.3 — Session state and library store
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/State/SessionState.cs`, which owns the current account, the account generation, and cancellation scopes for account-bound work. Leases (`SessionLease`, `SessionChange`) let services and view models reject responses that belong to a previous account or generation. Sign-in, restore, and sign-out run through transition cancellation.
+- Add `Native.Core/State/LibraryStore.cs` with immutable `LibrarySnapshot` values, section-level refresh versions, and the per-kind services `TrackLibraryService`, `PlaylistLibraryService`, `AlbumLibraryService`, and `LibraryWriteService`. The store owns tracks, playlists, albums, favorites, likes, and CRUD results, with partial-failure reporting per section.
+- Add `Native.Core/Features/Library/` (`LibraryViewModel`, `LibraryEditorViewModel`, `LibraryProjection`) and compose it as the `Library` child of `MusifyViewModel`. Remove the root-owned library collections, likes, and CRUD commands. Private data is cleared through the session, not through individual view models.
+- Route account-change invalidation through `SessionState.Changed`. Profile, Home, Search, and Library invalidate their pending requests before UI dispatch, so a delayed response from a previous account cannot repopulate private data.
+- Update the console checks: session epochs and leases, library store snapshots and partial failures, like/favorite ordering, cover upload sequencing, and cross-account stale responses. Test helpers share one `MusifyApiClient` per `HttpClient`, because the client sets `BaseAddress` on construction.
+
+File size notes for review: `LibraryStore.cs` is 317 lines and `LibraryViewModel.cs` is 308 lines, both above the 300-line limit. Both hold one cohesive responsibility (snapshot and refresh/write orchestration; collection projection and selection). Splitting them further would only forward calls. `MusifyViewModel.cs` falls from 1,861 to 1,163 lines; the editors (4.4), playback (4.5), and shell (4.7) remain.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 existing AVLN3001 warnings. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, same 2 warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-4.3/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. |
+| Visual checks | Pass: headless run completed and rendered the parity captures under `.artifacts/refactor/phase-4.3/visual/`. |
+| Visual parity | Pass: every PNG in phase 4.3 matches phase 4.2 by SHA256 (the combined digest of the sorted hash list is identical; the per-file diff is empty). |
+
+Test-only corrections made during this phase: the library write checks reused an already-started `HttpClient`; one expectation assumed one playlist after a refresh that the mock server returns as two; the workflow check that waits for a playlist detail request used `notify: false`, so the session never saw the sign-in and the request was never issued, which caused a hang; and one queue-count assertion was tightened beyond what the test needed. No product behavior was changed to make these pass.

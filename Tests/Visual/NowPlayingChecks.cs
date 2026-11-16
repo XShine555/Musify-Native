@@ -20,7 +20,7 @@ internal static class NowPlayingChecks
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
         Pump(window);
-        fixture.ViewModel.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         Pump(window);
         view.FindControl<PlayerBar>("PlayerBar")!.IsEnabled = false;
         Pump(window);
@@ -42,7 +42,7 @@ internal static class NowPlayingChecks
         var window = new Window { Width = width, Height = 844, Content = view };
         window.Show();
         Pump(window);
-        fixture.ViewModel.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         Pump(window);
 
         var cover = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<Border>("CurrentCover")!;

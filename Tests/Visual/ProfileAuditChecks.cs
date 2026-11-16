@@ -77,7 +77,7 @@ internal static class ProfileAuditChecks
         Wait(window, () => !fixture.ViewModel.IsBusy);
         fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
-        var playableTrack = fixture.ViewModel.MyTracks.FirstOrDefault(track => track.CanPlay)
+        var playableTrack = fixture.ViewModel.Library.MyTracks.FirstOrDefault(track => track.CanPlay)
             ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
         playableTrack.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         for (var index = 1; index <= 30; index++)

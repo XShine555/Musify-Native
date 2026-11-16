@@ -21,7 +21,7 @@ internal static class ProgressTrackChecks
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
         Pump(window);
-        fixture.ViewModel.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         Pump(window);
         var slider = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<PlaybackRange>("ProgressSlider")!;
 

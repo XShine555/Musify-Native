@@ -23,7 +23,7 @@ internal static class PageInteractionChecks
             var height = width == 1025 ? 560 : 844;
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
             Navigate(window, view, width, "Music");
             Require(Page(view) is MusicPage, "Music route");
             var edit = Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song");
@@ -57,9 +57,9 @@ internal static class PageInteractionChecks
             if (width > 1024)
             {
                 Click(window, Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Add song to album"));
-                Require(fixture.ViewModel.MyTracks.Any(track => track.IsAlbumTrackSelected), "Album song selection is reachable");
+                Require(fixture.ViewModel.Library.MyTracks.Any(track => track.IsAlbumTrackSelected), "Album song selection is reachable");
                 Click(window, Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Remove song from album"));
-                Require(fixture.ViewModel.MyTracks.All(track => !track.IsAlbumTrackSelected), "Album song removal is reachable");
+                Require(fixture.ViewModel.Library.MyTracks.All(track => !track.IsAlbumTrackSelected), "Album song removal is reachable");
             }
             Click(window, Buttons(Page(view)).First(button => button.Content as string == "Cancel"));
             Require(Page(view) is AlbumsPage, "Album cancel returns to albums");

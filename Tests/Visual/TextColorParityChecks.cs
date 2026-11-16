@@ -26,7 +26,7 @@ internal static class TextColorParityChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 900, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
         Check(TextOptions.GetTextRenderingMode(window) == TextRenderingMode.Antialias,
             "Application windows use grayscale text antialiasing like WebApp");
 
@@ -47,7 +47,7 @@ internal static class TextColorParityChecks
 
         PageInteractionChecks.Navigate(window, view, 1360, "Music");
         var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-        Wait(window, () => fixture.ViewModel.MyTracks.Count > 0 &&
+        Wait(window, () => fixture.ViewModel.Library.MyTracks.Count > 0 &&
                            music.FindControl<ComboBox>("GenreFilter")!.Items.Count > 0);
         CaptureTextBlocks("Music", music, samples);
         CaptureButtons("Music", music, samples);

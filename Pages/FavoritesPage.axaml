@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.FavoritesPage"
              x:Name="FavoritesRoot"
@@ -88,16 +88,16 @@
                     <TextBlock Text="Favorites" Classes="collection-title" />
                     <TextBlock Text="Your favorite songs in one playlist" Classes="collection-description" />
                     <StackPanel Orientation="Horizontal" Spacing="24">
-                        <TextBlock Text="{Binding FavoriteTrackCount, StringFormat='{}{0} songs'}" Classes="collection-meta" />
+                        <TextBlock Text="{Binding Library.FavoriteTrackCount, StringFormat='{}{0} songs'}" Classes="collection-meta" />
                         <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
-                        <TextBlock Text="{Binding FavoriteDurationText}" Classes="collection-meta" />
+                        <TextBlock Text="{Binding Library.FavoriteDurationText}" Classes="collection-meta" />
                         <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
                         <TextBlock Text="Public" Classes="collection-meta" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
-            <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="56" IsVisible="{Binding HasFavoriteTracks}">
-                <Button Classes="collection-play icon-button" Command="{Binding PlayFavoritesCommand}"
+            <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="56" IsVisible="{Binding Library.HasFavoriteTracks}">
+                <Button Classes="collection-play icon-button" Command="{Binding Library.PlayFavoritesCommand}"
                         AutomationProperties.Name="Play favorites">
                     <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>
@@ -109,7 +109,7 @@
                 </Border>
             </Grid>
             <Border Background="{DynamicResource Musify.Brush.Background.Raised}"
-                    CornerRadius="16" Padding="12,12,12,24" MinHeight="360" IsVisible="{Binding HasFavoriteTracks}">
+                    CornerRadius="16" Padding="12,12,12,24" MinHeight="360" IsVisible="{Binding Library.HasFavoriteTracks}">
                 <Grid RowDefinitions="56,*">
                     <Grid ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40" VerticalAlignment="Top" Margin="0,8,0,0">
                         <TextBlock Grid.Column="1" Text="Title" Classes="table-heading" VerticalAlignment="Center" Margin="16,0" />
@@ -125,7 +125,7 @@
                     </ItemsControl>
                 </Grid>
             </Border>
-            <Border x:Name="DesktopEmpty" IsVisible="{Binding !HasFavoriteTracks}"
+            <Border x:Name="DesktopEmpty" IsVisible="{Binding !Library.HasFavoriteTracks}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Height="569" Padding="32">
                 <components:EmptyState Title="No favorites yet"
@@ -147,11 +147,11 @@
                     <TextBlock Text="PLAYLIST" Classes="eyebrow" />
                     <TextBlock Text="Favorites" Classes="collection-title-compact" />
                     <TextBlock Text="Your saved songs." Classes="collection-description-compact" />
-                    <TextBlock Text="{Binding FavoritesMetadataText}" Classes="collection-meta-compact" />
+                    <TextBlock Text="{Binding Library.FavoritesMetadataText}" Classes="collection-meta-compact" />
                 </StackPanel>
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="48" IsVisible="{Binding HasFavoriteTracks}">
-                <Button Classes="collection-play icon-button" Command="{Binding PlayFavoritesCommand}"
+            <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="48" IsVisible="{Binding Library.HasFavoriteTracks}">
+                <Button Classes="collection-play icon-button" Command="{Binding Library.PlayFavoritesCommand}"
                         AutomationProperties.Name="Play favorites">
                     <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>
@@ -163,7 +163,7 @@
                 </Border>
             </Grid>
             <Border Grid.Row="2" Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" ClipToBounds="True"
-                    IsVisible="{Binding HasFavoriteTracks}">
+                    IsVisible="{Binding Library.HasFavoriteTracks}">
                 <ScrollViewer x:Name="MobileTracksScroll" VerticalScrollBarVisibility="Hidden">
                 <ItemsControl x:Name="MobileTracks">
                     <ItemsControl.ItemTemplate>
@@ -192,7 +192,7 @@
                 </ItemsControl>
                 </ScrollViewer>
             </Border>
-            <Border Grid.Row="2" IsVisible="{Binding !HasFavoriteTracks}"
+            <Border Grid.Row="2" IsVisible="{Binding !Library.HasFavoriteTracks}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" Padding="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="No favorites yet"

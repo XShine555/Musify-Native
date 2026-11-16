@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Native.Core.Models;
+using Native.Core.State;
 using Native.Core.Services;
 using Native.Core.ViewModels;
 
@@ -10,15 +11,13 @@ namespace Native.Core.Features.Profile;
 public sealed class ProfileViewModel : ObservableObject
 {
     private readonly MusifyApiClient? _api;
-    private readonly IAuthenticationSession? _authentication;
+    private readonly SessionState _session;
     private readonly INavigationService _navigation;
     private readonly Func<Track, TrackViewModel> _createTrack;
     private readonly Func<Album, CollectionViewModel> _createAlbum;
     private readonly Func<Playlist, int, CollectionViewModel> _createPlaylist;
     private readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoadingAsync;
     private readonly Action _clearError;
-    private readonly Func<int> _getAccountGeneration;
-    private readonly Func<string?> _getCurrentAccountId;
     private readonly Func<bool> _isApplicationLoading;
     private readonly Action<string, bool> _updateSearchFollowState;
     private UserProfile? _profileUser;
@@ -26,23 +25,20 @@ public sealed class ProfileViewModel : ObservableObject
     private int _requestId;
     private int _loadingCount;
 
-    public ProfileViewModel(MusifyApiClient? api, IAuthenticationSession? authentication,
+    public ProfileViewModel(MusifyApiClient? api, SessionState session,
         INavigationService navigation, Func<Track, TrackViewModel> createTrack,
         Func<Album, CollectionViewModel> createAlbum, Func<Playlist, int, CollectionViewModel> createPlaylist,
         Func<Func<CancellationToken, Task>, CancellationToken, Task> runLoadingAsync, Action clearError,
-        Func<int> getAccountGeneration, Func<string?> getCurrentAccountId,
         Func<bool> isApplicationLoading, Action<string, bool> updateSearchFollowState)
     {
         _api = api;
-        _authentication = authentication;
+        _session = session;
         _navigation = navigation;
         _createTrack = createTrack;
         _createAlbum = createAlbum;
         _createPlaylist = createPlaylist;
         _runLoadingAsync = runLoadingAsync;
         _clearError = clearError;
-        _getAccountGeneration = getAccountGeneration;
-        _getCurrentAccountId = getCurrentAccountId;
         _isApplicationLoading = isApplicationLoading;
         _updateSearchFollowState = updateSearchFollowState;
         ToggleFollowCommand = new AsyncRelayCommand(ToggleFollowAsync, CanToggleFollow);
@@ -61,7 +57,7 @@ public sealed class ProfileViewModel : ObservableObject
         }
     }
 
-    public bool IsOwnProfile => _authentication?.CurrentUser is { } user && ProfileUser?.Id == user.Id;
+    public bool IsOwnProfile => _session.CurrentUser is { } user && ProfileUser?.Id == user.Id;
     public bool IsFollowingProfile
     {
         get => _isFollowingProfile;
@@ -82,9 +78,8 @@ public sealed class ProfileViewModel : ObservableObject
     {
         if (_api is null || string.IsNullOrWhiteSpace(userId)) return;
         var requestId = Interlocked.Increment(ref _requestId);
-        var accountGeneration = _getAccountGeneration();
         _clearError();
-        await RunProfileOperationAsync(token => LoadProfileAsync(userId, requestId, accountGeneration, token), cancellationToken);
+        await RunProfileOperationAsync(lease => LoadProfileAsync(userId, requestId, lease), requireSignedIn: false, cancellationToken);
     }
 
     public void InvalidatePendingRequests() => Interlocked.Increment(ref _requestId);
@@ -101,19 +96,26 @@ public sealed class ProfileViewModel : ObservableObject
 
     public void NotifyApplicationLoadingChanged() => ToggleFollowCommand.NotifyCanExecuteChanged();
 
-    private async Task LoadProfileAsync(string userId, int requestId, int accountGeneration, CancellationToken cancellationToken)
+    public void NotifySessionChanged()
+    {
+        OnPropertyChanged(nameof(IsOwnProfile));
+        ToggleFollowCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task LoadProfileAsync(string userId, int requestId, SessionLease lease)
     {
         try
         {
+            var cancellationToken = lease.Token;
             var profileTask = _api!.GetUserProfileAsync(userId, cancellationToken);
             var tracksTask = FetchAllPagesAsync(page => _api.GetUserTracksAsync(userId, page, 50, cancellationToken));
             var albumsTask = FetchAllPagesAsync(page => _api.GetUserAlbumsAsync(userId, page, 50, cancellationToken));
             var playlistsTask = FetchAllPagesAsync(page => _api.GetUserPlaylistsAsync(userId,
-                onlyPublic: userId != _getCurrentAccountId(), pageNumber: page, pageSize: 50,
+                onlyPublic: userId != _session.AccountId, pageNumber: page, pageSize: 50,
                 cancellationToken: cancellationToken));
             await Task.WhenAll(profileTask, tracksTask, albumsTask, playlistsTask);
             var profilePlaylists = await LoadPlaylistSummariesAsync(await playlistsTask, cancellationToken);
-            if (!IsCurrentRequest(requestId, accountGeneration)) return;
+            if (!IsCurrentRequest(requestId, lease)) return;
 
             var profile = await profileTask;
             ProfileUser = profile;
@@ -125,21 +127,20 @@ public sealed class ProfileViewModel : ObservableObject
             Replace(ProfilePlaylists, profilePlaylists);
             _navigation.Navigate(NativeRoute.UserProfile);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { throw; }
     }
 
     private async Task ToggleFollowAsync()
     {
         if (_api is null || !CanToggleFollow() || ProfileUser is not { } profile) return;
-        var accountGeneration = _getAccountGeneration();
         var requestId = Volatile.Read(ref _requestId);
         var following = !IsFollowingProfile;
-        await RunProfileOperationAsync(async cancellationToken =>
+        await RunProfileOperationAsync(async lease =>
         {
-            if (following) await _api.FollowUserAsync(profile.Id, cancellationToken);
-            else await _api.UnfollowUserAsync(profile.Id, cancellationToken);
-            if (!IsCurrentRequest(requestId, accountGeneration) ||
-                _authentication?.CurrentUser is null || ProfileUser?.Id != profile.Id) return;
+            if (following) await _api.FollowUserAsync(profile.Id, lease.Token);
+            else await _api.UnfollowUserAsync(profile.Id, lease.Token);
+            if (!IsCurrentRequest(requestId, lease) ||
+                _session.CurrentUser is null || ProfileUser?.Id != profile.Id) return;
 
             IsFollowingProfile = following;
             ProfileUser = profile with
@@ -148,18 +149,26 @@ public sealed class ProfileViewModel : ObservableObject
                 FollowersCount = Math.Max(0, profile.FollowersCount + (following ? 1 : -1))
             };
             _updateSearchFollowState(profile.Id, following);
-        }, CancellationToken.None);
+        }, requireSignedIn: true, CancellationToken.None);
     }
 
     private bool CanToggleFollow() => ProfileUser is { } profile &&
-        profile.Id != _getCurrentAccountId() && _authentication?.CurrentUser is not null &&
+        profile.Id != _session.AccountId && _session.CurrentUser is not null &&
         !IsLoading && !_isApplicationLoading();
 
-    private async Task RunProfileOperationAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
+    private async Task RunProfileOperationAsync(Func<SessionLease, Task> operation, bool requireSignedIn,
+        CancellationToken cancellationToken)
     {
         if (Interlocked.Increment(ref _loadingCount) == 1) OnPropertyChanged(nameof(IsLoading));
         ToggleFollowCommand.NotifyCanExecuteChanged();
-        try { await _runLoadingAsync(operation, cancellationToken); }
+        try
+        {
+            await _runLoadingAsync(async loadingToken =>
+            {
+                using var lease = _session.Capture(loadingToken, requireSignedIn);
+                await operation(lease);
+            }, cancellationToken);
+        }
         finally
         {
             if (Interlocked.Decrement(ref _loadingCount) == 0) OnPropertyChanged(nameof(IsLoading));
@@ -167,8 +176,8 @@ public sealed class ProfileViewModel : ObservableObject
         }
     }
 
-    private bool IsCurrentRequest(int requestId, int accountGeneration) =>
-        requestId == Volatile.Read(ref _requestId) && accountGeneration == _getAccountGeneration();
+    private bool IsCurrentRequest(int requestId, SessionLease lease) =>
+        requestId == Volatile.Read(ref _requestId) && lease.IsCurrent;
 
     private async Task<IReadOnlyList<CollectionViewModel>> LoadPlaylistSummariesAsync(
         IReadOnlyList<Playlist> playlists, CancellationToken cancellationToken)

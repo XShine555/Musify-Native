@@ -4,11 +4,13 @@ using Avalonia.VisualTree;
 using Native.Shared.Components;
 using Native.Core.Services;
 
+using Native.Core.Features.Library;
+
 namespace Native.Pages;
 
 public partial class LibraryPage : UserControl
 {
-    private Native.Core.ViewModels.MusifyViewModel? _viewModel;
+    private LibraryViewModel? _viewModel;
     public event Action<NativeRoute>? PageRequested;
 
     public LibraryPage()
@@ -42,22 +44,22 @@ public partial class LibraryPage : UserControl
         MobileShortcuts.Rows = (4 + shortcutColumns - 1) / shortcutColumns;
         if (isCompact && !Classes.Contains("compact")) Classes.Add("compact");
         if (!isCompact) Classes.Remove("compact");
-        MobileCreate.IsVisible = isCompact && DataContext is Native.Core.ViewModels.MusifyViewModel { HasPlaylists: true };
-        CreateAction.IsVisible = !isCompact && DataContext is Native.Core.ViewModels.MusifyViewModel { HasPlaylists: true };
+        MobileCreate.IsVisible = isCompact && DataContext is LibraryViewModel { HasPlaylists: true };
+        CreateAction.IsVisible = !isCompact && DataContext is LibraryViewModel { HasPlaylists: true };
         ApplyGallerySizing(width);
     }
 
     private void BindViewModel()
     {
         if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel = DataContext as Native.Core.ViewModels.MusifyViewModel;
+        _viewModel = DataContext as LibraryViewModel;
         if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateResponsiveLayout(Bounds.Width);
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName == nameof(Native.Core.ViewModels.MusifyViewModel.HasPlaylists))
+        if (eventArgs.PropertyName == nameof(LibraryViewModel.HasPlaylists))
             UpdateResponsiveLayout(Bounds.Width);
     }
 

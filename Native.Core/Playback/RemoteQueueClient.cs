@@ -226,15 +226,17 @@ public sealed class RemoteQueueClient : IAsyncDisposable
     private async Task<HttpRequestMessage> CreateRequestAsync(HttpMethod method, string path, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, path);
-        var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(accessToken))
+        try
         {
-            request.Dispose();
-            throw new UnauthorizedAccessException("Sign in before using the remote playback queue.");
-        }
+            var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(accessToken))
+                throw new UnauthorizedAccessException("Sign in before using the remote playback queue.");
 
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        return request;
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            return request;
+        }
+        catch { request.Dispose(); throw; }
     }
 
     private async Task<HttpResponseMessage> SendCommandWithRetryAsync(string endpoint, PlaybackCommandRequest command, CancellationToken cancellationToken)

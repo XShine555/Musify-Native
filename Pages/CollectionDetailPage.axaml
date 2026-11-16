@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.CollectionDetailPage"
              x:Name="DetailPage"
@@ -50,51 +50,51 @@
         <ScrollViewer x:Name="CollectionScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid x:Name="PageContent" Margin="24,32,24,24" RowDefinitions="Auto,Auto,*,Auto">
             <Grid x:Name="CollectionHeader" ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="224">
-                <Grid.ContextMenu><ContextMenu><MenuItem Header="Add songs" IsVisible="{Binding CanManageSelectedCollection}" Click="OnAddSongsRequested" /></ContextMenu></Grid.ContextMenu>
+                <Grid.ContextMenu><ContextMenu><MenuItem Header="Add songs" IsVisible="{Binding Library.CanManageSelectedCollection}" Click="OnAddSongsRequested" /></ContextMenu></Grid.ContextMenu>
                 <Border x:Name="CoverPanel" Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
                     <Grid>
-                        <components:ArtworkImage x:Name="PlaylistCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                        <components:ArtworkImage x:Name="PlaylistCover" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Playlist"
                                                    Width="208" Height="208"
-                                                   IsVisible="{Binding SelectedCollection.IsPlaylist}" />
-                        <components:ArtworkImage x:Name="AlbumCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Album"
+                                                   IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
+                        <components:ArtworkImage x:Name="AlbumCover" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Album"
                                                    Width="208" Height="208"
-                                                   IsVisible="{Binding SelectedCollection.IsAlbum}" />
-                        <components:ArtworkImage x:Name="MixCover" Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                                                   IsVisible="{Binding Library.SelectedCollection.IsAlbum}" />
+                        <components:ArtworkImage x:Name="MixCover" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Playlist"
                                                    Width="208" Height="208"
-                                                   IsVisible="{Binding SelectedCollection.IsMix}" />
+                                                   IsVisible="{Binding Library.SelectedCollection.IsMix}" />
                     </Grid>
                 </Border>
                 <StackPanel x:Name="CollectionDetails" Grid.Column="1" VerticalAlignment="Center" Spacing="12">
-                    <TextBlock Text="PLAYLIST" Classes="collection-category" IsVisible="{Binding SelectedCollection.IsPlaylist}" />
-                    <TextBlock Text="ALBUM" Classes="collection-category" IsVisible="{Binding SelectedCollection.IsAlbum}" />
-                    <TextBlock Text="MIX" Classes="collection-category" IsVisible="{Binding SelectedCollection.IsMix}" />
+                    <TextBlock Text="PLAYLIST" Classes="collection-category" IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
+                    <TextBlock Text="ALBUM" Classes="collection-category" IsVisible="{Binding Library.SelectedCollection.IsAlbum}" />
+                    <TextBlock Text="MIX" Classes="collection-category" IsVisible="{Binding Library.SelectedCollection.IsMix}" />
                     <Grid>
-                        <TextBlock x:Name="TitleDisplay" Text="{Binding SelectedCollection.Title}" Classes="collection-title" TextWrapping="Wrap" Background="Transparent" Focusable="True" DoubleTapped="OnTitleDoubleTapped" KeyDown="OnTitleKeyDown" />
+                        <TextBlock x:Name="TitleDisplay" Text="{Binding Library.SelectedCollection.Title}" Classes="collection-title" TextWrapping="Wrap" Background="Transparent" Focusable="True" DoubleTapped="OnTitleDoubleTapped" KeyDown="OnTitleKeyDown" />
                         <TextBox x:Name="TitleEditor" Classes="collection-inline-title" TextWrapping="Wrap" AcceptsReturn="True" MaxLength="50" AutomationProperties.Name="Playlist name" IsVisible="False" LostFocus="OnTitleLostFocus" KeyDown="OnTitleEditorKeyDown" />
                     </Grid>
                     <Grid>
-                        <TextBlock x:Name="CollectionDescription" Text="{Binding SelectedCollection.Subtitle}" Classes="collection-description" TextWrapping="Wrap" Background="Transparent" Focusable="True" DoubleTapped="OnDescriptionDoubleTapped" KeyDown="OnDescriptionKeyDown" />
+                        <TextBlock x:Name="CollectionDescription" Text="{Binding Library.SelectedCollection.Subtitle}" Classes="collection-description" TextWrapping="Wrap" Background="Transparent" Focusable="True" DoubleTapped="OnDescriptionDoubleTapped" KeyDown="OnDescriptionKeyDown" />
                         <TextBox x:Name="DescriptionEditor" Classes="collection-inline-description" TextWrapping="Wrap" AcceptsReturn="True" MaxLength="256" MinHeight="48" AutomationProperties.Name="Playlist description" IsVisible="False" LostFocus="OnDescriptionLostFocus" KeyDown="OnDescriptionEditorKeyDown" />
                     </Grid>
                     <TextBlock x:Name="MetadataValidation" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Status.Error}" />
                     <StackPanel x:Name="MetadataPanel" Orientation="Horizontal" Spacing="24">
                         <TextBlock x:Name="TrackCountText" Classes="collection-meta" />
                         <TextBlock x:Name="DurationText" Classes="collection-meta" />
-                    <TextBlock x:Name="VisibilityText" Text="{Binding SelectedCollection.Playlist.Visibility}" Classes="collection-meta"
-                                   IsVisible="{Binding SelectedCollection.IsPlaylist}" />
+                    <TextBlock x:Name="VisibilityText" Text="{Binding Library.SelectedCollection.Playlist.Visibility}" Classes="collection-meta"
+                                   IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
             <Grid x:Name="CollectionControls" Grid.Row="1" ColumnDefinitions="*,420" RowDefinitions="56,0" ColumnSpacing="16" IsVisible="False">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="CollectionPlayButton" Classes="collection-play icon-button" Command="{Binding SelectedCollection.PlayCommand}"
+                <Button x:Name="CollectionPlayButton" Classes="collection-play icon-button" Command="{Binding Library.SelectedCollection.PlayCommand}"
                         AutomationProperties.Name="Play collection">
                     <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>
-                    <Button x:Name="EditCollectionButton" Classes="icon-button" Width="40" Height="40" Command="{Binding EditPlaylistCommand}" CommandParameter="{Binding SelectedCollection}" IsVisible="{Binding CanManageSelectedCollection}" AutomationProperties.Name="Edit playlist"><components:MusifyIcon Kind="Edit" Size="24" /></Button>
-                    <Button x:Name="DeleteCollectionButton" Classes="icon-button" Width="40" Height="40" Click="OnDeletePlaylistClicked" IsVisible="{Binding CanManageSelectedCollection}" AutomationProperties.Name="Delete playlist"><components:MusifyIcon Kind="Trash" Size="24" Foreground="{DynamicResource Musify.Brush.Status.Error}" /></Button>
+                    <Button x:Name="EditCollectionButton" Classes="icon-button" Width="40" Height="40" Command="{Binding Library.Editor.EditPlaylistCommand}" CommandParameter="{Binding Library.SelectedCollection}" IsVisible="{Binding Library.CanManageSelectedCollection}" AutomationProperties.Name="Edit playlist"><components:MusifyIcon Kind="Edit" Size="24" /></Button>
+                    <Button x:Name="DeleteCollectionButton" Classes="icon-button" Width="40" Height="40" Click="OnDeletePlaylistClicked" IsVisible="{Binding Library.CanManageSelectedCollection}" AutomationProperties.Name="Delete playlist"><components:MusifyIcon Kind="Trash" Size="24" Foreground="{DynamicResource Musify.Brush.Status.Error}" /></Button>
                 </StackPanel>
                 <Border x:Name="CollectionSearch" Classes="collection-search" Grid.Column="1" Height="48" CornerRadius="8" VerticalAlignment="Center">
                     <Grid ColumnDefinitions="20,*" ColumnSpacing="12" Margin="16,0"><components:MusifyIcon Kind="SearchOutlined" Size="20" VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" /><TextBox x:Name="TrackSearch" Grid.Column="1" Padding="0" Background="Transparent" VerticalContentAlignment="Center" PlaceholderText="Search this playlist" /></Grid>
@@ -113,9 +113,9 @@
                         <ItemsControl x:Name="TrackList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TrackViewModel">
-                                    <components:SongTableRow RemoveCommand="{Binding #DetailPage.DataContext.RemoveTrackFromSelectedPlaylistCommand}"
+                                    <components:SongTableRow RemoveCommand="{Binding #DetailPage.DataContext.Library.RemoveTrackFromSelectedPlaylistCommand}"
                                                              RemoveCommandParameter="{Binding}"
-                                                             IsRemoveVisible="{Binding #DetailPage.DataContext.CanManageSelectedCollection}"
+                                                             IsRemoveVisible="{Binding #DetailPage.DataContext.Library.CanManageSelectedCollection}"
                                                              RemoveLabel="Remove from playlist" RemoveIcon="Close" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -136,7 +136,7 @@
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Grid ColumnDefinitions="*,Auto" Margin="0,8">
                             <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="Add" Command="{Binding #DetailPage.DataContext.AddTrackToSelectedPlaylistCommand}" CommandParameter="{Binding}" />
+                            <Button Grid.Column="1" Content="Add" Command="{Binding #DetailPage.DataContext.Library.AddTrackToSelectedPlaylistCommand}" CommandParameter="{Binding}" />
                         </Grid>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>

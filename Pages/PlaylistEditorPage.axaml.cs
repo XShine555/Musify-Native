@@ -5,6 +5,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -36,9 +37,9 @@ public partial class PlaylistEditorPage : UserControl
         };
         KeyDown += (_, eventArgs) =>
         {
-            if (eventArgs.Key == Key.Escape && DataContext is MusifyViewModel { IsLoading: false } viewModel)
+            if (eventArgs.Key == Key.Escape && DataContext is LibraryViewModel { IsLoading: false } viewModel)
             {
-                viewModel.CancelEditorCommand.Execute(null);
+                viewModel.Editor.CancelEditorCommand.Execute(null);
                 eventArgs.Handled = true;
             }
         };
@@ -68,7 +69,7 @@ public partial class PlaylistEditorPage : UserControl
 
     private void UpdateEditorMode()
     {
-        var isEditing = DataContext is MusifyViewModel { SelectedCollection.Playlist: not null };
+        var isEditing = DataContext is LibraryViewModel { SelectedCollection.Playlist: not null };
         EditorTitle.Text = isEditing ? "Edit playlist" : "Create playlist";
         EditorSubtitle.Text = "Add a cover and your playlist details.";
         SaveButton.Content = isEditing ? "Save changes" : "Create playlist";
@@ -111,7 +112,7 @@ public partial class PlaylistEditorPage : UserControl
 
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not MusifyViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.CreatePlaylistName))
+        if (DataContext is not LibraryViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.Editor.PlaylistName))
         {
             ValidationMessage.Text = "Enter a playlist name.";
             return;
@@ -120,16 +121,16 @@ public partial class PlaylistEditorPage : UserControl
         if (viewModel.IsLoading) return;
 
         ValidationMessage.Text = string.Empty;
-        var description = string.IsNullOrWhiteSpace(viewModel.CreatePlaylistDescription)
+        var description = string.IsNullOrWhiteSpace(viewModel.Editor.PlaylistDescription)
             ? null
-            : viewModel.CreatePlaylistDescription.Trim();
+            : viewModel.Editor.PlaylistDescription.Trim();
 
         try
         {
             if (viewModel.SelectedCollection?.Playlist is { } playlist)
             {
                 var request = new PlaylistUpdateRequest(
-                    viewModel.CreatePlaylistName.Trim(), description, null, viewModel.CreatePlaylistVisibility);
+                    viewModel.Editor.PlaylistName.Trim(), description, null, viewModel.Editor.PlaylistVisibility);
                 if (_coverAsset is null)
                 {
                     await viewModel.UpdatePlaylistAsync(playlist.Id, request);
@@ -148,7 +149,7 @@ public partial class PlaylistEditorPage : UserControl
             if (_coverAsset is null)
             {
                 await viewModel.CreatePlaylistAsync(new PlaylistWriteRequest(
-                    viewModel.CreatePlaylistName.Trim(), description, viewModel.CreatePlaylistVisibility, null));
+                    viewModel.Editor.PlaylistName.Trim(), description, viewModel.Editor.PlaylistVisibility, null));
                 if (viewModel.HasError) ValidationMessage.Text = viewModel.ErrorMessage;
                 return;
             }
@@ -156,7 +157,7 @@ public partial class PlaylistEditorPage : UserControl
             var (coverRequest, coverStream) = await OpenCoverAsync(_coverAsset);
             await using var creationContent = coverStream;
             await viewModel.CreatePlaylistWithCoverAsync(
-                viewModel.CreatePlaylistName.Trim(), description, viewModel.CreatePlaylistVisibility,
+                viewModel.Editor.PlaylistName.Trim(), description, viewModel.Editor.PlaylistVisibility,
                 coverRequest, creationContent);
             if (viewModel.HasError) ValidationMessage.Text = viewModel.ErrorMessage;
         }

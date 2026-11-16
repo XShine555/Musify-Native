@@ -1,12 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:routes="using:Native.Core.Services"
-             xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
              xmlns:controls="using:Avalonia.Controls.Primitives"
              x:Class="Native.Pages.LibraryPage"
              x:Name="LibraryRoot"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="lib:LibraryViewModel">
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="PlaylistDesktopPanel">
             <StackPanel Orientation="Horizontal" />
@@ -32,7 +32,7 @@
                 <components:PageHeader Title="Your library"
                                        Subtitle="All your playlists in one place." />
                 <Button x:Name="CreateAction" Grid.Column="1" Content="Create playlist"
-                        Command="{Binding CreatePlaylistCommand}" Classes="primary-action"
+                        Command="{Binding Editor.CreatePlaylistCommand}" Classes="primary-action"
                         VerticalAlignment="Center" />
             </Grid>
             <controls:UniformGrid x:Name="MobileShortcuts" Columns="2" Margin="-4" IsVisible="False">
@@ -72,7 +72,7 @@
                                        Description="Create your first playlist to start building your library."
                                        IconKind="PlusOutlined"
                                        ActionLabel="Create playlist"
-                                       ActionCommand="{Binding CreatePlaylistCommand}"
+                                       ActionCommand="{Binding Editor.CreatePlaylistCommand}"
                                        ActionSize="Small"
                                        Centered="True" ContentSized="True"
                                        BadgeTone="Raised" />
@@ -81,7 +81,7 @@
     </ScrollViewer>
         <Button x:Name="MobileCreate" Classes="library-mobile-create"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,16"
-                Command="{Binding CreatePlaylistCommand}" IsVisible="False"
+                Command="{Binding Editor.CreatePlaylistCommand}" IsVisible="False"
                 AutomationProperties.Name="Create playlist">
             <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Button>

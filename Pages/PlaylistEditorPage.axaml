@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.PlaylistEditorPage"
-             x:DataType="vm:MusifyViewModel">
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.PlaylistEditorPage"
+             x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
         <Style Selector="TextBlock.playlist-label"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /><Setter Property="LetterSpacing" Value="0.4" /></Style>
         <Style Selector="ToggleButton.playlist-public"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="24" /><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="{DynamicResource Musify.Brush.Border.Subtle}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" /><Setter Property="Template"><ControlTemplate><Border CornerRadius="12" Background="{TemplateBinding Background}"><Ellipse Width="18" Height="18" Margin="3" Fill="{TemplateBinding Foreground}" /></Border></ControlTemplate></Setter></Style>
@@ -30,19 +30,19 @@
                             </Grid>
                         </Button>
                         <StackPanel x:Name="DetailsFields" Grid.Column="1" Spacing="24">
-                            <StackPanel Spacing="8"><TextBlock Text="PLAYLIST NAME" Classes="playlist-label" /><TextBox x:Name="NameInput" Text="{Binding CreatePlaylistName, Mode=TwoWay}" PlaceholderText="Enter the playlist name" MaxLength="50" Height="44" /></StackPanel>
-                            <StackPanel Spacing="8"><TextBlock Text="DESCRIPTION" Classes="playlist-label" /><TextBox x:Name="DescriptionInput" Text="{Binding CreatePlaylistDescription, Mode=TwoWay}" PlaceholderText="Tell us about this playlist..." MaxLength="256" Height="124" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" /></StackPanel>
+                            <StackPanel Spacing="8"><TextBlock Text="PLAYLIST NAME" Classes="playlist-label" /><TextBox x:Name="NameInput" Text="{Binding Editor.PlaylistName, Mode=TwoWay}" PlaceholderText="Enter the playlist name" MaxLength="50" Height="44" /></StackPanel>
+                            <StackPanel Spacing="8"><TextBlock Text="DESCRIPTION" Classes="playlist-label" /><TextBox x:Name="DescriptionInput" Text="{Binding Editor.PlaylistDescription, Mode=TwoWay}" PlaceholderText="Tell us about this playlist..." MaxLength="256" Height="124" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" /></StackPanel>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
-                    <ToggleButton Classes="playlist-public" IsChecked="{Binding CreatePlaylistIsPublic, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,7,0,0" AutomationProperties.Name="Public playlist" />
+                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.PlaylistIsPublic, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,7,0,0" AutomationProperties.Name="Public playlist" />
                     <StackPanel Spacing="3"><TextBlock Text="Public playlist" FontSize="15" FontWeight="Medium" LineHeight="20" /><TextBlock Text="Public playlists are visible to everyone." Classes="page-subtitle" /></StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Spacing="8">
                     <TextBlock x:Name="ValidationMessage" IsVisible="False" Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
                     <StackPanel x:Name="FooterActions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="16">
-                        <Button Content="Cancel" Classes="secondary-action" Command="{Binding CancelEditorCommand}" IsEnabled="{Binding !IsLoading}" />
+                        <Button Content="Cancel" Classes="secondary-action" Command="{Binding Editor.CancelEditorCommand}" IsEnabled="{Binding !IsLoading}" />
                         <Button x:Name="SaveButton" Content="Create playlist" Click="OnSaveClicked" Classes="primary-action" IsEnabled="{Binding !IsLoading}" />
                     </StackPanel>
                 </StackPanel>

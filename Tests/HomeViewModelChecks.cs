@@ -4,6 +4,7 @@ using Native.Core.Features.Home;
 using Native.Core.Models;
 using Native.Core.Playback;
 using Native.Core.Services;
+using Native.Core.State;
 using Native.Core.ViewModels;
 
 namespace Native.Tests;
@@ -24,19 +25,18 @@ internal static class HomeViewModelChecks
             $"Mix {index + 1}", "Daily mix", index == 0 ? 0 : index, [])).ToArray();
         using var http = new HttpClient(new HomeHandler(tracks, mixes));
         var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), new HomeAuthentication());
-        var signedIn = true;
-        var userId = "owner";
-        var generation = 0;
+        using var session = new SessionState(new HomeAuthentication());
         IReadOnlyList<TrackViewModel>? locallyPlayed = null;
         CollectionViewModel? playedMix = null;
         PlaybackContext? remoteContext = null;
-        var localHome = CreateHome(api, () => signedIn, () => userId, () => generation, false,
+        var localHome = CreateHome(api, session, false,
             playedTracks: played => { locallyPlayed = played; return Task.CompletedTask; },
             playCollection: collection => { playedMix = collection; return Task.CompletedTask; });
 
-        var request = localHome.BeginLoad(userId, generation);
-        Check(await localHome.LoadMixesAsync(request, CancellationToken.None) is null, "Home loads mixes without error");
-        var errors = await localHome.LoadListeningDataAsync(request, CancellationToken.None);
+        using var localLease = session.Capture(requireSignedIn: true);
+        var request = localHome.BeginLoad(localLease);
+        Check(await localHome.LoadMixesAsync(request, localLease) is null, "Home loads mixes without error");
+        var errors = await localHome.LoadListeningDataAsync(request, localLease);
         Check(errors.Count == 0 && localHome.RecentTracks.Count == 10 && localHome.Mixes.Count == 6,
             "Home keeps the ten most recent tracks and first six mixes");
         Check(localHome.HasHomeContent && localHome.HasRecentTracks && localHome.HasListeningStats &&
@@ -56,10 +56,10 @@ internal static class HomeViewModelChecks
         await localHome.ListenNowCommand.ExecuteAsync(null);
         Check(playedMix?.Title == "Mix 2", "Listen now falls back to the first playable mix when history is empty");
 
-        var remoteHome = CreateHome(api, () => signedIn, () => userId, () => generation, true,
+        var remoteHome = CreateHome(api, session, true,
             startRemote: (context, _) => { remoteContext = context; return Task.CompletedTask; });
-        var remoteRequest = remoteHome.BeginLoad(userId, generation);
-        await remoteHome.LoadListeningDataAsync(remoteRequest, CancellationToken.None);
+        var remoteRequest = remoteHome.BeginLoad(localLease);
+        await remoteHome.LoadListeningDataAsync(remoteRequest, localLease);
         await remoteHome.ListenNowCommand.ExecuteAsync(null);
         Check(remoteContext is SelectionPlaybackContext { TrackIds.Count: 10 },
             "Listen now starts remote playback with the loaded recent-track selection");
@@ -84,14 +84,17 @@ internal static class HomeViewModelChecks
             FirstHistoryRequested = firstHistory,
             FirstHistoryGate = releaseFirst.Task
         });
-        var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), new HomeAuthentication());
-        var home = CreateHome(api, () => true, () => "owner", () => 0, false);
-        var older = home.BeginLoad("owner", 0);
-        var olderTask = home.LoadListeningDataAsync(older, CancellationToken.None);
+        var authentication = new HomeAuthentication();
+        using var session = new SessionState(authentication);
+        var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
+        var home = CreateHome(api, session, false);
+        using var lease = session.Capture(requireSignedIn: true);
+        var older = home.BeginLoad(lease);
+        var olderTask = home.LoadListeningDataAsync(older, lease);
         await firstHistory.Task.WaitAsync(TimeSpan.FromSeconds(3));
 
-        var latest = home.BeginLoad("owner", 0);
-        await home.LoadListeningDataAsync(latest, CancellationToken.None);
+        var latest = home.BeginLoad(lease);
+        await home.LoadListeningDataAsync(latest, lease);
         Check(home.RecentTracks.Single().Title == "Current response", "The latest Home request applies its successful history response");
         releaseFirst.SetResult();
         await olderTask;
@@ -107,26 +110,26 @@ internal static class HomeViewModelChecks
             FirstHistoryRequested = historyRequested,
             FirstHistoryGate = releaseHistory.Task
         });
-        var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), new HomeAuthentication());
-        var userId = "owner";
-        var generation = 0;
-        var home = CreateHome(api, () => true, () => userId, () => generation, false);
-        var request = home.BeginLoad(userId, generation);
-        var load = home.LoadListeningDataAsync(request, CancellationToken.None);
+        var authentication = new HomeAuthentication();
+        using var session = new SessionState(authentication);
+        var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
+        var home = CreateHome(api, session, false);
+        session.Changed += _ => home.InvalidatePendingRequests();
+        using var lease = session.Capture(requireSignedIn: true);
+        var request = home.BeginLoad(lease);
+        var load = home.LoadListeningDataAsync(request, lease);
         await historyRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
 
         // The root increments this generation and invalidates Home before posting its UI-dispatched account handler.
-        userId = "next-owner";
-        generation++;
-        home.InvalidatePendingRequests();
+        authentication.SetUser(new AuthenticatedUser("next-owner", "Next owner"));
         releaseHistory.SetResult();
-        await load;
+        try { await load; }
+        catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { }
         Check(home.RecentTracks.Count == 0 && !home.HasListeningStats,
             "A successful delayed response cannot repopulate Home after synchronous account invalidation");
     }
 
-    private static HomeViewModel CreateHome(MusifyApiClient api, Func<bool> isSignedIn, Func<string?> currentUserId,
-        Func<int> accountGeneration, bool hasRemotePlayback,
+    private static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, bool hasRemotePlayback,
         Func<IReadOnlyList<TrackViewModel>, Task>? playedTracks = null,
         Func<CollectionViewModel, Task>? playCollection = null,
         Func<PlaybackContext, PlaybackStart, Task>? startRemote = null) =>
@@ -136,7 +139,7 @@ internal static class HomeViewModelChecks
             playCollection ?? (_ => Task.CompletedTask),
             playedTracks ?? (_ => Task.CompletedTask),
             startRemote ?? ((_, _) => Task.CompletedTask),
-            hasRemotePlayback, isSignedIn, currentUserId, accountGeneration,
+            hasRemotePlayback, session,
             new RelayCommand(() => { }), new RelayCommand(() => { }));
 
     private static Track TrackOf(int index, string title) => new(
@@ -195,9 +198,14 @@ internal static class HomeViewModelChecks
 
     private sealed class HomeAuthentication : IAuthenticationSession
     {
-        public AuthenticatedUser? CurrentUser { get; } = new("owner", "Owner");
+        public AuthenticatedUser? CurrentUser { get; private set; } = new("owner", "Owner");
         public bool IsConfigured => true;
-        public event EventHandler? CurrentUserChanged { add { } remove { } }
+        public event EventHandler? CurrentUserChanged;
+        public void SetUser(AuthenticatedUser? user)
+        {
+            CurrentUser = user;
+            CurrentUserChanged?.Invoke(this, EventArgs.Empty);
+        }
         public Task SignInAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<string?>("test-token");

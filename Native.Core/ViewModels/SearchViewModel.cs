@@ -3,12 +3,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Mvvm;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.State;
 
 namespace Native.Core.ViewModels;
 
 public sealed class SearchViewModel : ObservableObject
 {
     private readonly MusifyApiClient? _api;
+    private readonly SessionState _session;
     private readonly Func<Track, TrackViewModel> _createTrack;
     private readonly Func<Album, CollectionViewModel> _createAlbum;
     private readonly Action<Exception> _reportError;
@@ -29,10 +31,11 @@ public sealed class SearchViewModel : ObservableObject
     private int _albumResultCount;
     private int _userResultCount;
 
-    public SearchViewModel(MusifyApiClient? api, Func<Track, TrackViewModel> createTrack,
+    public SearchViewModel(MusifyApiClient? api, SessionState session, Func<Track, TrackViewModel> createTrack,
         Func<Album, CollectionViewModel> createAlbum, Action<Exception> reportError, Action clearError)
     {
         _api = api;
+        _session = session;
         _createTrack = createTrack;
         _createAlbum = createAlbum;
         _reportError = reportError;
@@ -134,6 +137,15 @@ public sealed class SearchViewModel : ObservableObject
 
     public void OpenUserProfile(UserSummary user) => UserProfileRequested?.Invoke(user.Id);
 
+    public void InvalidateSessionRequests() => Interlocked.Increment(ref _searchGeneration);
+
+    public void ClearViewerState()
+    {
+        InvalidateSessionRequests();
+        for (var index = 0; index < Users.Count; index++)
+            if (Users[index].IsFollowedByViewer) Users[index] = Users[index] with { IsFollowedByViewer = false };
+    }
+
     public async Task LoadMoreTracksAsync() => await RunAsync(async token =>
     {
         var generation = Volatile.Read(ref _searchGeneration);
@@ -169,8 +181,10 @@ public sealed class SearchViewModel : ObservableObject
     {
         if (!IsLoading) _clearError();
         IsLoading = true;
-        try { await action(CancellationToken.None); }
-        catch (Exception exception) { _reportError(exception); }
+        using var lease = _session.Capture();
+        try { await action(lease.Token); lease.ThrowIfStale(); }
+        catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { }
+        catch (Exception exception) { if (lease.IsCurrent) _reportError(exception); }
         finally { IsLoading = false; }
     }
 

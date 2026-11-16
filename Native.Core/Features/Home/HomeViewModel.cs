@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Native.Core.Models;
 using Native.Core.Playback;
+using Native.Core.State;
 using Native.Core.Services;
 using Native.Core.ViewModels;
 
@@ -18,9 +19,7 @@ public sealed class HomeViewModel : ObservableObject
     private readonly Func<IReadOnlyList<TrackViewModel>, Task> _playTracks;
     private readonly Func<PlaybackContext, PlaybackStart, Task> _startRemotePlayback;
     private readonly bool _hasRemotePlayback;
-    private readonly Func<bool> _isSignedIn;
-    private readonly Func<string?> _currentUserId;
-    private readonly Func<int> _accountGeneration;
+    private readonly SessionState _session;
     private bool _hasListeningStats;
     private int _requestId;
 
@@ -28,7 +27,7 @@ public sealed class HomeViewModel : ObservableObject
         Func<CollectionViewModel, Task> openCollection, Func<CollectionViewModel, Task> playCollection,
         Func<IReadOnlyList<TrackViewModel>, Task> playTracks,
         Func<PlaybackContext, PlaybackStart, Task> startRemotePlayback, bool hasRemotePlayback,
-        Func<bool> isSignedIn, Func<string?> currentUserId, Func<int> accountGeneration,
+        SessionState session,
         ICommand signInCommand, ICommand exploreCommand)
     {
         _api = api;
@@ -38,9 +37,7 @@ public sealed class HomeViewModel : ObservableObject
         _playTracks = playTracks;
         _startRemotePlayback = startRemotePlayback;
         _hasRemotePlayback = hasRemotePlayback;
-        _isSignedIn = isSignedIn;
-        _currentUserId = currentUserId;
-        _accountGeneration = accountGeneration;
+        _session = session;
         SignInCommand = signInCommand;
         ExploreCommand = exploreCommand;
         ListenNowCommand = new AsyncRelayCommand(ListenNowAsync,
@@ -69,7 +66,7 @@ public sealed class HomeViewModel : ObservableObject
     public bool HasHomeContent => RecentTracks.Count > 0 || Mixes.Count > 0 || HomePlaylists.Count > 0;
     public bool HasHomePlaylists => HomePlaylists.Count > 0;
     public bool HasRecentTracks => RecentTracks.Count > 0;
-    public bool IsAnonymousHome => !_isSignedIn();
+    public bool IsAnonymousHome => _session.CurrentUser is null;
     public string HomeNewSongsText => HasHomeContent && HasListeningStats ? ListeningTracksThisWeek.ToString() : "0";
     public string HomeListeningTimeText => HasHomeContent && HasListeningStats
         ? $"{ListeningSecondsThisWeek / 3600}h {ListeningSecondsThisWeek % 3600 / 60}m" : "0h 0m";
@@ -79,8 +76,12 @@ public sealed class HomeViewModel : ObservableObject
     public ICommand ExploreCommand { get; }
     public IAsyncRelayCommand ListenNowCommand { get; }
 
-    public HomeLoadRequest BeginLoad(string userId, int accountGeneration) =>
-        new(Interlocked.Increment(ref _requestId), userId, accountGeneration);
+    public HomeLoadRequest BeginLoad(SessionLease lease)
+    {
+        if (lease.UserId is not { } userId) throw new InvalidOperationException("A signed-in account is required to load personalized Home data.");
+        lease.ThrowIfStale();
+        return new(Interlocked.Increment(ref _requestId), userId, lease.Generation);
+    }
 
     public void InvalidatePendingRequests() => Interlocked.Increment(ref _requestId);
 
@@ -111,42 +112,42 @@ public sealed class HomeViewModel : ObservableObject
         SetListeningStatsAvailable(false);
     }
 
-    public async Task<Exception?> LoadMixesAsync(HomeLoadRequest request, CancellationToken cancellationToken)
+    public async Task<Exception?> LoadMixesAsync(HomeLoadRequest request, SessionLease lease)
     {
-        if (_api is null) return null;
+        if (_api is null || !IsCurrentViewer(request, lease)) return null;
         IReadOnlyList<Mix> mixes;
         try
         {
-            mixes = await _api.GetMixesAsync(cancellationToken);
+            mixes = await _api.GetMixesAsync(lease.Token);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception error) { return IsCurrentViewer(request) ? error : null; }
+        catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { throw; }
+        catch (Exception error) { return IsCurrentViewer(request, lease) ? error : null; }
 
-        if (IsLatestRequest(request))
+        if (IsLatestRequest(request, lease))
             Replace(Mixes, mixes.Take(6).Select(mix => new CollectionViewModel(mix.Title, mix.Subtitle,
                 mix.ItemCount, _openCollection, _playCollection, mix: mix)));
         return null;
     }
 
-    public async Task<IReadOnlyList<Exception>> LoadListeningDataAsync(HomeLoadRequest request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Exception>> LoadListeningDataAsync(HomeLoadRequest request, SessionLease lease)
     {
         var errors = new List<Exception>(2);
-        if (_api is null || !IsCurrentViewer(request)) return errors;
-        if (IsLatestRequest(request)) SetListeningStatsAvailable(false);
+        if (_api is null || !IsCurrentViewer(request, lease)) return errors;
+        if (IsLatestRequest(request, lease)) SetListeningStatsAvailable(false);
 
-        var historyResult = await TryLoadAsync(() => _api.GetListeningHistoryAsync(request.UserId, cancellationToken), cancellationToken);
-        if (!IsCurrentViewer(request)) return errors;
+        var historyResult = await TryLoadAsync(() => _api.GetListeningHistoryAsync(request.UserId, lease.Token), lease.Token);
+        if (!IsCurrentViewer(request, lease)) return errors;
         if (historyResult.Error is null)
         {
-            if (IsLatestRequest(request)) Replace(RecentTracks, historyResult.Value!.Take(10).Select(_createTrack));
+            if (IsLatestRequest(request, lease)) Replace(RecentTracks, historyResult.Value!.Take(10).Select(_createTrack));
         }
         else errors.Add(historyResult.Error);
 
-        var statsResult = await TryLoadAsync(() => _api.GetListeningStatsAsync(request.UserId, cancellationToken), cancellationToken);
-        if (!IsCurrentViewer(request)) return errors;
+        var statsResult = await TryLoadAsync(() => _api.GetListeningStatsAsync(request.UserId, lease.Token), lease.Token);
+        if (!IsCurrentViewer(request, lease)) return errors;
         if (statsResult.Error is null)
         {
-            if (IsLatestRequest(request))
+            if (IsLatestRequest(request, lease))
             {
                 ListeningTracksThisWeek = statsResult.Value!.TracksThisWeek;
                 ListeningSecondsThisWeek = statsResult.Value.SecondsThisWeek;
@@ -163,11 +164,11 @@ public sealed class HomeViewModel : ObservableObject
         return errors;
     }
 
-    private bool IsLatestRequest(HomeLoadRequest request) =>
-        request.RequestId == Volatile.Read(ref _requestId) && IsCurrentViewer(request);
+    private bool IsLatestRequest(HomeLoadRequest request, SessionLease lease) =>
+        request.RequestId == Volatile.Read(ref _requestId) && IsCurrentViewer(request, lease);
 
-    private bool IsCurrentViewer(HomeLoadRequest request) =>
-        request.AccountGeneration == _accountGeneration() && request.UserId == _currentUserId();
+    private static bool IsCurrentViewer(HomeLoadRequest request, SessionLease lease) =>
+        request.SessionGeneration == lease.Generation && request.UserId == lease.UserId && lease.IsCurrent;
 
     private void SetListeningStatsAvailable(bool isAvailable)
     {
@@ -190,7 +191,7 @@ public sealed class HomeViewModel : ObservableObject
     {
         if (RecentTracks.Count > 0)
         {
-            if (_hasRemotePlayback && _isSignedIn())
+            if (_hasRemotePlayback && _session.CurrentUser is not null)
                 await _startRemotePlayback(new SelectionPlaybackContext(RecentTracks.Select(track => track.Id).ToArray()), new BeginningPlaybackStart());
             else
                 await _playTracks(RecentTracks.ToArray());

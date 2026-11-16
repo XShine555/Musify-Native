@@ -31,7 +31,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         PageInteractionChecks.Navigate(window, view, 1360, "Library");
         var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         Click(window, library.FindControl<Button>("CreateAction")!);
@@ -47,7 +47,7 @@ internal static class EditorAuditChecks
         fixture.AllowPlaylistWrites();
         Click(window, editor.FindControl<Button>("SaveButton")!);
         Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.IsBusy);
-        Check(fixture.ViewModel.Playlists.Any(playlist => playlist.Title == "Created fixture playlist") && !fixture.ViewModel.HasError,
+        Check(fixture.ViewModel.Library.Playlists.Any(playlist => playlist.Title == "Created fixture playlist") && !fixture.ViewModel.HasError,
             "Successful fixture playlist creation closes the dialog and refreshes the library");
         window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
@@ -58,7 +58,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1025, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.CreatePlaylistCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.CreatePlaylistCommand.Execute(null); Pump(window);
         var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
         Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 120,
             "The playlist editor stacks its cover and fields at short desktop heights");
@@ -76,7 +76,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1100, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.CreateAlbumCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.CreateAlbumCommand.Execute(null); Pump(window);
         var page = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var panels = page.FindControl<Grid>("AlbumPanelGrid")!;
         Check(panels.MinWidth <= 0, "Narrow desktop album panels do not impose a 900px minimum width");
@@ -91,7 +91,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show(); Pump(window);
-        Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 1360, "Music");
         var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var edit = music.GetVisualDescendants().OfType<Button>()
@@ -126,7 +126,7 @@ internal static class EditorAuditChecks
         var cancel = restoredHost.GetVisualDescendants().OfType<Button>()
             .First(button => button.Content as string == "Cancel" && button.IsEffectivelyVisible);
         Click(window, cancel);
-        Check(!restoredHost.IsVisible && fixture.ViewModel.MyTracks[0].Title != title,
+        Check(!restoredHost.IsVisible && fixture.ViewModel.Library.MyTracks[0].Title != title,
             "Pointer cancellation discards the unsaved title and restores the song row");
         fixture.AllowTrackUpdates();
         var reopenedEdit = view.GetVisualDescendants().OfType<Button>()
@@ -143,7 +143,7 @@ internal static class EditorAuditChecks
             "Filtering away and restoring an edited row preserves its draft");
         Click(window, successEditor.FindControl<Button>("InlineSaveButton")!);
         Wait(window, () => !fixture.ViewModel.IsBusy && !view.GetVisualDescendants().OfType<TrackEditorPage>().Any(control => control.IsEffectivelyVisible));
-        Check(fixture.ViewModel.MyTracks.Any(track => track.Title == "Saved fixture song") && !fixture.ViewModel.HasError,
+        Check(fixture.ViewModel.Library.MyTracks.Any(track => track.Title == "Saved fixture song") && !fixture.ViewModel.HasError,
             "A successful fixture save refreshes the song row and closes its inline editor");
         window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
@@ -154,7 +154,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.UploadCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.UploadCommand.Execute(null); Pump(window);
         var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var drafts = Enumerable.Range(1, 12).Select(index => page.Batch!.Add(new UploadAsset(
             index == 1 ? "A very long unreleased song title.mp3" : $"Unreleased song {index}.mp3", "mp3", "audio/mpeg", 3,
@@ -200,7 +200,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 844, Content = view };
         window.Show(); Pump(window);
-        Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 390, "Albums");
         var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         Click(window, page.GetVisualDescendants().OfType<Button>().First(button => button.IsEffectivelyVisible && button.Content as string == "Create album"));
@@ -208,7 +208,7 @@ internal static class EditorAuditChecks
         var next = editor.FindControl<Button>("MobileSubmitButton")!;
         Click(window, next);
         Check(editor.FindControl<StackPanel>("MobileSongs")!.IsVisible, "The mobile album editor advances to song selection");
-        var track = fixture.ViewModel.MyTracks[0];
+        var track = fixture.ViewModel.Library.MyTracks[0];
         var trackRow = editor.GetVisualDescendants().OfType<Grid>().First(grid => ReferenceEquals(grid.Tag, track));
         var selection = trackRow.GetVisualDescendants().OfType<CheckBox>().Single();
         Click(window, selection);

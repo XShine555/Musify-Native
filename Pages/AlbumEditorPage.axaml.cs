@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -95,17 +96,17 @@ public partial class AlbumEditorPage : UserControl
 
     private void UpdateSelectionCount()
     {
-        var count = (DataContext as MusifyViewModel)?.MyTracks.Count(track => track.IsAlbumTrackSelected) ?? 0;
+        var count = (DataContext as LibraryViewModel)?.MyTracks.Count(track => track.IsAlbumTrackSelected) ?? 0;
         MobileSongsCount.Text = $"Step 2 of 2 · {count} songs selected.";
     }
 
     private void OnCancelClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (DataContext is not MusifyViewModel viewModel) return;
+        if (DataContext is not LibraryViewModel viewModel) return;
         foreach (var track in viewModel.MyTracks) track.IsAlbumTrackSelected = false;
-        viewModel.CreateAlbumTitle = string.Empty;
-        viewModel.CreateAlbumDescription = string.Empty;
-        viewModel.CancelEditorCommand.Execute(null);
+        viewModel.Editor.AlbumTitle = string.Empty;
+        viewModel.Editor.AlbumDescription = string.Empty;
+        viewModel.Editor.CancelEditorCommand.Execute(null);
     }
 
     private void OnBackClicked(object? sender, RoutedEventArgs eventArgs) => SetMobileStep(false);
@@ -162,7 +163,7 @@ public partial class AlbumEditorPage : UserControl
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         if (MobileEditor.IsVisible) ReleaseYearInput.Text = MobileReleaseYearInput.Text;
-        if (DataContext is not MusifyViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.CreateAlbumTitle))
+        if (DataContext is not LibraryViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.Editor.AlbumTitle))
         {
             SetValidation("Enter an album title.");
             return;
@@ -198,8 +199,8 @@ public partial class AlbumEditorPage : UserControl
 
             await using var content = await coverAsset.OpenRead();
             await viewModel.CreateAlbumWithCoverAsync(
-                viewModel.CreateAlbumTitle.Trim(),
-                string.IsNullOrWhiteSpace(viewModel.CreateAlbumDescription) ? null : viewModel.CreateAlbumDescription.Trim(),
+                viewModel.Editor.AlbumTitle.Trim(),
+                string.IsNullOrWhiteSpace(viewModel.Editor.AlbumDescription) ? null : viewModel.Editor.AlbumDescription.Trim(),
                 releaseYear,
                 new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
                 content);

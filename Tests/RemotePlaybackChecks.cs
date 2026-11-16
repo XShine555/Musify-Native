@@ -22,7 +22,8 @@ internal static class RemotePlaybackChecks
         var api = new MusifyApiClient(http, options, auth);
         var remote = new RemoteQueueClient(http, options, auth);
         var audio = new Audio();
-        await using var viewModel = new MusifyViewModel(api, audio, auth, remote);
+        await using var host = new MusifyTestComposition(api, audio, auth, remote);
+        var viewModel = host.ViewModel;
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "Remote playback initializes with the catalog: " + viewModel.ErrorMessage);
         Check(viewModel.CurrentTrack?.Id == TrackId && audio.PlayCalls == 0,

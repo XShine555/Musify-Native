@@ -8,13 +8,14 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class AlbumsPage : UserControl
 {
-    private MusifyViewModel? _viewModel;
+    private LibraryViewModel? _viewModel;
     private ContextMenu? _activeAlbumMenu;
     private Button? _activeAlbumCard;
     private TopLevel? _albumMenuOwner;
@@ -40,7 +41,7 @@ public partial class AlbumsPage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = DataContext as LibraryViewModel;
         if (_viewModel is not null)
             _viewModel.Albums.CollectionChanged += OnAlbumsChanged;
         UpdateResponsiveLayout(Bounds.Width);

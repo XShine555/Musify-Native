@@ -216,6 +216,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         {
             UserProfilePage => _viewModel.Profile,
             HomePage => _viewModel.Home,
+            LibraryPage or FavoritesPage or AlbumsPage or MusicPage or UploadPage or AlbumEditorPage or
+                PlaylistEditorPage or TrackEditorPage or CollectionDetailPage => _viewModel.Library,
             _ => _viewModel
         };
         PageHost.Content = page;

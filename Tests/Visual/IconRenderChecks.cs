@@ -46,7 +46,7 @@ internal static class IconRenderChecks
         var root = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = root };
         window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-        fixture.ViewModel.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
         var player = root.FindControl<PlayerBar>("PlayerBar")!;
         fixture.ViewModel.Volume = 0.25;

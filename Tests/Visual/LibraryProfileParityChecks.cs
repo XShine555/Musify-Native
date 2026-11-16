@@ -31,9 +31,9 @@ internal static class LibraryProfileParityChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1360, 844);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Playlists, 20, "Desktop parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 20, "Desktop parity playlist");
         Program.Navigate(view, 1360, "Library");
         Pump(window);
 
@@ -63,9 +63,9 @@ internal static class LibraryProfileParityChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1024, 700);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Playlists, 8, "Tablet parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Tablet parity playlist");
         Program.Navigate(view, 1024, "Library");
         Pump(window);
 
@@ -181,9 +181,9 @@ internal static class LibraryProfileParityChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Playlists, 8, "Phone parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Phone parity playlist");
         Program.Navigate(view, 390, "Library");
         Pump(window);
 
@@ -265,7 +265,7 @@ internal static class LibraryProfileParityChecks
 
     private static void StartPlayer(MusifyViewModel viewModel)
     {
-        var track = viewModel.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
+        var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
             ?? throw new InvalidOperationException("The filled fixture has no playable track.");
         track.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
     }

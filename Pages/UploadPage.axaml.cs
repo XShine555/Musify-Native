@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Native.Shared.Components;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -38,7 +39,7 @@ public partial class UploadPage : UserControl
         AttachedToVisualTree += async (_, _) =>
         {
             _detached = false;
-            if (DataContext is MusifyViewModel root) await root.LoadAvailableGenresAsync();
+            if (DataContext is LibraryViewModel root) await root.LoadAvailableGenresAsync();
             PrepareRows();
         };
         DetachedFromVisualTree += (_, _) =>
@@ -54,7 +55,7 @@ public partial class UploadPage : UserControl
 
     private void InitializeBatch()
     {
-        if (DataContext is not MusifyViewModel root) return;
+        if (DataContext is not LibraryViewModel root) return;
         var ownerId = root.CurrentAccountId;
         _batch = new UploadBatchViewModel(async request =>
         {
@@ -154,7 +155,7 @@ public partial class UploadPage : UserControl
 
     private void PrepareRows()
     {
-        if (DataContext is not MusifyViewModel root) return;
+        if (DataContext is not LibraryViewModel root) return;
         foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
         {
             if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker)) continue;
@@ -237,7 +238,7 @@ public partial class UploadPage : UserControl
     private async void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs) { if (_editing is { } draft) await ChooseCoverAsync(draft); }
     private void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Control { Tag: UploadDraftViewModel draft } || DataContext is not MusifyViewModel root || !draft.IsEditable || _batch?.IsBusy == true) return;
+        if (sender is not Control { Tag: UploadDraftViewModel draft } || DataContext is not LibraryViewModel root || !draft.IsEditable || _batch?.IsBusy == true) return;
         _editing = draft;
         EditorTitle.Text = draft.Title;
         EditorExplicit.IsChecked = draft.IsExplicit;

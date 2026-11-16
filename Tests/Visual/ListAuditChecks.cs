@@ -36,7 +36,7 @@ internal static class ListAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1025, 560);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 1025, "Music");
         var page = Page<MusicPage>(view);
         var search = page.FindControl<TextBox>("SongSearch")!;
@@ -57,13 +57,13 @@ internal static class ListAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1025, 560);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
         StartPlayer(fixture.ViewModel);
 
         var longTags = Enumerable.Range(0, 12).Select(index => $"Genre{index}LongName").ToArray();
         var longTrack = CreateTrack("Long desktop music title that must remain reachable", longTags);
-        fixture.ViewModel.MyTracks.Add(longTrack);
-        AddTracks(fixture.ViewModel.MyTracks, 80, "Desktop music stress");
+        fixture.ViewModel.Library.MyTracks.Add(longTrack);
+        AddTracks(fixture.ViewModel.Library.MyTracks, 80, "Desktop music stress");
         Program.Navigate(view, 1025, "Music");
         Pump(window);
 
@@ -92,7 +92,7 @@ internal static class ListAuditChecks
         Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage &&
                 !rows[^1].IsVisible,
             "The last desktop Music row opens its inline editor by pointer at 1025px");
-        fixture.ViewModel.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
         Pump(window);
         Close(window, view);
     }
@@ -102,8 +102,8 @@ internal static class ListAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.FavoriteTracks.Count > 0);
-        AddTracks(fixture.ViewModel.FavoriteTracks, 80, "Compact favorite stress");
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
+        AddTracks(fixture.ViewModel.Library.FavoriteTracks, 80, "Compact favorite stress");
         Program.Navigate(view, 390, "Favorites");
         Pump(window);
 
@@ -120,12 +120,12 @@ internal static class ListAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
         Program.Navigate(view, width, "Library");
-        fixture.ViewModel.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.SelectedCollection is not null);
-        AddTracks(fixture.ViewModel.SelectedCollection!.Tracks, 100, "Collection stress");
+        fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection is not null);
+        AddTracks(fixture.ViewModel.Library.SelectedCollection!.Tracks, 100, "Collection stress");
         Pump(window);
 
         var page = Page<CollectionDetailPage>(view);
@@ -143,12 +143,12 @@ internal static class ListAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
         for (var index = 1; index <= 20; index++)
-            fixture.ViewModel.Playlists.Add(CreatePlaylistCollection($"Audit playlist {index}"));
+            fixture.ViewModel.Library.Playlists.Add(CreatePlaylistCollection($"Audit playlist {index}"));
         for (var index = 1; index <= 20; index++)
-            fixture.ViewModel.Albums.Add(CreateAlbumCollection($"Audit album {index}"));
+            fixture.ViewModel.Library.Albums.Add(CreateAlbumCollection($"Audit album {index}"));
         Pump(window);
 
         Program.Navigate(view, width, "Library");
@@ -278,7 +278,7 @@ internal static class ListAuditChecks
 
     private static void StartPlayer(MusifyViewModel viewModel)
     {
-        var track = viewModel.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
+        var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
             ?? throw new InvalidOperationException("The filled fixture has no playable track.");
         track.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
     }

@@ -18,9 +18,9 @@ internal static class CollectionAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
-        fixture.ViewModel.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.SelectedCollection is not null);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+        fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection is not null);
         var page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var title = page.FindControl<TextBlock>("TitleDisplay")!;
 
@@ -44,7 +44,7 @@ internal static class CollectionAuditChecks
         fixture.AllowPlaylistWrites();
         PageInteractionChecks.Click(window, titleEditor); titleEditor.SelectAll(); window.KeyTextInput("Saved audit title"); Pump(window);
         window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(window);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.SelectedCollection?.Title == "Saved audit title");
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection?.Title == "Saved audit title");
         Check(!fixture.ViewModel.HasError, "A successful retry saves and closes the title editor");
 
         page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -56,7 +56,7 @@ internal static class CollectionAuditChecks
         Check(descriptionEditor.IsVisible, "Enter opens the owned playlist description editor");
         PageInteractionChecks.Click(window, descriptionEditor); descriptionEditor.SelectAll(); window.KeyTextInput("Saved audit description"); Pump(window);
         window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(window);
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.SelectedCollection?.Subtitle == "Saved audit description");
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection?.Subtitle == "Saved audit description");
 
         page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         Program.Capture(window, directory, "playlist-inline-saved");
@@ -77,7 +77,7 @@ internal static class CollectionAuditChecks
         var confirmation = page.FindControl<ConfirmationPanel>("PlaylistDeletion")!;
         Check(confirmation.IsOpen, "Pointer opens playlist deletion confirmation");
         PageInteractionChecks.Click(window, confirmation.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Cancel"));
-        Check(!confirmation.IsOpen && fixture.ViewModel.Playlists.Count > 0, "Pointer cancels playlist deletion without changing the library");
+        Check(!confirmation.IsOpen && fixture.ViewModel.Library.Playlists.Count > 0, "Pointer cancels playlist deletion without changing the library");
 
         PageInteractionChecks.Navigate(window, view, 1360, "Library");
         library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;

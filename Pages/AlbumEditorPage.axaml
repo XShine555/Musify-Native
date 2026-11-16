@@ -1,10 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Pages.AlbumEditorPage"
              x:Name="AlbumEditorRoot"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
         <Style Selector="TextBlock.album-field-label">
             <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
@@ -110,13 +110,13 @@
 
                             <StackPanel Spacing="8">
                                 <TextBlock Text="ALBUM TITLE *" Classes="album-field-label" />
-                                <TextBox Text="{Binding CreateAlbumTitle, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.AlbumTitle, Mode=TwoWay}"
                                          PlaceholderText="Enter the album title" MaxLength="200"
                                          Classes="album-field" Height="46" />
                             </StackPanel>
                             <StackPanel Spacing="8" Margin="0,16,0,0">
                                 <TextBlock Text="DESCRIPTION" Classes="album-field-label" />
-                                <TextBox Text="{Binding CreateAlbumDescription, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.AlbumDescription, Mode=TwoWay}"
                                          PlaceholderText="Tell us about this album..." MaxLength="256"
                                          AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                          Height="88" VerticalContentAlignment="Top" />
@@ -138,7 +138,7 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="22">
                             <Button Content="Create album" Click="OnSaveClicked" Classes="primary-action"
                                     IsEnabled="{Binding !IsLoading}" />
-                            <Button Content="Cancel" Command="{Binding CancelEditorCommand}" Classes="secondary-action"
+                            <Button Content="Cancel" Command="{Binding Editor.CancelEditorCommand}" Classes="secondary-action"
                                     Background="{DynamicResource Musify.Brush.Background.Elevated}"
                                     IsEnabled="{Binding !IsLoading}" />
                         </StackPanel>
@@ -270,13 +270,13 @@
                         <StackPanel Spacing="24">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Album title" Classes="album-field-label" />
-                                <TextBox Text="{Binding CreateAlbumTitle, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.AlbumTitle, Mode=TwoWay}"
                                          PlaceholderText="Enter the album title" MaxLength="200"
                                          Classes="album-field" Height="48" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Description" Classes="album-field-label" />
-                                <TextBox Text="{Binding CreateAlbumDescription, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.AlbumDescription, Mode=TwoWay}"
                                          PlaceholderText="Tell us about this album..." MaxLength="256"
                                          AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                          MinHeight="160" VerticalContentAlignment="Top" />

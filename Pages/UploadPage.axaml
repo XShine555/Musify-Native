@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Native.Core.ViewModels" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="vm:MusifyViewModel">
+             xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library" xmlns:components="using:Native.Shared.Components" x:Class="Native.Pages.UploadPage" x:Name="UploadRoot" x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
         <Style Selector="Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
         <Style Selector="Border.upload-editor-surface.compact Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
@@ -39,7 +39,7 @@
                     <Button x:Name="UploadAllButton" Content="Upload all" Classes="primary-action" Click="OnUploadClicked" />
                 </StackPanel>
             </Grid>
-            <Grid x:Name="MobileReviewHeading" IsVisible="False" ColumnDefinitions="48,*" ColumnSpacing="12" Height="60"><Button Content="‹" FontSize="26" Background="Transparent" BorderThickness="0" Command="{Binding CancelEditorCommand}" HorizontalContentAlignment="Center" /><StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="Review files" FontSize="26" FontWeight="SemiBold" LineHeight="40" /><TextBlock x:Name="MobileSummary" Classes="page-subtitle" FontSize="13" /></StackPanel></Grid>
+            <Grid x:Name="MobileReviewHeading" IsVisible="False" ColumnDefinitions="48,*" ColumnSpacing="12" Height="60"><Button Content="‹" FontSize="26" Background="Transparent" BorderThickness="0" Command="{Binding Editor.CancelEditorCommand}" HorizontalContentAlignment="Center" /><StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="Review files" FontSize="26" FontWeight="SemiBold" LineHeight="40" /><TextBlock x:Name="MobileSummary" Classes="page-subtitle" FontSize="13" /></StackPanel></Grid>
             <Border x:Name="EmptyPanel" Grid.Row="1" CornerRadius="16" Padding="24" Background="{DynamicResource Musify.Brush.Background.Raised}">
                 <components:EmptyState x:Name="UploadEmpty" Title="No files added yet" Description="Upload audio files to review and prepare them here."
                     IconKind="UploadCloud" ActionLabel="Upload songs" Centered="True" ContentSized="True" BadgeTone="on-raised" />

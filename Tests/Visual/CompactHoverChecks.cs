@@ -34,7 +34,7 @@ internal static class CompactHoverChecks
         var window = new Window { Width = width, Height = 844, Content = view };
         window.Show();
         Pump(window);
-        if (page == "Collection") fixture.ViewModel.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        if (page == "Collection") fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
         else Program.Navigate(view, width, page);
         Pump(window);
 

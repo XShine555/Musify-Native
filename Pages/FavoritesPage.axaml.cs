@@ -2,13 +2,14 @@ using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class FavoritesPage : UserControl
 {
-    private MusifyViewModel? _viewModel;
+    private LibraryViewModel? _viewModel;
     public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
     public FavoritesPage()
@@ -31,7 +32,7 @@ public partial class FavoritesPage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = (DataContext as MusifyViewModel)?.Library;
         if (_viewModel is null) return;
         _viewModel.FavoriteTracks.CollectionChanged += OnFavoritesChanged;
         RefreshDisplayedTracks();

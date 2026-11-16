@@ -59,4 +59,5 @@ public sealed partial class TrackViewModel : ObservableObject
     public bool CanPlay => string.Equals(Track.AudioStatus, "Completed", StringComparison.OrdinalIgnoreCase);
     public AsyncRelayCommand PlayCommand { get; }
     public AsyncRelayCommand ToggleLikeCommand { get; }
+
 }

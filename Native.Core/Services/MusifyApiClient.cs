@@ -256,22 +256,31 @@ public sealed class MusifyApiClient
     private async Task<HttpRequestMessage> CreateRequestAsync(HttpMethod method, string path, bool authenticated, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, path);
-        if (_tokenProvider != null)
+        try
         {
-            var accessToken = await _tokenProvider.GetAccessTokenAsync(cancellationToken);
-            if (!string.IsNullOrWhiteSpace(accessToken))
+            if (_tokenProvider != null)
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                var accessToken = await _tokenProvider.GetAccessTokenAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!string.IsNullOrWhiteSpace(accessToken))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                }
             }
-        }
 
-        if (authenticated && request.Headers.Authorization == null)
+            if (authenticated && request.Headers.Authorization == null)
+            {
+                request.Dispose();
+                throw new InvalidOperationException("This operation requires an authenticated Musify session.");
+            }
+
+            return request;
+        }
+        catch
         {
             request.Dispose();
-            throw new InvalidOperationException("This operation requires an authenticated Musify session.");
+            throw;
         }
-
-        return request;
     }
 
     private async Task DeleteAsync(string path, bool authenticated, CancellationToken cancellationToken)

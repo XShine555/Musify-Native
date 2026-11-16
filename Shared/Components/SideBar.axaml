@@ -63,8 +63,8 @@
                         </StackPanel>
                     </Button>
                     <Border Height="1" Background="{DynamicResource Musify.Brush.Border.Subtle}"
-                            IsVisible="{Binding HasPlaylists}" />
-                    <ItemsControl ItemsSource="{Binding Playlists}" IsVisible="{Binding HasPlaylists}">
+                            IsVisible="{Binding Library.HasPlaylists}" />
+                    <ItemsControl ItemsSource="{Binding Library.Playlists}" IsVisible="{Binding Library.HasPlaylists}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:CollectionViewModel">
                                 <Button Classes="sidebar-item" HorizontalAlignment="Stretch"

@@ -8,13 +8,14 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Input;
 using Native.Core.Models;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class CollectionDetailPage : UserControl
 {
-    private MusifyViewModel? _viewModel;
+    private LibraryViewModel? _viewModel;
     private CollectionViewModel? _collection;
     private Guid? _playlistPendingDelete;
     private bool _suppressTitleBlur;
@@ -40,7 +41,7 @@ public partial class CollectionDetailPage : UserControl
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = (DataContext as MusifyViewModel)?.Library;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -66,7 +67,7 @@ public partial class CollectionDetailPage : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName == nameof(MusifyViewModel.SelectedCollection))
+        if (eventArgs.PropertyName == nameof(LibraryViewModel.SelectedCollection))
         {
             BindCollection(_viewModel?.SelectedCollection);
             RefreshTracks();

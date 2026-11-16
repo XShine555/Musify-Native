@@ -21,11 +21,11 @@ internal static class AlbumParityChecks
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
 
             for (var index = 1; index <= 8; index++)
             {
-                fixture.ViewModel.Albums.Add(CreateAlbumCollection($"Parity album {index}", $"Artist {index}"));
+                fixture.ViewModel.Library.Albums.Add(CreateAlbumCollection($"Parity album {index}", $"Artist {index}"));
             }
 
             PageInteractionChecks.Navigate(window, view, width, "Albums");

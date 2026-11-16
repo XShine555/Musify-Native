@@ -20,8 +20,9 @@ internal static class ProfileViewModelChecks
         var authentication = new TestAuthentication();
         var dispatcher = new QueuedDispatcher();
         var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
-        var viewModel = new MusifyViewModel(api, new TestPlayback(), authentication,
-            uiDispatcher: dispatcher, navigation: new NavigationService());
+        await using var host = new MusifyTestComposition(api, new TestPlayback(), authentication,
+            dispatcher: dispatcher, navigation: new NavigationService());
+        var viewModel = host.ViewModel;
         Check(!viewModel.Profile.OpenUserProfileCommand.CanExecute(null), "Open profile command requires a user summary");
 
         var profileA = viewModel.Profile.LoadUserProfileAsync("profile-a");
@@ -58,7 +59,7 @@ internal static class ProfileViewModelChecks
         var staleProfile = viewModel.Profile.LoadUserProfileAsync("account-stale");
         await handler.AccountStaleRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
         authentication.SetUser(new AuthenticatedUser("viewer-2", "Viewer Two"));
-        Check(dispatcher.PendingCount == 1, "Account change is queued for UI dispatch");
+        Check(dispatcher.PendingCount == 2, "Account change queues library and shell updates for UI dispatch");
         handler.AccountStaleGate.TrySetResult();
         await staleProfile;
         Check(viewModel.Profile.ProfileUser?.Id == "target", "Successful account-stale profile response is rejected before UI dispatch");
@@ -67,7 +68,7 @@ internal static class ProfileViewModelChecks
         await handler.AccountStaleErrorRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
         authentication.SetUser(new AuthenticatedUser("viewer-3", "Viewer Three"));
         handler.FailAccountStaleError = true;
-        Check(dispatcher.PendingCount == 2, "Second account change remains queued for UI dispatch");
+        Check(dispatcher.PendingCount == 4, "Second account change queues library and shell updates for UI dispatch");
         handler.AccountStaleErrorGate.TrySetResult();
         await staleFailure;
         Check(viewModel.Profile.ProfileUser?.Id == "target", "Stale account failure leaves the prior profile state untouched");

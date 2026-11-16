@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.State;
 using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
@@ -106,12 +107,12 @@ public sealed class MusicContextMenuController : IDisposable
         if (track.QueueEntryId is not null && _viewModel.RemoveQueueEntryCommand.CanExecute(track))
             items.Add(Action("Remove from queue", "TrashOutlined", true, () => _viewModel.RemoveQueueEntryCommand.Execute(track)));
 
-        if (_viewModel.CanManageSelectedCollection &&
-            _viewModel.SelectedCollection is { Playlist: { } playlist } selected &&
+        if (_viewModel.Library.CanManageSelectedCollection &&
+            _viewModel.Library.SelectedCollection is { Playlist: { } playlist } selected &&
             selected.Tracks.Any(item => item.Id == track.Id))
         {
             items.Add(Action("Remove from playlist", "TrashOutlined", true,
-                () => _ = _viewModel.RemoveTrackFromPlaylistAsync(playlist.Id, track.Id)));
+                () => _ = _viewModel.Library.RemoveTrackFromPlaylistAsync(playlist.Id, track.Id)));
         }
 
         return items;
@@ -119,7 +120,7 @@ public sealed class MusicContextMenuController : IDisposable
 
     private MenuItem BuildPlaylistPicker(TrackViewModel track)
     {
-        var playlists = _viewModel.Playlists.Where(item => item.Playlist is not null).ToArray();
+        var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist is not null).ToArray();
         var parent = new MenuItem
         {
             Header = Header("Add to playlist", "Musify.Brush.Text.Secondary"),
@@ -136,7 +137,7 @@ public sealed class MusicContextMenuController : IDisposable
                 Classes = { "musify-album-playlist-item" }
             };
             Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
-            item.Click += (_, _) => _ = _viewModel.AddTrackToPlaylistAsync(playlist.Id, track.Id);
+            item.Click += (_, _) => _ = _viewModel.Library.AddTrackToPlaylistAsync(playlist.Id, track.Id);
             parent.Items.Add(item);
         }
         return parent;
@@ -154,7 +155,7 @@ public sealed class MusicContextMenuController : IDisposable
         };
 
         if (collection.Playlist is { } playlist && _viewModel.IsSignedIn &&
-            _viewModel.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
+            _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
         {
             items.Add(Action("Delete playlist", "TrashOutlined", true, () => _ = ConfirmPlaylistDeletionAsync(playlist)));
         }
@@ -163,8 +164,16 @@ public sealed class MusicContextMenuController : IDisposable
 
     private async Task ConfirmPlaylistDeletionAsync(Playlist playlist)
     {
-        if (await _dialogService.ConfirmAsync($"Delete playlist ‘{playlist.Name}’ permanently?"))
-            await _viewModel.DeletePlaylistAsync(playlist.Id);
+        SessionLease? lease = null;
+        try
+        {
+            lease = _viewModel.Library.CaptureWriteLease();
+            if (!await _dialogService.ConfirmAsync($"Delete playlist ‘{playlist.Name}’ permanently?", lease.Token)) return;
+            lease.ThrowIfStale();
+            await _viewModel.Library.DeletePlaylistAsync(playlist.Id, lease);
+        }
+        catch (OperationCanceledException) when (lease?.Token.IsCancellationRequested == true) { }
+        finally { lease?.Dispose(); }
     }
 
     private MenuItem Action(string header, string icon, bool enabled, Action invoke)

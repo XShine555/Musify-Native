@@ -195,7 +195,7 @@ internal static class Program
         Capture(window, outputDirectory, $"native-explore-{width}");
         Navigate(view, width, "Library");
         Capture(window, outputDirectory, $"native-library-{width}");
-        fixture.ViewModel.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
         var collectionHost = view.FindControl<ContentControl>("PageHost")!;
         if (collectionHost.Content is not Native.Pages.CollectionDetailPage ||
             !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
@@ -204,11 +204,11 @@ internal static class Program
         }
         Capture(window, outputDirectory, $"native-collection-{width}");
         if (width <= 1024) VerifyListViewport(view, "CollectionScroll", 0);
-        fixture.ViewModel.CreatePlaylistCommand.Execute(null);
+        fixture.ViewModel.Library.CreatePlaylistCommand.Execute(null);
         if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Pages.PlaylistEditorPage)
             throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
         Capture(window, outputDirectory, $"native-playlist-editor-{width}");
-        fixture.ViewModel.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
         if (view.FindControl<ContentControl>("DialogHost")!.IsVisible) throw new InvalidOperationException("The playlist dialog did not close.");
         Navigate(view, width, "Favorites");
         Capture(window, outputDirectory, $"native-favorites-{width}");
@@ -231,7 +231,7 @@ internal static class Program
         }
         Navigate(view, width, "Music");
         Capture(window, outputDirectory, $"native-music-{width}");
-        fixture.ViewModel.EditTrackCommand.Execute(fixture.ViewModel.MyTracks[0]);
+        fixture.ViewModel.Library.EditTrackCommand.Execute(fixture.ViewModel.Library.MyTracks[0]);
         Capture(window, outputDirectory, $"native-track-editor-{width}");
         if (width == 390)
         {
@@ -245,8 +245,8 @@ internal static class Program
             if (editor.FindControl<TextBox>("MobileTitleInput")!.Text != "Unsaved desktop title")
                 throw new InvalidOperationException("Returning to the compact editor lost the unsaved title.");
         }
-        fixture.ViewModel.CancelEditorCommand.Execute(null);
-        fixture.ViewModel.UploadCommand.Execute(null);
+        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.UploadCommand.Execute(null);
         WaitUntilIdle(fixture.ViewModel);
         Capture(window, outputDirectory, $"native-upload-{width}");
         var uploadPage = (Native.Pages.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -264,7 +264,7 @@ internal static class Program
         Navigate(view, width, "Albums");
         Capture(window, outputDirectory, $"native-albums-{width}");
         if (width <= 1024) VerifyListViewport(view, "AlbumScroll", 24);
-        fixture.ViewModel.CreateAlbumCommand.Execute(null);
+        fixture.ViewModel.Library.CreateAlbumCommand.Execute(null);
         Capture(window, outputDirectory, $"native-album-editor-{width}");
         fixture.PrepareSearch();
         Navigate(view, width, "Home");
@@ -361,7 +361,7 @@ internal static class Program
 
     private static void StartReferencePlayback(MusifyViewModel viewModel)
     {
-        var referenceTrack = viewModel.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
+        var referenceTrack = viewModel.Library.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
             ?? throw new InvalidOperationException("The filled fixture is missing its initial player track.");
         var playTask = referenceTrack.PlayCommand.ExecuteAsync();
         var started = Environment.TickCount64;
@@ -372,7 +372,7 @@ internal static class Program
         }
 
         playTask.GetAwaiter().GetResult();
-        viewModel.MyTracks.Remove(referenceTrack);
+        viewModel.Library.MyTracks.Remove(referenceTrack);
         viewModel.Volume = 0.67;
         viewModel.Seek(19);
         Dispatcher.UIThread.RunJobs();

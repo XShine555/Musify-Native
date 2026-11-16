@@ -33,14 +33,14 @@ internal static class AlbumContextChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
 
         var album = new Album(Guid.Parse("10000000-0000-0000-0000-000000000001"), "Context fixture album",
             null, null, "layout-sample", 3, null, null, null, DateTime.UtcNow, DateTime.UtcNow, Array.Empty<Guid>());
         var albumViewModel = new CollectionViewModel(album.Title, album.Description, album.TrackCount,
             _ => Task.CompletedTask, _ => Task.CompletedTask, album: album);
-        fixture.ViewModel.Albums.Add(albumViewModel);
-        fixture.ViewModel.Collections.Add(albumViewModel);
+        fixture.ViewModel.Library.Albums.Add(albumViewModel);
+        fixture.ViewModel.Library.Collections.Add(albumViewModel);
         fixture.AllowAlbumPlaylistWrites();
 
         PageInteractionChecks.Navigate(window, view, 1360, "Albums");
@@ -102,7 +102,7 @@ internal static class AlbumContextChecks
         Check(!contextMenu.IsOpen, "Escape closes the album context menu");
         Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
             "Escape leaves the user on the album gallery");
-        Check(fixture.ViewModel.SelectedCollection is null,
+        Check(fixture.ViewModel.Library.SelectedCollection is null,
             "Opening and dismissing an album menu does not open an album collection");
         Check(fixture.AlbumPlaylistWrites.Count == 0, "Dismissing the menu does not send an album playlist write");
 
@@ -111,9 +111,9 @@ internal static class AlbumContextChecks
         Check(reopenedMenu is { IsOpen: true }, "The album menu can be reopened for the supported action");
         var addToPlaylist = Flatten(reopenedMenu!.Items)
             .Single(item => MenuHeaderText(item) == "Añadir álbum a una playlist");
-        var playlist = fixture.ViewModel.Playlists.First(item => item.Playlist is not null).Playlist!;
+        var playlist = fixture.ViewModel.Library.Playlists.First(item => item.Playlist is not null).Playlist!;
         var playlistItem = addToPlaylist.Items.OfType<MenuItem>()
-            .Single(item => MenuHeaderText(item) == fixture.ViewModel.Playlists.First(model => model.Playlist?.Id == playlist.Id).Title);
+            .Single(item => MenuHeaderText(item) == fixture.ViewModel.Library.Playlists.First(model => model.Playlist?.Id == playlist.Id).Title);
         Click(window, addToPlaylist);
         Wait(window, () => addToPlaylist.IsSubMenuOpen && playlistItem.IsEffectivelyVisible);
         MovePointer(window, playlistItem);

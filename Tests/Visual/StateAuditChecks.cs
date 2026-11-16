@@ -29,9 +29,9 @@ internal static class StateAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 520, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Any(track => track.CanPlay));
-        fixture.ViewModel.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
-        fixture.ViewModel.Albums.Clear();
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Any(track => track.CanPlay));
+        fixture.ViewModel.Library.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.Albums.Clear();
         PageInteractionChecks.Navigate(window, view, 390, "Albums");
         var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var action = page.GetVisualDescendants().OfType<Button>()
@@ -56,13 +56,13 @@ internal static class StateAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.FavoriteTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, width, "Favorites");
         var page = (FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-        var initialCount = fixture.ViewModel.FavoriteTracks.Count;
+        var initialCount = fixture.ViewModel.Library.FavoriteTracks.Count;
         var remove = page.GetVisualDescendants().OfType<Button>().First(button => button.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(button) == "Remove from favorites");
         PageInteractionChecks.Click(window, remove);
-        Wait(window, () => fixture.ViewModel.FavoriteTracks.Count == initialCount - 1);
+        Wait(window, () => fixture.ViewModel.Library.FavoriteTracks.Count == initialCount - 1);
         Require(!fixture.ViewModel.HasError, "Removing a fixture favorite succeeds through pointer input");
         window.Close();
         view.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -127,9 +127,9 @@ internal static class StateAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
-        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+        Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
         // Establish the player as fixture setup; navigation and editing below use real input.
-        fixture.ViewModel.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+        fixture.ViewModel.Library.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
         Pump(window);
         var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
         Type(window, search, "Midnight");

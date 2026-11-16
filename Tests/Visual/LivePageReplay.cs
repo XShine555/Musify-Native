@@ -29,14 +29,14 @@ internal static class LivePageReplay
             var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("http://localhost:5111/")), authentication);
             var navigation = new NavigationService();
             var dispatcher = new AvaloniaUiDispatcher();
-            var model = new MusifyViewModel(api, playback, authentication, uiDispatcher: dispatcher, navigation: navigation);
-            var composition = AppComposition.CreateForTesting(model, http, navigation, dispatcher);
+            var composition = AppComposition.CreateForTesting(api, playback, authentication, null, http, navigation, dispatcher);
+            var model = composition.ViewModel;
             var view = new MainView(composition);
             var window = new MainWindow(view) { Width = width, Height = 844 };
             window.Show();
             Wait(window, model);
             Check(model);
-            Console.WriteLine($"Live payload replay: {model.MyTracks.Count} managed tracks, {model.FavoriteTracks.Count} favorites, {model.Playlists.Count} playlists, {model.Albums.Count} albums.");
+            Console.WriteLine($"Live payload replay: {model.Library.MyTracks.Count} managed tracks, {model.Library.FavoriteTracks.Count} favorites, {model.Library.Playlists.Count} playlists, {model.Library.Albums.Count} albums.");
             foreach (var destination in new[] { "Home", "Explore", "Music", "Library", "Favorites", "Albums" })
             {
                 Program.Navigate(view, width, destination);
@@ -47,26 +47,26 @@ internal static class LivePageReplay
             model.Profile.LoadUserProfileAsync(authentication.CurrentUser.Id).GetAwaiter().GetResult();
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-profile-{width}");
-            if (model.Playlists.Count > 0)
+            if (model.Library.Playlists.Count > 0)
             {
-                model.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+                model.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
                 Wait(window, model); Check(model);
                 Program.Capture(window, directory, $"live-collection-{width}");
             }
             Program.Navigate(view, width, "Music");
-            if (model.MyTracks.Count > 0)
+            if (model.Library.MyTracks.Count > 0)
             {
-                model.EditTrackCommand.Execute(model.MyTracks[0]);
+                model.Library.EditTrackCommand.Execute(model.Library.MyTracks[0]);
                 Wait(window, model); Check(model);
                 Program.Capture(window, directory, $"live-track-editor-{width}");
-                model.CancelEditorCommand.Execute(null);
+                model.Library.CancelEditorCommand.Execute(null);
             }
-            model.CreateAlbumCommand.Execute(null);
+            model.Library.CreateAlbumCommand.Execute(null);
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-album-editor-{width}");
-            model.CancelEditorCommand.Execute(null);
+            model.Library.CancelEditorCommand.Execute(null);
             Program.Navigate(view, width, "Music");
-            model.UploadCommand.Execute(null);
+            model.Library.UploadCommand.Execute(null);
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-upload-{width}");
             window.Close();

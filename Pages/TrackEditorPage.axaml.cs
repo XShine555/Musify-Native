@@ -4,6 +4,7 @@ using System.Globalization;
 using Native.Shared.Components;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -33,7 +34,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
         DataContextChanged += (_, _) => InitializeFields();
         AttachedToVisualTree += async (_, _) =>
         {
-            if (DataContext is MusifyViewModel root)
+            if (DataContext is LibraryViewModel root)
             {
                 await root.LoadAvailableGenresAsync();
                 MobileTagsInput.SetOptions(root.AvailableGenres);
@@ -136,7 +137,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
         Grid.SetColumn(InlineEditorActions, wide ? 7 : 5);
         Grid.SetColumnSpan(InlineValidationMessage, wide ? 8 : 6);
         InlineAddedText.IsVisible = wide;
-        if (DataContext is MusifyViewModel { SelectedTrack: { } selectedTrack })
+        if (DataContext is LibraryViewModel { Editor.SelectedTrack: { } selectedTrack })
         {
             var createdAt = selectedTrack.Track.CreatedAt;
             var utcDate = createdAt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(createdAt, DateTimeKind.Utc) : createdAt.ToUniversalTime();
@@ -178,7 +179,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private void InitializeFields()
     {
-        if (DataContext is not MusifyViewModel { SelectedTrack: { } track } root) return;
+        if (DataContext is not LibraryViewModel { Editor.SelectedTrack: { } track } root) return;
 
         MobileTitleInput.Text = DesktopTitleInput.Text = InlineTitleInput.Text = track.Title;
         MobileTagsInput.SetSelected(track.Track.Tags);
@@ -202,7 +203,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
     private void UpdateSaveState()
     {
         var valid = !string.IsNullOrWhiteSpace(_activeTitleInput?.Text) && _activeTagsInput?.SelectedGenres.Count > 0;
-        var canSave = valid && !_isSaving && DataContext is MusifyViewModel { SelectedTrack: not null, IsLoading: false };
+        var canSave = valid && !_isSaving && DataContext is LibraryViewModel { Editor.SelectedTrack: not null, IsLoading: false };
         if (_activeSaveButton is not null)
         {
             _activeSaveButton.IsEnabled = canSave;
@@ -222,7 +223,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not MusifyViewModel { SelectedTrack: { } track } viewModel)
+        if (DataContext is not LibraryViewModel { Editor.SelectedTrack: { } track } viewModel)
         {
             ShowError("Choose one of your uploaded songs to edit.");
             return;
@@ -271,7 +272,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
                 return;
             }
 
-            viewModel.CancelEditorCommand.Execute(null);
+            viewModel.Editor.CancelEditorCommand.Execute(null);
         }
         catch (Exception exception)
         {

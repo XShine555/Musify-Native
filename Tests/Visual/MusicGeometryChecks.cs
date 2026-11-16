@@ -23,7 +23,7 @@ internal static class MusicGeometryChecks
             var window = new Window { Width = width, Height = 844, Content = view };
             window.Show();
             Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
             Program.Navigate(view, width, "Music");
 
             var customTracks = Enumerable.Range(1, 12).Select(index => new TrackViewModel(new Track(Guid.NewGuid(),
@@ -31,7 +31,7 @@ internal static class MusicGeometryChecks
                 "A Fixture Artist", "Completed", 241, 0, DateTime.UtcNow, DateTime.UtcNow, "layout-sample",
                 ["Alternative rock", "Dream pop", "Electronic", "Indie", "Latin urban", "Synthpop"], false),
                 _ => Task.CompletedTask, _ => Task.CompletedTask)).ToArray();
-            foreach (var track in customTracks) fixture.ViewModel.MyTracks.Add(track);
+            foreach (var track in customTracks) fixture.ViewModel.Library.MyTracks.Add(track);
             Pump(window);
 
             var page = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -136,14 +136,14 @@ internal static class MusicGeometryChecks
             Pump(window);
         }
 
-        var track = viewModel.MyTracks[0];
+        var track = viewModel.Library.MyTracks[0];
         var row = FindWideSummary(page, track.Id);
         var title = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == track.Title);
         PageInteractionChecks.Click(window, title);
         Wait(window, () => viewModel.CurrentTrack?.Id == track.Id);
         Check(viewModel.CurrentTrack?.Id == track.Id, "Wide song title pointer playback uses the fixture player");
 
-        var secondTrack = viewModel.MyTracks[1];
+        var secondTrack = viewModel.Library.MyTracks[1];
         var secondRow = FindWideSummary(page, secondTrack.Id);
         secondRow.Focus();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -177,7 +177,7 @@ internal static class MusicGeometryChecks
             Pump(window);
         }
 
-        var track = viewModel.MyTracks[0];
+        var track = viewModel.Library.MyTracks[0];
         var row = page.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Name == "MusicTrackSummary" &&
             grid.DataContext is TrackViewModel item && item.Id == track.Id);
         var status = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "StatusText");

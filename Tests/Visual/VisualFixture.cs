@@ -33,8 +33,8 @@ internal sealed class VisualFixture : IDisposable
         var api = new MusifyApiClient(_httpClient, options, authentication);
         var navigation = new NavigationService();
         var dispatcher = new AvaloniaUiDispatcher();
-        ViewModel = new MusifyViewModel(api, _playback, authentication, uiDispatcher: dispatcher, navigation: navigation);
-        Composition = AppComposition.CreateForTesting(ViewModel, _httpClient, navigation, dispatcher);
+        Composition = AppComposition.CreateForTesting(api, _playback, authentication, null, _httpClient, navigation, dispatcher);
+        ViewModel = Composition.ViewModel;
     }
 
     public MusifyViewModel ViewModel { get; }

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
+using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -12,7 +13,7 @@ namespace Native.Pages;
 public partial class MusicPage : UserControl
 {
     private TrackViewModel? _trackPendingDelete;
-    private MusifyViewModel? _viewModel;
+    private LibraryViewModel? _viewModel;
     private bool _updatingGenreFilter;
     private bool? _wideTableLayout;
     private TrackEditorPage? _pendingInlineEditor;
@@ -42,7 +43,7 @@ public partial class MusicPage : UserControl
     public bool MountInlineEditor(TrackEditorPage editor)
     {
         _pendingInlineEditor = editor;
-        if (_viewModel?.SelectedTrack is not { } selectedTrack) return false;
+        if (_viewModel?.Editor.SelectedTrack is not { } selectedTrack) return false;
         var host = DesktopTracks.GetVisualDescendants().OfType<ContentControl>()
             .FirstOrDefault(control => control.Name == "InlineEditorHost" &&
                 control.DataContext is TrackViewModel track && track.Id == selectedTrack.Id);
@@ -139,7 +140,7 @@ public partial class MusicPage : UserControl
     private void BindViewModel()
     {
         if (_viewModel is not null) _viewModel.MyTracks.CollectionChanged -= OnTracksChanged;
-        _viewModel = DataContext as MusifyViewModel;
+        _viewModel = DataContext as LibraryViewModel;
         if (_viewModel is not null) _viewModel.MyTracks.CollectionChanged += OnTracksChanged;
         MobileTracks.ItemsSource = _viewModel?.MyTracks;
         RefreshTracks();
@@ -209,7 +210,7 @@ public partial class MusicPage : UserControl
 
     private void OnDeleteTrackClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not MusifyViewModel viewModel || sender is not Button { Tag: TrackViewModel track } || viewModel.IsLoading)
+        if (DataContext is not LibraryViewModel viewModel || sender is not Button { Tag: TrackViewModel track } || viewModel.IsLoading)
             return;
 
         _trackPendingDelete = track;
@@ -253,7 +254,7 @@ public partial class MusicPage : UserControl
 
     private async void OnDeleteConfirmed(object? sender, EventArgs eventArgs)
     {
-        if (_trackPendingDelete is not { } track || DataContext is not MusifyViewModel viewModel) return;
+        if (_trackPendingDelete is not { } track || DataContext is not LibraryViewModel viewModel) return;
         _trackPendingDelete = null;
 
         await viewModel.DeleteTrackAsync(track.Id);
