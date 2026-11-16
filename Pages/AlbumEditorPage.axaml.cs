@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia;
-using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Native.Core.Services;
@@ -19,8 +18,6 @@ public partial class AlbumEditorPage : UserControl
     public AlbumEditorPage()
     {
         InitializeComponent();
-        SizeChanged += (_, _) => UpdateResponsiveLayout();
-        AttachedToVisualTree += (_, _) => UpdateResponsiveLayout();
         SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
         DetachedFromVisualTree += (_, _) =>
         {
@@ -29,13 +26,6 @@ public partial class AlbumEditorPage : UserControl
             _preview?.Dispose();
             _preview = null;
         };
-    }
-
-    private void UpdateResponsiveLayout()
-    {
-        var width = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width;
-        DesktopEditor.IsVisible = width > 1024;
-        MobileEditor.IsVisible = width <= 1024;
     }
 
     // Mirrors the web's wrapping flex row: the 190 px search sits to the right of the title when both fit,

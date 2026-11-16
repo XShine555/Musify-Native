@@ -428,3 +428,41 @@ Validation results:
 | Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5e/visual`, exit 0, no failures. Output: `.artifacts/refactor/phase-5e-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5e PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5e.txt` against `.artifacts/refactor/parity-ref-5e.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every `.cs` file touched in this slice (list in `.artifacts/refactor/phase-5e-files.txt`). The XAML files are not checked by `dotnet format`. |
+
+## Phase 5 — Responsive layout (slice 6)
+
+Status: partial. The viewport class mechanism is in place and three `UpdateResponsiveLayout` methods are removed. The other responsive methods remain for the reasons below, so phase 5 stays open.
+
+Changes:
+
+- Add `Shared/Behaviors/ViewportClasses.cs`. The attached property `IsSource` marks the shell root (`Shell/MainView.axaml`). The attached property `IsTracked` on any control keeps the classes `viewport-compact` (application width <= 1024), `viewport-phone` (<= 767) and `viewport-narrow` (<= 600) in sync with the nearest source's bounds, or with the control's own bounds when no source exists. Pages then select on these classes in their `Styles`, so the width values live in XAML.
+- `FavoritesPage`: the desktop and mobile layouts switch by class. `UpdateResponsiveLayout` is removed.
+- `ExplorePage`: the page margin and the genre pill minimum width switch by class. `UpdateResponsiveLayout` is removed, together with its `LayoutUpdated` hook.
+- `AlbumEditorPage`: the desktop and mobile editors switch by class. `UpdateResponsiveLayout` is removed.
+
+Kept, with reasons:
+
+- `AlbumsPage`: the empty state, create button and album scroller depend on whether albums exist. `AlbumsViewModel.HasAlbums` is a plain getter with no change notification, so a binding would not refresh. The subtitle also changes by breakpoint. Migrating needs a notification from the view model first.
+- `LibraryPage`: the gallery card width, column count and card layout come from the measured content width (genuinely visual). The mobile create button combines the breakpoint with `HasPlaylists`.
+- `SearchPage`: result wrap widths, item heights and column counts are computed from the page's own available width.
+- `MusicPage`: the wide-table decision uses the measured width of the desktop track library.
+- `PlaylistEditorPage`: the dialog size uses the page's own width and height, and the height rule (`Bounds.Height <= 568`) is not a width breakpoint.
+- `NowPlayingPage`: the artwork size and title max width are computed from the page size.
+- `UploadPage`: the layout combines the breakpoint with the draft state and sets row heights and editor sizes in code.
+- `CollectionDetailPage`, `UserProfilePage`, `HomePage`, `PlayerBar`, `QueuePanel`, `TopBar` and `Shell/MainView.axaml.cs`: not migrated in this slice. Their methods are unchanged, and they still need a review against the viewport classes. Some compute sizes from measured bounds, as above.
+
+Line counts (`wc -l`, before to after): `Pages/FavoritesPage.axaml.cs` 23 to 11; `Pages/ExplorePage.axaml.cs` 31 to 20; `Pages/AlbumEditorPage.axaml.cs` 103 to 93. `Shell/MainView.axaml.cs` is unchanged at 386, above the 300-line limit from earlier slices.
+
+Behavior differences: none in the captures. The three migrated pages now react to the shell width through the class binding, not to their own `SizeChanged`. The genre pills keep their minimum width when the layout changes, without a `LayoutUpdated` hook.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The warnings are the pre-existing CS8602 in `LibraryViewModel.cs` and the two AVLN3001 for `MainView.axaml` and `MainWindow.axaml`. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5f-console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5f/visual`, exit 0, 95 captures rendered. Output: `.artifacts/refactor/phase-5f-visual.txt`. |
+| Visual parity | Pass: all 95 phase 5f PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5f.txt`. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for the `.cs` files touched in this slice. |

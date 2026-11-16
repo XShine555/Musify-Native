@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
+             xmlns:behaviors="using:Native.Shared.Behaviors"
              x:Class="Native.Pages.FavoritesPage"
              x:Name="FavoritesRoot"
              x:DataType="vm:MusifyViewModel">
@@ -73,10 +74,19 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style Selector="StackPanel.favorites-desktop.viewport-compact">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.favorites-mobile">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.favorites-mobile.viewport-compact">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
     </UserControl.Styles>
     <Grid>
         <ScrollViewer x:Name="DesktopFavoritesScroll" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="DesktopFavorites" Margin="24,32,24,24" Spacing="16">
+        <StackPanel x:Name="DesktopFavorites" Classes="favorites-desktop" behaviors:ViewportClasses.IsTracked="True" Margin="24,32,24,24" Spacing="16">
             <Grid ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="208">
                 <Border Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
@@ -137,7 +147,7 @@
         </StackPanel>
         </ScrollViewer>
 
-        <Grid x:Name="MobileFavorites" Margin="24,16,24,24" RowDefinitions="Auto,Auto,*" RowSpacing="24" IsVisible="False">
+        <Grid x:Name="MobileFavorites" Classes="favorites-mobile" behaviors:ViewportClasses.IsTracked="True" Margin="24,16,24,24" RowDefinitions="Auto,Auto,*" RowSpacing="24">
             <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
                 <Border Width="112" Height="112" CornerRadius="16"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">

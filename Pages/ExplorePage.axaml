@@ -3,6 +3,7 @@
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:models="using:Native.Core.Models"
              xmlns:components="using:Native.Shared.Components"
+             xmlns:behaviors="using:Native.Shared.Behaviors"
              x:Class="Native.Pages.ExplorePage"
              x:Name="ExploreRoot"
              x:DataType="vm:MusifyViewModel">
@@ -20,9 +21,18 @@
             <Setter Property="Padding" Value="12,6,10,6" />
             <Setter Property="Margin" Value="0,0,16,16" />
         </Style>
+        <Style Selector="StackPanel.explore-content">
+            <Setter Property="Margin" Value="24" />
+        </Style>
+        <Style Selector="StackPanel.explore-content.viewport-compact">
+            <Setter Property="Margin" Value="24,16,24,24" />
+        </Style>
+        <Style Selector="Button.genre-pill.viewport-compact">
+            <Setter Property="MinWidth" Value="48" />
+        </Style>
     </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="PageContent" Margin="24" Spacing="16">
+        <StackPanel x:Name="PageContent" Classes="explore-content" behaviors:ViewportClasses.IsTracked="True" Spacing="16">
             <components:PageHeader Title="Explore"
                                    Subtitle="Discover songs to match your mood." />
             <ItemsControl x:Name="GenreList" ItemsSource="{Binding Search.Genres}" MaxWidth="620" HorizontalAlignment="Left">
@@ -33,7 +43,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:PopulatedGenre">
-                        <Button Classes="genre-pill neutral-rounded"
+                        <Button Classes="genre-pill neutral-rounded" behaviors:ViewportClasses.IsTracked="True"
                                 Content="{Binding Genre, Converter={x:Static components:GenrePicker.DisplayNameConverter}}"
                                 Tag="{Binding Genre}"
                                 Click="OnGenreClicked" />
