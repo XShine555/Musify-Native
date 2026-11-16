@@ -12,6 +12,7 @@ namespace Native.Shared.Behaviors;
 /// </summary>
 public sealed class ViewportClasses
 {
+    public const string WideClass = "viewport-wide";
     public const string CompactClass = "viewport-compact";
     public const string PhoneClass = "viewport-phone";
     public const string NarrowClass = "viewport-narrow";
@@ -84,6 +85,7 @@ public sealed class ViewportClasses
 
     private static void Apply(Control control, double width)
     {
+        control.Classes.Set(WideClass, width > CompactMaxWidth);
         control.Classes.Set(CompactClass, width <= CompactMaxWidth);
         control.Classes.Set(PhoneClass, width <= PhoneMaxWidth);
         control.Classes.Set(NarrowClass, width <= NarrowMaxWidth);

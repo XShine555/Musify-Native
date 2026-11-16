@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Features.Library;
 using Native.Core.Models;
 using Native.Core.ViewModels;
@@ -6,14 +8,19 @@ using Native.Core.ViewModels;
 namespace Native.Core.Features.Albums;
 
 /// <summary>The albums page state: the album cards, and the playlists an album can be added to.</summary>
-public sealed class AlbumsViewModel
+public sealed class AlbumsViewModel : ObservableObject
 {
     private readonly LibraryViewModel _library;
 
-    public AlbumsViewModel(LibraryViewModel library) => _library = library;
+    public AlbumsViewModel(LibraryViewModel library)
+    {
+        _library = library;
+        _library.PropertyChanged += OnLibraryPropertyChanged;
+    }
 
     public ObservableCollection<CollectionViewModel> Items => _library.Albums;
 
+    /// <summary>True when the library has albums. Raised when the library snapshot changes the album list.</summary>
     public bool HasAlbums => _library.HasAlbums;
 
     /// <summary>The playlists in the library, in library order. Read when the album menu opens.</summary>
@@ -24,4 +31,9 @@ public sealed class AlbumsViewModel
         .ToArray();
 
     public Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId) => _library.AddAlbumToPlaylistAsync(albumId, playlistId);
+
+    private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName == nameof(LibraryViewModel.HasAlbums)) OnPropertyChanged(nameof(HasAlbums));
+    }
 }

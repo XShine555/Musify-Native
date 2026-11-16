@@ -4,64 +4,35 @@ using Avalonia.VisualTree;
 using Native.Shared.Components;
 using Native.Core.Services;
 
-using Native.Core.Features.Library;
-
 namespace Native.Pages;
 
 public partial class LibraryPage : UserControl
 {
-    private LibraryViewModel? _viewModel;
     public event Action<NativeRoute>? PageRequested;
 
     public LibraryPage()
     {
         InitializeComponent();
-        SizeChanged += (_, eventArgs) => UpdateResponsiveLayout(eventArgs.NewSize.Width);
+        SizeChanged += (_, eventArgs) => UpdateMeasuredLayout(eventArgs.NewSize.Width);
         PlaylistGallery.LayoutUpdated += (_, _) => ApplyGallerySizing(Bounds.Width);
-        AttachedToVisualTree += (_, _) => UpdateResponsiveLayout(Bounds.Width);
-        DataContextChanged += (_, _) => BindViewModel();
-        AttachedToVisualTree += (_, _) => BindViewModel();
-        DetachedFromVisualTree += (_, _) =>
-        {
-            if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _viewModel = null;
-        };
+        AttachedToVisualTree += (_, _) => UpdateMeasuredLayout(Bounds.Width);
     }
 
-    private void UpdateResponsiveLayout(double width)
+    /// <summary>Sizes the shortcut grid from the measured content width. Visibility and margins are styled by viewport class.</summary>
+    private void UpdateMeasuredLayout(double width)
     {
-        var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
-        var isCompact = applicationWidth <= 1024;
-        PageContent.Margin = isCompact ? new Avalonia.Thickness(24, 16, 24, 24) : new Avalonia.Thickness(24);
-        PageContent.Spacing = 16;
-        MobileCreate.Margin = new Avalonia.Thickness(0, 0, 24, isCompact ? 40 : 16);
-        MobileShortcuts.IsVisible = isCompact;
+        var applicationWidth = ApplicationWidth(width);
         var contentWidth = PageContent.Bounds.Width > 0 ? PageContent.Bounds.Width : width;
         var shortcutColumns = applicationWidth >= 768
             ? Math.Clamp((int)Math.Floor((contentWidth + 8) / 158), 2, 4)
             : 2;
         MobileShortcuts.Columns = shortcutColumns;
         MobileShortcuts.Rows = (4 + shortcutColumns - 1) / shortcutColumns;
-        if (isCompact && !Classes.Contains("compact")) Classes.Add("compact");
-        if (!isCompact) Classes.Remove("compact");
-        MobileCreate.IsVisible = isCompact && DataContext is LibraryViewModel { HasPlaylists: true };
-        CreateAction.IsVisible = !isCompact && DataContext is LibraryViewModel { HasPlaylists: true };
         ApplyGallerySizing(width);
     }
 
-    private void BindViewModel()
-    {
-        if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel = DataContext as LibraryViewModel;
-        if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        UpdateResponsiveLayout(Bounds.Width);
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(LibraryViewModel.HasPlaylists))
-            UpdateResponsiveLayout(Bounds.Width);
-    }
+    private double ApplicationWidth(double fallback) =>
+        this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? fallback;
 
     private void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
     {
@@ -69,9 +40,10 @@ public partial class LibraryPage : UserControl
             PageRequested?.Invoke(page);
     }
 
+    /// <summary>Card widths, margins and cover sizes depend on the measured content width and the column count it implies.</summary>
     private void ApplyGallerySizing(double width)
     {
-        var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
+        var applicationWidth = ApplicationWidth(width);
         var isDesktop = applicationWidth > 1024;
         var isTablet = applicationWidth is > 767 and <= 1024;
         var isPhone = applicationWidth <= 767;
@@ -79,15 +51,6 @@ public partial class LibraryPage : UserControl
         var columnCount = isTablet
             ? Math.Max(1, (int)Math.Floor((contentWidth + 16) / 216))
             : isPhone ? 2 : 1;
-        var galleryPanelKey = isDesktop ? "PlaylistDesktopPanel" : "PlaylistPhonePanel";
-        if (PlaylistGallery.ItemsPanel != Resources[galleryPanelKey])
-        {
-            PlaylistGallery.ItemsPanel = (ITemplate<Panel?>)Resources[galleryPanelKey]!;
-        }
-
-        PlaylistGalleryScroll.HorizontalScrollBarVisibility = isDesktop
-            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
-            : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         var cardWidth = isDesktop
             ? 205
             : isTablet

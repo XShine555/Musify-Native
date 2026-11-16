@@ -466,3 +466,42 @@ Validation results:
 | Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5f/visual`, exit 0, 95 captures rendered. Output: `.artifacts/refactor/phase-5f-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5f PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5f.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for the `.cs` files touched in this slice. |
+
+## Phase 5 — Responsive layout (slice 7)
+
+Status: partial. Phase 5 stays in progress. `AlbumsPage` and `LibraryPage` now select their breakpoint and draft-state rules in XAML. The remaining pages listed below are not migrated in this slice.
+
+Changes:
+
+- `AlbumsViewModel` derives from `ObservableObject` and re-raises `HasAlbums` when `LibraryViewModel` raises it. `LibraryViewModel` already raises `HasPlaylists` and `HasAlbums` when a snapshot changes them, so no change was needed there.
+- `AlbumsPage` loses `UpdateResponsiveLayout`, its `SizeChanged` and attach hooks, and its `CollectionChanged` subscription. The page margin, subtitle, album scroller, empty state, mobile gallery and mobile create button are styled by `viewport-compact`, plus the bound classes `has-albums` and `no-albums` (`Classes.has-albums="{Binding Albums.HasAlbums}"`). The code-behind keeps the context menus.
+- `LibraryPage` loses `UpdateResponsiveLayout`, the `HasPlaylists` property hook and the page-level `compact` class (no style used it). The page margin and spacing, the mobile create margin, the shortcut grid visibility, the create and mobile create buttons (`has-playlists` with `viewport-wide` or `viewport-compact`), the gallery scroll policy and the phone or desktop items panel are now XAML styles. The `ItemsPanel` switch moved from code to a `ItemsControl.library-playlists` style.
+- `ViewportClasses` gains `viewport-wide` (application width above 1024), so desktop-only rules select positively and no `:not()` selector is needed.
+
+Kept in code, with reasons (sizes computed from measured content width):
+
+- `LibraryPage.ApplyGallerySizing`: card width, the column margin rule, card height and cover size. They depend on the content width and the column count it implies, so they cannot be expressed as width breakpoints.
+- `LibraryPage.UpdateMeasuredLayout`: the shortcut grid column and row count, from the content width.
+
+Not migrated in this slice (still pending, phase 5 stays open):
+
+- `CollectionDetailPage`, `UserProfilePage`, `HomePage`, `UploadPage`: the `UpdateResponsiveLayout` methods set column and row definitions, spacing and sizes per breakpoint. Migrating them needs the layout restructured so that the rules can be styles. Not done here to keep parity.
+- `PlayerBar`, `QueuePanel`, `TopBar`: they receive their mode from `MainView` (`SetResponsiveMode`, `SetApplicationWidth`), and some modes are forced (the desktop queue is always desktop). They need a decision about a shared "mode" class before migrating.
+- `Shell/MainView.axaml.cs` (386 lines) keeps `UpdateLayoutMode`, which sets grid rows, the track editor host and the queue state from the width. It stays above the 300-line limit.
+- Unchanged from slice 6: `MusicPage` (wide-table decision), `SearchPage` (wrap widths and item heights), `PlaylistEditorPage` (dialog size), `NowPlayingPage` (artwork and title width).
+
+File sizes (`wc -l`, before to after): `Pages/AlbumsPage.axaml.cs` 251 to 202; `Pages/AlbumsPage.axaml` 111 to 134; `Pages/LibraryPage.axaml.cs` 124 to 87; `Pages/LibraryPage.axaml` 89 to 119 (the style block moved into the file); `Native.Core/Features/Albums/AlbumsViewModel.cs` 17 to 39; `Shared/Behaviors/ViewportClasses.cs` 91 to 93. `Shell/MainView.axaml.cs` is unchanged at 386.
+
+Behavior differences: none in the captures. The library stack spacing is 16 from the first layout (before, it was 24 until the first layout pass). `AlbumsPage` no longer re-runs layout on each album collection change, only when `HasAlbums` changes, because visibility is the only thing that depended on it.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The warnings are the pre-existing CS8602 in `LibraryViewModel.cs` and two AVLN3001. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore ... --no-incremental` (same arguments as slice 6); 0 errors, the same three warnings. No device or emulator was used. |
+| Console checks | Pass: 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5g-console.txt`. |
+| VisualTests build | Pass: 0 errors. Two AVLN3001 warnings for `MainView.axaml` and `MainWindow.axaml`, the same as the desktop build. Output: `.artifacts/refactor/phase-5g-visual-build.txt`. |
+| Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-5g-visual.txt`. |
+| Visual parity | Pass: all 95 phase 5g PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Hashes: `.artifacts/refactor/ref-4.2.txt` and `.artifacts/refactor/cur-5g.txt`. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for the touched `.cs` files. |

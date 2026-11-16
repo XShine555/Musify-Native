@@ -2,22 +2,42 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
+             xmlns:behaviors="using:Native.Shared.Behaviors"
              x:Class="Native.Pages.AlbumsPage"
              x:Name="AlbumsRoot"
              x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Grid.albums-content"><Setter Property="Margin" Value="24" /></Style>
+        <Style Selector="Grid.albums-content.viewport-compact"><Setter Property="Margin" Value="24,16,24,24" /></Style>
+        <Style Selector="components|PageHeader.albums-header">
+            <Setter Property="Subtitle" Value="Create albums and organize your songs in one place." />
+        </Style>
+        <Style Selector="components|PageHeader.albums-header.viewport-compact">
+            <Setter Property="Subtitle" Value="Create albums and organize your music." />
+        </Style>
+        <Style Selector="ScrollViewer.albums-scroll"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
+        <Style Selector="ScrollViewer.albums-scroll.viewport-compact"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
+        <Style Selector="ScrollViewer.albums-scroll.viewport-compact.no-albums"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.albums-desktop-gallery.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Border.albums-empty"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Border.albums-empty.viewport-compact.no-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="ItemsControl.albums-mobile-gallery"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ItemsControl.albums-mobile-gallery.viewport-compact.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Button.library-mobile-create"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.library-mobile-create.viewport-compact.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
+    </UserControl.Styles>
     <Grid>
-        <Grid x:Name="PageContent" Margin="24" RowDefinitions="Auto,*" RowSpacing="16">
-            <components:PageHeader x:Name="AlbumsHeader" Title="Albums" MinHeight="72"
-                                   Subtitle="Create albums and organize your songs in one place." />
+        <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewportClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="16">
+            <components:PageHeader x:Name="AlbumsHeader" Classes="albums-header" behaviors:ViewportClasses.IsTracked="True" Title="Albums" MinHeight="72" />
             <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.AlbumActionMessage}"
                        Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                        HorizontalAlignment="Left" VerticalAlignment="Top"
                        AutomationProperties.LiveSetting="Polite" />
-            <ScrollViewer x:Name="AlbumScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="AlbumScroll" Classes="albums-scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          behaviors:ViewportClasses.IsTracked="True" Classes.no-albums="{Binding !Albums.HasAlbums}">
             <Grid>
-            <StackPanel x:Name="DesktopGallery" Orientation="Horizontal" Spacing="16"
-                        VerticalAlignment="Top">
+            <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewportClasses.IsTracked="True"
+                        Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
             <Button x:Name="DesktopCreateCard" Classes="library-gallery-card"
                     Background="{DynamicResource Musify.Brush.Background.Raised}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}" Width="205"
@@ -62,7 +82,8 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             </StackPanel>
-            <ItemsControl x:Name="MobileAlbumGallery" IsVisible="False" ItemsSource="{Binding Albums.Items}">
+            <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewportClasses.IsTracked="True"
+                          Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -88,7 +109,8 @@
             </ItemsControl>
             </Grid>
             </ScrollViewer>
-            <Border x:Name="EmptyArea" Grid.Row="1" IsVisible="False"
+            <Border x:Name="EmptyArea" Classes="albums-empty" Grid.Row="1" behaviors:ViewportClasses.IsTracked="True"
+                    Classes.no-albums="{Binding !Albums.HasAlbums}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     Padding="24">
@@ -102,7 +124,8 @@
                 </ScrollViewer>
             </Border>
             <Button x:Name="MobileCreate" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="library-mobile-create"
-                    Command="{Binding Library.Editor.CreateAlbumCommand}" IsVisible="False"
+                    behaviors:ViewportClasses.IsTracked="True" Classes.has-albums="{Binding Albums.HasAlbums}"
+                    Command="{Binding Library.Editor.CreateAlbumCommand}"
                     AutomationProperties.Name="Create album">
                 <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
             </Button>

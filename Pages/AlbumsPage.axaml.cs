@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -15,7 +14,6 @@ namespace Native.Pages;
 
 public partial class AlbumsPage : UserControl
 {
-    private AlbumsViewModel? _albums;
     private ContextMenu? _activeAlbumMenu;
     private Button? _activeAlbumCard;
     private TopLevel? _albumMenuOwner;
@@ -24,40 +22,14 @@ public partial class AlbumsPage : UserControl
     public AlbumsPage()
     {
         InitializeComponent();
-        SizeChanged += (_, eventArgs) => UpdateResponsiveLayout(eventArgs.NewSize.Width);
-        DataContextChanged += (_, _) => BindViewModel();
-        AttachedToVisualTree += (_, _) =>
-        {
-            BindViewModel();
-            UpdateResponsiveLayout(Bounds.Width);
-        };
-        DetachedFromVisualTree += (_, _) =>
-        {
-            _activeAlbumMenu?.Close();
-            UnbindViewModel();
-        };
+        DetachedFromVisualTree += (_, _) => _activeAlbumMenu?.Close();
     }
 
-    private void BindViewModel()
-    {
-        UnbindViewModel();
-        _albums = (DataContext as MusifyViewModel)?.Albums;
-        if (_albums is not null)
-            _albums.Items.CollectionChanged += OnAlbumsChanged;
-        UpdateResponsiveLayout(Bounds.Width);
-    }
-
-    private void UnbindViewModel()
-    {
-        if (_albums is not null) _albums.Items.CollectionChanged -= OnAlbumsChanged;
-        _albums = null;
-    }
-
-    private void OnAlbumsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateResponsiveLayout(Bounds.Width);
+    private AlbumsViewModel? AlbumsModel => (DataContext as MusifyViewModel)?.Albums;
 
     private void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Button card || card.DataContext is not CollectionViewModel { Album: { } album } || _albums is null)
+        if (sender is not Button card || card.DataContext is not CollectionViewModel { Album: { } album } || AlbumsModel is null)
             return;
 
         _activeAlbumMenu?.Close();
@@ -166,7 +138,7 @@ public partial class AlbumsPage : UserControl
 
     private MenuItem CreatePlaylistMenuItem(Native.Core.Models.Album album)
     {
-        var playlists = _albums?.PlaylistTargets() ?? [];
+        var playlists = AlbumsModel?.PlaylistTargets() ?? [];
         var parent = new MenuItem
         {
             Header = CreateMenuHeader("Añadir álbum a una playlist", "Musify.Brush.Text.Secondary"),
@@ -184,8 +156,8 @@ public partial class AlbumsPage : UserControl
             Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
             item.Click += async (_, _) =>
             {
-                if (_albums is not null)
-                    await _albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
+                if (AlbumsModel is not null)
+                    await AlbumsModel.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
             };
             parent.Items.Add(item);
         }
@@ -226,26 +198,5 @@ public partial class AlbumsPage : UserControl
         if (sender is not Button) return;
         eventArgs.Handled = true;
         OnAlbumCardClicked(sender, new RoutedEventArgs());
-    }
-
-    private void UpdateResponsiveLayout(double width)
-    {
-        var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
-        var isCompact = applicationWidth <= 1024;
-        var hasAlbums = _albums?.HasAlbums == true;
-        PageContent.Margin = isCompact ? new Avalonia.Thickness(24, 16, 24, 24) : new Avalonia.Thickness(24);
-        AlbumsHeader.Subtitle = isCompact
-            ? "Create albums and organize your music."
-            : "Create albums and organize your songs in one place.";
-        MobileCreate.IsVisible = isCompact && hasAlbums;
-        EmptyArea.IsVisible = isCompact && !hasAlbums;
-        AlbumScroll.IsVisible = !isCompact || hasAlbums;
-        AlbumScroll.HorizontalScrollBarVisibility = isCompact
-            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
-            : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
-        AlbumScroll.VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
-        AlbumGallery.IsVisible = !isCompact;
-        DesktopGallery.IsVisible = !isCompact;
-        MobileAlbumGallery.IsVisible = isCompact && hasAlbums;
     }
 }
