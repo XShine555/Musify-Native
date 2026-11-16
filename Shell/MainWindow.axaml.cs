@@ -3,8 +3,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Native.App;
 
-namespace Native;
+namespace Native.Shell;
 
 public partial class MainWindow : Window
 {
@@ -14,7 +15,7 @@ public partial class MainWindow : Window
     private bool _hasCompletedShutdown;
     private readonly MainView _view;
 
-    public MainWindow() : this(new MainView()) { }
+    public MainWindow(AppComposition composition) : this(new MainView(composition)) { }
 
     public MainWindow(MainView view)
     {

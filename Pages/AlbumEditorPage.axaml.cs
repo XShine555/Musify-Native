@@ -2,19 +2,22 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Avalonia.Media.Imaging;
 using Native.Core.Models;
+using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class AlbumEditorPage : UserControl
 {
-    private IStorageFile? _coverFile;
+    private UploadAsset? _coverAsset;
     private bool _isSaving;
     private bool _choosingSongs;
     private Bitmap? _preview;
+    private CancellationTokenSource? _filePickerCancellation;
+
+    public IFilePickerService? FilePickerService { get; set; }
 
     public AlbumEditorPage()
     {
@@ -22,7 +25,13 @@ public partial class AlbumEditorPage : UserControl
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         AttachedToVisualTree += (_, _) => UpdateResponsiveLayout();
         SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
-        DetachedFromVisualTree += (_, _) => { DesktopCoverPreview.Source = MobileCoverPreview.Source = null; _preview?.Dispose(); _preview = null; };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _filePickerCancellation?.Cancel();
+            DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
+            _preview?.Dispose();
+            _preview = null;
+        };
     }
 
     private void UpdateResponsiveLayout()
@@ -121,34 +130,32 @@ public partial class AlbumEditorPage : UserControl
 
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
+        if (FilePickerService is not { } filePicker) return;
+        _filePickerCancellation?.Cancel();
+        using var pickerCancellation = new CancellationTokenSource();
+        _filePickerCancellation = pickerCancellation;
         try
         {
-            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storage is null) return;
-
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            if (await filePicker.PickImageAsync(ImagePickerPurpose.AlbumCover, pickerCancellation.Token) is { } selectedAsset &&
+                !pickerCancellation.IsCancellationRequested && TopLevel.GetTopLevel(this) is not null)
             {
-                Title = "Choose an album cover",
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }]
-            });
-
-            if (files.FirstOrDefault() is { } selectedFile && TopLevel.GetTopLevel(this) is not null)
-            {
-                var size = (await selectedFile.GetBasicPropertiesAsync()).Size;
-                if (size is null or 0 || size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose a cover smaller than 10 MB with readable content.");
-                await using var stream = await selectedFile.OpenReadAsync();
+                await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
-                if (TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverFile = selectedFile;
+                if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
+                _coverAsset = selectedAsset;
                 DesktopCoverPreview.Source = MobileCoverPreview.Source = preview;
                 _preview?.Dispose(); _preview = preview;
                 DesktopCoverHint.IsVisible = MobileCoverHint.IsVisible = false;
             }
         }
+        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
             SetValidation($"Unable to open the selected cover image: {exception.Message}");
+        }
+        finally
+        {
+            if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
         }
     }
 
@@ -163,7 +170,8 @@ public partial class AlbumEditorPage : UserControl
 
         if (viewModel.IsLoading || _isSaving) return;
 
-        if (_coverFile is null)
+        var coverAsset = _coverAsset;
+        if (coverAsset is null)
         {
             SetValidation("Choose a cover image to create an album.");
             return;
@@ -182,20 +190,18 @@ public partial class AlbumEditorPage : UserControl
 
         try
         {
-            var coverSize = Convert.ToInt64((await _coverFile.GetBasicPropertiesAsync()).Size);
-            if (coverSize <= 0)
+            if (coverAsset.SizeBytes <= 0)
             {
                 SetValidation("The selected cover image has no readable content.");
                 return;
             }
 
-            await using var content = await _coverFile.OpenReadAsync();
-            var extension = Path.GetExtension(_coverFile.Name).TrimStart('.').ToLowerInvariant();
+            await using var content = await coverAsset.OpenRead();
             await viewModel.CreateAlbumWithCoverAsync(
                 viewModel.CreateAlbumTitle.Trim(),
                 string.IsNullOrWhiteSpace(viewModel.CreateAlbumDescription) ? null : viewModel.CreateAlbumDescription.Trim(),
                 releaseYear,
-                new PictureUploadRequest(extension, GetContentType(extension), coverSize),
+                new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
                 content);
             if (viewModel.HasError) SetValidation(viewModel.ErrorMessage);
         }
@@ -205,13 +211,5 @@ public partial class AlbumEditorPage : UserControl
         }
         finally { _isSaving = false; }
     }
-
-    private static string GetContentType(string extension) => extension switch
-    {
-        "jpg" or "jpeg" => "image/jpeg",
-        "png" => "image/png",
-        "webp" => "image/webp",
-        _ => "application/octet-stream"
-    };
 }
 

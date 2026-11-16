@@ -1,6 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Native.App"
+             x:Class="Native.App.App"
              RequestedThemeVariant="Dark"> <!-- Dark only for now; no UI switches the theme. -->
     <Application.Resources>
         <ResourceDictionary>

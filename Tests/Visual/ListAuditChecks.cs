@@ -33,7 +33,7 @@ internal static class ListAuditChecks
     private static void CheckMusicFilters()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1025, 560);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 1025, "Music");
@@ -54,7 +54,7 @@ internal static class ListAuditChecks
     private static void CheckDesktopMusicRowsAndScroll(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1025, 560);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);
         StartPlayer(fixture.ViewModel);
@@ -99,7 +99,7 @@ internal static class ListAuditChecks
     private static void CheckCompactFavoritesScroll()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.FavoriteTracks.Count > 0);
         AddTracks(fixture.ViewModel.FavoriteTracks, 80, "Compact favorite stress");
@@ -117,7 +117,7 @@ internal static class ListAuditChecks
     private static void CheckCollectionScroll(int width, int height)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
@@ -140,7 +140,7 @@ internal static class ListAuditChecks
     private static void CheckLibraryAndAlbumGalleries(string directory, int width, int height)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
@@ -216,7 +216,7 @@ internal static class ListAuditChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
         Wait(window, () => !fixture.ViewModel.IsBusy);
         fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
@@ -246,7 +246,7 @@ internal static class ListAuditChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1360, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
         fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();

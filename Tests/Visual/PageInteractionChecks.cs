@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
 using Native.Pages;
+using Native.Core.Services;
 
 namespace Native.Tests.Visual;
 
@@ -18,7 +19,7 @@ internal static class PageInteractionChecks
         foreach (var width in new[] { 390, 1025, 1360 })
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var height = width == 1025 ? 560 : 844;
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
@@ -85,13 +86,13 @@ internal static class PageInteractionChecks
     {
         if (width <= 1024 && destination is "Music" or "Favorites" or "Albums")
         {
-            Click(window, Buttons(view.FindControl<BottomNavigation>("NavigationBar")!).Single(button => button.Tag as string == "Library"));
-            Click(window, Buttons(Page(view)).Single(button => button.Tag as string == destination));
+            Click(window, Buttons(view.FindControl<BottomNavigation>("NavigationBar")!).Single(button => button.Tag is NativeRoute.Library));
+            Click(window, Buttons(Page(view)).Single(button => button.Tag is NativeRoute pageRoute && pageRoute == Enum.Parse<NativeRoute>(destination)));
         }
         else
         {
             Control navigation = width > 1024 ? view.FindControl<SideBar>("DesktopNavigation")! : view.FindControl<BottomNavigation>("NavigationBar")!;
-            Click(window, Buttons(navigation).Single(button => button.Tag as string == destination));
+            Click(window, Buttons(navigation).Single(button => button.Tag is NativeRoute pageRoute && pageRoute == Enum.Parse<NativeRoute>(destination)));
         }
         Pump(window);
     }

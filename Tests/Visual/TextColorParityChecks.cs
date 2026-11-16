@@ -23,7 +23,7 @@ internal static class TextColorParityChecks
     public static void Run(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 900, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);

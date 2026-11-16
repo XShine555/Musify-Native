@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:routes="using:Native.Core.Services"
              xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Shared.Components.BottomNavigation">
     <UserControl.Styles>
@@ -20,7 +21,7 @@
             Padding="0,8,0,16">
         <Grid ColumnDefinitions="*,*,*,*">
             <Button x:Name="HomeNavigation" Grid.Column="0" Classes="bottom-navigation-item active"
-                    Tag="Home" Click="OnNavigationClicked">
+                    Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Home" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -28,7 +29,7 @@
                 </StackPanel>
             </Button>
             <Button x:Name="ExploreNavigation" Grid.Column="1" Classes="bottom-navigation-item"
-                    Tag="Explore" Click="OnNavigationClicked">
+                    Tag="{x:Static routes:NativeRoute.Explore}" Click="OnNavigationClicked">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Explore" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -36,7 +37,7 @@
                 </StackPanel>
             </Button>
             <Button x:Name="LibraryNavigation" Grid.Column="2" Classes="bottom-navigation-item"
-                    Tag="Library" Click="OnNavigationClicked">
+                    Tag="{x:Static routes:NativeRoute.Library}" Click="OnNavigationClicked">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Library" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -44,7 +45,7 @@
                 </StackPanel>
             </Button>
             <Button x:Name="ProfileNavigation" Grid.Column="3" Classes="bottom-navigation-item"
-                    Tag="Account" Click="OnNavigationClicked">
+                    Tag="{x:Static routes:NativeRoute.Account}" Click="OnNavigationClicked">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="User" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />

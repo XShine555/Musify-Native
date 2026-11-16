@@ -7,17 +7,18 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Media;
 using System.Globalization;
 using Native.Core.ViewModels;
+using Native.Core.Services;
 
 namespace Native.Shared.Components;
 
 public partial class TopBar : UserControl
 {
-    private string _pageName = "Home";
+    private NativeRoute _page = NativeRoute.Home;
     private CancellationTokenSource? _searchDebounce;
     private bool _desktopHeaderIntegrated;
     private double _captionInset;
     private bool _isResponsive;
-    public event Action<string>? RouteRequested;
+    public event Action<NativeRoute>? RouteRequested;
     public event Action? SearchRequested;
 
     public TopBar()
@@ -88,10 +89,10 @@ public partial class TopBar : UserControl
         new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch), text.FontSize,
         text.Foreground ?? Brushes.White).WidthIncludingTrailingWhitespace;
 
-    public void SetPage(string pageName)
+    public void SetPage(NativeRoute page)
     {
-        _pageName = pageName;
-        SubtitleText.Text = GetSubtitle(pageName, (DataContext as MusifyViewModel)?.IsSignedIn == true);
+        _page = page;
+        SubtitleText.Text = GetSubtitle(page, (DataContext as MusifyViewModel)?.IsSignedIn == true);
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -123,7 +124,7 @@ public partial class TopBar : UserControl
         catch (OperationCanceledException) when (debounce.IsCancellationRequested) { }
     }
 
-    private void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) => RouteRequested?.Invoke("Account");
+    private void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) => RouteRequested?.Invoke(NativeRoute.Account);
 
     private void OnDataContextChanged(object? sender, EventArgs eventArgs)
     {
@@ -165,23 +166,23 @@ public partial class TopBar : UserControl
     {
         GreetingHeading.IsVisible = isSignedIn;
         HeadingPlaceholder.IsVisible = !isSignedIn;
-        SubtitleText.Text = GetSubtitle(_pageName, isSignedIn);
+        SubtitleText.Text = GetSubtitle(_page, isSignedIn);
     }
 
-    private static string GetSubtitle(string pageName, bool isSignedIn) => pageName switch
+    private static string GetSubtitle(NativeRoute page, bool isSignedIn) => page switch
     {
-        "Home" when !isSignedIn => "Explora música nueva y encuentra tus próximos favoritos.",
-        "Home" => "Your soundtrack starts here.",
-        "Explore" => "Explore new sounds and find your next favorite song.",
-        "Search" => "Find songs, albums, playlists and users.",
-        "Favorites" => "Your favorite songs, always close at hand.",
-        "Albums" => "All your albums in one place.",
-        "AlbumEditor" => "Shape your new album.",
-        "Library" => "Your playlists, organized in one place.",
-        "Music" => "Organize your songs and keep your music close at hand.",
-        "Upload" => "Review your files before continuing.",
-        "UserProfile" => "Discover their playlists, favorites and original music.",
-        "Collection" => "Enjoy the songs in this playlist.",
+        NativeRoute.Home when !isSignedIn => "Explora música nueva y encuentra tus próximos favoritos.",
+        NativeRoute.Home => "Your soundtrack starts here.",
+        NativeRoute.Explore => "Explore new sounds and find your next favorite song.",
+        NativeRoute.Search => "Find songs, albums, playlists and users.",
+        NativeRoute.Favorites => "Your favorite songs, always close at hand.",
+        NativeRoute.Albums => "All your albums in one place.",
+        NativeRoute.AlbumEditor => "Shape your new album.",
+        NativeRoute.Library => "Your playlists, organized in one place.",
+        NativeRoute.Music => "Organize your songs and keep your music close at hand.",
+        NativeRoute.Upload => "Review your files before continuing.",
+        NativeRoute.UserProfile => "Discover their playlists, favorites and original music.",
+        NativeRoute.Collection => "Enjoy the songs in this playlist.",
         _ => "Your soundtrack starts here."
     };
 }

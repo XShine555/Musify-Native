@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:routes="using:Native.Core.Services"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
              xmlns:controls="using:Avalonia.Controls.Primitives"
@@ -35,10 +36,10 @@
                         VerticalAlignment="Center" />
             </Grid>
             <controls:UniformGrid x:Name="MobileShortcuts" Columns="2" Margin="-4" IsVisible="False">
-                <Button Content="My songs" Tag="Music" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Albums" Tag="Albums" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Favorites" Tag="Favorites" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Upload music" Tag="Upload" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="My songs" Tag="{x:Static routes:NativeRoute.Music}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Albums" Tag="{x:Static routes:NativeRoute.Albums}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Favorites" Tag="{x:Static routes:NativeRoute.Favorites}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="Upload music" Tag="{x:Static routes:NativeRoute.Upload}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
             </controls:UniformGrid>
             <ScrollViewer x:Name="PlaylistGalleryScroll" IsVisible="{Binding HasPlaylists}"
                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">

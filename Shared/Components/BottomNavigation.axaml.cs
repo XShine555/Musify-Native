@@ -2,39 +2,40 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Native.Core.Services;
 
 namespace Native.Shared.Components;
 
 public partial class BottomNavigation : UserControl
 {
-    private string _activePageName = "Home";
-    public event Action<string>? PageRequested;
+    private NativeRoute _activePage = NativeRoute.Home;
+    public event Action<NativeRoute>? PageRequested;
 
     public BottomNavigation()
     {
         InitializeComponent();
         SizeChanged += OnSizeChanged;
-        Loaded += (_, _) => SetActivePage(_activePageName);
+        Loaded += (_, _) => SetActivePage(_activePage);
     }
 
-    public void SetActivePage(string pageName)
+    public void SetActivePage(NativeRoute page)
     {
-        _activePageName = pageName;
-        SetActive(HomeNavigation, pageName == "Home", "Home", "HomeActive");
-        SetActive(ExploreNavigation, pageName == "Explore", "Explore", "ExploreActive");
-        SetActive(LibraryNavigation, pageName is "Library" or "Albums" or "Favorites" or "Music",
+        _activePage = page;
+        SetActive(HomeNavigation, page == NativeRoute.Home, "Home", "HomeActive");
+        SetActive(ExploreNavigation, page == NativeRoute.Explore, "Explore", "ExploreActive");
+        SetActive(LibraryNavigation, page is NativeRoute.Library or NativeRoute.Albums or NativeRoute.Favorites or NativeRoute.Music,
             "Library", "LibraryActive");
-        SetActive(ProfileNavigation, pageName is "Account" or "UserProfile", "User", "User");
+        SetActive(ProfileNavigation, page is NativeRoute.Account or NativeRoute.UserProfile, "User", "User");
     }
 
     private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Button button || button.Tag is not string pageName)
+        if (sender is not Button button || button.Tag is not NativeRoute page)
         {
             return;
         }
 
-        PageRequested?.Invoke(pageName);
+        PageRequested?.Invoke(page);
     }
 
     private void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)

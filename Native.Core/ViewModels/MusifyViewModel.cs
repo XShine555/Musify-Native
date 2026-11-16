@@ -14,7 +14,8 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private readonly MusifyApiClient? _api;
     private readonly IAuthenticationSession? _authentication;
     private readonly RemoteQueueClient? _remoteQueue;
-    private readonly Action<Action> _dispatchToUi;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly INavigationService _navigation;
     private readonly IMediaPlayback _playback;
     private readonly HashSet<Guid> _likedTrackIds = [];
     private readonly List<TrackViewModel> _queue = [];
@@ -44,7 +45,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private string _uploadTitle = string.Empty;
     private string _uploadTags = string.Empty;
     private bool _uploadIsExplicit;
-    private string _editorReturnPage = "Library";
+    private NativeRoute _editorReturnRoute = NativeRoute.Library;
     private int _playbackRequestId;
     private readonly ListenTracker? _listenTracker;
     private CancellationTokenSource? _playbackCancellation;
@@ -62,13 +63,14 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private int _profileRequestId;
 
     public MusifyViewModel(MusifyApiClient api, IMediaPlayback playback, IAuthenticationSession? authentication = null,
-        RemoteQueueClient? remoteQueue = null, Action<Action>? dispatchToUi = null)
+        RemoteQueueClient? remoteQueue = null, IUiDispatcher? uiDispatcher = null, INavigationService? navigation = null)
     {
         _api = api;
         _playback = playback;
         _authentication = authentication;
         _remoteQueue = remoteQueue;
-        _dispatchToUi = dispatchToUi ?? (action => action());
+        _uiDispatcher = uiDispatcher ?? new ImmediateUiDispatcher();
+        _navigation = navigation ?? new NavigationService();
         if (_api is not null)
             _listenTracker = new ListenTracker((listenId, seconds) => _api!.RecordListeningProgressAsync(listenId, seconds), exception => SetError(exception));
         Search = new SearchViewModel(_api, CreateTrackViewModel, CreateAlbumViewModel, SetError, ClearError);
@@ -78,17 +80,17 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(), () => !IsLoading);
         SignInCommand = new AsyncRelayCommand(() => SignInAsync(), () => !IsLoading && CanSignIn);
         SignOutCommand = new AsyncRelayCommand(() => SignOutAsync(), () => !IsLoading && _authentication is not null);
-        UploadCommand = new RelayCommand(() => { _editorReturnPage = "Music"; UploadRequested?.Invoke(); });
+        UploadCommand = new RelayCommand(() => { _editorReturnRoute = NativeRoute.Music; _navigation.Navigate(NativeRoute.Upload); });
         CreatePlaylistCommand = new RelayCommand(() =>
         {
             SelectedCollection = null;
             CreatePlaylistName = string.Empty;
             CreatePlaylistDescription = string.Empty;
             CreatePlaylistVisibility = "Private";
-            _editorReturnPage = "Library";
-            CreatePlaylistRequested?.Invoke();
+            _editorReturnRoute = NativeRoute.Library;
+            _navigation.Navigate(NativeRoute.PlaylistEditor);
         });
-        ExploreCommand = new RelayCommand(() => NavigationRequested?.Invoke("Explore"));
+        ExploreCommand = new RelayCommand(() => _navigation.Navigate(NativeRoute.Explore));
         OpenOwnProfileCommand = new AsyncRelayCommand(async () =>
         {
             if (_authentication?.CurrentUser is { } user) await LoadUserProfileAsync(user.Id);
@@ -103,7 +105,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         ToggleRepeatCommand = new AsyncRelayCommand(ToggleRepeatAsync, () => IsSignedIn && CanControlPlayback);
         SeekCommand = new AsyncRelayCommand(() => SeekAsync(SeekPositionSeconds), () => CanSeek);
         SavePlaylistCommand = new AsyncRelayCommand(SavePlaylistAsync, () => !IsLoading && !string.IsNullOrWhiteSpace(CreatePlaylistName));
-        CancelEditorCommand = new RelayCommand(() => NavigationRequested?.Invoke(_editorReturnPage));
+        CancelEditorCommand = new RelayCommand(() => _navigation.Navigate(_editorReturnRoute, recordHistory: false));
         EditPlaylistCommand = new AsyncParameterCommand<CollectionViewModel>(OpenPlaylistEditorAsync, collection => IsSignedIn && collection.Playlist is { } playlist && Playlists.Any(item => item.Playlist?.Id == playlist.Id));
         AddTrackToSelectedPlaylistCommand = new AsyncParameterCommand<TrackViewModel>(track => SelectedCollection?.Playlist is { } playlist ? AddTrackToPlaylistAsync(playlist.Id, track.Id) : Task.CompletedTask, _ => CanManageSelectedCollection);
         RemoveTrackFromSelectedPlaylistCommand = new AsyncParameterCommand<TrackViewModel>(track => SelectedCollection?.Playlist is { } playlist ? RemoveTrackFromPlaylistAsync(playlist.Id, track.Id) : Task.CompletedTask, _ => CanManageSelectedCollection);
@@ -118,9 +120,8 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             _albumCreationBlocked = false;
             OnPropertyChanged(nameof(IsAlbumCreationBlocked));
             foreach (var track in MyTracks) track.IsAlbumTrackSelected = false;
-            _editorReturnPage = "Albums";
-            NavigationRequested?.Invoke("AlbumEditor");
-            AlbumCreateRequested?.Invoke();
+            _editorReturnRoute = NativeRoute.Albums;
+            _navigation.Navigate(NativeRoute.AlbumEditor);
         });
         ToggleProfileFollowCommand = new AsyncRelayCommand(ToggleProfileFollowAsync, () => ProfileUser is not null && ProfileUser.Id != _currentUserId && IsSignedIn && !IsLoading);
         OpenUserProfileCommand = new AsyncParameterCommand<UserSummary>(user => LoadUserProfileAsync(user.Id));
@@ -162,16 +163,13 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         };
     }
 
-    public MusifyViewModel(IMediaPlayback playback) : this(null!, playback, null)
+    public MusifyViewModel(IMediaPlayback playback, IUiDispatcher? uiDispatcher = null, INavigationService? navigation = null)
+        : this(null!, playback, null, null, uiDispatcher, navigation)
     {
         System.Diagnostics.Trace.WriteLine("Musify service configuration is missing. Set MUSIFY_API_BASE_URL before using network features.");
     }
 
-    public event Action<string>? NavigationRequested;
-    public event Action? UploadRequested;
-    public event Action? CreatePlaylistRequested;
     public event Action? PlaylistSaveRequested;
-    public event Action? AlbumCreateRequested;
 
     public ObservableCollection<TrackViewModel> RecentTracks { get; } = [];
     public ObservableCollection<TrackViewModel> FavoriteTracks { get; } = [];
@@ -567,7 +565,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                     if (generation != Volatile.Read(ref _privateDataGeneration) || userId != _currentUserId) return;
                     Replace(MyTracks, page.Items.Where(track => track.OwnerUserId == _currentUserId).Select(CreateTrackViewModel));
                 }
-                if (navigateToMusic) NavigationRequested?.Invoke("Music");
+                if (navigateToMusic) _navigation.Navigate(NativeRoute.Music);
             }, uploadCancellation.Token);
         }
         finally
@@ -586,7 +584,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             SelectedCollection = null;
             CreatePlaylistName = string.Empty;
             CreatePlaylistDescription = string.Empty;
-            NavigationRequested?.Invoke("Library");
+            _navigation.Navigate(NativeRoute.Library);
         }, cancellationToken);
     }
 
@@ -602,7 +600,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             SelectedCollection = null;
             CreatePlaylistName = string.Empty;
             CreatePlaylistDescription = string.Empty;
-            NavigationRequested?.Invoke("Library");
+            _navigation.Navigate(NativeRoute.Library);
         }, cancellationToken);
     }
 
@@ -657,7 +655,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                     var createdAlbum = Albums.FirstOrDefault(item => item.Album?.Id == album.Id);
                     if (createdAlbum is null)
                     {
-                        NavigationRequested?.Invoke("Albums");
+                        _navigation.Navigate(NativeRoute.Albums);
                     }
                     else
                     {
@@ -666,7 +664,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                 }
                 catch (Exception recoveryException)
                 {
-                    NavigationRequested?.Invoke("Albums");
+                    _navigation.Navigate(NativeRoute.Albums);
                     recoveryMessage = $"The album was created, but not all selected tracks could be added. Library refresh failed: {recoveryException.Message}";
                 }
                 foreach (var track in MyTracks) track.IsAlbumTrackSelected = false;
@@ -679,7 +677,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             CreateAlbumTitle = string.Empty;
             CreateAlbumDescription = string.Empty;
             CreateAlbumReleaseYear = null;
-            NavigationRequested?.Invoke("Albums");
+            _navigation.Navigate(NativeRoute.Albums);
         }, cancellationToken);
     }
 
@@ -728,16 +726,16 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         CreatePlaylistName = collection.Playlist!.Name;
         CreatePlaylistDescription = collection.Playlist.Description ?? string.Empty;
         CreatePlaylistVisibility = collection.Playlist.Visibility;
-        _editorReturnPage = "Collection";
-        NavigationRequested?.Invoke("PlaylistEditor");
+        _editorReturnRoute = NativeRoute.Collection;
+        _navigation.Navigate(NativeRoute.PlaylistEditor);
         await Task.CompletedTask;
     }
 
     private Task OpenTrackEditorAsync(TrackViewModel track)
     {
         SelectedTrack = track;
-        _editorReturnPage = "Music";
-        NavigationRequested?.Invoke("TrackEditor");
+        _editorReturnRoute = NativeRoute.Music;
+        _navigation.Navigate(NativeRoute.TrackEditor);
         return Task.CompletedTask;
     }
 
@@ -788,7 +786,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
             await _api!.DeletePlaylistAsync(playlistId, token);
             SelectedCollection = null;
             await RefreshUserDataAsync(token);
-            NavigationRequested?.Invoke("Library");
+            _navigation.Navigate(NativeRoute.Library);
         }, cancellationToken);
     }
 
@@ -816,7 +814,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
                 .Select(CreateTrackViewModel));
             Replace(ProfileAlbums, (await albumsTask).Select(CreateAlbumViewModel));
             Replace(ProfilePlaylists, profilePlaylists);
-            NavigationRequested?.Invoke("UserProfile");
+            _navigation.Navigate(NativeRoute.UserProfile);
         }, cancellationToken);
     }
 
@@ -884,7 +882,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         if (collection is null) return;
         ClearError();
         SelectedCollection = collection;
-        NavigationRequested?.Invoke("Collection");
+        _navigation.Navigate(NativeRoute.Collection);
         await RunLoadingAsync(async token =>
         {
             IReadOnlyList<Track>? tracks = collection.Playlist is { } playlist
@@ -1359,7 +1357,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private void OnRemoteSnapshotChanged(PlaybackSnapshot snapshot)
     {
         var generation = Volatile.Read(ref _privateDataGeneration);
-        _dispatchToUi(() =>
+        _uiDispatcher.Post(() =>
         {
             if (generation != Volatile.Read(ref _privateDataGeneration) || !IsSignedIn) return;
             ApplyRemoteSnapshot(snapshot);
@@ -1432,7 +1430,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private void OnRemoteQueueError(Exception exception)
     {
         var generation = Volatile.Read(ref _privateDataGeneration);
-        _dispatchToUi(() =>
+        _uiDispatcher.Post(() =>
         {
             if (generation == Volatile.Read(ref _privateDataGeneration)) SetError(exception);
         });
@@ -1444,7 +1442,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         try { await remoteQueue.CheckpointAsync(entryId, state.PositionSeconds, state.IsPlaying); }
         catch (Exception exception)
         {
-            _dispatchToUi(() =>
+            _uiDispatcher.Post(() =>
             {
                 if (generation == Volatile.Read(ref _privateDataGeneration)) SetError(exception);
             });
@@ -1454,7 +1452,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     private void OnRemoteSessionReset()
     {
         Interlocked.Increment(ref _privateDataGeneration);
-        _dispatchToUi(() =>
+        _uiDispatcher.Post(() =>
         {
             CancelCurrentPlayback();
             _preparedPlaybackEntryId = null;
@@ -1599,7 +1597,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     {
         Interlocked.Increment(ref _privateDataGeneration);
         var signInFlow = Volatile.Read(ref _isSigningIn);
-        _dispatchToUi(() => HandleCurrentUserChanged(signInFlow));
+        _uiDispatcher.Post(() => HandleCurrentUserChanged(signInFlow));
     }
 
     private void HandleCurrentUserChanged(bool signInFlow)

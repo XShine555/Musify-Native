@@ -26,7 +26,7 @@ internal static class StateAuditChecks
     private static void CheckEmptyAlbumsWithPlayer(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 520, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Any(track => track.CanPlay));
@@ -53,7 +53,7 @@ internal static class StateAuditChecks
     private static void CheckFavoriteRemoval(int width, int height)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.FavoriteTracks.Count > 0);
@@ -71,7 +71,7 @@ internal static class StateAuditChecks
     private static void CheckEmptyRoutes(int width, int height, string directory)
     {
         using var fixture = new VisualFixture(VisualState.Empty);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy);
@@ -124,7 +124,7 @@ internal static class StateAuditChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareSearch();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);

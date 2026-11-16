@@ -1,6 +1,6 @@
 using Avalonia;
 using System;
-using Native;
+using NativeApplication = Native.App.App;
 
 namespace Native.Platforms.Desktop;
 
@@ -11,7 +11,7 @@ class Program
         .StartWithClassicDesktopLifetime(args);
 
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+        => AppBuilder.Configure<NativeApplication>()
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()

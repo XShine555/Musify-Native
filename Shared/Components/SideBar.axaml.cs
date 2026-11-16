@@ -1,27 +1,35 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Native.Core.Services;
 
 namespace Native.Shared.Components;
 
 public partial class SideBar : UserControl
 {
-    private string _activePageName = "Home";
-    public event Action<string>? PageRequested;
+    private NativeRoute _activePage = NativeRoute.Home;
+    public event Action<NativeRoute>? PageRequested;
 
     public SideBar()
     {
         InitializeComponent();
-        Loaded += (_, _) => SetActivePage(_activePageName);
+        Loaded += (_, _) => SetActivePage(_activePage);
     }
 
-    public void SetActivePage(string pageName)
+    public void SetActivePage(NativeRoute page)
     {
-        pageName = pageName switch { "AlbumEditor" => "Albums", "Upload" or "TrackEditor" => "Music", "Search" => "Explore", "PlaylistEditor" => "Library", _ => pageName };
-        _activePageName = pageName;
+        page = page switch
+        {
+            NativeRoute.AlbumEditor => NativeRoute.Albums,
+            NativeRoute.Upload or NativeRoute.TrackEditor => NativeRoute.Music,
+            NativeRoute.Search => NativeRoute.Explore,
+            NativeRoute.PlaylistEditor => NativeRoute.Library,
+            _ => page
+        };
+        _activePage = page;
         foreach (var button in NavigationStack.GetVisualDescendants().OfType<Button>())
         {
-            var isActive = button.Tag is string destination && destination == pageName;
+            var isActive = button.Tag is NativeRoute destination && destination == page;
             button.Classes.Set("active", isActive);
             if (button.GetVisualDescendants().OfType<NavigationIcon>().FirstOrDefault() is { } icon) icon.IsActive = isActive;
         }
@@ -29,7 +37,7 @@ public partial class SideBar : UserControl
 
     private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is Button { Tag: string destination })
+        if (sender is Button { Tag: NativeRoute destination })
         {
             PageRequested?.Invoke(destination);
         }

@@ -9,6 +9,8 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
 using Native.Core.ViewModels;
+using Native.Core.Services;
+using NativeApplication = Native.App.App;
 
 namespace Native.Tests.Visual;
 
@@ -22,12 +24,13 @@ internal static class Program
             Path.Combine(workspaceRoot.Parent!.FullName, ".artifacts", "native-parity"));
         Directory.CreateDirectory(outputDirectory);
 
-        AppBuilder.Configure<App>()
+        AppBuilder.Configure<NativeApplication>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, ShouldRenderOnUIThread = true })
             .SetupWithoutStarting();
 
         Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).GetAwaiter().GetResult();
+        CompositionDialogChecks.Run();
 
         if (args.Length >= 2 && args[1] == "text-colors")
         {
@@ -37,7 +40,7 @@ internal static class Program
         if (args.Length >= 2 && args[1] == "text-raster")
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var window = Show(view, 1360);
             WaitUntilIdle(fixture.ViewModel);
             Navigate(view, 1360, "Explore");
@@ -172,7 +175,7 @@ internal static class Program
     private static void CaptureState(int width, VisualState state, string outputDirectory)
     {
         using var fixture = new VisualFixture(state);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, width);
         WaitUntilIdle(fixture.ViewModel);
         Capture(window, outputDirectory, $"native-{state.ToString().ToLowerInvariant()}-{width}");
@@ -182,7 +185,7 @@ internal static class Program
     private static void CaptureFilledRoutes(int width, string outputDirectory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, width);
         WaitUntilIdle(fixture.ViewModel);
         StartReferencePlayback(fixture.ViewModel);
@@ -193,9 +196,17 @@ internal static class Program
         Navigate(view, width, "Library");
         Capture(window, outputDirectory, $"native-library-{width}");
         fixture.ViewModel.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        var collectionHost = view.FindControl<ContentControl>("PageHost")!;
+        if (collectionHost.Content is not Native.Pages.CollectionDetailPage ||
+            !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
+        {
+            throw new InvalidOperationException($"Collection route did not render. Route={fixture.Composition.NavigationService.CurrentRoute}, Page={collectionHost.Content?.GetType().Name}, Workspace={view.FindControl<Border>("Workspace")!.IsVisible}, TopBar={view.FindControl<TopBar>("TopBar")!.IsVisible}.");
+        }
         Capture(window, outputDirectory, $"native-collection-{width}");
         if (width <= 1024) VerifyListViewport(view, "CollectionScroll", 0);
         fixture.ViewModel.CreatePlaylistCommand.Execute(null);
+        if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Pages.PlaylistEditorPage)
+            throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
         Capture(window, outputDirectory, $"native-playlist-editor-{width}");
         fixture.ViewModel.CancelEditorCommand.Execute(null);
         if (view.FindControl<ContentControl>("DialogHost")!.IsVisible) throw new InvalidOperationException("The playlist dialog did not close.");
@@ -388,8 +399,10 @@ internal static class Program
 
     private static void ClickTaggedButton(Control root, string tag)
     {
+        if (!Enum.TryParse<NativeRoute>(tag, out var route))
+            throw new InvalidOperationException($"'{tag}' is not a route fixture key.");
         var button = root.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(item => item.Tag as string == tag && item.IsVisible)
+            .FirstOrDefault(item => item.Tag is NativeRoute itemRoute && itemRoute == route && item.IsVisible)
             ?? throw new InvalidOperationException($"No visible navigation button was found for '{tag}'.");
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();

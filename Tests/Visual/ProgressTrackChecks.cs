@@ -17,7 +17,7 @@ internal static class ProgressTrackChecks
     public static void Run(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
         Pump(window);

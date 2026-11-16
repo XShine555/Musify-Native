@@ -2,13 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Native.Shared.Components;
+using Native.Core.Services;
 
 namespace Native.Pages;
 
 public partial class LibraryPage : UserControl
 {
     private Native.Core.ViewModels.MusifyViewModel? _viewModel;
-    public event Action<string>? PageRequested;
+    public event Action<NativeRoute>? PageRequested;
 
     public LibraryPage()
     {
@@ -62,7 +63,7 @@ public partial class LibraryPage : UserControl
 
     private void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is Button { Tag: string page })
+        if (sender is Button { Tag: NativeRoute page })
             PageRequested?.Invoke(page);
     }
 

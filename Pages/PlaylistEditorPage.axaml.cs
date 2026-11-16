@@ -1,18 +1,21 @@
 using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Input;
-using Avalonia.Platform.Storage;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Native.Core.Models;
+using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class PlaylistEditorPage : UserControl
 {
-    private IStorageFile? _coverFile;
+    private UploadAsset? _coverAsset;
     private Bitmap? _preview;
+    private CancellationTokenSource? _filePickerCancellation;
+
+    public IFilePickerService? FilePickerService { get; set; }
 
     public PlaylistEditorPage()
     {
@@ -24,7 +27,13 @@ public partial class PlaylistEditorPage : UserControl
         DataContextChanged += (_, _) => UpdateEditorMode();
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         AttachedToVisualTree += (_, _) => { UpdateResponsiveLayout(); NameInput.Focus(); };
-        DetachedFromVisualTree += (_, _) => { SelectedCoverPreview.Source = null; _preview?.Dispose(); _preview = null; };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _filePickerCancellation?.Cancel();
+            SelectedCoverPreview.Source = null;
+            _preview?.Dispose();
+            _preview = null;
+        };
         KeyDown += (_, eventArgs) =>
         {
             if (eventArgs.Key == Key.Escape && DataContext is MusifyViewModel { IsLoading: false } viewModel)
@@ -71,34 +80,32 @@ public partial class PlaylistEditorPage : UserControl
 
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
+        if (FilePickerService is not { } filePicker) return;
+        _filePickerCancellation?.Cancel();
+        using var pickerCancellation = new CancellationTokenSource();
+        _filePickerCancellation = pickerCancellation;
         try
         {
-            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storage is null) return;
-
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            if (await filePicker.PickImageAsync(ImagePickerPurpose.PlaylistCover, pickerCancellation.Token) is { } selectedAsset &&
+                !pickerCancellation.IsCancellationRequested && TopLevel.GetTopLevel(this) is not null)
             {
-                Title = "Choose a playlist cover",
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }]
-            });
-
-            if (files.FirstOrDefault() is { } selectedFile && TopLevel.GetTopLevel(this) is not null)
-            {
-                var size = (await selectedFile.GetBasicPropertiesAsync()).Size;
-                if (size is null or 0 || size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose a cover smaller than 10 MB with readable content.");
-                await using var stream = await selectedFile.OpenReadAsync();
+                await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
-                if (TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverFile = selectedFile;
+                if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
+                _coverAsset = selectedAsset;
                 SelectedCoverPreview.Source = preview;
                 _preview?.Dispose(); _preview = preview;
                 ExistingCover.IsVisible = CoverHint.IsVisible = false;
             }
         }
+        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
             ValidationMessage.Text = $"Unable to open the selected cover image: {exception.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
         }
     }
 
@@ -123,13 +130,13 @@ public partial class PlaylistEditorPage : UserControl
             {
                 var request = new PlaylistUpdateRequest(
                     viewModel.CreatePlaylistName.Trim(), description, null, viewModel.CreatePlaylistVisibility);
-                if (_coverFile is null)
+                if (_coverAsset is null)
                 {
                     await viewModel.UpdatePlaylistAsync(playlist.Id, request);
                 }
                 else
                 {
-                    var (picture, stream) = await OpenCoverAsync(_coverFile);
+                    var (picture, stream) = await OpenCoverAsync(_coverAsset);
                     await using var content = stream;
                     await viewModel.UpdatePlaylistWithCoverAsync(playlist.Id, request, picture, content);
                 }
@@ -138,7 +145,7 @@ public partial class PlaylistEditorPage : UserControl
                 return;
             }
 
-            if (_coverFile is null)
+            if (_coverAsset is null)
             {
                 await viewModel.CreatePlaylistAsync(new PlaylistWriteRequest(
                     viewModel.CreatePlaylistName.Trim(), description, viewModel.CreatePlaylistVisibility, null));
@@ -146,7 +153,7 @@ public partial class PlaylistEditorPage : UserControl
                 return;
             }
 
-            var (coverRequest, coverStream) = await OpenCoverAsync(_coverFile);
+            var (coverRequest, coverStream) = await OpenCoverAsync(_coverAsset);
             await using var creationContent = coverStream;
             await viewModel.CreatePlaylistWithCoverAsync(
                 viewModel.CreatePlaylistName.Trim(), description, viewModel.CreatePlaylistVisibility,
@@ -159,24 +166,14 @@ public partial class PlaylistEditorPage : UserControl
         }
     }
 
-    private static async Task<(PictureUploadRequest Request, Stream Content)> OpenCoverAsync(IStorageFile file)
+    private static async Task<(PictureUploadRequest Request, Stream Content)> OpenCoverAsync(UploadAsset asset)
     {
-        var sizeBytes = Convert.ToInt64((await file.GetBasicPropertiesAsync()).Size);
-        if (sizeBytes <= 0)
+        if (asset.SizeBytes <= 0)
         {
             throw new InvalidDataException("The selected cover image has no readable content.");
         }
 
-        var extension = Path.GetExtension(file.Name).TrimStart('.').ToLowerInvariant();
-        var request = new PictureUploadRequest(extension, GetContentType(extension), sizeBytes);
-        return (request, await file.OpenReadAsync());
+        var request = new PictureUploadRequest(asset.FileType, asset.ContentType, asset.SizeBytes);
+        return (request, await asset.OpenRead());
     }
-
-    private static string GetContentType(string extension) => extension switch
-    {
-        "jpg" or "jpeg" => "image/jpeg",
-        "png" => "image/png",
-        "webp" => "image/webp",
-        _ => "application/octet-stream"
-    };
 }

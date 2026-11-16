@@ -22,21 +22,20 @@ internal static class WorkflowChecks
         var auth = new TestAuthentication();
         var audio = new TestPlayback();
         var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), auth);
-        var viewModel = new MusifyViewModel(api, audio, auth);
+        var navigation = new NavigationService();
+        var viewModel = new MusifyViewModel(api, audio, auth, navigation: navigation);
         await viewModel.InitializeAsync();
         Check(!viewModel.HasError, "Signed-in initialization completes: " + viewModel.ErrorMessage);
         Check(viewModel.Playlists.Single().TrackCount == 1, "Playlist summaries use the API's authoritative song count");
         Check(viewModel.HomePlaylists.Single().TrackCount == 1, "Home playlist cards reuse their loaded playlist song count");
         Check(viewModel.MyTracks.Count == 1 && viewModel.MyTracks[0].Track.OwnerUserId == "owner", "Management excludes coauthored tracks owned by another user");
 
-        var requestedRoutes = new List<string>();
-        viewModel.NavigationRequested += requestedRoutes.Add;
         viewModel.CreateAlbumCommand.Execute(null);
         viewModel.CancelEditorCommand.Execute(null);
-        Check(requestedRoutes.Last() == "Albums", "Cancelling album creation returns to the albums page");
+        Check(navigation.CurrentRoute == NativeRoute.Albums, "Cancelling album creation returns to the albums page");
         viewModel.CreatePlaylistCommand.Execute(null);
         viewModel.CancelEditorCommand.Execute(null);
-        Check(requestedRoutes.Last() == "Library", "Cancelling playlist creation still returns to the library");
+        Check(navigation.CurrentRoute == NativeRoute.Library, "Cancelling playlist creation still returns to the library");
 
         Check(StatusLabel("Pending") == "Queued" && StatusLabel("Processing") == "Processing" &&
               StatusLabel("Completed") == "Processed" && StatusLabel("Failed") == "Errors",

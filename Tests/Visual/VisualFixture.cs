@@ -5,6 +5,8 @@ using Native.Core.Models;
 using Native.Core.Playback;
 using Native.Core.Services;
 using Native.Core.ViewModels;
+using Native.App;
+using Native.Shell.Services;
 
 namespace Native.Tests.Visual;
 
@@ -27,14 +29,16 @@ internal sealed class VisualFixture : IDisposable
         _httpClient = new HttpClient(_handler);
         var options = new MusifyApiOptions(new Uri("http://127.0.0.1:1/api/"));
         var api = new MusifyApiClient(_httpClient, options, authentication);
-        ViewModel = new MusifyViewModel(api, _playback, authentication, dispatchToUi: action =>
-        {
-            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) action();
-            else Avalonia.Threading.Dispatcher.UIThread.Post(action);
-        });
+        var navigation = new NavigationService();
+        var dispatcher = new AvaloniaUiDispatcher();
+        ViewModel = new MusifyViewModel(api, _playback, authentication, uiDispatcher: dispatcher, navigation: navigation);
+        Composition = AppComposition.CreateForTesting(ViewModel, _httpClient, navigation, dispatcher);
     }
 
     public MusifyViewModel ViewModel { get; }
+    public AppComposition Composition { get; }
+    public int PlaybackDisposeCount => _playback.DisposeCount;
+    public int HttpHandlerDisposeCount => _handler.DisposeCount;
     public void PrepareProfile() => _handler.ProfileMode = true;
     public void PrepareSearch() => _handler.SearchMode = true;
     public void FailCatalogRequests(bool fail) => _handler.FailCatalog = fail;
@@ -49,12 +53,12 @@ internal sealed class VisualFixture : IDisposable
     public void Dispose()
     {
         ReleaseCatalogRequests();
-        _httpClient.Dispose();
-        _playback.Dispose();
+        Composition.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private sealed class FixtureApiHandler(bool isFilled) : HttpMessageHandler
     {
+        public int DisposeCount { get; private set; }
         public bool ProfileMode { get; set; }
         public bool SearchMode { get; set; }
         public bool FailCatalog { get; set; }
@@ -180,6 +184,12 @@ internal sealed class VisualFixture : IDisposable
                 if (FailCatalog) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
             }
             return await CreateResponse(request, cancellationToken);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) DisposeCount++;
+            base.Dispose(disposing);
         }
 
         private Task<HttpResponseMessage> CreateResponse(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -341,6 +351,7 @@ internal sealed class VisualFixture : IDisposable
     {
         private double _position;
         private bool _isPlaying;
+        public int DisposeCount { get; private set; }
 
         public event Action<MediaPlaybackState>? StateChanged;
         public event Action? Ended { add { } remove { } }
@@ -359,7 +370,7 @@ internal sealed class VisualFixture : IDisposable
         public void Stop() { _isPlaying = false; _position = 0; Publish(0); }
         public void Seek(double positionSeconds) { _position = Math.Clamp(positionSeconds, 0, 166); Publish(166); }
         public void SetVolume(double volume) { }
-        public void Dispose() { }
+        public void Dispose() => DisposeCount++;
 
         private void Publish(double duration) => StateChanged?.Invoke(new MediaPlaybackState(_isPlaying, _position, duration));
     }

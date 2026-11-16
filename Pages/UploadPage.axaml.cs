@@ -2,11 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Native.Shared.Components;
 using Native.Core.Models;
+using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
@@ -21,10 +21,12 @@ public partial class UploadPage : UserControl
     private readonly HashSet<GenrePicker> _preparedPickers = [];
     private readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
     private bool _detached;
+    private CancellationTokenSource? _filePickerCancellation;
     public event Action? EditorVisibilityChanged;
     public bool IsEditorOpen => DraftEditor.IsVisible;
     public bool HasFiles => _batch?.Drafts.Count > 0;
     public UploadBatchViewModel? Batch => _batch;
+    public IFilePickerService? FilePickerService { get; set; }
 
     public UploadPage()
     {
@@ -39,7 +41,15 @@ public partial class UploadPage : UserControl
             if (DataContext is MusifyViewModel root) await root.LoadAvailableGenresAsync();
             PrepareRows();
         };
-        DetachedFromVisualTree += (_, _) => { _detached = true; _editorPreview?.Dispose(); _editorPreview = null; foreach (var preview in _previews.Values) preview.Dispose(); _previews.Clear(); };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _detached = true;
+            _filePickerCancellation?.Cancel();
+            _editorPreview?.Dispose();
+            _editorPreview = null;
+            foreach (var preview in _previews.Values) preview.Dispose();
+            _previews.Clear();
+        };
     }
 
     private void InitializeBatch()
@@ -166,40 +176,40 @@ public partial class UploadPage : UserControl
 
     private async void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_batch is null || _batch.IsBusy) return;
+        if (_batch is null || _batch.IsBusy || FilePickerService is not { } filePicker) return;
+        _filePickerCancellation?.Cancel();
+        using var pickerCancellation = new CancellationTokenSource();
+        _filePickerCancellation = pickerCancellation;
         try
         {
-            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storage is null) return;
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            await foreach (var asset in filePicker.PickAudioFilesAsync(pickerCancellation.Token))
             {
-                Title = "Choose songs",
-                AllowMultiple = true,
-                FileTypeFilter = [new FilePickerFileType("Audio files") { Patterns = ["*.mp3", "*.wav", "*.flac", "*.m4a", "*.aac", "*.ogg", "*.oga", "*.opus", "*.wma", "*.aiff", "*.aif"] }]
-            });
-            foreach (var file in files) _batch.Add(await CreateAssetAsync(file, false));
-            RefreshBatch();
+                if (_detached || pickerCancellation.IsCancellationRequested) break;
+                _batch.Add(asset);
+            }
         }
+        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception) { ShowError(exception.Message); }
+        finally
+        {
+            if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
+            if (!_detached) RefreshBatch();
+        }
     }
 
     private async Task ChooseCoverAsync(UploadDraftViewModel draft)
     {
+        if (!draft.IsEditable || _batch?.IsBusy == true || FilePickerService is not { } filePicker) return;
+        _filePickerCancellation?.Cancel();
+        using var pickerCancellation = new CancellationTokenSource();
+        _filePickerCancellation = pickerCancellation;
         try
         {
-            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storage is null || !draft.IsEditable || _batch?.IsBusy == true) return;
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Choose cover",
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }]
-            });
-            if (files.FirstOrDefault() is not { } file) return;
-            var asset = await CreateAssetAsync(file, true);
+            var asset = await filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
+            if (asset is null || _detached || pickerCancellation.IsCancellationRequested) return;
             await using var stream = await asset.OpenRead();
             var bitmap = new Bitmap(stream);
-            if (_detached) { bitmap.Dispose(); return; }
+            if (_detached || pickerCancellation.IsCancellationRequested) { bitmap.Dispose(); return; }
             if (_editing == draft)
             {
                 EditorCoverPreview.Source = bitmap;
@@ -211,17 +221,12 @@ public partial class UploadPage : UserControl
             draft.Cover = asset;
             PrepareRows();
         }
+        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception) { ShowError(exception.Message); }
-    }
-
-    private static async Task<UploadAsset> CreateAssetAsync(IStorageFile file, bool picture)
-    {
-        var type = Path.GetExtension(file.Name).TrimStart('.').ToLowerInvariant();
-        var contentType = type switch { "jpg" or "jpeg" => "image/jpeg", "png" => "image/png", "webp" => "image/webp", "mp3" => "audio/mpeg", "wav" => "audio/wav", "flac" => "audio/flac", "m4a" => "audio/mp4", "aac" => "audio/aac", "ogg" or "oga" => "audio/ogg", "opus" => "audio/opus", "wma" => "audio/x-ms-wma", "aiff" or "aif" => "audio/aiff", _ => string.Empty };
-        var size = Convert.ToInt64((await file.GetBasicPropertiesAsync()).Size);
-        if (size <= 0 || contentType.Length == 0 || picture != contentType.StartsWith("image/")) throw new InvalidOperationException("Choose a supported file with readable content.");
-        if (picture && size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose a cover smaller than 10 MB.");
-        return new UploadAsset(file.Name, type, contentType, size, file.OpenReadAsync);
+        finally
+        {
+            if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
+        }
     }
 
     private async void OnRowCoverClicked(object? sender, RoutedEventArgs eventArgs)

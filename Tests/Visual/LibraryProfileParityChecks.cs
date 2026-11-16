@@ -28,7 +28,7 @@ internal static class LibraryProfileParityChecks
     private static void CheckDesktopLibraryScrolling(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1360, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
@@ -60,7 +60,7 @@ internal static class LibraryProfileParityChecks
     private static void CheckTabletLibraryGrid(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1024, 700);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
@@ -103,7 +103,7 @@ internal static class LibraryProfileParityChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 1024, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
         fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
@@ -149,7 +149,7 @@ internal static class LibraryProfileParityChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy);
         fixture.ViewModel.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
@@ -178,7 +178,7 @@ internal static class LibraryProfileParityChecks
     private static void CheckPhoneLibraryGrid(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);

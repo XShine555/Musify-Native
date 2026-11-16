@@ -43,7 +43,7 @@ internal static class IconRenderChecks
     private static void VerifyPlayerStates()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var root = new MainView(fixture.ViewModel);
+        var root = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = root };
         window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
         fixture.ViewModel.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync().GetAwaiter().GetResult();

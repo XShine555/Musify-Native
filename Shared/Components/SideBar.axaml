@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:routes="using:Native.Core.Services"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
              x:Class="Native.Shared.Components.SideBar"
@@ -17,28 +18,28 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="NavigationStack" Spacing="8">
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Home">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Home}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Home" />
                             <TextBlock Text="Home" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Explore">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Explore}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Explore" />
                             <TextBlock Text="Explore" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Music" IsVisible="{Binding IsSignedIn}">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Music}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Music" />
                             <TextBlock Text="Music" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Albums" IsVisible="{Binding IsSignedIn}">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Albums}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Albums" />
                             <TextBlock Text="Albums" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
@@ -48,14 +49,14 @@
                             Background="{DynamicResource Musify.Brush.Border.Subtle}"
                             IsVisible="{Binding IsSignedIn}" />
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Library" IsVisible="{Binding IsSignedIn}">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Library}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Library" />
                             <TextBlock Text="Your library" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                            Click="OnNavigationClicked" Tag="Favorites" IsVisible="{Binding IsSignedIn}">
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Favorites}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <components:NavigationIcon Kind="Heart" />
                             <TextBlock Text="Favorites" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />

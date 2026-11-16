@@ -8,6 +8,8 @@ using Native;
 using Native.Core.Models;
 using Native.Core.Services;
 using Native.Core.ViewModels;
+using Native.App;
+using Native.Shell.Services;
 
 namespace Native.Tests.Visual;
 
@@ -22,14 +24,14 @@ internal static class LivePageReplay
             item => Canonical(item.Name), item => (Status: item.Value.GetProperty("status").GetInt32(), Body: item.Value.GetProperty("body").GetString()!));
         foreach (var width in new[] { 1025, 1360 })
         {
-            using var http = new HttpClient(new SnapshotHandler(responses));
-            using var playback = new VisualFixture.FixturePlayback();
+            var http = new HttpClient(new SnapshotHandler(responses));
+            var playback = new VisualFixture.FixturePlayback();
             var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("http://localhost:5111/")), authentication);
-            var model = new MusifyViewModel(api, playback, authentication, dispatchToUi: action =>
-            {
-                if (Dispatcher.UIThread.CheckAccess()) action(); else Dispatcher.UIThread.Post(action);
-            });
-            var view = new MainView(model);
+            var navigation = new NavigationService();
+            var dispatcher = new AvaloniaUiDispatcher();
+            var model = new MusifyViewModel(api, playback, authentication, uiDispatcher: dispatcher, navigation: navigation);
+            var composition = AppComposition.CreateForTesting(model, http, navigation, dispatcher);
+            var view = new MainView(composition);
             var window = new MainWindow(view) { Width = width, Height = 844 };
             window.Show();
             Wait(window, model);

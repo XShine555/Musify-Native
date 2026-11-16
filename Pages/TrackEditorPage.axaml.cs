@@ -1,27 +1,30 @@
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using Avalonia.Media.Imaging;
 using System.Globalization;
 using Native.Shared.Components;
 using Native.Core.Models;
+using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class TrackEditorPage : UserControl, IDisposable
 {
-    private IStorageFile? _coverFile;
+    private UploadAsset? _coverAsset;
     private bool _isSaving;
     private bool _isCompact;
     private bool _isInlineDesktop;
     private bool? _inlineWideLayout;
     private bool? _inlineWideModeOverride;
     private Bitmap? _preview;
+    private CancellationTokenSource? _filePickerCancellation;
     private TextBox _activeTitleInput = null!;
     private GenrePicker _activeTagsInput = null!;
     private TextBlock _activeValidationMessage = null!;
     private Button _activeSaveButton = null!;
     private Image _activeCoverPreview = null!;
+
+    public IFilePickerService? FilePickerService { get; set; }
 
     public TrackEditorPage()
     {
@@ -38,12 +41,14 @@ public partial class TrackEditorPage : UserControl, IDisposable
                 InlineTagsInput.SetOptions(root.AvailableGenres);
             }
         };
+        DetachedFromVisualTree += (_, _) => _filePickerCancellation?.Cancel();
         MobileCoverButton.SizeChanged += (_, _) => UpdateCoverSize();
         SizeChanged += (_, _) => { ApplyInlineGridLayout(); UpdateCoverSize(); };
     }
 
     public void Dispose()
     {
+        _filePickerCancellation?.Cancel();
         MobileCoverPreview.Source = DesktopCoverPreview.Source = InlineCoverPreview.Source = null;
         _preview?.Dispose();
         _preview = null;
@@ -141,36 +146,33 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
+        if (FilePickerService is not { } filePicker) return;
+        _filePickerCancellation?.Cancel();
+        using var pickerCancellation = new CancellationTokenSource();
+        _filePickerCancellation = pickerCancellation;
         try
         {
-            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storage is null) return;
-
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            if (await filePicker.PickImageAsync(ImagePickerPurpose.TrackCover, pickerCancellation.Token) is { } selectedAsset &&
+                !pickerCancellation.IsCancellationRequested)
             {
-                Title = "Choose a new song cover",
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"] }]
-            });
-
-            var selectedFile = files.FirstOrDefault();
-            if (selectedFile is not null)
-            {
-                var size = (await selectedFile.GetBasicPropertiesAsync()).Size;
-                if (size is null or 0 || size > 10 * 1024 * 1024) throw new InvalidOperationException("Choose a cover smaller than 10 MB with readable content.");
-                await using var stream = await selectedFile.OpenReadAsync();
+                await using var stream = await selectedAsset.OpenRead();
                 var preview = new Bitmap(stream);
-                if (TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
-                _coverFile = selectedFile;
+                if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null) { preview.Dispose(); return; }
+                _coverAsset = selectedAsset;
                 _activeCoverPreview.Source = preview;
                 if (_isCompact) MobileCoverPlaceholder.IsVisible = false;
                 _preview?.Dispose();
                 _preview = preview;
             }
         }
+        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
             ShowError($"Unable to open the selected cover image: {exception.Message}");
+        }
+        finally
+        {
+            if (ReferenceEquals(_filePickerCancellation, pickerCancellation)) _filePickerCancellation = null;
         }
     }
 
@@ -185,7 +187,7 @@ public partial class TrackEditorPage : UserControl, IDisposable
         DesktopExplicitIndicator.IsChecked = track.Track.IsExplicit;
         DesktopSongIndex.Text = $"Song {root.MyTracks.IndexOf(track) + 1} of {root.MyTracks.Count}";
         MobileCoverPlaceholder.IsVisible = string.IsNullOrWhiteSpace(track.CoverUrl);
-        _coverFile = null;
+        _coverAsset = null;
         MobileCoverPreview.Source = DesktopCoverPreview.Source = InlineCoverPreview.Source = null;
         _preview?.Dispose();
         _preview = null;
@@ -245,23 +247,22 @@ public partial class TrackEditorPage : UserControl, IDisposable
         UpdateSaveState();
         try
         {
-            if (_coverFile is null)
+            var coverAsset = _coverAsset;
+            if (coverAsset is null)
             {
                 await viewModel.UpdateTrackAsync(track.Id, new TrackUpdateRequest(title, tags, null));
             }
             else
             {
-                var coverSize = Convert.ToInt64((await _coverFile.GetBasicPropertiesAsync()).Size);
-                if (coverSize <= 0)
+                if (coverAsset.SizeBytes <= 0)
                 {
                     ShowError("The selected cover image has no readable content.");
                     return;
                 }
 
-                var extension = Path.GetExtension(_coverFile.Name).TrimStart('.').ToLowerInvariant();
-                await using var content = await _coverFile.OpenReadAsync();
+                await using var content = await coverAsset.OpenRead();
                 await viewModel.UpdateTrackWithCoverAsync(track.Id, title, tags,
-                    new PictureUploadRequest(extension, GetContentType(extension), coverSize), content);
+                    new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes), content);
             }
 
             if (viewModel.HasError)
@@ -296,11 +297,4 @@ public partial class TrackEditorPage : UserControl, IDisposable
         MobileValidationMessage.IsVisible = DesktopValidationMessage.IsVisible = InlineValidationMessage.IsVisible = false;
     }
 
-    private static string GetContentType(string extension) => extension switch
-    {
-        "jpg" or "jpeg" => "image/jpeg",
-        "png" => "image/png",
-        "webp" => "image/webp",
-        _ => "application/octet-stream"
-    };
 }

@@ -17,13 +17,13 @@ internal static class CatalogAuditChecks
         foreach (var width in new[] { 1360, 1025, 390 })
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = 700, Content = view };
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Search.Genres.Count > 0);
 
             Control navigation = width > 1024 ? view.FindControl<SideBar>("DesktopNavigation")! : view.FindControl<BottomNavigation>("NavigationBar")!;
-            var exploreButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag as string == "Explore");
+            var exploreButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.NativeRoute.Explore);
             Check(exploreButton.Cursor?.ToString() == "Hand", "Enabled navigation uses the hand cursor");
             Click(window, exploreButton);
             var explorePage = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -74,7 +74,7 @@ internal static class CatalogAuditChecks
             var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Check(profile.DataContext == fixture.ViewModel && fixture.ViewModel.ProfileUser?.Id == selectedUser.Id,
                 "Clicking a user result opens that user's profile");
-            var homeButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag as string == "Home");
+            var homeButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.NativeRoute.Home);
             Click(window, homeButton);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is HomePage);
             Check(view.FindControl<ContentControl>("PageHost")!.Content is HomePage,

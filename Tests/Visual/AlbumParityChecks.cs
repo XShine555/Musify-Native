@@ -18,7 +18,7 @@ internal static class AlbumParityChecks
         foreach (var width in new[] { 1360, 1025, 390 })
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = 844, Content = view };
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.MyTracks.Count > 0);

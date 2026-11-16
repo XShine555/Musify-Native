@@ -9,23 +9,22 @@ using Native.Core.Playback;
 using Native.Playback;
 using Native.Shared.Components;
 using Native.Core.Services;
-using Native.Services;
+using Native.App;
 using Native.Core.ViewModels;
 
-namespace Native;
+namespace Native.Shell;
 
 public partial class MainView : UserControl, IDisposable, IAsyncDisposable
 {
-    private readonly HttpClient? _httpClient;
-    private readonly HttpClient? _authenticationHttpClient;
+    private readonly AppComposition _composition;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogService;
     private readonly MusifyViewModel _viewModel;
     private bool _initialized;
     private bool _isQueueOpen;
     private bool _isFullScreenQueue;
     private readonly MusicContextMenuController _musicContextMenu;
     private TrackEditorPage? _activeTrackEditor;
-    private string _activePageName = "Home";
-    private string _previousPageName = "Home";
     private Task? _disposeTask;
 
     public void SetDesktopHeader(bool integrated, double captionInset)
@@ -34,62 +33,32 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         UpdateLayoutMode();
     }
 
-    public MainView()
-        : this(new HttpClient(), new HttpClient(), null)
-    {
-    }
-
-    public MainView(MusifyViewModel viewModel)
-        : this(null, null, viewModel)
-    {
-    }
-
-    private MainView(HttpClient? httpClient, HttpClient? authenticationHttpClient, MusifyViewModel? viewModel)
+    public MainView(AppComposition composition)
     {
         InitializeComponent();
-        _httpClient = httpClient;
-        _authenticationHttpClient = authenticationHttpClient;
-
-        if (viewModel is not null)
-        {
-            _viewModel = viewModel;
-        }
-        else
-        {
-            var playback = PlaybackFactory.Create();
-            try
-            {
-                var authentication = new AuthenticationService(_authenticationHttpClient!, null, SecureSessionStoreFactory.Create(),
-                    AuthenticationRedirectFlowFactory.Create());
-                var options = MusifyApiOptions.FromEnvironment();
-                var api = new MusifyApiClient(_httpClient!, options, authentication);
-                var remoteQueue = new RemoteQueueClient(_httpClient!, options, authentication);
-                _viewModel = new MusifyViewModel(api, playback, authentication, remoteQueue,
-                    action => Dispatcher.UIThread.Post(action));
-            }
-            catch (InvalidOperationException)
-            {
-                _viewModel = new MusifyViewModel(playback);
-            }
-        }
+        _composition = composition;
+        _composition.AttachView(this);
+        _viewModel = composition.ViewModel;
+        _navigation = composition.NavigationService;
+        _dialogService = composition.DialogService;
 
         DataContext = _viewModel;
-        _musicContextMenu = new MusicContextMenuController(this, _viewModel, RequestPlaylistDeletion);
-        DesktopNavigation.PageRequested += NavigateToPage;
-        NavigationBar.PageRequested += NavigateToPage;
-        TopBar.RouteRequested += NavigateToPage;
+        _musicContextMenu = new MusicContextMenuController(this, _viewModel, _dialogService);
+        DesktopNavigation.PageRequested += RequestNavigation;
+        NavigationBar.PageRequested += RequestNavigation;
+        TopBar.RouteRequested += RequestNavigation;
         TopBar.SearchRequested += OnTopBarSearchRequested;
         PlayerBar.QueueRequested += ToggleQueue;
         PlayerBar.NowPlayingRequested += OpenNowPlaying;
         DesktopQueue.CloseRequested += CloseDesktopQueue;
         FullscreenQueue.CloseRequested += CloseQueuePage;
-        _viewModel.NavigationRequested += NavigateToPage;
-        _viewModel.UploadRequested += () => NavigateToPage("Upload");
-        _viewModel.CreatePlaylistRequested += () => NavigateToPage("PlaylistEditor");
+        _navigation.NavigationRequested += OnNavigationRequested;
+        _navigation.SetGuard(CanNavigate);
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         SizeChanged += (_, _) => UpdateLayoutMode();
         Loaded += OnLoaded;
-        NavigateToPage("Home");
+        RenderRoute(_navigation.CurrentRoute);
+        DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
     private async void OnLoaded(object? sender, RoutedEventArgs eventArgs)
@@ -106,45 +75,28 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
 
     private async Task DisposeServicesAsync()
     {
-        _activeTrackEditor?.Dispose();
+        _navigation.NavigationRequested -= OnNavigationRequested;
+        _navigation.SetGuard(null);
+        _musicContextMenu.Dispose();
+        CloseNowPlaying();
+        if (_activeTrackEditor is { } trackEditor)
+        {
+            if (PageHost.Content is MusicPage musicPage) musicPage.UnmountInlineEditor(trackEditor);
+            if (ReferenceEquals(TrackEditorHost.Content, trackEditor)) TrackEditorHost.Content = null;
+            _activeTrackEditor = null;
+            trackEditor.Dispose();
+        }
+        DialogHost.Content = null;
+        DialogHost.IsVisible = false;
+        SetDialogBackgroundState(false);
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        try
-        {
-            await _viewModel.DisposeAsync();
-        }
-        finally
-        {
-            _httpClient?.Dispose();
-            _authenticationHttpClient?.Dispose();
-        }
+        await _composition.DisposeAsync();
     }
 
-    private void RequestPlaylistDeletion(Native.Core.Models.Playlist playlist)
+    private async void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
     {
-        if (DialogHost.Content is not null) return;
-        var confirmation = new ConfirmationPanel
-        {
-            Message = $"Delete playlist ‘{playlist.Name}’ permanently?",
-            DataContext = _viewModel
-        };
-
-        void Close()
-        {
-            DialogHost.IsVisible = false;
-            DialogHost.Content = null;
-            SetDialogBackgroundState(false);
-        }
-
-        confirmation.Cancelled += (_, _) => Close();
-        confirmation.Confirmed += async (_, _) =>
-        {
-            Close();
-            await _viewModel.DeletePlaylistAsync(playlist.Id);
-        };
-        DialogHost.Content = confirmation;
-        DialogHost.IsVisible = true;
-        SetDialogBackgroundState(true);
-        confirmation.IsOpen = true;
+        try { await DisposeAsync(); }
+        catch (Exception error) { System.Diagnostics.Trace.WriteLine($"Native host cleanup: {error.GetType().Name}."); }
     }
 
     private void OpenNowPlaying()
@@ -167,9 +119,24 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         UpdateLayoutMode();
     }
 
-    private void NavigateToPage(string pageName)
+    private bool CanNavigate(NativeRoute route) =>
+        DialogHost.Content is not ConfirmationPanel &&
+        !(_viewModel.IsSignedIn && _navigation.CurrentRoute == NativeRoute.Upload && PageHost.Content is UploadPage { Batch.IsBusy: true });
+
+    private void RequestNavigation(NativeRoute route) => _navigation.Navigate(route);
+
+    private void OnNavigationRequested(NativeRoute route)
     {
-        if (_viewModel.IsSignedIn && PageHost.Content is UploadPage { Batch.IsBusy: true }) return;
+        if (route == NativeRoute.Account)
+        {
+            _ = _viewModel.OpenOwnProfileCommand.ExecuteAsync();
+            return;
+        }
+        RenderRoute(route);
+    }
+
+    private void RenderRoute(NativeRoute pageRoute)
+    {
         CloseNowPlaying();
         if (_activeTrackEditor is { } previousTrackEditor)
         {
@@ -182,9 +149,9 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             _activeTrackEditor = null;
             previousTrackEditor.Dispose();
         }
-        if (pageName == "PlaylistEditor")
+        if (pageRoute == NativeRoute.PlaylistEditor)
         {
-            DialogHost.Content = new PlaylistEditorPage { DataContext = _viewModel };
+            DialogHost.Content = new PlaylistEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel };
             DialogHost.IsVisible = true;
             SetDialogBackgroundState(true);
             return;
@@ -192,9 +159,9 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         DialogHost.IsVisible = false;
         DialogHost.Content = null;
         SetDialogBackgroundState(false);
-        if (pageName == "TrackEditor")
+        if (pageRoute == NativeRoute.TrackEditor)
         {
-            var editor = new TrackEditorPage { DataContext = _viewModel };
+            var editor = new TrackEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel };
             _activeTrackEditor = editor;
             if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
             {
@@ -212,15 +179,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         }
         TrackEditorHost.IsVisible = false;
         TrackEditorHost.Content = null;
-        if (pageName == "Account")
+        if (pageRoute == NativeRoute.Queue && Bounds.Width <= 1024)
         {
-            _viewModel.OpenOwnProfileCommand.Execute(null);
-            return;
-        }
-        if (pageName == "Queue" && Bounds.Width <= 1024)
-        {
-            _previousPageName = _activePageName;
-            _activePageName = pageName;
             FullscreenQueue.DataContext = _viewModel;
             _isFullScreenQueue = true;
             FullscreenQueue.IsVisible = true;
@@ -228,32 +188,23 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             return;
         }
 
-        if (pageName != "Queue")
-        {
-            _previousPageName = _activePageName;
-        }
-
-        _activePageName = pageName;
         _isFullScreenQueue = false;
         FullscreenQueue.IsVisible = false;
-        TopBar.SetPage(pageName);
+        TopBar.SetPage(pageRoute);
 
-        Control page = pageName switch
+        Control page = pageRoute switch
         {
-            "Search" => new SearchPage(),
-            "Explore" => new ExplorePage(),
-            "Albums" => new AlbumsPage(),
-            "Library" => new LibraryPage(),
-            "Favorites" => new FavoritesPage(),
-            "Music" => new MusicPage(),
-            "Upload" => new UploadPage(),
-            "PlaylistEditor" => new PlaylistEditorPage(),
-            "AlbumEditor" => new AlbumEditorPage(),
-            "TrackEditor" => new TrackEditorPage(),
-            "Collection" => new CollectionDetailPage(),
-            "Queue" => new QueuePanel(),
-            "Account" => new AccountPanel(),
-            "UserProfile" => new UserProfilePage(),
+            NativeRoute.Search => new SearchPage(),
+            NativeRoute.Explore => new ExplorePage(),
+            NativeRoute.Albums => new AlbumsPage(),
+            NativeRoute.Library => new LibraryPage(),
+            NativeRoute.Favorites => new FavoritesPage(),
+            NativeRoute.Music => new MusicPage(),
+            NativeRoute.Upload => new UploadPage { FilePickerService = _composition.FilePickerService },
+            NativeRoute.AlbumEditor => new AlbumEditorPage { FilePickerService = _composition.FilePickerService },
+            NativeRoute.Collection => new CollectionDetailPage(),
+            NativeRoute.Queue => new QueuePanel(),
+            NativeRoute.UserProfile => new UserProfilePage(),
             _ => new HomePage()
         };
         page.DataContext = _viewModel;
@@ -272,24 +223,22 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             {
                 _viewModel.Search.SelectedGenre = genre;
                 _viewModel.SearchText = string.Empty;
-                NavigateToPage("Search");
+                _navigation.Navigate(NativeRoute.Search);
                 _viewModel.Search.SearchCommand.Execute(null);
             };
         }
 
         if (page is LibraryPage libraryPage)
         {
-            libraryPage.PageRequested += NavigateToPage;
+            libraryPage.PageRequested += RequestNavigation;
         }
 
-        NavigationBar.SetActivePage(pageName);
-        DesktopNavigation.SetActivePage(pageName);
+        NavigationBar.SetActivePage(pageRoute);
+        DesktopNavigation.SetActivePage(pageRoute);
         UpdateLayoutMode();
     }
 
-    private void OnTopBarRouteRequested(string pageName) => NavigateToPage(pageName);
-
-    private void SetDialogBackgroundState(bool isOpen)
+    internal void SetDialogBackgroundState(bool isOpen)
     {
         foreach (var control in new Control[] { Workspace, DesktopNavigation, NavigationBar, TopBar, PlayerBar })
         {
@@ -301,7 +250,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
     private void OnTopBarSearchRequested()
     {
         _viewModel.Search.SelectedGenre = null;
-        NavigateToPage("Search");
+        _navigation.Navigate(NativeRoute.Search);
         _viewModel.Search.SearchCommand.Execute(null);
     }
 
@@ -314,7 +263,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
             return;
         }
 
-        NavigateToPage("Queue");
+        _navigation.Navigate(NativeRoute.Queue);
     }
 
     private void CloseDesktopQueue()
@@ -323,7 +272,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         UpdateLayoutMode();
     }
 
-    private void CloseQueuePage() => NavigateToPage(_previousPageName);
+    private void CloseQueuePage() => _navigation.GoBack();
 
     private void UpdateLayoutMode()
     {
@@ -359,7 +308,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         Workspace.IsVisible = !isFullScreenQueue;
         PlayerBar.IsVisible = hasPlayer && !isFullScreenQueue;
         Workspace.Classes.Set("mobile", !isDesktop);
-        var fullScreenEditor = !isDesktop && (_activePageName == "AlbumEditor" || PageHost.Content is UploadPage { HasFiles: true });
+        var fullScreenEditor = !isDesktop && (_navigation.CurrentRoute == NativeRoute.AlbumEditor || PageHost.Content is UploadPage { HasFiles: true });
         Grid.SetRow(Workspace, fullScreenEditor ? 0 : 1);
         Grid.SetRowSpan(Workspace, fullScreenEditor ? 5 : 1);
         if (fullScreenEditor)

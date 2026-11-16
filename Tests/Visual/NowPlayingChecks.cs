@@ -16,7 +16,7 @@ internal static class NowPlayingChecks
     private static void CaptureDisabledPlayer(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
         Pump(window);
@@ -38,7 +38,7 @@ internal static class NowPlayingChecks
     private static void RunWidth(int width, string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = 844, Content = view };
         window.Show();
         Pump(window);

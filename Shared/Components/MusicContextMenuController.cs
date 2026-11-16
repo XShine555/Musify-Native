@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Native.Core.Models;
+using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Shared.Components;
@@ -16,23 +17,25 @@ namespace Native.Shared.Components;
 /// MusicContextMenu. One handler on the shell serves every page that renders those items.
 /// Actions the client cannot perform yet (queue insertion, sharing) are not offered or are shown disabled.
 /// </summary>
-public sealed class MusicContextMenuController
+public sealed class MusicContextMenuController : IDisposable
 {
     private readonly Control _host;
     private readonly MusifyViewModel _viewModel;
-    private readonly Action<Playlist> _requestPlaylistDeletion;
+    private readonly IDialogService _dialogService;
     private ContextMenu? _activeMenu;
+    private bool _disposed;
 
-    public MusicContextMenuController(Control host, MusifyViewModel viewModel, Action<Playlist> requestPlaylistDeletion)
+    public MusicContextMenuController(Control host, MusifyViewModel viewModel, IDialogService dialogService)
     {
         _host = host;
         _viewModel = viewModel;
-        _requestPlaylistDeletion = requestPlaylistDeletion;
+        _dialogService = dialogService;
         host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
     }
 
     private void OnContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
     {
+        if (_disposed) return;
         if (eventArgs.Handled || eventArgs.Source is not Visual source) return;
         if (!TryResolveTarget(source, out var anchor, out var track, out var collection)) return;
 
@@ -52,6 +55,15 @@ public sealed class MusicContextMenuController
         _activeMenu = menu;
         anchor.ContextMenu = menu;
         menu.Open(anchor);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _host.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
+        _activeMenu?.Close();
+        _activeMenu = null;
     }
 
     private static bool TryResolveTarget(Visual source, out Control anchor, out TrackViewModel? track, out CollectionViewModel? collection)
@@ -144,9 +156,15 @@ public sealed class MusicContextMenuController
         if (collection.Playlist is { } playlist && _viewModel.IsSignedIn &&
             _viewModel.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
         {
-            items.Add(Action("Delete playlist", "TrashOutlined", true, () => _requestPlaylistDeletion(playlist)));
+            items.Add(Action("Delete playlist", "TrashOutlined", true, () => _ = ConfirmPlaylistDeletionAsync(playlist)));
         }
         return items;
+    }
+
+    private async Task ConfirmPlaylistDeletionAsync(Playlist playlist)
+    {
+        if (await _dialogService.ConfirmAsync($"Delete playlist ‘{playlist.Name}’ permanently?"))
+            await _viewModel.DeletePlaylistAsync(playlist.Id);
     }
 
     private MenuItem Action(string header, string icon, bool enabled, Action invoke)

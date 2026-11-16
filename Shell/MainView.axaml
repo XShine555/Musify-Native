@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
-             x:Class="Native.MainView"
+             x:Class="Native.Shell.MainView"
              Foreground="{DynamicResource Musify.Brush.Text.Primary}"
              FontFamily="{DynamicResource Musify.Typography.FontFamily}"
              FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"

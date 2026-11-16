@@ -30,7 +30,7 @@ internal static class CompactHoverChecks
     private static void Check(int width, string page)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = 844, Content = view };
         window.Show();
         Pump(window);

@@ -22,7 +22,7 @@ internal static class UploadAuditChecks
         foreach (var (width, height) in new[] { (1360, 800), (1025, 560) })
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
             Pump(window);
@@ -152,7 +152,7 @@ internal static class UploadAuditChecks
     private static void VerifyFailedDraftRemoval(int width, int height)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
         Pump(window);

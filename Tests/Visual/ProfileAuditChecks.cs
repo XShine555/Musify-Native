@@ -27,7 +27,7 @@ internal static class ProfileAuditChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareVisitorProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
@@ -68,7 +68,7 @@ internal static class ProfileAuditChecks
     {
         using var fixture = new VisualFixture(VisualState.Filled);
         fixture.PrepareProfile();
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();

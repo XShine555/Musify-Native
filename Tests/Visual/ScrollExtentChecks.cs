@@ -15,7 +15,7 @@ internal static class ScrollExtentChecks
             foreach (var page in new[] { "Home", "Explore" })
             {
                 using var fixture = new VisualFixture(state);
-                var view = new MainView(fixture.ViewModel);
+                var view = new MainView(fixture.Composition);
                 var window = new Window { Width = width, Height = 844, Content = view };
                 window.Show();
                 Pump(window);

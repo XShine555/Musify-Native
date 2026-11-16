@@ -5,7 +5,7 @@
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:components="using:Native.Shared.Components"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="Native.MainWindow"
+        x:Class="Native.Shell.MainWindow"
         Title="Musify"
         Width="1360"
         Height="860"

@@ -63,7 +63,7 @@ Detailed build, test, formatter, and visual comparison output is preserved in `.
 
 ## Phase 2 — Core boundary and MVVM toolkit
 
-Status: complete; awaiting parent review.
+Status: complete; parent review approved.
 
 Phase 2 changes:
 
@@ -90,3 +90,32 @@ Validation results:
 | Diff hygiene | Pass: `git diff --check` is clean. |
 
 Detailed build, test, formatter, and visual comparison output is preserved in `.artifacts/refactor/phase-2/`. Environment notes: the sandbox could not reach NuGet for the new package, so `CommunityToolkit.Mvvm` was restored once through the approved project-scoped restore and is now cached. The desktop-only VisualTests project-reference build needs `-m:1` in this environment; its parallel child-worker negotiation exited with no reported errors. Formatting workspace Android-reference warnings remain an environment limitation, covered by the separate passing Android build. No device, emulator, browser, or real service was used.
+
+## Phase 3 — Composition, navigation, and UI services
+
+Status: complete; awaiting parent review.
+
+Phase 3 changes:
+
+- Add the app-side AppComposition root, which creates exactly one shared HttpClient for authentication, API access, and remote playback. It owns the application services and playback resources, keeps anonymous playback available when service configuration is absent or invalid, and cleans up partial construction failures. MainView no longer constructs services. Desktop shutdown keeps its bounded three-second disposal; Android host detachment disposes its attached composition.
+- Add Core contracts for typed NativeRoute navigation, asynchronous confirmation, file picking, and UI dispatch. NavigationService owns route history, guards, account intent, transient editor routes, queue return, and repeat-route refresh events. Migrate route sources to enum values and XAML x:Static route tags.
+- Move shell views to Shell/ and app startup/composition to App/. Add Avalonia dialog and dispatcher adapters under Shell/Services/. Playlist-delete confirmation is awaitable and resolves false for cancellation, disposal, or an occupied modal. Dialog teardown removes handlers and restores shell blur/input state.
+- Move StorageProvider dialogs, filters, image metadata checks, and audio validation into AvaloniaFilePickerService. Async audio enumeration preserves the accepted file prefix if a later selected file is invalid; image purpose retains each editor's caption/error behavior. Per-view cancellation discards selections after detachment.
+- Migrate the context-menu confirmation and visual fixture to injected services/composition. Add navigation, dialog/composition cleanup, queue-back, and attached-page regression checks. Preserve the existing rendered route behavior and all 95 baseline visual captures.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false; 0 errors. Two AVLN3001 warnings note that MainView and MainWindow have no public parameterless constructor because they require injected composition. The injected startup path passed the headless window mode; no constructor or warning suppression was added. |
+| Android build | Pass: dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false; 0 errors, same two AVLN3001 warnings. No device or emulator was used. |
+| Console checks | Pass: dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false, including typed navigation checks. |
+| VisualTests build | Pass: dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
+| Focused visual modes | Pass: window, pages, and interactions modes. These cover injected MainWindow startup/shutdown, typed navigation/editor transitions, and shell interactions. |
+| Full visual checks | Pass: ran headless VisualTests at 390, 768, 1025, 1200, and 1360 px, with output under .artifacts/refactor/phase-3/visual/. |
+| Visual parity | Pass: 95 phase3 PNGs match the 95 phase2 PNGs by SHA256; 0 changed/missing and 0 extra captures. |
+| Formatter | Pass: dotnet format Native.slnx --verify-no-changes --no-restore --severity warn; exit code 0. The formatter workspace warns that Android references did not load. The Android target was built separately. |
+| Boundaries | Pass: one app-created HttpClient is passed to authentication, API, and remote playback. MainView receives composition and uses Core service contracts; Core has no Avalonia/platform dependency. |
+| Diff hygiene | Pass: git diff --check is clean. |
+
+The full MainView code-behind remains 368 lines as shell route rendering/layout orchestration; phase 5 is responsible for extracting reusable layout/presenter components. It was not split into partial classes to mask its size. Detailed command output is under .artifacts/refactor/phase-3/ (ignored build/verification artifacts). No real service, device, emulator, or browser was used.

@@ -21,7 +21,7 @@ internal static class DesktopWindowChecks
         {
             Application.Current!.RequestedThemeVariant = theme;
             using var fixture = new VisualFixture(VisualState.Filled);
-            var view = new MainView(fixture.ViewModel);
+            var view = new MainView(fixture.Composition);
             var window = new MainWindow(view);
             window.Show(); Pump(window);
             var titleBar = window.FindControl<Grid>("TitleBar")!;
@@ -77,14 +77,14 @@ internal static class DesktopWindowChecks
             while (!closed && Environment.TickCount64 - started < 4000) { Pump(window); Thread.Sleep(5); }
             Check(closed, "The custom close control preserves application shutdown cleanup");
             using var anonymousFixture = new VisualFixture(VisualState.Anonymous);
-            var anonymousView = new MainView(anonymousFixture.ViewModel);
+            var anonymousView = new MainView(anonymousFixture.Composition);
             var anonymousWindow = new MainWindow(anonymousView);
             anonymousWindow.Show(); Pump(anonymousWindow);
             var guest = anonymousView.FindControl<TopBar>("TopBar")!.FindControl<Button>("GuestAccountButton")!;
             Check(guest.IsEffectivelyVisible, "Signed-out users retain the sign-in action in the integrated header");
             Save(anonymousWindow, directory, "native-desktop-window-guest-" + theme);
             var accountRequested = false;
-            anonymousView.FindControl<TopBar>("TopBar")!.RouteRequested += destination => accountRequested = destination == "Account";
+            anonymousView.FindControl<TopBar>("TopBar")!.RouteRequested += destination => accountRequested = destination == Native.Core.Services.NativeRoute.Account;
             guest.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(anonymousWindow);
             Check(accountRequested, "The integrated sign-in action retains the existing account workflow");
             anonymousWindow.Close();

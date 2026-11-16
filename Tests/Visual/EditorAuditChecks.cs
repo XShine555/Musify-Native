@@ -28,7 +28,7 @@ internal static class EditorAuditChecks
     private static void VerifyPlaylistCreation()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Playlists.Count > 0);
@@ -55,7 +55,7 @@ internal static class EditorAuditChecks
     private static void VerifyPlaylistAtShortDesktopHeight()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1025, Height = 560, Content = view };
         window.Show(); Pump(window);
         fixture.ViewModel.CreatePlaylistCommand.Execute(null); Pump(window);
@@ -73,7 +73,7 @@ internal static class EditorAuditChecks
     private static void VerifyAlbumFitsNarrowDesktop()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1100, Height = 560, Content = view };
         window.Show(); Pump(window);
         fixture.ViewModel.CreateAlbumCommand.Execute(null); Pump(window);
@@ -88,7 +88,7 @@ internal static class EditorAuditChecks
     private static void VerifyTrackEditorStateAcrossResponsiveModes(string directory)
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
         window.Show(); Pump(window);
         Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.MyTracks.Count > 0);
@@ -151,7 +151,7 @@ internal static class EditorAuditChecks
     private static void VerifyUploadDraftEditorCanBeCancelled()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 560, Content = view };
         window.Show(); Pump(window);
         fixture.ViewModel.UploadCommand.Execute(null); Pump(window);
@@ -197,7 +197,7 @@ internal static class EditorAuditChecks
     private static void VerifyMobileAlbumSongSelectionNavigation()
     {
         using var fixture = new VisualFixture(VisualState.Filled);
-        var view = new MainView(fixture.ViewModel);
+        var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 844, Content = view };
         window.Show(); Pump(window);
         Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.MyTracks.Count > 0);
