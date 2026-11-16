@@ -1,5 +1,3 @@
-using System.Collections.Specialized;
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
@@ -11,8 +9,7 @@ namespace Native.Features.Profile;
 
 public partial class UserProfilePage : UserControl
 {
-    private ProfileViewModel? _viewModel;
-    private bool _showAllSongs;
+    private UserProfilePageViewModel? _viewModel;
 
     public UserProfilePage()
     {
@@ -30,88 +27,38 @@ public partial class UserProfilePage : UserControl
         DetachedFromVisualTree += (_, _) => UnbindViewModel();
     }
 
+    private bool ShowingAllSongs => _viewModel?.ShowAllSongs == true;
+
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = DataContext as ProfileViewModel;
-        if (_viewModel is not null)
-        {
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            _viewModel.ProfilePlaylists.CollectionChanged += OnProfileCollectionsChanged;
-            _viewModel.ProfileTracks.CollectionChanged += OnProfileTracksChanged;
-            _viewModel.ProfileAlbums.CollectionChanged += OnProfileCollectionsChanged;
-        }
-        UpdateProfileContent();
+        _viewModel = DataContext as UserProfilePageViewModel;
+        if (_viewModel is null) return;
+        _viewModel.PresentationChanged += OnPresentationChanged;
+        _viewModel.Activate();
     }
 
     private void UnbindViewModel()
     {
         if (_viewModel is null) return;
-        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel.ProfilePlaylists.CollectionChanged -= OnProfileCollectionsChanged;
-        _viewModel.ProfileTracks.CollectionChanged -= OnProfileTracksChanged;
-        _viewModel.ProfileAlbums.CollectionChanged -= OnProfileCollectionsChanged;
+        _viewModel.PresentationChanged -= OnPresentationChanged;
+        _viewModel.Deactivate();
         _viewModel = null;
     }
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+    private void OnPresentationChanged() => UpdateResponsiveLayout(Bounds.Width);
+
+    private void OnSeeAllSongsClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (eventArgs.PropertyName is nameof(ProfileViewModel.ProfileUser) or nameof(ProfileViewModel.IsFollowingProfile))
-            UpdateProfileContent();
-    }
-
-    private void OnProfileCollectionsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateProfileContent();
-    private void OnProfileTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateProfileContent();
-
-    private void UpdateProfileContent()
-    {
-        if (_viewModel?.ProfileUser is not { } profile)
-        {
-            ProfileHeader.IsVisible = false;
-            EmptyProfile.IsVisible = false;
-            PlaylistsSection.IsVisible = false;
-            CreatedSongsSection.IsVisible = false;
-            AlbumsSection.IsVisible = false;
-            return;
-        }
-
-        ProfileHeader.IsVisible = true;
-        var emptyVisitor = !_viewModel.IsOwnProfile &&
-                           _viewModel.ProfileTracks.Count == 0 &&
-                           _viewModel.ProfileAlbums.Count == 0 &&
-                           _viewModel.ProfilePlaylists.Count == 0;
-        EmptyProfile.IsVisible = emptyVisitor && !_showAllSongs;
-        AllSongsNavigation.IsVisible = _showAllSongs;
-        ProfileHeader.IsVisible = !_showAllSongs;
-        PlaylistsSection.IsVisible = !emptyVisitor && !_showAllSongs;
-        CreatedSongsSection.IsVisible = !emptyVisitor || _showAllSongs;
-        AlbumsSection.IsVisible = !emptyVisitor && !_showAllSongs;
-        CreatedSongsHeading.IsVisible = !_showAllSongs;
-        CreatedSongsHeadingRow.IsVisible = !_showAllSongs;
-        SeeAllSongsButton.IsVisible = !_showAllSongs;
-        AllSongsCount.Text = $"{_viewModel.ProfileTracks.Count} {(_viewModel.ProfileTracks.Count == 1 ? "song" : "songs")}";
-        ProfileCounts.Text = $"{profile.FollowersCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} followers · {profile.FollowingCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} following";
-        FollowButton.Content = _viewModel.IsFollowingProfile ? "Unfollow" : "Follow";
-        FollowButton.IsVisible = !_viewModel.IsOwnProfile;
-        EmptyStateContent.ActionLabel = _viewModel.IsFollowingProfile ? "Dejar de seguir" : "Seguir";
-        EmptyStateContent.ActionCommand = _viewModel.ToggleFollowCommand;
-        var initials = string.Join(string.Empty, profile.Name.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Take(2).Select(part => part[..1])).ToUpperInvariant();
-        InitialsText.Text = initials;
-        UpdateResponsiveLayout(Bounds.Width);
-    }
-
-    private void OnSeeAllSongsClickeded(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        _showAllSongs = true;
-        UpdateProfileContent();
+        if (_viewModel is null) return;
+        _viewModel.ShowAllSongs = true;
         ProfileScroll.Offset = new Vector(0, 0);
     }
 
-    private void OnBackToProfileClickeded(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private void OnBackToProfileClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        _showAllSongs = false;
-        UpdateProfileContent();
+        if (_viewModel is null) return;
+        _viewModel.ShowAllSongs = false;
         ProfileScroll.Offset = new Vector(0, 0);
     }
 
@@ -119,7 +66,7 @@ public partial class UserProfilePage : UserControl
     {
         var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
         var isCompact = applicationWidth <= 1024;
-        PageContent.Spacing = isCompact && !_showAllSongs ? 24 : 16;
+        PageContent.Spacing = isCompact && !ShowingAllSongs ? 24 : 16;
         PageContent.Margin = isCompact ? new Thickness(24, 16, 24, 24) : new Thickness(24);
         Avatar.Width = isCompact ? 64 : 148;
         Avatar.Height = isCompact ? 64 : 148;
@@ -133,7 +80,7 @@ public partial class UserProfilePage : UserControl
         IdentityGrid.ColumnDefinitions[2].Width = new GridLength(isCompact ? 0 : 120);
         IdentityGrid.ColumnSpacing = isCompact ? 16 : 24;
         ProfileHeader.Padding = new Thickness(isCompact ? 16 : 24);
-        ProfileHeader.MinHeight = isCompact ? (_viewModel?.IsOwnProfile == true ? 112 : 176) : 196;
+        ProfileHeader.MinHeight = isCompact ? (_viewModel?.Profile.IsOwnProfile == true ? 112 : 176) : 196;
         ProfileCounts.FontSize = isCompact ? 12 : 16;
         ProfileCounts.LineHeight = isCompact ? 16 : 21;
         IdentityDetails.Spacing = isCompact ? 4 : 8;
@@ -172,16 +119,16 @@ public partial class UserProfilePage : UserControl
         if (CreatedSongsList.ItemsPanelRoot is null) return;
         var songApplicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
         var compactSongs = songApplicationWidth <= 1024;
-        var itemSpacing = compactSongs && _showAllSongs ? 8 : 16;
+        var itemSpacing = compactSongs && ShowingAllSongs ? 8 : 16;
         CreatedSongsList.Margin = new Thickness(0, 0, compactSongs ? 0 : -16, -itemSpacing);
         if (CreatedSongsList.ItemsPanelRoot is Avalonia.Controls.Primitives.UniformGrid songGrid)
             songGrid.Columns = compactSongs ? 1 : 4;
         foreach (var songCard in CreatedSongsList.GetVisualDescendants().OfType<Button>()
                      .Where(button => button.Classes.Contains("created-song-card")))
         {
-            var index = songCard.DataContext is TrackViewModel track ? _viewModel?.ProfileTracks.IndexOf(track) ?? -1 : -1;
-            songCard.IsVisible = _showAllSongs || (compactSongs ? index == 0 : index >= 0 && index < 4);
-            var compactAllSongs = compactSongs && _showAllSongs;
+            var index = songCard.DataContext is TrackViewModel track ? _viewModel?.Profile.ProfileTracks.IndexOf(track) ?? -1 : -1;
+            songCard.IsVisible = ShowingAllSongs || (compactSongs ? index == 0 : index >= 0 && index < 4);
+            var compactAllSongs = compactSongs && ShowingAllSongs;
             var rowHeight = compactAllSongs ? 56 : compactSongs ? 72 : 88;
             var coverSize = compactAllSongs ? 32 : compactSongs ? 48 : 64;
             var padding = compactAllSongs ? new Thickness(4, 8) : new Thickness(12);

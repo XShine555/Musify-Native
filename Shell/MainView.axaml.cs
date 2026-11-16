@@ -9,6 +9,8 @@ using Native.Pages;
 using Native.Features.Home;
 using Native.Features.Profile;
 using Native.Core.PlayBack;
+using Native.Core.Features.Collections;
+using Native.Core.Features.Profile;
 using Native.PlayBack;
 using Native.Shared.Components;
 using Native.Core.Services;
@@ -215,7 +217,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         };
         page.DataContext = page switch
         {
-            UserProfilePage => _viewModel.Profile,
+            UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
+            CollectionDetailPage => new CollectionDetailViewModel(_viewModel.Library, _viewModel.ExploreTracks, _viewModel.ExploreCommand),
             HomePage => _viewModel.Home,
             LibraryPage or UploadPage or AlbumEditorPage or
                 PlaylistEditorPage or TrackEditorPage => _viewModel.Library,

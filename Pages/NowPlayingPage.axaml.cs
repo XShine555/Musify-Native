@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using Native.Core.Features.Player;
 using System.ComponentModel;
 using Avalonia;
@@ -84,7 +83,6 @@ public partial class NowPlayingPage : UserControl
         _viewModel = DataContext as MusifyViewModel;
         if (_viewModel is null) return;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        _viewModel.Queue.Items.CollectionChanged += OnQueueChanged;
         UpdateState();
         ApplyResponsiveLayout(Bounds.Size);
     }
@@ -93,11 +91,8 @@ public partial class NowPlayingPage : UserControl
     {
         if (_viewModel is null) return;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel.Queue.Items.CollectionChanged -= OnQueueChanged;
         _viewModel = null;
     }
-
-    private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateState();
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
@@ -120,7 +115,6 @@ public partial class NowPlayingPage : UserControl
         PlayIcon.Kind = _viewModel.Player.IsPlaying ? "Pause" : "Play";
         SetAccent(ShuffleIcon, _viewModel.Player.IsShuffle);
         SetAccent(RepeatIcon, _viewModel.Player.IsRepeat);
-        EmptyQueueText.IsVisible = _viewModel.Queue.Items.Count == 0;
     }
 
     private static void SetAccent(MusifyIcon icon, bool accent)

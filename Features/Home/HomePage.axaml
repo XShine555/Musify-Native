@@ -102,7 +102,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <StackPanel x:Name="MixShelf" Spacing="12">
+            <StackPanel x:Name="MixShelf" IsVisible="{Binding HasMixes}" Spacing="12">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Made for you" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
                     <TextBlock Text="A different mix every day." FontSize="13" LineHeight="21" Classes="page-subtitle" />
@@ -156,10 +156,10 @@
 
             <Border x:Name="HomeEmpty" Classes="home-empty" IsVisible="{Binding !HasHomeContent}"
                     CornerRadius="{DynamicResource Musify.Radius.Large}" MinHeight="320" Padding="48">
-                <components:EmptyState x:Name="HomeEmptyContent" Title="You haven't explored anything yet."
-                                       Description="Discover new music and find something you'll love."
-                                       IconKind="SearchOutlined" ActionLabel="Explore music"
-                                       ActionCommand="{Binding ExploreCommand}" />
+                <components:EmptyState x:Name="HomeEmptyContent" Title="{Binding EmptyStateTitle}"
+                                       Description="{Binding EmptyStateDescription}"
+                                       IconKind="SearchOutlined" ActionLabel="{Binding EmptyStateActionLabel}"
+                                       ActionCommand="{Binding EmptyStateActionCommand}" />
             </Border>
         </StackPanel>
     </ScrollViewer>

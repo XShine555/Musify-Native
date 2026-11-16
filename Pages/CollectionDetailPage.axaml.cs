@@ -1,33 +1,25 @@
-using Native.Shared.Components;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.VisualTree;
-using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
 using Avalonia.Input;
-using Native.Core.Models;
-using Native.Core.Features.Library;
-using Native.Core.ViewModels;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
+using Native.Core.Features.Collections;
+using Native.Shared.Components;
 
 namespace Native.Pages;
 
 public partial class CollectionDetailPage : UserControl
 {
-    private LibraryViewModel? _viewModel;
-    private CollectionViewModel? _collection;
-    private Guid? _playlistPendingDelete;
+    private CollectionDetailViewModel? _viewModel;
     private bool _suppressTitleBlur;
     private bool _suppressDescriptionBlur;
-    public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
     public CollectionDetailPage()
     {
         InitializeComponent();
-        TrackList.ItemsSource = DisplayedTracks;
         TrackList.LayoutUpdated += (_, _) => UpdateTrackLayout();
-        TrackSearch.TextChanged += (_, _) => RefreshTracks();
         DataContextChanged += (_, _) => BindViewModel();
         SizeChanged += (_, eventArgs) => UpdateResponsiveLayout(eventArgs.NewSize.Width);
         AttachedToVisualTree += (_, _) =>
@@ -38,88 +30,30 @@ public partial class CollectionDetailPage : UserControl
         DetachedFromVisualTree += (_, _) => UnbindViewModel();
     }
 
+    private bool CanEditMetadata => _viewModel?.CanEditMetadata == true;
+
     private void BindViewModel()
     {
         UnbindViewModel();
-        _viewModel = (DataContext as MusifyViewModel)?.Library;
-        if (_viewModel is not null)
-        {
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            BindCollection(_viewModel.SelectedCollection);
-        }
-        RefreshTracks();
+        _viewModel = DataContext as CollectionDetailViewModel;
+        if (_viewModel is null) return;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.Activate();
     }
 
     private void UnbindViewModel()
     {
-        if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        BindCollection(null);
+        if (_viewModel is null) return;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.Deactivate();
         _viewModel = null;
     }
 
-    private void BindCollection(CollectionViewModel? collection)
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
-        if (_collection is not null) _collection.Tracks.CollectionChanged -= OnTracksChanged;
-        _collection = collection;
-        if (_collection is not null) _collection.Tracks.CollectionChanged += OnTracksChanged;
-        RefreshCollectionMetadata();
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName == nameof(LibraryViewModel.SelectedCollection))
-        {
-            BindCollection(_viewModel?.SelectedCollection);
-            RefreshTracks();
-        }
-    }
-
-    private void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
-    {
-        RefreshCollectionMetadata();
-        RefreshTracks();
-    }
-
-    private void RefreshCollectionMetadata()
-    {
-        if (_collection is null)
-        {
-            TrackCountText.Text = string.Empty;
-            DurationText.Text = string.Empty;
-            return;
-        }
-
-        var count = _collection.TrackCount ?? _collection.Tracks.Count;
-        CollectionDescription.Text = string.IsNullOrWhiteSpace(_collection.Subtitle) && _collection.IsPlaylist ? "Add a description" : _collection.Subtitle;
-        TitleDisplay.Text = _collection.Title;
+        if (eventArgs.PropertyName != nameof(CollectionDetailViewModel.ShowDescription)) return;
         SetTitleCompact((this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024);
-        CollectionDescription.IsVisible = (_collection.IsPlaylist || !string.IsNullOrWhiteSpace(_collection.Subtitle)) && !TitleEditor.IsVisible;
-        TrackCountText.Text = $"{count} {(count == 1 ? "song" : "songs")}";
-        var totalSeconds = _collection.Tracks.Sum(track => track.Track.Duration);
-        var duration = TimeSpan.FromSeconds(Math.Max(0, totalSeconds));
-        DurationText.Text = $"{(int)duration.TotalMinutes} min {duration.Seconds:00} s";
-    }
-
-    private void RefreshTracks()
-    {
-        DisplayedTracks.Clear();
-        if (_collection is not null)
-        {
-            var query = (TrackSearch.Text ?? string.Empty).Trim();
-            foreach (var track in _collection.Tracks.Where(track => string.IsNullOrEmpty(query) ||
-                         ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)))
-            {
-                track.RowNumber = DisplayedTracks.Count + 1;
-                DisplayedTracks.Add(track);
-            }
-        }
-
-        var hasTracks = _collection?.Tracks.Count > 0;
-        CollectionControls.IsVisible = _collection is not null;
-        CollectionPlayButton.IsVisible = hasTracks;
-        CollectionSearch.IsVisible = hasTracks;
-        TrackListPanel.IsVisible = hasTracks;
-        EmptyArea.IsVisible = _collection is not null && !hasTracks;
+        CollectionDescription.IsVisible = _viewModel?.ShowDescription == true && !TitleEditor.IsVisible;
     }
 
     private void UpdateResponsiveLayout(double width)
@@ -148,10 +82,10 @@ public partial class CollectionDetailPage : UserControl
         MetadataPanel.Spacing = isCompact ? 0 : 24;
         TrackCountText.FontSize = VisibilityText.FontSize = isCompact ? 14 : 16;
         DurationText.IsVisible = !isCompact;
-        VisibilityText.Text = (isCompact ? "· " : string.Empty) + _collection?.Playlist?.Visibility;
+        VisibilityText.Text = (isCompact ? "· " : string.Empty) + _viewModel?.Collection?.Playlist?.Visibility;
         SetTitleCompact(isCompact);
         TitleDisplay.IsVisible = !TitleEditor.IsVisible;
-        CollectionDescription.IsVisible = !isCompact && (_collection?.IsPlaylist == true || !string.IsNullOrWhiteSpace(_collection?.Subtitle)) && !DescriptionEditor.IsVisible;
+        CollectionDescription.IsVisible = !isCompact && _viewModel?.ShowDescription == true && !DescriptionEditor.IsVisible;
         CollectionControls.ColumnSpacing = isCompact ? 0 : 16;
         EditCollectionButton.Width = EditCollectionButton.Height = isCompact ? 48 : 40;
         DeleteCollectionButton.Height = isCompact ? 48 : 40;
@@ -191,15 +125,13 @@ public partial class CollectionDetailPage : UserControl
             row.IsCompact = compact;
     }
 
-    private void OnAddSongsRequested(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private void OnAddSongsRequested(object? sender, RoutedEventArgs eventArgs)
     {
-        if (_viewModel?.CanManageSelectedCollection != true) return;
+        if (_viewModel?.Library.CanManageSelectedCollection != true) return;
         AddSongsPanel.IsVisible = true;
         AddSongsPanel.IsExpanded = true;
         AddSongsPanel.BringIntoView();
     }
-
-    private bool CanEditMetadata => _viewModel?.CanManageSelectedCollection == true && _viewModel.IsLoading == false && _collection?.Playlist is { };
 
     private void SetTitleCompact(bool compact)
     {
@@ -207,10 +139,7 @@ public partial class CollectionDetailPage : UserControl
         TitleDisplay.Classes.Set("collection-title-compact", compact);
     }
 
-    private void OnTitleDoubleTapped(object? sender, TappedEventArgs eventArgs)
-    {
-        BeginTitleEdit();
-    }
+    private void OnTitleDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginTitleEdit();
 
     private void OnTitleKeyDown(object? sender, KeyEventArgs eventArgs)
     {
@@ -219,10 +148,7 @@ public partial class CollectionDetailPage : UserControl
         BeginTitleEdit();
     }
 
-    private void OnDescriptionDoubleTapped(object? sender, TappedEventArgs eventArgs)
-    {
-        BeginDescriptionEdit();
-    }
+    private void OnDescriptionDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginDescriptionEdit();
 
     private void OnDescriptionKeyDown(object? sender, KeyEventArgs eventArgs)
     {
@@ -233,9 +159,9 @@ public partial class CollectionDetailPage : UserControl
 
     private void BeginTitleEdit()
     {
-        if (!CanEditMetadata) return;
-        MetadataValidation.IsVisible = false;
-        TitleEditor.Text = _collection!.Playlist!.Name;
+        var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Title);
+        if (draft is null) return;
+        TitleEditor.Text = draft;
         TitleDisplay.IsVisible = false;
         TitleEditor.IsVisible = true;
         TitleEditor.Focus();
@@ -244,68 +170,56 @@ public partial class CollectionDetailPage : UserControl
 
     private void BeginDescriptionEdit()
     {
-        if (!CanEditMetadata) return;
-        MetadataValidation.IsVisible = false;
-        DescriptionEditor.Text = _collection!.Playlist!.Description ?? string.Empty;
+        var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Description);
+        if (draft is null) return;
+        DescriptionEditor.Text = draft;
         CollectionDescription.IsVisible = false;
         DescriptionEditor.IsVisible = true;
         DescriptionEditor.Focus();
     }
 
-    private async void OnTitleLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private async void OnTitleLostFocus(object? sender, RoutedEventArgs eventArgs)
     {
         if (_suppressTitleBlur) { _suppressTitleBlur = false; return; }
-        await SaveInlineMetadataAsync(isTitle: true);
+        await SaveInlineMetadataAsync(CollectionMetadataField.Title);
     }
 
-    private async void OnDescriptionLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private async void OnDescriptionLostFocus(object? sender, RoutedEventArgs eventArgs)
     {
         if (_suppressDescriptionBlur) { _suppressDescriptionBlur = false; return; }
-        await SaveInlineMetadataAsync(isTitle: false);
+        await SaveInlineMetadataAsync(CollectionMetadataField.Description);
     }
 
     private async void OnTitleEditorKeyDown(object? sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Enter) { eventArgs.Handled = true; await SaveInlineMetadataAsync(isTitle: true); }
+        if (eventArgs.Key == Key.Enter) { eventArgs.Handled = true; await SaveInlineMetadataAsync(CollectionMetadataField.Title); }
         else if (eventArgs.Key == Key.Escape) { eventArgs.Handled = true; _suppressTitleBlur = true; TitleEditor.IsVisible = false; TitleDisplay.IsVisible = true; TitleDisplay.Focus(); }
     }
 
     private void OnDescriptionEditorKeyDown(object? sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Escape) { eventArgs.Handled = true; _suppressDescriptionBlur = true; DescriptionEditor.IsVisible = false; CollectionDescription.IsVisible = !string.IsNullOrWhiteSpace(_collection?.Playlist?.Description) || CanEditMetadata; CollectionDescription.Focus(); }
+        if (eventArgs.Key != Key.Escape) return;
+        eventArgs.Handled = true;
+        _suppressDescriptionBlur = true;
+        DescriptionEditor.IsVisible = false;
+        CollectionDescription.IsVisible = _viewModel?.ShowDescriptionAfterEdit == true;
+        CollectionDescription.Focus();
     }
 
-    private async Task SaveInlineMetadataAsync(bool isTitle)
+    private async Task SaveInlineMetadataAsync(CollectionMetadataField field)
     {
-        if (!CanEditMetadata || _collection?.Playlist is not { } playlist || _viewModel is null) return;
-        var viewModel = _viewModel;
+        if (_viewModel is null) return;
+        var isTitle = field == CollectionMetadataField.Title;
         var value = isTitle ? TitleEditor.Text ?? string.Empty : DescriptionEditor.Text ?? string.Empty;
-        var original = isTitle ? playlist.Name : playlist.Description ?? string.Empty;
-        if (string.Equals(value, original, StringComparison.Ordinal))
+        switch (await _viewModel.SaveMetadataAsync(field, value))
         {
-            CloseInlineEditor(isTitle);
-            return;
+            case MetadataSaveOutcome.Unchanged or MetadataSaveOutcome.Saved:
+                CloseInlineEditor(isTitle);
+                break;
+            case MetadataSaveOutcome.Failed:
+                ReopenInlineEditor(isTitle);
+                break;
         }
-
-        var validation = isTitle && (string.IsNullOrWhiteSpace(value) || value.Trim().Length > 50)
-            ? "Enter a playlist name of up to 50 characters."
-            : !isTitle && value.Length > 256 ? "Keep the description within 256 characters."
-            : !isTitle && !string.IsNullOrWhiteSpace(playlist.Description) && string.IsNullOrWhiteSpace(value)
-                ? "The API cannot clear an existing description yet." : string.Empty;
-        MetadataValidation.Text = validation;
-        MetadataValidation.IsVisible = validation.Length > 0;
-        if (validation.Length > 0) return;
-
-        await viewModel.UpdatePlaylistAsync(playlist.Id, new PlaylistUpdateRequest(
-            isTitle ? value : null, isTitle ? null : value, null, null));
-        if (!ReferenceEquals(_viewModel, viewModel)) return;
-        if (viewModel.HasError)
-        {
-            if (isTitle) { TitleEditor.IsVisible = true; TitleDisplay.IsVisible = false; TitleEditor.Focus(); }
-            else { DescriptionEditor.IsVisible = true; CollectionDescription.IsVisible = false; DescriptionEditor.Focus(); }
-            return;
-        }
-        CloseInlineEditor(isTitle);
     }
 
     private void CloseInlineEditor(bool isTitle)
@@ -314,23 +228,21 @@ public partial class CollectionDetailPage : UserControl
         else
         {
             DescriptionEditor.IsVisible = false;
-            CollectionDescription.Text = string.IsNullOrWhiteSpace(DescriptionEditor.Text) ? "Add a description" : DescriptionEditor.Text;
-            CollectionDescription.IsVisible = !string.IsNullOrWhiteSpace(_collection?.Playlist?.Description) || CanEditMetadata;
+            CollectionDescription.IsVisible = _viewModel?.ShowDescriptionAfterEdit == true;
         }
     }
 
-    private void OnDeletePlaylistClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+    private void ReopenInlineEditor(bool isTitle)
     {
-        if (_viewModel?.CanManageSelectedCollection != true || _collection?.Playlist is not { } playlist) return;
-        _playlistPendingDelete = playlist.Id;
-        PlaylistDeletion.Message = $"Delete playlist ‘{playlist.Name}’ permanently?";
-        PlaylistDeletion.IsOpen = true;
+        if (isTitle) { TitleEditor.IsVisible = true; TitleDisplay.IsVisible = false; TitleEditor.Focus(); }
+        else { DescriptionEditor.IsVisible = true; CollectionDescription.IsVisible = false; DescriptionEditor.Focus(); }
     }
+
+    private void OnDeletePlaylistClicked(object? sender, RoutedEventArgs eventArgs) => _viewModel?.RequestDeletePlaylist();
 
     private async void OnDeletePlaylistConfirmed(object? sender, EventArgs eventArgs)
     {
-        if (_playlistPendingDelete is not { } playlistId || _viewModel is null) return;
-        _playlistPendingDelete = null;
-        await _viewModel.DeletePlaylistAsync(playlistId);
+        if (_viewModel is null) return;
+        await _viewModel.ConfirmDeletePlaylistAsync();
     }
 }

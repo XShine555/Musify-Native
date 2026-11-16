@@ -365,3 +365,34 @@ Validation results:
 | Visual checks | Pass: full headless run, exit 0, with the existing editor, list, music and album checks. Output under `.artifacts/refactor/phase-5c/visual/`. The VisualTests project was not changed. |
 | Visual parity | Pass: all 95 phase 5c PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra captures. Comparison: `.artifacts/refactor/parity-5c.txt` against `.artifacts/refactor/parity-ref-5c.txt`. |
 | Formatter | Not clean repo-wide. Every file changed in this slice passes. The remaining findings predate this slice: files untouched here are LF while `.editorconfig` requires CRLF (for example `Native.Core/Features/Editors/AlbumEditorViewModel.cs`), and `Tests/SessionStateChecks.cs` has three whitespace findings. Output: `.artifacts/refactor/phase-5c-verify.txt`. |
+
+## Phase 5 — Minimal code-behind (slice 4)
+
+Status: slice complete; the rest of phase 5 is pending (the upload and editor pages, and the responsive layouts in `MainView`).
+
+- Add `Native.Core/Features/Collections/CollectionDetailViewModel.cs`, with the enums `CollectionMetadataField` and `MetadataSaveOutcome`. It owns the track search and `DisplayedTracks` (row numbers included), the count and duration text, the description text and its placeholder, inline title and description validation and saving, the metadata edit permission, and the playlist delete confirmation. It follows `LibraryViewModel.SelectedCollection` while active. `MainView` creates one per visit, so the search text and open editors still reset on each navigation.
+- Add `Native.Core/Features/Profile/UserProfilePageViewModel.cs`, one per visit, wrapping `ProfileViewModel`. It owns the "all songs" mode, section visibility, the counts, the follow button text and the initials. It refreshes when the profile, the follow state or its collections change, and raises `PresentationChanged` so the page re-runs its layout.
+- `HomeViewModel` gains `HasMixes` and the empty-state title, description, action label and action command (sign in or explore). `HomePage` binds them instead of assigning them in layout code.
+- `QueueViewModel.IsEmpty` drives the "Your queue is empty" text in `NowPlayingPage`.
+- `CollectionDetailPage` now uses `CollectionDetailViewModel` as its data context, and `UserProfilePage` uses `UserProfilePageViewModel`, both with accurate `x:DataType`. `Shell/MainView.axaml.cs` creates them per visit.
+- Code-behind that remains: view initialization, `UpdateResponsiveLayout`, the profile card and song sizing, Home hero and shelf layout, inline editor focus and blur suppression, editor visibility toggles, scroll reset, context menus, and the now-playing play/pause icon and shuffle/repeat accent mapping.
+- `Tests/Visual/CollectionAuditChecks.cs` reads the displayed tracks from the page's view model, because `DisplayedTracks` moved.
+
+File sizes (`wc -l`): `Pages/CollectionDetailPage.axaml.cs` 336 to 248; `Features/Profile/UserProfilePage.axaml.cs` 275 to 222; `Features/Home/HomePage.axaml.cs` 162 to 136; `Pages/NowPlayingPage.axaml.cs` 133 to 127. New: `CollectionDetailViewModel.cs` 212 lines and `UserProfilePageViewModel.cs` 129. `HomeViewModel.cs` 220 to 235, `QueueViewModel.cs` 36 to 38. `Shell/MainView.axaml.cs` 381 to 384. `MusifyViewModel.cs` is unchanged at 477 lines, and `MainView.axaml.cs` (384) is still above the 300-line limit from earlier slices.
+
+Behavior differences:
+
+- Home empty state: the title, description, action label and action command now follow the sign-in state as soon as it changes. Before, they were refreshed only on the next layout pass. No captured state differs.
+- The playlist delete confirmation's open flag is now two-way, so it also updates when the panel closes itself. The panel's visible behavior is unchanged.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The three warnings predate this slice (two AVLN3001 and one CS8602 in `LibraryViewModel.cs`). |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-5d-console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
+| Visual checks | Pass: full headless run, exit 0. Output: `.artifacts/refactor/phase-5d/visual/`. |
+| Visual parity | Pass: all 95 phase 5d PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5d-final.txt` against the phase 4.2 hashes. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` are clean for every file touched in this slice, including `Tests/Visual/CollectionAuditChecks.cs`. |

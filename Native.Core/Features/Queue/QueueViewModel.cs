@@ -24,10 +24,12 @@ public sealed class QueueViewModel : ObservableObject
             MoveQueueEntryCommand.NotifyCanExecuteChanged();
         };
         _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+        _playback.Queue.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
     }
 
     /// <summary>Queue entries, kept in sync with the coordinator's queue collection.</summary>
     public ObservableCollection<TrackViewModel> Items => _playback.Queue;
+    public bool IsEmpty => _playback.Queue.Count == 0;
     public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
     public bool HasCurrentTrack => _playback.HasCurrentTrack;
     public bool IsSignedIn => _playback.IsSignedIn;

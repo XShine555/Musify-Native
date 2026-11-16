@@ -65,6 +65,13 @@ public sealed class HomeViewModel : ObservableObject
     public bool HasListeningStats => _hasListeningStats;
     public bool HasHomeContent => RecentTracks.Count > 0 || Mixes.Count > 0 || HomePlaylists.Count > 0;
     public bool HasHomePlaylists => HomePlaylists.Count > 0;
+    public bool HasMixes => Mixes.Count > 0;
+    public string EmptyStateTitle => IsAnonymousHome ? "No podemos guardar tus gustos" : "You haven't explored anything yet.";
+    public string EmptyStateDescription => IsAnonymousHome
+        ? "No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
+        : "Discover new music and find something you'll love.";
+    public string EmptyStateActionLabel => IsAnonymousHome ? "Iniciar sesión" : "Explore music";
+    public ICommand EmptyStateActionCommand => IsAnonymousHome ? SignInCommand : ExploreCommand;
     public bool HasRecentTracks => RecentTracks.Count > 0;
     public bool IsAnonymousHome => _session.CurrentUser is null;
     public string HomeNewSongsText => HasHomeContent && HasListeningStats ? ListeningTracksThisWeek.ToString() : "0";
@@ -85,7 +92,14 @@ public sealed class HomeViewModel : ObservableObject
 
     public void InvalidatePendingRequests() => Interlocked.Increment(ref _requestId);
 
-    public void NotifyAccountStateChanged() => OnPropertyChanged(nameof(IsAnonymousHome));
+    public void NotifyAccountStateChanged()
+    {
+        OnPropertyChanged(nameof(IsAnonymousHome));
+        OnPropertyChanged(nameof(EmptyStateTitle));
+        OnPropertyChanged(nameof(EmptyStateDescription));
+        OnPropertyChanged(nameof(EmptyStateActionLabel));
+        OnPropertyChanged(nameof(EmptyStateActionCommand));
+    }
 
     public void SetHomePlaylists(IEnumerable<CollectionViewModel> playlists) => Replace(HomePlaylists, playlists);
 
@@ -181,6 +195,7 @@ public sealed class HomeViewModel : ObservableObject
     private void NotifyPresentation()
     {
         OnPropertyChanged(nameof(HasHomeContent));
+        OnPropertyChanged(nameof(HasMixes));
         OnPropertyChanged(nameof(HomeNewSongsText));
         OnPropertyChanged(nameof(HomeListeningTimeText));
         OnPropertyChanged(nameof(HomeStreakText));

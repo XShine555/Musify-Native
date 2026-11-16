@@ -127,7 +127,7 @@
                                FontSize="{DynamicResource Musify.Typography.FontSize.HeadingSmall}"
                                LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingMedium}"
                                Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
-                    <TextBlock x:Name="EmptyQueueText" Text="Your queue is empty" Margin="0,4,0,0"
+                    <TextBlock x:Name="EmptyQueueText" Text="Your queue is empty" Margin="0,4,0,0" IsVisible="{Binding Queue.IsEmpty}"
                                FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                     <ItemsControl ItemsSource="{Binding Queue.Items}">

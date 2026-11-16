@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
-using System.Collections.Specialized;
 using Native.Core.Features.Home;
 
 namespace Native.Features.Home;
@@ -30,22 +29,14 @@ public partial class HomePage : UserControl
             BindViewModel();
             UpdateLayoutForWidth(Bounds.Width);
         };
-        DetachedFromVisualTree += (_, _) =>
-        {
-            UnbindViewModel();
-        };
+        DetachedFromVisualTree += (_, _) => UnbindViewModel();
     }
 
     private void BindViewModel()
     {
         UnbindViewModel();
         _viewModel = DataContext as HomeViewModel;
-        if (_viewModel is not null)
-        {
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            _viewModel.Mixes.CollectionChanged += OnCollectionsChanged;
-            _viewModel.HomePlaylists.CollectionChanged += OnCollectionsChanged;
-        }
+        if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateLayoutForWidth(Bounds.Width);
     }
 
@@ -53,17 +44,7 @@ public partial class HomePage : UserControl
     {
         if (_viewModel is null) return;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _viewModel.Mixes.CollectionChanged -= OnCollectionsChanged;
-        _viewModel.HomePlaylists.CollectionChanged -= OnCollectionsChanged;
         _viewModel = null;
-    }
-
-    private void OnCollectionsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateShelves();
-
-    private void UpdateShelves()
-    {
-        MixShelf.IsVisible = _viewModel?.Mixes.Count > 0;
-        PlaylistShelf.IsVisible = _viewModel?.HasHomePlaylists == true;
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
@@ -96,13 +77,6 @@ public partial class HomePage : UserControl
         HomeEmptyContent.TitleFontSize = responsive ? 20 : 22;
         HomeEmptyContent.Gap = responsive ? 16 : 20;
         HomeEmptyContent.ActionHeight = responsive ? 48 : 40;
-        HomeEmptyContent.Title = anonymous ? "No podemos guardar tus gustos" : "You haven't explored anything yet.";
-        HomeEmptyContent.Description = anonymous
-            ? "No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
-            : "Discover new music and find something you'll love.";
-        HomeEmptyContent.ActionLabel = anonymous ? "Iniciar sesión" : "Explore music";
-        HomeEmptyContent.ActionCommand = anonymous ? _viewModel?.SignInCommand : _viewModel?.ExploreCommand;
-        UpdateShelves();
         ListeningStats.IsVisible = applicationWidth > 600;
         HeroGrid.ColumnDefinitions[1].Width = ListeningStats.IsVisible ? new GridLength(320) : new GridLength(0);
         HeroGrid.ColumnSpacing = ListeningStats.IsVisible ? 32 : 0;

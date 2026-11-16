@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
+using Native.Core.Features.Collections;
 using Native.Pages;
 
 namespace Native.Tests.Visual;
@@ -63,8 +64,9 @@ internal static class CollectionAuditChecks
         var search = page.FindControl<TextBox>("TrackSearch")!;
         PageInteractionChecks.Click(window, search);
         window.KeyTextInput("Hello"); Pump(window);
-        Wait(window, () => page.DisplayedTracks.Count == 1);
-        Check(page.DisplayedTracks[0].Title == "Hello", "Playlist search filters tracks from typed input");
+        var detail = (CollectionDetailViewModel)page.DataContext!;
+        Wait(window, () => detail.DisplayedTracks.Count == 1);
+        Check(detail.DisplayedTracks[0].Title == "Hello", "Playlist search filters tracks from typed input");
 
         PageInteractionChecks.Navigate(window, view, 1360, "Library");
         var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
