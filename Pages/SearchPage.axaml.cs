@@ -1,32 +1,22 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Native.Core.Models;
+using Native.Core.Features.Search;
 using Native.Core.ViewModels;
 
 namespace Native.Pages;
 
 public partial class SearchPage : UserControl
 {
-    private SearchViewModel? _search;
-    private string _category = "all";
-    private readonly ObservableCollection<TrackViewModel> _songs = [];
-    private readonly ObservableCollection<CollectionViewModel> _albums = [];
-    private readonly ObservableCollection<UserSummary> _users = [];
+    private SearchResultsViewModel? _results;
 
     public SearchPage()
     {
         InitializeComponent();
-        SongResults.ItemsSource = _songs;
-        AlbumResults.ItemsSource = _albums;
-        UserResults.ItemsSource = _users;
-        DataContextChanged += (_, _) => BindSearch();
-        AttachedToVisualTree += (_, _) => { BindSearch(); UpdateLayoutForWidth(); };
-        DetachedFromVisualTree += (_, _) => UnbindSearch();
+        DataContextChanged += (_, _) => BindResults();
+        AttachedToVisualTree += (_, _) => { BindResults(); UpdateLayoutForWidth(); };
+        DetachedFromVisualTree += (_, _) => UnbindResults();
         SizeChanged += (_, _) => UpdateLayoutForWidth();
         SongResults.LayoutUpdated += (_, _) => UpdateLayoutForWidth();
         AlbumResults.LayoutUpdated += (_, _) => UpdateLayoutForWidth();
@@ -34,75 +24,39 @@ public partial class SearchPage : UserControl
         ResultsScroll.ScrollChanged += (_, _) => LoadNextPage();
     }
 
-    private void BindSearch()
+    private void BindResults()
     {
-        UnbindSearch();
-        _search = (DataContext as MusifyViewModel)?.Search;
-        if (_search is null) return;
-        _category = string.IsNullOrWhiteSpace(_search.SelectedGenre) ? "all" : "songs";
-        _search.PropertyChanged += OnSearchChanged;
-        _search.Tracks.CollectionChanged += OnResultsChanged;
-        _search.Albums.CollectionChanged += OnResultsChanged;
-        _search.Users.CollectionChanged += OnResultsChanged;
-        UpdateView();
+        UnbindResults();
+        _results = (DataContext as MusifyViewModel)?.Results;
+        if (_results is null) return;
+        _results.PropertyChanged += OnResultsChanged;
+        UpdateCategoryButtons();
+        UpdateLayoutForWidth();
     }
 
-    private void UnbindSearch()
+    private void UnbindResults()
     {
-        if (_search is null) return;
-        _search.PropertyChanged -= OnSearchChanged;
-        _search.Tracks.CollectionChanged -= OnResultsChanged;
-        _search.Albums.CollectionChanged -= OnResultsChanged;
-        _search.Users.CollectionChanged -= OnResultsChanged;
-        _search = null;
+        if (_results is not null) _results.PropertyChanged -= OnResultsChanged;
+        _results = null;
     }
 
-    private void OnSearchChanged(object? sender, PropertyChangedEventArgs eventArgs) { if (_search?.IsLoading == false) UpdateView(); }
-    private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) { if (_search?.IsLoading == false) UpdateView(); }
+    private void OnResultsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+    {
+        UpdateCategoryButtons();
+        UpdateLayoutForWidth();
+    }
+
+    private void UpdateCategoryButtons()
+    {
+        if (_results is null) return;
+        foreach (var button in new[] { AllCategory, SongsCategory, AlbumsCategory, UsersCategory }) button.Classes.Set("active", button.Tag as string == _results.Category);
+    }
 
     private void OnCategoryClicked(object? sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not Button { Tag: string category } || _search is null) return;
-        _category = category;
-        if (category == "all" && _search.SelectedGenre is not null)
-        {
-            _search.SelectedGenre = null;
-            _search.SearchCommand.Execute(null);
-        }
+        if (sender is not Button { Tag: string category } || _results is null) return;
+        _results.SelectCategory(category);
         ResultsScroll.Offset = default;
-        UpdateView();
-    }
-
-    private void UpdateView()
-    {
-        if (_search is null || _search.IsLoading) return;
-        var query = _search.Query.Trim();
-        var count = _category switch { "songs" => _search.TrackResultCount, "albums" => _search.AlbumResultCount, "users" => _search.UserResultCount, _ => _search.TrackResultCount + _search.AlbumResultCount + _search.UserResultCount };
-        ResultsHeader.Title = _category switch { "songs" => "Songs", "albums" => "Albums", "users" => "Users", _ => "Search" };
-        ResultsHeader.Subtitle = _category == "all" ? (query.Length > 0 ? $"Results for “{query}”" : string.Empty)
-            : $"{CountLabel(count, _category == "users" ? "user" : _category == "albums" ? "album" : "song")} found" +
-              (query.Length > 0 ? $" for “{query}”" : !string.IsNullOrWhiteSpace(_search.SelectedGenre) ? $" in {_search.SelectedGenre}" : string.Empty);
-        foreach (var button in new[] { AllCategory, SongsCategory, AlbumsCategory, UsersCategory }) button.Classes.Set("active", button.Tag as string == _category);
-        SongsCategory.IsVisible = _category == "songs" || _search.TrackResultCount > 0;
-        AlbumsCategory.IsVisible = _category == "albums" || _search.AlbumResultCount > 0;
-        UsersCategory.IsVisible = _category == "users" || _search.UserResultCount > 0;
-        var hasQuery = query.Length > 0 || !string.IsNullOrWhiteSpace(_search.SelectedGenre);
-        NoResults.IsVisible = hasQuery && count == 0 && (DataContext as MusifyViewModel)?.HasError != true;
-        NoResults.Title = _search.SelectedGenre is { Length: > 0 } genre && _category == "songs" ? $"No songs found for {genre}" : "No results found";
-        NoResults.Description = _search.SelectedGenre is not null && _category == "songs" ? "Try another genre or remove the genre filter." : "Try a different search or check your spelling.";
-        TopSection.IsVisible = _category == "all" && _search.Tracks.Count > 0;
-        TopResultHost.Content = _search.Tracks.FirstOrDefault();
-        Replace(_songs, _category == "all" ? _search.Tracks.Skip(1).Take(8) : _category == "songs" ? _search.Tracks : []);
-        Replace(_albums, _category == "all" ? _search.Albums.Take(3) : _category == "albums" ? _search.Albums : []);
-        Replace(_users, _category == "all" ? _search.Users.Take(3) : _category == "users" ? _search.Users : []);
-        SongsSection.IsVisible = _songs.Count > 0;
-        AlbumsSection.IsVisible = _albums.Count > 0;
-        UsersSection.IsVisible = _users.Count > 0;
-        SongsHeading.IsVisible = _category == "all";
-        SongCount.Text = CountLabel(_search.TrackResultCount, "song");
-        AlbumCount.Text = CountLabel(_search.AlbumResultCount, "album");
-        UserCount.Text = CountLabel(_search.UserResultCount, "user");
-        UpdateLayoutForWidth();
     }
 
     private void UpdateLayoutForWidth()
@@ -114,7 +68,7 @@ public partial class SearchPage : UserControl
         var available = Math.Max(0, Bounds.Width - 48);
         if (SongResults.ItemsPanelRoot is WrapPanel panel)
         {
-            var columns = compact ? 1 : _category == "songs" ? Math.Max(1, Math.Floor((available + 16) / 405)) : 4;
+            var columns = compact ? 1 : _results?.Category == "songs" ? Math.Max(1, Math.Floor((available + 16) / 405)) : 4;
             var width = (available + 16) / columns;
             SongResults.Width = available + 16;
             panel.ItemWidth = width;
@@ -169,11 +123,7 @@ public partial class SearchPage : UserControl
 
     private void LoadNextPage()
     {
-        if (_search is null || _search.IsLoading || ResultsScroll.Extent.Height - ResultsScroll.Viewport.Height - ResultsScroll.Offset.Y > 200) return;
-        var command = _category switch { "songs" => _search.LoadMoreTracksCommand, "albums" => _search.LoadMoreAlbumsCommand, "users" => _search.LoadMoreUsersCommand, _ => null };
-        if (command?.CanExecute(null) == true) command.Execute(null);
+        if (_results is null || ResultsScroll.Extent.Height - ResultsScroll.Viewport.Height - ResultsScroll.Offset.Y > 200) return;
+        _results.LoadNextPage();
     }
-
-    private static string CountLabel(int count, string singular) => $"{count} {(count == 1 ? singular : singular + "s")}";
-    private static void Replace<T>(ObservableCollection<T> destination, IEnumerable<T> source) { destination.Clear(); foreach (var item in source) destination.Add(item); }
 }

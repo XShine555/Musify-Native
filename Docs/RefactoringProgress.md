@@ -320,3 +320,20 @@ Validation results for this slice:
 | Console checks | Pass: 150 PASS lines, exit 0. |
 | VisualTests build and run | Pass. |
 | Visual parity | Pass: all 95 captures match phase 4.2 by SHA256 (checked per file). |
+
+## Phase 5 — Search results view model (slice 2)
+
+Status: slice complete; the rest of phase 5 is pending.
+
+- Add `Native.Core/Features/Search/SearchResultsViewModel.cs`, which owns the search category, the lists shown for it, the header, the counts, the section and tab visibility, the top result and the empty-state text. Its `SelectCategory` clears a genre when "All" is chosen, as the page did.
+- `SearchPage` binds its header, tabs, sections, lists, counts and empty state to `Results`. Its code-behind keeps the responsive layout, scroll paging and the active-tab classes.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: 0 errors. |
+| Android build | Pass: 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0. |
+| VisualTests build and run | Pass. |
+| Visual parity | Pass: all 95 captures match phase 4.2 by SHA256 (checked per file). |

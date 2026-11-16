@@ -5,6 +5,7 @@ using Native.Core.Features.Home;
 using Native.Core.Features.Favorites;
 using Native.Core.Features.Library;
 using Native.Core.Features.Player;
+using Native.Core.Features.Search;
 using Native.Core.Features.Shell;
 using Native.Core.Features.Queue;
 using Native.Core.Features.Profile;
@@ -58,6 +59,8 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         Profile = profileViewModel = new ProfileViewModel(_api, _session, _navigation, track => Library.CreateTrackViewModel(track), Library.CreateAlbumViewModel,
             (playlist, count) => Library.CreatePlaylistViewModel(playlist, count), RunLoadingAsync, ClearError, () => IsLoading, UpdateSearchFollowState);
         Search.UserProfileRequested += userId => _ = Profile.LoadUserProfileAsync(userId);
+        Results = new SearchResultsViewModel(Search, () => HasError);
+        Results.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading && _api is not null);
         LoadMoreCommand = new AsyncRelayCommand(LoadMoreAsync, () => !IsLoading && _api is not null && _hasMoreSearchResults);
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(), () => !IsLoading);
@@ -97,6 +100,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
     public bool CanSignIn => _session.IsConfigured;
     public string AccountName => _session.CurrentUser?.Name ?? (_session.IsConfigured ? "Not signed in" : "Sign in unavailable");
     public SearchViewModel Search { get; }
+    public SearchResultsViewModel Results { get; }
     public ProfileViewModel Profile { get; }
     public ObservableCollection<TrackViewModel> SearchResults => Search.Tracks;
 
@@ -281,6 +285,7 @@ public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDispo
         _session.Changed -= OnSessionChanged;
         Library.PlaylistsChanged -= OnLibraryPlaylistsChanged;
         Favorites.Dispose();
+        Results.Dispose();
         Library.Dispose();
         await Playback.DisposeAsync();
     }
