@@ -156,7 +156,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         }
         if (pageRoute == NativeRoute.PlaylistEditor)
         {
-            DialogHost.Content = new PlaylistEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel };
+            DialogHost.Content = new PlaylistEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel.Library };
             DialogHost.IsVisible = true;
             SetDialogBackgroundState(true);
             return;
@@ -166,7 +166,7 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         SetDialogBackgroundState(false);
         if (pageRoute == NativeRoute.TrackEditor)
         {
-            var editor = new TrackEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel };
+            var editor = new TrackEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel.Library };
             _activeTrackEditor = editor;
             if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
             {
@@ -216,8 +216,8 @@ public partial class MainView : UserControl, IDisposable, IAsyncDisposable
         {
             UserProfilePage => _viewModel.Profile,
             HomePage => _viewModel.Home,
-            LibraryPage or FavoritesPage or AlbumsPage or MusicPage or UploadPage or AlbumEditorPage or
-                PlaylistEditorPage or TrackEditorPage or CollectionDetailPage => _viewModel.Library,
+            LibraryPage or AlbumsPage or MusicPage or UploadPage or AlbumEditorPage or
+                PlaylistEditorPage or TrackEditorPage => _viewModel.Library,
             _ => _viewModel
         };
         PageHost.Content = page;

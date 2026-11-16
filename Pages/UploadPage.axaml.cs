@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Native.Shared.Components;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Features.Editors;
 using Native.Core.Features.Library;
 using Native.Core.ViewModels;
 
@@ -15,6 +16,7 @@ namespace Native.Pages;
 public partial class UploadPage : UserControl
 {
     private UploadBatchViewModel? _batch;
+    private UploadViewModel? _upload;
     private UploadDraftViewModel? _editing;
     private UploadDraftViewModel? _pendingRemoval;
     private UploadAsset? _editorCover;
@@ -56,13 +58,8 @@ public partial class UploadPage : UserControl
     private void InitializeBatch()
     {
         if (DataContext is not LibraryViewModel root) return;
-        var ownerId = root.CurrentAccountId;
-        _batch = new UploadBatchViewModel(async request =>
-        {
-            if (ownerId is null || ownerId != root.CurrentAccountId) return "Sign in to the account that selected these files.";
-            await root.UploadTrackAsync(request, navigateToMusic: false);
-            return root.HasError ? root.ErrorMessage : ownerId != root.CurrentAccountId ? "The account changed during upload." : null;
-        });
+        _upload = new UploadViewModel(root);
+        _batch = _upload.Batch;
         _batch.PropertyChanged += (_, _) => RefreshBatch();
         DraftItems.ItemsSource = _batch.Drafts;
         RefreshBatch();

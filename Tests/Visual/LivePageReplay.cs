@@ -56,17 +56,17 @@ internal static class LivePageReplay
             Program.Navigate(view, width, "Music");
             if (model.Library.MyTracks.Count > 0)
             {
-                model.Library.EditTrackCommand.Execute(model.Library.MyTracks[0]);
+                model.Library.Editor.EditTrackCommand.Execute(model.Library.MyTracks[0]);
                 Wait(window, model); Check(model);
                 Program.Capture(window, directory, $"live-track-editor-{width}");
-                model.Library.CancelEditorCommand.Execute(null);
+                model.Library.Editor.CancelEditorCommand.Execute(null);
             }
-            model.Library.CreateAlbumCommand.Execute(null);
+            model.Library.Editor.CreateAlbumCommand.Execute(null);
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-album-editor-{width}");
-            model.Library.CancelEditorCommand.Execute(null);
+            model.Library.Editor.CancelEditorCommand.Execute(null);
             Program.Navigate(view, width, "Music");
-            model.Library.UploadCommand.Execute(null);
+            model.Library.Editor.UploadCommand.Execute(null);
             Wait(window, model); Check(model);
             Program.Capture(window, directory, $"live-upload-{width}");
             window.Close();

@@ -204,11 +204,11 @@ internal static class Program
         }
         Capture(window, outputDirectory, $"native-collection-{width}");
         if (width <= 1024) VerifyListViewport(view, "CollectionScroll", 0);
-        fixture.ViewModel.Library.CreatePlaylistCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
         if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Pages.PlaylistEditorPage)
             throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
         Capture(window, outputDirectory, $"native-playlist-editor-{width}");
-        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
         if (view.FindControl<ContentControl>("DialogHost")!.IsVisible) throw new InvalidOperationException("The playlist dialog did not close.");
         Navigate(view, width, "Favorites");
         Capture(window, outputDirectory, $"native-favorites-{width}");
@@ -231,7 +231,7 @@ internal static class Program
         }
         Navigate(view, width, "Music");
         Capture(window, outputDirectory, $"native-music-{width}");
-        fixture.ViewModel.Library.EditTrackCommand.Execute(fixture.ViewModel.Library.MyTracks[0]);
+        fixture.ViewModel.Library.Editor.EditTrackCommand.Execute(fixture.ViewModel.Library.MyTracks[0]);
         Capture(window, outputDirectory, $"native-track-editor-{width}");
         if (width == 390)
         {
@@ -245,8 +245,8 @@ internal static class Program
             if (editor.FindControl<TextBox>("MobileTitleInput")!.Text != "Unsaved desktop title")
                 throw new InvalidOperationException("Returning to the compact editor lost the unsaved title.");
         }
-        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
-        fixture.ViewModel.Library.UploadCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
         WaitUntilIdle(fixture.ViewModel);
         Capture(window, outputDirectory, $"native-upload-{width}");
         var uploadPage = (Native.Pages.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -264,7 +264,7 @@ internal static class Program
         Navigate(view, width, "Albums");
         Capture(window, outputDirectory, $"native-albums-{width}");
         if (width <= 1024) VerifyListViewport(view, "AlbumScroll", 24);
-        fixture.ViewModel.Library.CreateAlbumCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null);
         Capture(window, outputDirectory, $"native-album-editor-{width}");
         fixture.PrepareSearch();
         Navigate(view, width, "Home");

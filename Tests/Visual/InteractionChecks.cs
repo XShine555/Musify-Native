@@ -50,7 +50,7 @@ internal static class InteractionChecks
             search.SelectAll();
             Save(window, outputDirectory, $"native-input-selected-{theme}");
 
-            fixture.ViewModel.Library.CreatePlaylistCommand.Execute(null);
+            fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
             Pump(window);
             var editor = (PlaylistEditorPage)root.FindControl<ContentControl>("DialogHost")!.Content!;
             var name = editor.FindControl<TextBox>("NameInput")!;
@@ -64,7 +64,7 @@ internal static class InteractionChecks
             Pump(window);
             Check(description.Text == "First line\nSecond line", "Multiline descriptions preserve line breaks");
             Save(window, outputDirectory, $"native-input-multiline-{theme}");
-            fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
+            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             Pump(window);
 
             var primary = root.GetVisualDescendants().OfType<Button>().First(button => button.IsEffectivelyVisible && button.Classes.Contains("primary-action"));

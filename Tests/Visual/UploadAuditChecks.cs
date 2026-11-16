@@ -26,7 +26,7 @@ internal static class UploadAuditChecks
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
             Pump(window);
-            fixture.ViewModel.Library.UploadCommand.Execute(null);
+            fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")?.Content is UploadPage { Batch: not null } uploadPage &&
                                !fixture.ViewModel.IsBusy && uploadPage.Batch.Drafts.Count == 0,
                 "Upload review opens");
@@ -156,7 +156,7 @@ internal static class UploadAuditChecks
         var window = new Window { Width = width, Height = height, Content = view };
         window.Show();
         Pump(window);
-        fixture.ViewModel.Library.UploadCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
         Wait(window, () => view.FindControl<ContentControl>("PageHost")?.Content is UploadPage { Batch: not null } page &&
                            !fixture.ViewModel.IsBusy && page.Batch.Drafts.Count == 0,
             "Upload review opens for failed-draft removal");

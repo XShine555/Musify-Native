@@ -201,8 +201,35 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 existing AVLN3001 warnings. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, same 2 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-4.3/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. |
-| Visual checks | Pass: headless run completed and rendered the parity captures under `.artifacts/refactor/phase-4.3/visual/`. |
-| Visual parity | Pass: every PNG in phase 4.3 matches phase 4.2 by SHA256 (the combined digest of the sorted hash list is identical; the per-file diff is empty). |
+| VisualTests build | Not valid at this commit: the VisualTests project did not compile (it still referenced commands moved into `LibraryEditorViewModel`). The captures below were produced by an earlier binary; see the correction. |
+| Visual checks | Invalid; superseded by phase 4.4. |
+| Visual parity | Invalid; withdrawn. |
 
 Test-only corrections made during this phase: the library write checks reused an already-started `HttpClient`; one expectation assumed one playlist after a refresh that the mock server returns as two; the workflow check that waits for a playlist detail request used `notify: false`, so the session never saw the sign-in and the request was never issued, which caused a hang; and one queue-count assertion was tightened beyond what the test needed. No product behavior was changed to make these pass.
+
+Correction (found during phase 4.4): the phase 4.3 visual gate was not valid. The VisualTests project failed to compile at this commit, so the run that was recorded used a binary from phase 4.2. Phase 4.3 also introduced two regressions that that run could not show: the collection and favorites routes received `LibraryViewModel` as `DataContext`, although their bindings use `MusifyViewModel`. Phase 4.4 restores the correct contexts (see its section).
+
+## Phase 4.4 — Editors
+
+Status: implementation and validation complete; awaiting parent review.
+
+Changes:
+
+- Add `Native.Core/Features/Editors/` with `PlaylistEditorViewModel`, `AlbumEditorViewModel`, `TrackEditorViewModel`, and `UploadViewModel`. Each owns its form state, validation messages, cover asset, saving flag, and save command. Validation strings and the order of checks are unchanged.
+- `LibraryEditorViewModel` keeps navigation, return routes and selection, and exposes the three editors as `Playlist`, `Album` and `Track`. `SelectedTrack` now reads `Track.Track`. The dead upload form fields (`UploadTitle`, `UploadTags`, `UploadIsExplicit`) are removed; upload drafts live in `UploadViewModel`, which owns the batch and the account-bound publishing callback.
+- Playlist, album, and track pages keep their XAML and compiled bindings, now pointing at the child editors. Their code-behind only forwards cover assets and calls `SaveCommand`.
+- Phase 4.3 regression fixed in `Shell/MainView.axaml.cs`: `CollectionDetailPage` and `FavoritesPage` use `MusifyViewModel` again (as in phase 4.2), and `PlaylistEditorPage` and `TrackEditorPage` receive `LibraryViewModel`, which their code expects.
+- VisualTests references updated to the moved editor commands (`Library.Editor.*`).
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors. |
+| Console checks | Pass: 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-4.4/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| Visual checks | Pass: full headless run at 390, 768, 1025, 1200, and 1360 px; output under `.artifacts/refactor/phase-4.4/visual-final/`. |
+| Visual parity | Pass: all 95 phase 4.4 PNGs match phase 4.2 by SHA256 (checked per file with PIL). |
+
+The 95-capture parity gate is the first valid one since phase 4.2.

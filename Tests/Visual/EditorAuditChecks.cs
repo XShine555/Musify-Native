@@ -58,7 +58,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1025, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.Library.CreatePlaylistCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null); Pump(window);
         var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
         Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 120,
             "The playlist editor stacks its cover and fields at short desktop heights");
@@ -76,7 +76,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1100, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.Library.CreateAlbumCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null); Pump(window);
         var page = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var panels = page.FindControl<Grid>("AlbumPanelGrid")!;
         Check(panels.MinWidth <= 0, "Narrow desktop album panels do not impose a 900px minimum width");
@@ -154,7 +154,7 @@ internal static class EditorAuditChecks
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 560, Content = view };
         window.Show(); Pump(window);
-        fixture.ViewModel.Library.UploadCommand.Execute(null); Pump(window);
+        fixture.ViewModel.Library.Editor.UploadCommand.Execute(null); Pump(window);
         var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var drafts = Enumerable.Range(1, 12).Select(index => page.Batch!.Add(new UploadAsset(
             index == 1 ? "A very long unreleased song title.mp3" : $"Unreleased song {index}.mp3", "mp3", "audio/mpeg", 3,

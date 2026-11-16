@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Native.Core.Features.Editors;
 using Native.Core.Models;
 using Native.Core.Mvvm;
 using Native.Core.Services;
@@ -44,10 +45,14 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         _getErrorMessage = getErrorMessage;
         _isApplicationLoading = isApplicationLoading; _snapshot = store.Snapshot;
         _projection = new LibraryProjection(api, playTrack, ToggleLikeAsync, OpenCollectionAsync, playCollection, artistForOwner);
+        var playlistEditor = new PlaylistEditorViewModel(this);
+        var albumEditor = new AlbumEditorViewModel(this);
+        var trackEditor = new TrackEditorViewModel(this, () => Editor.CancelEditorCommand.Execute(null));
         Editor = new LibraryEditorViewModel(navigation, isApplicationLoading, () => MyTracks,
             collection => SelectedCollection = collection,
             collection => Playlists.Any(item => item.Playlist?.Id == collection.Playlist?.Id),
-            _albums.ResetCreationBlock, () => OnPropertyChanged(nameof(IsAlbumCreationBlocked)));
+            _albums.ResetCreationBlock, () => OnPropertyChanged(nameof(IsAlbumCreationBlocked)),
+            playlistEditor, albumEditor, trackEditor);
         PlayFavoritesCommand = new Native.Core.Mvvm.AsyncRelayCommand(playFavorites, () => HasFavoriteTracks);
         DeleteTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(item => item is null ? Task.CompletedTask : DeleteTrackAsync(item.Id), item => item is not null && MyTracks.Contains(item));
         AddTrackToSelectedPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(item => SelectedCollection?.Playlist is { } p && item is not null ? AddTrackToPlaylistAsync(p.Id, item.Id) : Task.CompletedTask, _ => CanManageSelectedCollection);

@@ -112,69 +112,10 @@ public partial class PlaylistEditorPage : UserControl
 
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not LibraryViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.Editor.PlaylistName))
-        {
-            ValidationMessage.Text = "Enter a playlist name.";
-            return;
-        }
-
-        if (viewModel.IsLoading) return;
-
-        ValidationMessage.Text = string.Empty;
-        var description = string.IsNullOrWhiteSpace(viewModel.Editor.PlaylistDescription)
-            ? null
-            : viewModel.Editor.PlaylistDescription.Trim();
-
-        try
-        {
-            if (viewModel.SelectedCollection?.Playlist is { } playlist)
-            {
-                var request = new PlaylistUpdateRequest(
-                    viewModel.Editor.PlaylistName.Trim(), description, null, viewModel.Editor.PlaylistVisibility);
-                if (_coverAsset is null)
-                {
-                    await viewModel.UpdatePlaylistAsync(playlist.Id, request);
-                }
-                else
-                {
-                    var (picture, stream) = await OpenCoverAsync(_coverAsset);
-                    await using var content = stream;
-                    await viewModel.UpdatePlaylistWithCoverAsync(playlist.Id, request, picture, content);
-                }
-
-                if (viewModel.HasError) ValidationMessage.Text = viewModel.ErrorMessage;
-                return;
-            }
-
-            if (_coverAsset is null)
-            {
-                await viewModel.CreatePlaylistAsync(new PlaylistWriteRequest(
-                    viewModel.Editor.PlaylistName.Trim(), description, viewModel.Editor.PlaylistVisibility, null));
-                if (viewModel.HasError) ValidationMessage.Text = viewModel.ErrorMessage;
-                return;
-            }
-
-            var (coverRequest, coverStream) = await OpenCoverAsync(_coverAsset);
-            await using var creationContent = coverStream;
-            await viewModel.CreatePlaylistWithCoverAsync(
-                viewModel.Editor.PlaylistName.Trim(), description, viewModel.Editor.PlaylistVisibility,
-                coverRequest, creationContent);
-            if (viewModel.HasError) ValidationMessage.Text = viewModel.ErrorMessage;
-        }
-        catch (Exception exception)
-        {
-            ValidationMessage.Text = $"Unable to save the playlist: {exception.Message}";
-        }
-    }
-
-    private static async Task<(PictureUploadRequest Request, Stream Content)> OpenCoverAsync(UploadAsset asset)
-    {
-        if (asset.SizeBytes <= 0)
-        {
-            throw new InvalidDataException("The selected cover image has no readable content.");
-        }
-
-        var request = new PictureUploadRequest(asset.FileType, asset.ContentType, asset.SizeBytes);
-        return (request, await asset.OpenRead());
+        if (DataContext is not LibraryViewModel viewModel) return;
+        var editor = viewModel.Editor.Playlist;
+        editor.SetCover(_coverAsset);
+        await editor.SaveCommand.ExecuteAsync(null);
+        ValidationMessage.Text = editor.ValidationMessage;
     }
 }

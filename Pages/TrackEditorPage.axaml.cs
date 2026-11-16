@@ -12,7 +12,6 @@ namespace Native.Pages;
 public partial class TrackEditorPage : UserControl, IDisposable
 {
     private UploadAsset? _coverAsset;
-    private bool _isSaving;
     private bool _isCompact;
     private bool _isInlineDesktop;
     private bool? _inlineWideLayout;
@@ -200,14 +199,16 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private void OnMetadataChanged(object? sender, EventArgs eventArgs) => UpdateSaveState();
 
+    private bool IsSaving => DataContext is LibraryViewModel { Editor.Track.IsSaving: true };
+
     private void UpdateSaveState()
     {
         var valid = !string.IsNullOrWhiteSpace(_activeTitleInput?.Text) && _activeTagsInput?.SelectedGenres.Count > 0;
-        var canSave = valid && !_isSaving && DataContext is LibraryViewModel { Editor.SelectedTrack: not null, IsLoading: false };
+        var canSave = valid && !IsSaving && DataContext is LibraryViewModel { Editor.SelectedTrack: not null, IsLoading: false };
         if (_activeSaveButton is not null)
         {
             _activeSaveButton.IsEnabled = canSave;
-            _activeSaveButton.Content = _isSaving ? "Saving..." : _isInlineDesktop && !_isCompact ? "Save" : "Save changes";
+            _activeSaveButton.Content = IsSaving ? "Saving..." : _isInlineDesktop && !_isCompact ? "Save" : "Save changes";
         }
     }
 
@@ -223,66 +224,19 @@ public partial class TrackEditorPage : UserControl, IDisposable
 
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
-        if (DataContext is not LibraryViewModel { Editor.SelectedTrack: { } track } viewModel)
+        if (DataContext is not LibraryViewModel viewModel || viewModel.Editor.Track.Track is null)
         {
             ShowError("Choose one of your uploaded songs to edit.");
             return;
         }
 
-        var title = _activeTitleInput.Text?.Trim();
-        var tags = _activeTagsInput.SelectedGenres;
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            ShowError("Enter a song title.");
-            return;
-        }
-        if (tags.Count == 0)
-        {
-            ShowError("Select at least one genre.");
-            return;
-        }
-
-        if (viewModel.IsLoading || _isSaving) return;
+        var editor = viewModel.Editor.Track;
+        editor.Title = _activeTitleInput.Text ?? string.Empty;
+        editor.Tags = _activeTagsInput.SelectedGenres;
+        editor.SetCover(_coverAsset);
         ClearError();
-        _isSaving = true;
-        UpdateSaveState();
-        try
-        {
-            var coverAsset = _coverAsset;
-            if (coverAsset is null)
-            {
-                await viewModel.UpdateTrackAsync(track.Id, new TrackUpdateRequest(title, tags, null));
-            }
-            else
-            {
-                if (coverAsset.SizeBytes <= 0)
-                {
-                    ShowError("The selected cover image has no readable content.");
-                    return;
-                }
-
-                await using var content = await coverAsset.OpenRead();
-                await viewModel.UpdateTrackWithCoverAsync(track.Id, title, tags,
-                    new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes), content);
-            }
-
-            if (viewModel.HasError)
-            {
-                ShowError(viewModel.ErrorMessage);
-                return;
-            }
-
-            viewModel.Editor.CancelEditorCommand.Execute(null);
-        }
-        catch (Exception exception)
-        {
-            ShowError($"Unable to save changes: {exception.Message}");
-        }
-        finally
-        {
-            _isSaving = false;
-            UpdateSaveState();
-        }
+        await editor.SaveCommand.ExecuteAsync(null);
+        if (!string.IsNullOrEmpty(editor.ValidationMessage)) ShowError(editor.ValidationMessage);
     }
 
     private void ShowError(string message)

@@ -148,10 +148,10 @@ internal static class LibraryWriteChecks
             () => Task.CompletedTask, () => false);
 
         library.Editor.BeginPlaylistCreation();
-        library.Editor.PlaylistName = created.Name;
+        library.Editor.Playlist.Name = created.Name;
         failedPlaylistDetailId = created.Id;
         await library.CreatePlaylistAsync(new PlaylistWriteRequest(created.Name, null, "Private", null));
-        Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.PlaylistName.Length == 0 &&
+        Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.Playlist.Name.Length == 0 &&
               createCount == 1 && library.HasError && store.Snapshot.Playlists.Select(item => item.Playlist.Id).SequenceEqual([original.Id]),
             "A confirmed playlist create closes and clears its form after detail failures without retrying or inventing a count");
 

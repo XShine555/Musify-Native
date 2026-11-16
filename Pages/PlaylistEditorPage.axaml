@@ -30,13 +30,13 @@
                             </Grid>
                         </Button>
                         <StackPanel x:Name="DetailsFields" Grid.Column="1" Spacing="24">
-                            <StackPanel Spacing="8"><TextBlock Text="PLAYLIST NAME" Classes="playlist-label" /><TextBox x:Name="NameInput" Text="{Binding Editor.PlaylistName, Mode=TwoWay}" PlaceholderText="Enter the playlist name" MaxLength="50" Height="44" /></StackPanel>
-                            <StackPanel Spacing="8"><TextBlock Text="DESCRIPTION" Classes="playlist-label" /><TextBox x:Name="DescriptionInput" Text="{Binding Editor.PlaylistDescription, Mode=TwoWay}" PlaceholderText="Tell us about this playlist..." MaxLength="256" Height="124" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" /></StackPanel>
+                            <StackPanel Spacing="8"><TextBlock Text="PLAYLIST NAME" Classes="playlist-label" /><TextBox x:Name="NameInput" Text="{Binding Editor.Playlist.Name, Mode=TwoWay}" PlaceholderText="Enter the playlist name" MaxLength="50" Height="44" /></StackPanel>
+                            <StackPanel Spacing="8"><TextBlock Text="DESCRIPTION" Classes="playlist-label" /><TextBox x:Name="DescriptionInput" Text="{Binding Editor.Playlist.Description, Mode=TwoWay}" PlaceholderText="Tell us about this playlist..." MaxLength="256" Height="124" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" /></StackPanel>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
-                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.PlaylistIsPublic, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,7,0,0" AutomationProperties.Name="Public playlist" />
+                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,7,0,0" AutomationProperties.Name="Public playlist" />
                     <StackPanel Spacing="3"><TextBlock Text="Public playlist" FontSize="15" FontWeight="Medium" LineHeight="20" /><TextBlock Text="Public playlists are visible to everyone." Classes="page-subtitle" /></StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Spacing="8">

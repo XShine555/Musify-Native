@@ -110,13 +110,13 @@
 
                             <StackPanel Spacing="8">
                                 <TextBlock Text="ALBUM TITLE *" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.AlbumTitle, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
                                          PlaceholderText="Enter the album title" MaxLength="200"
                                          Classes="album-field" Height="46" />
                             </StackPanel>
                             <StackPanel Spacing="8" Margin="0,16,0,0">
                                 <TextBlock Text="DESCRIPTION" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.AlbumDescription, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
                                          PlaceholderText="Tell us about this album..." MaxLength="256"
                                          AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                          Height="88" VerticalContentAlignment="Top" />
@@ -270,13 +270,13 @@
                         <StackPanel Spacing="24">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Album title" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.AlbumTitle, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
                                          PlaceholderText="Enter the album title" MaxLength="200"
                                          Classes="album-field" Height="48" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Description" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.AlbumDescription, Mode=TwoWay}"
+                                <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
                                          PlaceholderText="Tell us about this album..." MaxLength="256"
                                          AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                          MinHeight="160" VerticalContentAlignment="Top" />

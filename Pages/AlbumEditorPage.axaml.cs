@@ -13,7 +13,6 @@ namespace Native.Pages;
 public partial class AlbumEditorPage : UserControl
 {
     private UploadAsset? _coverAsset;
-    private bool _isSaving;
     private bool _choosingSongs;
     private Bitmap? _preview;
     private CancellationTokenSource? _filePickerCancellation;
@@ -104,8 +103,7 @@ public partial class AlbumEditorPage : UserControl
     {
         if (DataContext is not LibraryViewModel viewModel) return;
         foreach (var track in viewModel.MyTracks) track.IsAlbumTrackSelected = false;
-        viewModel.Editor.AlbumTitle = string.Empty;
-        viewModel.Editor.AlbumDescription = string.Empty;
+        viewModel.Editor.Album.ResetForCreation();
         viewModel.Editor.CancelEditorCommand.Execute(null);
     }
 
@@ -163,54 +161,11 @@ public partial class AlbumEditorPage : UserControl
     private async void OnSaveClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
     {
         if (MobileEditor.IsVisible) ReleaseYearInput.Text = MobileReleaseYearInput.Text;
-        if (DataContext is not LibraryViewModel viewModel || string.IsNullOrWhiteSpace(viewModel.Editor.AlbumTitle))
-        {
-            SetValidation("Enter an album title.");
-            return;
-        }
-
-        if (viewModel.IsLoading || _isSaving) return;
-
-        var coverAsset = _coverAsset;
-        if (coverAsset is null)
-        {
-            SetValidation("Choose a cover image to create an album.");
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(ReleaseYearInput.Text) &&
-            (!int.TryParse(ReleaseYearInput.Text, out var year) || year is < 1900 or > 2100))
-        {
-            SetValidation("Enter a release year between 1900 and 2100.");
-            return;
-        }
-
-        int? releaseYear = int.TryParse(ReleaseYearInput.Text, out var parsedYear) ? parsedYear : null;
-        SetValidation(string.Empty);
-        _isSaving = true;
-
-        try
-        {
-            if (coverAsset.SizeBytes <= 0)
-            {
-                SetValidation("The selected cover image has no readable content.");
-                return;
-            }
-
-            await using var content = await coverAsset.OpenRead();
-            await viewModel.CreateAlbumWithCoverAsync(
-                viewModel.Editor.AlbumTitle.Trim(),
-                string.IsNullOrWhiteSpace(viewModel.Editor.AlbumDescription) ? null : viewModel.Editor.AlbumDescription.Trim(),
-                releaseYear,
-                new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
-                content);
-            if (viewModel.HasError) SetValidation(viewModel.ErrorMessage);
-        }
-        catch (Exception exception)
-        {
-            SetValidation($"Unable to create the album: {exception.Message}");
-        }
-        finally { _isSaving = false; }
+        if (DataContext is not LibraryViewModel viewModel) return;
+        var editor = viewModel.Editor.Album;
+        editor.ReleaseYearText = ReleaseYearInput.Text ?? string.Empty;
+        editor.SetCover(_coverAsset);
+        await editor.SaveCommand.ExecuteAsync(null);
+        SetValidation(editor.ValidationMessage);
     }
 }
-

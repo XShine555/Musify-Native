@@ -92,7 +92,7 @@ internal static class ListAuditChecks
         Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage &&
                 !rows[^1].IsVisible,
             "The last desktop Music row opens its inline editor by pointer at 1025px");
-        fixture.ViewModel.Library.CancelEditorCommand.Execute(null);
+        fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
         Pump(window);
         Close(window, view);
     }
