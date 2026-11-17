@@ -27,6 +27,13 @@ public sealed class ViewportClasses
     public static readonly AttachedProperty<bool> IsTrackedProperty =
         AvaloniaProperty.RegisterAttached<ViewportClasses, Control, bool>("IsTracked");
 
+    /// <summary>
+    /// Forces the wide classes for a subtree (for example the desktop queue, which is only shown on wide shells),
+    /// whatever the width of its source. Descendants of a control with this flag always get <see cref="WideClass"/>.
+    /// </summary>
+    public static readonly AttachedProperty<bool> ForceWideProperty =
+        AvaloniaProperty.RegisterAttached<ViewportClasses, AvaloniaObject, bool>("ForceWide");
+
     private static readonly AttachedProperty<IDisposable?> SubscriptionProperty =
         AvaloniaProperty.RegisterAttached<ViewportClasses, Control, IDisposable?>("Subscription");
 
@@ -38,6 +45,10 @@ public sealed class ViewportClasses
     public static bool GetIsSource(AvaloniaObject element) => element.GetValue(IsSourceProperty);
 
     public static void SetIsSource(AvaloniaObject element, bool value) => element.SetValue(IsSourceProperty, value);
+
+    public static bool GetForceWide(AvaloniaObject element) => element.GetValue(ForceWideProperty);
+
+    public static void SetForceWide(AvaloniaObject element, bool value) => element.SetValue(ForceWideProperty, value);
 
     public static bool GetIsTracked(AvaloniaObject element) => element.GetValue(IsTrackedProperty);
 
@@ -73,7 +84,9 @@ public sealed class ViewportClasses
     {
         Unsubscribe(control);
         Visual source = control.GetSelfAndVisualAncestors().FirstOrDefault(visual => GetIsSource(visual)) ?? control;
-        var subscription = source.GetObservable(Visual.BoundsProperty).Subscribe(new AnonymousObserver<Rect>(bounds => Apply(control, bounds.Width)));
+        var forceWide = control.GetSelfAndVisualAncestors().Any(visual => GetForceWide(visual));
+        var subscription = source.GetObservable(Visual.BoundsProperty).Subscribe(new AnonymousObserver<Rect>(bounds =>
+            Apply(control, forceWide ? double.PositiveInfinity : bounds.Width)));
         control.SetValue(SubscriptionProperty, subscription);
     }
 

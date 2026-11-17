@@ -8,6 +8,7 @@ using Avalonia.Media;
 using System.Globalization;
 using Native.Core.ViewModels;
 using Native.Core.Services;
+using Native.Shared.Behaviors;
 
 namespace Native.Shared.Components;
 
@@ -17,7 +18,6 @@ public partial class TopBar : UserControl
     private CancellationTokenSource? _searchDebounce;
     private bool _desktopHeaderIntegrated;
     private double _captionInset;
-    private bool _isResponsive;
     public event Action<NativeRoute>? RouteRequested;
     public event Action? SearchRequested;
 
@@ -27,53 +27,43 @@ public partial class TopBar : UserControl
         DataContextChanged += OnDataContextChanged;
         TopBarGrid.LayoutUpdated += (_, _) => FitDesktopSearch();
         DetachedFromVisualTree += (_, _) => { _searchDebounce?.Cancel(); _searchDebounce?.Dispose(); _searchDebounce = null; };
+        // The layout mode arrives as the viewport-compact class; re-apply the grid definitions and window roles when it changes.
+        TopBarGrid.Classes.CollectionChanged += (_, _) => ApplyLayout();
+        ApplyLayout();
     }
 
-    public void SetResponsiveMode(bool isResponsive)
-    {
-        _isResponsive = isResponsive;
-        var integrated = _desktopHeaderIntegrated && !isResponsive;
-        var isSignedIn = (DataContext as MusifyViewModel)?.IsSignedIn == true;
-        BrandPanel.IsVisible = !isResponsive;
-        GreetingPanel.IsVisible = !isResponsive;
-        NotificationButton.IsVisible = !isResponsive && isSignedIn;
-        AccountButton.IsVisible = !isResponsive && isSignedIn;
-        GuestAccountButton.IsVisible = !isResponsive && !isSignedIn;
-        TopBarGrid.ColumnDefinitions[0].Width = isResponsive
-            ? new GridLength(0)
-            : new GridLength(160);
-        TopBarGrid.ColumnDefinitions[1].Width = isResponsive
-            ? new GridLength(0)
-            : new GridLength(1, GridUnitType.Star);
-        TopBarGrid.ColumnDefinitions[2].Width = isResponsive
-            ? new GridLength(1, GridUnitType.Star)
-            : new GridLength(350);
-        TopBarGrid.ColumnDefinitions[3].Width = isResponsive
-            ? new GridLength(0)
-            : GridLength.Auto;
-        TopBarGrid.ColumnSpacing = isResponsive ? 0 : 16;
-        TopBarGrid.Height = isResponsive ? 72 : 94;
-        TopBarGrid.Margin = isResponsive ? new Thickness(24, 0) : new Thickness(0, 0, 40 + (integrated ? _captionInset : 0), 0);
-        BrandPanel.Margin = new Thickness(36, 0, 0, 0);
-        Grid.SetColumn(SearchSurface, 2);
-        SearchSurface.MaxWidth = double.PositiveInfinity;
-        SearchSurface.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
-        AccountNameText.IsVisible = true;
-        WindowDecorationProperties.SetElementRole(TopBarGrid, integrated ? WindowDecorationsElementRole.TitleBar : WindowDecorationsElementRole.None);
-        WindowDecorationProperties.SetElementRole(SearchSurface, integrated ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
-        WindowDecorationProperties.SetElementRole(ActionsPanel, integrated ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
-    }
+    private bool IsCompact => TopBarGrid.Classes.Contains(ViewportClasses.CompactClass);
 
     public void SetDesktopHeader(bool integrated, double captionInset)
     {
         _desktopHeaderIntegrated = integrated;
         _captionInset = captionInset;
-        SetResponsiveMode(_isResponsive);
+        ApplyLayout();
+    }
+
+    /// <summary>
+    /// Applies what styles cannot express: grid column widths (ColumnDefinition sizes are not styleable), the right
+    /// margin that depends on the runtime window caption inset, and the window decoration roles for an integrated header.
+    /// </summary>
+    private void ApplyLayout()
+    {
+        var isCompact = IsCompact;
+        var integrated = _desktopHeaderIntegrated && !isCompact;
+        TopBarGrid.ColumnDefinitions[0].Width = isCompact ? new GridLength(0) : new GridLength(160);
+        TopBarGrid.ColumnDefinitions[1].Width = isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        TopBarGrid.ColumnDefinitions[2].Width = isCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(350);
+        TopBarGrid.ColumnDefinitions[3].Width = isCompact ? new GridLength(0) : GridLength.Auto;
+        TopBarGrid.Margin = isCompact ? new Thickness(24, 0) : new Thickness(0, 0, 40 + (integrated ? _captionInset : 0), 0);
+        WindowDecorationProperties.SetElementRole(TopBarGrid, integrated ? WindowDecorationsElementRole.TitleBar : WindowDecorationsElementRole.None);
+        WindowDecorationProperties.SetElementRole(SearchSurface, integrated ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
+        WindowDecorationProperties.SetElementRole(ActionsPanel, integrated ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
     }
 
     private void FitDesktopSearch()
     {
-        if (_isResponsive || TopBarGrid.Bounds.Width <= 0) return;
+        // Sizes the search field from the measured greeting and actions width. This is a measured-content rule
+        // that no breakpoint style can express, so it stays in code and is skipped in the compact layout.
+        if (IsCompact || TopBarGrid.Bounds.Width <= 0) return;
         var headingWidth = GreetingHeading.IsVisible
             ? GreetingHeading.Children.OfType<TextBlock>().Sum(MeasureNaturalTextWidth)
             : 0;
@@ -132,7 +122,6 @@ public partial class TopBar : UserControl
         {
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdateAccountInitials(viewModel.AccountName);
-            UpdateAccountActions(viewModel.IsSignedIn);
             UpdateGreeting(viewModel.IsSignedIn);
         }
     }
@@ -142,7 +131,6 @@ public partial class TopBar : UserControl
         if (sender is MusifyViewModel viewModel && eventArgs.PropertyName is nameof(MusifyViewModel.AccountName) or nameof(MusifyViewModel.IsSignedIn))
         {
             UpdateAccountInitials(viewModel.AccountName);
-            UpdateAccountActions(viewModel.IsSignedIn);
             UpdateGreeting(viewModel.IsSignedIn);
         }
     }
@@ -152,14 +140,6 @@ public partial class TopBar : UserControl
         var initials = string.Join(string.Empty, accountName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2).Select(part => char.ToUpperInvariant(part[0])));
         AccountInitials.Text = initials;
-    }
-
-    private void UpdateAccountActions(bool isSignedIn)
-    {
-        var isResponsive = _isResponsive;
-        NotificationButton.IsVisible = isSignedIn && !isResponsive;
-        AccountButton.IsVisible = isSignedIn && !isResponsive;
-        GuestAccountButton.IsVisible = !isSignedIn && !isResponsive;
     }
 
     private void UpdateGreeting(bool isSignedIn)

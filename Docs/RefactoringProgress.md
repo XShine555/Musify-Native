@@ -505,3 +505,57 @@ Validation results:
 | Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-5g-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5g PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Hashes: `.artifacts/refactor/ref-4.2.txt` and `.artifacts/refactor/cur-5g.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for the touched `.cs` files. |
+
+## Phase 5 — Responsive layout (slice 8, closing attempt)
+
+Status: partial. Phase 5 stays open. The shell and the shared components are migrated; the four page layouts (`CollectionDetailPage`, `UserProfilePage`, `HomePage`, `UploadPage`) and the measured-size code listed below remain.
+
+Changes:
+
+- `Shared/Behaviors/ViewportClasses.cs` gains `ForceWide` (attached bool). A control with it, or any descendant of one, always gets `viewport-wide`, whatever the shell width. `DesktopQueue` uses it, so the desktop queue never takes the compact queue rules.
+- `QueuePanel`: the `mobile` class, `SetResponsiveMode`, `SizeChanged` and the code that set padding, visibility and the header margin are removed. The shell's `viewport-compact` class drives the mobile layout (padding, background, radius, header and track visibility, up-next label, up-next margin). The up-next text is two labels (`UP NEXT` and `Up next`) shown by class, so no text is swapped in code. Code-behind is 16 lines.
+- `TopBar`: `SetResponsiveMode` is removed. The bar tracks its own `viewport-compact` class. Brand, greeting and actions panels hide by style. The guest button uses `IsVisible="{Binding !IsSignedIn}"`, so its visibility no longer needs code. Height, column spacing and the brand margin are styles. Column widths, the window-caption right margin, the window decoration roles and the measured search width (`FitDesktopSearch`) stay in code.
+- `PlayerBar` (finished from the uncommitted edits, verified by the gates): breakpoint sizes, spacing, margins and visibility are styles keyed on `viewport-compact` and `viewport-narrow`. `SetApplicationWidth` is removed. The icon state now updates only from view-model property changes, which already covered it.
+- `Shell/MainView.axaml.cs`: the mobile and desktop layout moves to styles. Workspace margin and row, the player row and margin, and the track editor host row, column, margin and alignment are style setters keyed on the `mobile`, `queue-open` and `fullscreen-editor` classes. The code keeps the row heights of the root grid, the visibility of each shell region, the queue state and the track-editor width.
+- Route rendering moved to `Shell/MainView.Navigation.cs` (navigation guard, navigation requests, `RenderRoute`, dialog background). The track-editor placement moved to `Shell/MainView.TrackEditor.cs`. Both are partial-class files for `MainView`, split by responsibility.
+
+Kept in code, with reasons (grid definitions or measured content):
+
+| File | Method or handler | Why it stays in code |
+| --- | --- | --- |
+| `Shell/MainView.axaml.cs` | `UpdateLayoutMode`, root row heights | `RowDefinitions` and `ColumnDefinitions` cannot be set by styles. The heights depend on the shell width and the player state. |
+| `Shell/MainView.TrackEditor.cs` | `ApplyTrackEditorLayout`, `TrackEditorHost.Width` | The desktop width is `Math.Min(500, Workspace.Bounds.Width)`, a measured value that tracks the open queue. |
+| `Shared/Components/TopBar.axaml.cs` | `ApplyLayout` (column widths, caption margin, window roles) | Column definitions cannot be styled. The right margin adds a runtime caption inset. |
+| `Shared/Components/TopBar.axaml.cs` | `FitDesktopSearch` | Sizes the search field from the measured greeting and actions width. |
+| `Shared/Components/PlayerBar.axaml.cs` | `ApplyGridDefinitions` | Column and row definitions cannot be styled. The breakpoint is read from `viewport-narrow`. |
+| `Pages/CollectionDetailPage.axaml.cs` | `UpdateResponsiveLayout` | Not migrated in this slice. The breakpoint sizes can become styles, but the column and row definitions and `MinHeight` from `Bounds.Height` need the restructuring the phase plan describes. Time-boxed. |
+| `Features/Profile/UserProfilePage.axaml.cs` | `UpdateResponsiveLayout` | Not migrated in this slice. The avatar, spacing and margin rules can become styles. The identity grid definitions and the follow button row and column stay in code unless the grid is restructured. |
+| `Features/Profile/UserProfilePage.axaml.cs` | `ApplyGallerySizing`, `ApplyCreatedSongSizing` | Card width, column count and song grid margin come from the measured width. |
+| `Features/Home/HomePage.axaml.cs` | `UpdateLayoutForWidth` | Not migrated. The page spacing, margins and hero height can become styles. The hero offset from `LayoutUpdated` depends on measured content. |
+| `Pages/UploadPage.axaml.cs` | `UpdateResponsiveLayout`, `PrepareRows` | Combines the breakpoint with the draft state and sets row heights and editor sizes in code. Not migrated. |
+| `Pages/MusicPage.axaml.cs` | `UpdateResponsiveLayout` | Wide-table decision uses the measured width of the desktop track list. |
+| `Pages/SearchPage.axaml.cs` | `UpdateLayoutForWidth` | Result wrap widths, item heights and column counts come from the page's own width. |
+| `Pages/LibraryPage.axaml.cs` | `ApplyGallerySizing`, `UpdateMeasuredLayout` | Card width, column count and the shortcut grid come from the measured content width. |
+| `Pages/PlaylistEditorPage.axaml.cs` | `UpdateResponsiveLayout` | Dialog size comes from the page's own width and height. |
+| `Pages/NowPlayingPage.axaml.cs` | `ApplyResponsiveLayout` | Artwork size and title width come from the page size. |
+| `Pages/TrackEditorPage.axaml.cs` | `SetResponsiveMode`, `ApplyInlineGridLayout`, `UpdateCoverSize` | Inline grid and cover size are measured. Not audited further in this slice. |
+| `Pages/AlbumEditorPage.axaml.cs` | `UpdateSongHeading` (on `SongHeading.SizeChanged`) | Heading sizing depends on the measured header. |
+| `Shared/Components/BottomNavigation.axaml.cs` | `OnSizeChanged` | Not audited in this slice. |
+
+Line counts (`wc -l`, HEAD to now): `Shell/MainView.axaml.cs` 386 to 209 (plus `Shell/MainView.Navigation.cs` 166 and `Shell/MainView.TrackEditor.cs` 38, both new); `Shared/Components/TopBar.axaml.cs` 188 to 168; `Shared/Components/QueuePanel.axaml.cs` 45 to 16; `Shared/Components/PlayerBar.axaml.cs` 153 to 112; `Shared/Behaviors/ViewportClasses.cs` 93 to 106.
+
+Behavior differences: none in the captures. Two notes on timing: `TopBar` and `QueuePanel` now react to the shell width through the class binding (after attach), not through a shell call. The player row and margin follow `HasCurrentTrack` through the view-model property change, the same trigger as before.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings (AVLN3001 for `MainView.axaml` and `MainWindow.axaml`). |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. |
+| Console checks | Pass: 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5h-console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-5h-visual.txt`. |
+| Visual parity | Pass: all 95 phase 5h PNGs match the phase 4.2 PNGs by SHA256; 0 differences. Captures: `.artifacts/refactor/phase-5h/visual`. |
+| Formatter | Pass: `dotnet format whitespace --verify-no-changes` and `dotnet format style --verify-no-changes` exit 0 for the touched `.cs` files. Touched files use CRLF. |
+
+Phase 5 is not closed. Remaining: the four page layouts in the table above (`CollectionDetailPage`, `UserProfilePage`, `HomePage`, `UploadPage`), and the audit of `BottomNavigation` and the measured editor handlers.

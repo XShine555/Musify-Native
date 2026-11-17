@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
+             xmlns:behaviors="using:Native.Shared.Behaviors"
              x:Class="Native.Shared.Components.TopBar"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
@@ -13,18 +14,26 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
+        <!-- Layout mode comes from the shell's viewport-compact class. Column widths and the caption-dependent
+             right margin are applied in TopBar.axaml.cs because they are grid definitions or runtime values. -->
+        <Style Selector="Grid.topbar-grid"><Setter Property="ColumnSpacing" Value="16" /><Setter Property="Height" Value="94" /></Style>
+        <Style Selector="Grid.topbar-grid.viewport-compact"><Setter Property="ColumnSpacing" Value="0" /><Setter Property="Height" Value="72" /></Style>
+        <Style Selector="StackPanel.topbar-brand"><Setter Property="Margin" Value="36,0,0,0" /></Style>
+        <Style Selector="StackPanel.topbar-brand.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-greeting.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
     </UserControl.Styles>
-    <Grid x:Name="TopBarGrid" ColumnDefinitions="160,*,350,Auto" ColumnSpacing="16"
-          Height="94" VerticalAlignment="Center" Margin="0,0,40,0" Background="Transparent">
-        <StackPanel x:Name="BrandPanel" Orientation="Horizontal" Spacing="12" Margin="36,0,0,0"
-                    VerticalAlignment="Center">
+    <Grid x:Name="TopBarGrid" Classes="topbar-grid" ColumnDefinitions="160,*,350,Auto"
+          VerticalAlignment="Center" Background="Transparent" behaviors:ViewportClasses.IsTracked="True">
+        <StackPanel x:Name="BrandPanel" Classes="topbar-brand" Orientation="Horizontal" Spacing="12"
+                    VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
             <components:MusifyIcon Kind="Brand" Width="40" Height="30" />
             <TextBlock Text="Musify" FontSize="22" FontWeight="SemiBold"
                        Foreground="{DynamicResource Musify.Brush.Text.Primary}"
                        VerticalAlignment="Center" />
         </StackPanel>
-        <StackPanel x:Name="GreetingPanel" Grid.Column="1" Margin="3,0,0,0"
-                    VerticalAlignment="Center" Spacing="8" ClipToBounds="True">
+        <StackPanel x:Name="GreetingPanel" Classes="topbar-greeting" Grid.Column="1" Margin="3,0,0,0"
+                    VerticalAlignment="Center" Spacing="8" ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
             <Grid x:Name="GreetingHeading" ColumnDefinitions="Auto,*">
                 <TextBlock Text="Hello, " FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold"
                            Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -50,8 +59,8 @@
                          KeyDown="OnSearchKeyDown" />
             </Grid>
         </Border>
-        <StackPanel x:Name="ActionsPanel" Grid.Column="3" Orientation="Horizontal"
-                    Spacing="16" VerticalAlignment="Center">
+        <StackPanel x:Name="ActionsPanel" Classes="topbar-actions" Grid.Column="3" Orientation="Horizontal"
+                    Spacing="16" VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
         <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button"
                 IsVisible="{Binding IsSignedIn}" AutomationProperties.Name="Notifications"
                 ToolTip.Tip="Notifications">
@@ -89,7 +98,7 @@
                     </Flyout>
                 </Button.Flyout>
             </Button>
-            <Button x:Name="GuestAccountButton" Classes="profile-button" IsVisible="False"
+            <Button x:Name="GuestAccountButton" Classes="profile-button" IsVisible="{Binding !IsSignedIn}"
                     Click="OnAccountClicked" AutomationProperties.Name="Sign in">
                 <TextBlock Text="Sign in" Foreground="{Binding $parent[Button].Foreground}" />
             </Button>

@@ -5,12 +5,12 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using System.ComponentModel;
 using Native.Core.ViewModels;
+using Native.Shared.Behaviors;
 
 namespace Native.Shared.Components;
 
 public partial class PlayerBar : UserControl
 {
-    private double _applicationWidth;
     private MusifyViewModel? _viewModel;
     public event Action? QueueRequested;
     public event Action? NowPlayingRequested;
@@ -18,59 +18,25 @@ public partial class PlayerBar : UserControl
     public PlayerBar()
     {
         InitializeComponent();
-        SizeChanged += OnSizeChanged;
         DataContextChanged += OnDataContextChanged;
         AttachedToVisualTree += (_, _) => ObserveViewModel();
         DetachedFromVisualTree += (_, _) => StopObserving();
         ProgressSlider.AttachPointerInput(() => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null));
         VolumeSlider.AttachPointerInput(null);
         ProgressSlider.KeyUp += (_, _) => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null);
+        // Breakpoint sizes are styles in PlayerBar.axaml; only grid definitions, which styles cannot set, are applied here.
+        PlayerSurface.Classes.CollectionChanged += (_, _) => ApplyGridDefinitions();
+        ApplyGridDefinitions();
     }
 
-    public void SetApplicationWidth(double width)
+    /// <summary>
+    /// Sets the grid column and row sizes for the current breakpoint. Avalonia exposes grid definitions as
+    /// read-only collections, so these sizes cannot be declared in styles. They follow the same viewport class
+    /// that the styles use, so the two never disagree.
+    /// </summary>
+    private void ApplyGridDefinitions()
     {
-        _applicationWidth = width;
-        ApplyResponsiveLayout();
-    }
-
-    private void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
-    {
-        if (_applicationWidth <= 0)
-        {
-            _applicationWidth = eventArgs.NewSize.Width;
-        }
-        ApplyResponsiveLayout();
-    }
-
-    private void ApplyResponsiveLayout()
-    {
-        var isCompact = _applicationWidth <= 600;
-        var isTablet = _applicationWidth <= 1024;
-        ProgressPanel.IsVisible = !isCompact;
-        DevicePanel.IsVisible = !isCompact;
-        DevicePanel.MinWidth = isTablet ? 160 : 200;
-        VolumeSlider.MinWidth = isTablet ? 40 : 80;
-        ShuffleButton.IsVisible = !isCompact;
-        RepeatButton.IsVisible = !isCompact;
-        PreviousButton.Width = PreviousButton.Height = isCompact ? 48 : 20;
-        NextButton.Width = NextButton.Height = isCompact ? 48 : 20;
-        ShuffleButton.Width = RepeatButton.Width = 20;
-        PlayButton.Width = PlayButton.Height = isCompact ? 48 : 40;
-        LikeButton.Width = LikeButton.Height = isCompact ? 48 : 24;
-        PlayButton.Padding = new Thickness(0);
-        PlaybackPanel.MinWidth = isCompact ? 0 : 216;
-        PlaybackPanel.RowDefinitions[0].Height = new GridLength(isCompact ? 48 : 40);
-        PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
-        PlaybackPanel.RowSpacing = isCompact ? 0 : 8;
-        PlaybackPanel.Margin = isCompact ? new Thickness(8, 0, 0, 0) : new Thickness(0);
-        PlaybackButtons.Margin = isCompact ? new Thickness(0) : new Thickness(-4, 0, 0, 0);
-        CurrentCover.Width = CurrentCover.Height = isCompact ? 48 : 56;
-        CurrentDetails.MinWidth = isCompact ? 0 : 98;
-        CurrentTrackPanel.HorizontalAlignment = isCompact ? Avalonia.Layout.HorizontalAlignment.Stretch : Avalonia.Layout.HorizontalAlignment.Left;
-        CurrentTrackPanel.ColumnSpacing = isCompact ? 8 : 12;
-        CurrentTrackPanel.ColumnDefinitions[1].Width = isCompact ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-        PlaybackButtons.Spacing = isCompact ? 8 : 24;
-        CurrentTrackPanel.ColumnDefinitions[0].Width = new GridLength(isCompact ? 48 : 56);
+        var isCompact = PlayerSurface.Classes.Contains(ViewportClasses.NarrowClass);
         RootGrid.ColumnDefinitions[0].Width = new GridLength(isCompact ? 1 : 275, GridUnitType.Star);
         RootGrid.ColumnDefinitions[1].Width = isCompact
             ? GridLength.Auto
@@ -78,17 +44,10 @@ public partial class PlayerBar : UserControl
         RootGrid.ColumnDefinitions[2].Width = isCompact
             ? new GridLength(0)
             : new GridLength(235, GridUnitType.Star);
-        RootGrid.ColumnSpacing = isCompact ? 0 : 24;
-        PlayerSurface.Padding = isCompact
-            ? new Thickness(12)
-            : isTablet
-                ? new Thickness(24, 24, 20, 24)
-                : new Thickness(24, 24, 64, 24);
-
-        if (DataContext is MusifyViewModel viewModel)
-        {
-            UpdatePlaybackIcon(viewModel.Player.IsPlaying);
-        }
+        CurrentTrackPanel.ColumnDefinitions[0].Width = new GridLength(isCompact ? 48 : 56);
+        CurrentTrackPanel.ColumnDefinitions[1].Width = isCompact ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        PlaybackPanel.RowDefinitions[0].Height = new GridLength(isCompact ? 48 : 40);
+        PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
     }
 
     private void OnQueueClicked(object? sender, RoutedEventArgs eventArgs) => QueueRequested?.Invoke();
