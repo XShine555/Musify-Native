@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Models;
 using Native.Core.Mvvm;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 using Native.Core.ViewModels;
 
@@ -66,7 +67,7 @@ public sealed partial class PlaybackCoordinator : ObservableObject
         _createQueueTrack = createQueueTrack;
         _remoteSessionReset = remoteSessionReset;
         if (api is not null)
-            _listenTracker = new ListenTracker((listenId, seconds) => api.RecordListeningProgressAsync(listenId, seconds), exception => setError(exception));
+            _listenTracker = new ListenTracker((listenId, seconds) => api.Listening.RecordListeningProgressAsync(listenId, seconds), exception => setError(exception));
 
         _playback.StateChanged += OnPlaybackStateChanged;
         _playback.Ended += OnPlaybackEnded;
@@ -391,7 +392,7 @@ public sealed partial class PlaybackCoordinator : ObservableObject
             await FlushListenProgressAsync();
             if (requestId != Volatile.Read(ref _playbackRequestId)) return;
             _playback.Stop();
-            var stream = await _api!.GetTrackStreamAsync(track.Id, requestCancellation.Token);
+            var stream = await _api!.Tracks.GetTrackStreamAsync(track.Id, requestCancellation.Token);
             lease.ThrowIfStale();
             if (requestId != Volatile.Read(ref _playbackRequestId)) return;
             var uri = BuildStreamUri(stream);

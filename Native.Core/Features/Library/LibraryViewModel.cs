@@ -5,6 +5,7 @@ using Native.Core.Features.Editors;
 using Native.Core.Models;
 using Native.Core.Mvvm;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 using Native.Core.ViewModels;
 
@@ -104,7 +105,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         await _runLoading(async token =>
         {
             using var lease = _session.Capture(token);
-            var genres = await _api.GetAvailableGenresAsync(lease.Token);
+            var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
             lease.ThrowIfStale(); Replace(AvailableGenres, genres);
         }, CancellationToken.None);
     }
@@ -280,15 +281,15 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         Editor.NotifyLibraryItemsChanged();
         AddTrackToSelectedPlaylistCommand.NotifyCanExecuteChanged(); RemoveTrackFromSelectedPlaylistCommand.NotifyCanExecuteChanged();
     }
-    private async Task<IReadOnlyList<Track>> LoadMixTracksAsync(Guid id, CancellationToken token) { var mix = await _api!.GetMixAsync(id, token); return await Task.WhenAll(mix.Items.Select(item => _api.GetTrackAsync(item.TrackId, token))); }
+    private async Task<IReadOnlyList<Track>> LoadMixTracksAsync(Guid id, CancellationToken token) { var mix = await _api!.Listening.GetMixAsync(id, token); return await Task.WhenAll(mix.Items.Select(item => _api.Tracks.GetTrackAsync(item.TrackId, token))); }
     private async Task LoadCollectionTracksAsync(CollectionViewModel? collection, SessionLease lease)
     {
         if (collection is null || _api is null) return;
         lease.ThrowIfStale();
         IReadOnlyList<Track> loaded = collection.Playlist is { } playlist
-            ? await FetchPages(page => _api.GetPlaylistTracksAsync(playlist.Id, page, 50, lease.Token))
+            ? await FetchPages(page => _api.Playlists.GetPlaylistTracksAsync(playlist.Id, page, 50, lease.Token))
             : collection.Album is { } album
-                ? await FetchPages(page => _api.GetAlbumTracksAsync(album.Id, page, 50, lease.Token))
+                ? await FetchPages(page => _api.Albums.GetAlbumTracksAsync(album.Id, page, 50, lease.Token))
                 : collection.Mix is { } mix ? await LoadMixTracksAsync(mix.Id, lease.Token) : [];
         lease.ThrowIfStale();
         LibraryProjection.Reconcile(collection.Tracks, _projection.ProjectTracks(collection.Tracks, loaded, _snapshot));

@@ -1,4 +1,6 @@
-namespace Native.Core.Services;
+using Native.Core.Services;
+
+namespace Native.Core.Api;
 
 public sealed record MusifyApiOptions(Uri BaseAddress)
 {

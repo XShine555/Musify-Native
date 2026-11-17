@@ -6,6 +6,7 @@ using Native.Core.Models;
 using Native.Core.PlayBack;
 using Native.Core.State;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.ViewModels;
 
 namespace Native.Core.Features.Home;
@@ -132,7 +133,7 @@ public sealed class HomeViewModel : ObservableObject
         IReadOnlyList<Mix> mixes;
         try
         {
-            mixes = await _api.GetMixesAsync(lease.Token);
+            mixes = await _api.Listening.GetMixesAsync(lease.Token);
         }
         catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { throw; }
         catch (Exception error) { return IsCurrentViewer(request, lease) ? error : null; }
@@ -149,7 +150,7 @@ public sealed class HomeViewModel : ObservableObject
         if (_api is null || !IsCurrentViewer(request, lease)) return errors;
         if (IsLatestRequest(request, lease)) SetListeningStatsAvailable(false);
 
-        var historyResult = await TryLoadAsync(() => _api.GetListeningHistoryAsync(request.UserId, lease.Token), lease.Token);
+        var historyResult = await TryLoadAsync(() => _api.Listening.GetListeningHistoryAsync(request.UserId, lease.Token), lease.Token);
         if (!IsCurrentViewer(request, lease)) return errors;
         if (historyResult.Error is null)
         {
@@ -157,7 +158,7 @@ public sealed class HomeViewModel : ObservableObject
         }
         else errors.Add(historyResult.Error);
 
-        var statsResult = await TryLoadAsync(() => _api.GetListeningStatsAsync(request.UserId, lease.Token), lease.Token);
+        var statsResult = await TryLoadAsync(() => _api.Listening.GetListeningStatsAsync(request.UserId, lease.Token), lease.Token);
         if (!IsCurrentViewer(request, lease)) return errors;
         if (statsResult.Error is null)
         {

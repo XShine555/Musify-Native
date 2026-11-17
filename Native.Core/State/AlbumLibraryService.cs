@@ -1,5 +1,6 @@
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Core.State;
 
@@ -21,7 +22,7 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
             throw new InvalidOperationException("This album was already created. Open a new album form before creating another one.");
 
         var trackIds = ValidateSelectedTracks(lease, selectedTrackIds);
-        var reservation = await UploadPictureAsync(lease, picture, content, Api.ReserveAlbumPictureAsync).ConfigureAwait(false);
+        var reservation = await UploadPictureAsync(lease, picture, content, Api.Uploads.ReserveAlbumPictureAsync).ConfigureAwait(false);
         lease.ThrowIfStale();
         if (Interlocked.CompareExchange(ref _creationBlocked, 1, 0) != 0)
             throw new InvalidOperationException("This album was already created. Open a new album form before creating another one.");
@@ -30,7 +31,7 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
         try
         {
             lease.ThrowIfStale();
-            album = await Api.CreateAlbumAsync(new AlbumWriteRequest(
+            album = await Api.Albums.CreateAlbumAsync(new AlbumWriteRequest(
                 title.Trim(), description, releaseYear, reservation.IntentId), lease.Token).ConfigureAwait(false);
             lease.ThrowIfStale();
         }
@@ -54,7 +55,7 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
             try
             {
                 lease.ThrowIfStale();
-                await Api.AddTrackToAlbumAsync(album.Id, trackId, lease.Token).ConfigureAwait(false);
+                await Api.Albums.AddTrackToAlbumAsync(album.Id, trackId, lease.Token).ConfigureAwait(false);
                 lease.ThrowIfStale();
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
@@ -76,7 +77,7 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
     public async Task<Album> UpdateAsync(SessionLease lease, Guid albumId, AlbumUpdateRequest request)
     {
         EnsureWriteLease(lease);
-        var album = await Api.UpdateAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
+        var album = await Api.Albums.UpdateAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
         return album;
@@ -85,9 +86,9 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
     public async Task<Album> UpdateWithCoverAsync(SessionLease lease, Guid albumId, AlbumUpdateRequest request,
         PictureUploadRequest picture, Stream content)
     {
-        var reservation = await UploadPictureAsync(lease, picture, content, Api.ReserveAlbumPictureAsync).ConfigureAwait(false);
+        var reservation = await UploadPictureAsync(lease, picture, content, Api.Uploads.ReserveAlbumPictureAsync).ConfigureAwait(false);
         lease.ThrowIfStale();
-        var album = await Api.UpdateAlbumAsync(albumId,
+        var album = await Api.Albums.UpdateAlbumAsync(albumId,
             request with { NewPictureIntentId = reservation.IntentId }, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
@@ -97,7 +98,7 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
     public async Task DeleteAsync(SessionLease lease, Guid albumId)
     {
         EnsureWriteLease(lease);
-        await Api.DeleteAlbumAsync(albumId, lease.Token).ConfigureAwait(false);
+        await Api.Albums.DeleteAlbumAsync(albumId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
     }
@@ -105,14 +106,14 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
     public async Task AddTrackAsync(SessionLease lease, Guid albumId, Guid trackId)
     {
         EnsureWriteLease(lease);
-        await Api.AddTrackToAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
+        await Api.Albums.AddTrackToAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
     }
 
     public async Task RemoveTrackAsync(SessionLease lease, Guid albumId, Guid trackId)
     {
         EnsureWriteLease(lease);
-        await Api.RemoveTrackFromAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
+        await Api.Albums.RemoveTrackFromAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
     }
 

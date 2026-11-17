@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Native.Core.Services;
+using Native.Core.Auth;
 
 namespace Native.Tests;
 
@@ -85,7 +86,7 @@ internal static class AuthConfigChecks
     private static void AssertEndpointAllowed(string value, Uri issuer, bool allowInsecureHttp, string message)
     {
         using var document = EndpointDocument(value);
-        _ = AuthenticationService.ReadEndpoint(document.RootElement, "authorization_endpoint", issuer, allowInsecureHttp);
+        _ = OidcDiscovery.ReadEndpoint(document.RootElement, "authorization_endpoint", issuer, allowInsecureHttp);
         Assert(true, message);
     }
 
@@ -93,7 +94,7 @@ internal static class AuthConfigChecks
     {
         using var document = EndpointDocument(value);
         AssertThrows<InvalidDataException>(
-            () => AuthenticationService.ReadEndpoint(document.RootElement, "authorization_endpoint", issuer, allowInsecureHttp), message);
+            () => OidcDiscovery.ReadEndpoint(document.RootElement, "authorization_endpoint", issuer, allowInsecureHttp), message);
     }
 
     private static JsonDocument EndpointDocument(string value)

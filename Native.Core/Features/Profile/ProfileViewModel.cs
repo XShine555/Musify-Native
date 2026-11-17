@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Native.Core.Models;
 using Native.Core.State;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.ViewModels;
 
 namespace Native.Core.Features.Profile;
@@ -107,10 +108,10 @@ public sealed class ProfileViewModel : ObservableObject
         try
         {
             var cancellationToken = lease.Token;
-            var profileTask = _api!.GetUserProfileAsync(userId, cancellationToken);
-            var tracksTask = FetchAllPagesAsync(page => _api.GetUserTracksAsync(userId, page, 50, cancellationToken));
-            var albumsTask = FetchAllPagesAsync(page => _api.GetUserAlbumsAsync(userId, page, 50, cancellationToken));
-            var playlistsTask = FetchAllPagesAsync(page => _api.GetUserPlaylistsAsync(userId,
+            var profileTask = _api!.Users.GetUserProfileAsync(userId, cancellationToken);
+            var tracksTask = FetchAllPagesAsync(page => _api.Tracks.GetUserTracksAsync(userId, page, 50, cancellationToken));
+            var albumsTask = FetchAllPagesAsync(page => _api.Albums.GetUserAlbumsAsync(userId, page, 50, cancellationToken));
+            var playlistsTask = FetchAllPagesAsync(page => _api.Playlists.GetUserPlaylistsAsync(userId,
                 onlyPublic: userId != _session.AccountId, pageNumber: page, pageSize: 50,
                 cancellationToken: cancellationToken));
             await Task.WhenAll(profileTask, tracksTask, albumsTask, playlistsTask);
@@ -137,8 +138,8 @@ public sealed class ProfileViewModel : ObservableObject
         var following = !IsFollowingProfile;
         await RunProfileOperationAsync(async lease =>
         {
-            if (following) await _api.FollowUserAsync(profile.Id, lease.Token);
-            else await _api.UnfollowUserAsync(profile.Id, lease.Token);
+            if (following) await _api.Users.FollowUserAsync(profile.Id, lease.Token);
+            else await _api.Users.UnfollowUserAsync(profile.Id, lease.Token);
             if (!IsCurrentRequest(requestId, lease) ||
                 _session.CurrentUser is null || ProfileUser?.Id != profile.Id) return;
 
@@ -187,7 +188,7 @@ public sealed class ProfileViewModel : ObservableObject
         {
             var results = await Task.WhenAll(batch.Select(async playlist =>
             {
-                var tracks = await _api!.GetPlaylistTracksAsync(playlist.Id, 1, 1, cancellationToken);
+                var tracks = await _api!.Playlists.GetPlaylistTracksAsync(playlist.Id, 1, 1, cancellationToken);
                 if (tracks.TotalItemCount < 0)
                     throw new InvalidDataException("The Musify API returned an invalid playlist song count.");
                 return _createPlaylist(playlist, tracks.TotalItemCount);

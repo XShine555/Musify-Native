@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Mvvm;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 
 namespace Native.Core.ViewModels;
@@ -96,9 +97,9 @@ public sealed class SearchViewModel : ObservableObject
         var genre = SelectedGenre;
         await RunAsync(async token =>
         {
-            var tracksTask = _api.SearchTracksAsync(query, genre, 1, 50, token);
-            var albumsTask = _api.SearchAlbumsAsync(query, 1, 50, token);
-            var usersTask = _api.SearchUsersAsync(query, 1, 24, token);
+            var tracksTask = _api.Tracks.SearchTracksAsync(query, genre, 1, 50, token);
+            var albumsTask = _api.Albums.SearchAlbumsAsync(query, 1, 50, token);
+            var usersTask = _api.Users.SearchUsersAsync(query, 1, 24, token);
             await Task.WhenAll(tracksTask, albumsTask, usersTask);
             if (generation != Volatile.Read(ref _searchGeneration) || query != NormalizeQuery(Query) || genre != SelectedGenre) return;
             var tracksPage = await tracksTask;
@@ -128,7 +129,7 @@ public sealed class SearchViewModel : ObservableObject
         if (_api is null) return;
         await RunAsync(async token =>
         {
-            var genres = await _api.GetPopulatedGenresAsync(token);
+            var genres = await _api.Tracks.GetPopulatedGenresAsync(token);
             Replace(Genres, genres);
         });
     }
@@ -149,7 +150,7 @@ public sealed class SearchViewModel : ObservableObject
     public async Task LoadMoreTracksAsync() => await RunAsync(async token =>
     {
         var generation = Volatile.Read(ref _searchGeneration);
-        var page = await _api!.SearchTracksAsync(_committedQuery, _committedGenre, _trackPage + 1, 50, token);
+        var page = await _api!.Tracks.SearchTracksAsync(_committedQuery, _committedGenre, _trackPage + 1, 50, token);
         if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent) return;
         Append(Tracks, page.Items.Select(_createTrack));
         OnPropertyChanged(nameof(HasTracks));
@@ -160,7 +161,7 @@ public sealed class SearchViewModel : ObservableObject
     public async Task LoadMoreAlbumsAsync() => await RunAsync(async token =>
     {
         var generation = Volatile.Read(ref _searchGeneration);
-        var page = await _api!.SearchAlbumsAsync(_committedQuery, _albumPage + 1, 50, token);
+        var page = await _api!.Albums.SearchAlbumsAsync(_committedQuery, _albumPage + 1, 50, token);
         if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent) return;
         Append(Albums, page.Items.Select(_createAlbum));
         _albumPage = page.PageNumber;
@@ -170,7 +171,7 @@ public sealed class SearchViewModel : ObservableObject
     public async Task LoadMoreUsersAsync() => await RunAsync(async token =>
     {
         var generation = Volatile.Read(ref _searchGeneration);
-        var page = await _api!.SearchUsersAsync(_committedQuery, _userPage + 1, 24, token);
+        var page = await _api!.Users.SearchUsersAsync(_committedQuery, _userPage + 1, 24, token);
         if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent) return;
         Append(Users, page.Items);
         _userPage = page.PageNumber;

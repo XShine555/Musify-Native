@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Core.State;
 
@@ -123,7 +124,7 @@ public sealed class LibraryStore : IDisposable
         EnsureLease(lease);
         if (_api is null) throw new InvalidOperationException("Musify service configuration is missing.");
         if (string.IsNullOrWhiteSpace(lease.UserId)) throw new InvalidOperationException("Sign in to use this feature.");
-        var isLiked = await _api!.ToggleLikeAsync(track.Id, lease.Token).ConfigureAwait(false);
+        var isLiked = await _api!.Listening.ToggleLikeAsync(track.Id, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
 
         LibrarySnapshot next;

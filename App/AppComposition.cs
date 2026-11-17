@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Native.Core.PlayBack;
 using Native.Core.Services;
+using Native.Core.Auth;
+using Native.Core.Api;
 using Native.Core.State;
 using Native.Core.ViewModels;
 using Native.PlayBack;

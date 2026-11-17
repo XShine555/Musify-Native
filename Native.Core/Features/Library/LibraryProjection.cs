@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 using Native.Core.ViewModels;
 
@@ -33,7 +34,7 @@ public sealed class LibraryProjection
         Func<bool>? canSelectQueueEntry = null, Func<TrackViewModel, Task>? play = null)
     {
         var row = new TrackViewModel(track, play ?? _playTrack, _toggleLike, snapshot.IsLiked(track.Id),
-            _api?.GetTrackCoverUri(track.Id).ToString(), queueEntryId, selectQueueEntry, canSelectQueueEntry);
+            _api?.Tracks.GetTrackCoverUri(track.Id).ToString(), queueEntryId, selectQueueEntry, canSelectQueueEntry);
         _trackRows.Add(new WeakReference<TrackViewModel>(row));
         if (_trackRows.Count > 600)
             _trackRows.RemoveAll(reference => !reference.TryGetTarget(out _));
@@ -41,12 +42,12 @@ public sealed class LibraryProjection
     }
 
     public CollectionViewModel CreateAlbum(Album album) => new(album.Title, album.Description, album.TrackCount,
-        _openCollection, _playCollection, album: album, coverUrl: _api?.GetAlbumCoverUri(album.Id).ToString(),
+        _openCollection, _playCollection, album: album, coverUrl: _api?.Albums.GetAlbumCoverUri(album.Id).ToString(),
         artistName: _artistForOwner(album.OwnerUserId));
 
     public CollectionViewModel CreatePlaylist(Playlist playlist, int? count) => new(playlist.Name,
         playlist.Description, count, _openCollection, _playCollection, playlist: playlist,
-        coverUrl: _api?.GetPlaylistCoverUri(playlist.Id).ToString());
+        coverUrl: _api?.Playlists.GetPlaylistCoverUri(playlist.Id).ToString());
 
     public void ApplyLikeState(LibrarySnapshot snapshot)
     {

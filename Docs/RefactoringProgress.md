@@ -559,3 +559,52 @@ Validation results:
 | Formatter | Pass: `dotnet format whitespace --verify-no-changes` and `dotnet format style --verify-no-changes` exit 0 for the touched `.cs` files. Touched files use CRLF. |
 
 Phase 5 is not closed. Remaining: the four page layouts in the table above (`CollectionDetailPage`, `UserProfilePage`, `HomePage`, `UploadPage`), and the audit of `BottomNavigation` and the measured editor handlers.
+
+## Phase 6 — Split the services
+
+Status: complete. `Native.Core/Services/AuthenticationService.cs` and `Native.Core/Services/MusifyApiClient.cs` are split into focused types. No behavior change is intended, and the gates below confirm it.
+
+Changes:
+
+- `Native.Core/Auth/` (namespace `Native.Core.Auth`):
+  - `AuthenticationService` is the orchestrator. It keeps the session state, the token lock, and the order of the sign-in, refresh, and restore steps.
+  - `OidcDiscovery` loads the discovery document and validates endpoints (`ReadEndpoint` moved here; the test reference changed).
+  - `PkceRequest` creates the state, verifier, and S256 challenge, and builds the authorization URI with the same query order.
+  - `AuthorizationCallback` checks the redirect URI, the state (fixed-time compare), the provider error, and the code.
+  - `TokenEndpointClient` posts the authorization-code and refresh grants. `UserInfoClient` reads the subject and name.
+  - `RefreshTokenStore` persists the refresh token with the issuer and client ID, and logs persistence failures as before.
+  - Small types: `OidcMetadata`, `TokenResponse`, `OidcTokenEndpointException`, `OidcErrorCodes` (error code constants), `OidcJson`.
+  - The loopback listener is not in Core. It is the platform redirect flow (`Platforms/Desktop`, `Platforms/Android`), and it stays there because it depends on platform APIs.
+- `Native.Core/Api/` (namespace `Native.Core.Api`):
+  - `MusifyApiHttp` (internal) is the shared core: base address, bearer header, JSON source-generated contracts, status-code errors, query building, cover URIs, and storage upload.
+  - Resource clients: `TracksApi`, `PlaylistsApi`, `AlbumsApi`, `UsersApi`, `ListeningApi` (listening, likes, mixes), `UploadsApi`. Each method keeps its name, route, auth flag, and return type.
+  - `MusifyApiClient` remains as the aggregate. It takes the same constructor and exposes `Tracks`, `Playlists`, `Albums`, `Users`, `Listening`, and `Uploads`. Callers in Core, the app, and the tests now call `api.Tracks.SearchTracksAsync(...)` and similar. The constructor sites are unchanged, which keeps the churn small.
+  - `CoverSize` (enum: `Small`, `Medium`, `Large`) replaces the cover size string. The default is `Medium`, which maps to `"medium"` as before. Wire values stay the same.
+  - `Native.Core/Api/Contracts/` (namespace `Native.Core.Api.Contracts`): the request and response records (`TrackSearchPage`, `TrackSearchItem`, `AlbumSearchPage`, `AlbumSearchItem`, `AlbumPlaylistAddResult`, `AddPlaylistTrackRequest`, `CreateTrackRequest`, `ListeningProgressRequest`, `ToggleLikeRequest`, `TrackUploadUrls`, `TrackUploadUrlsRequest`) and `MusifyJsonContext`. The JSON context is unchanged apart from its namespace.
+  - `MusifyApiOptions` and `MusifyApiException` moved to `Native.Core.Api`.
+- Auth interfaces and option types stay in `Native.Core.Services` (`IAuthenticationSession`, `IAuthenticationRedirectFlow`, `ISecureSessionStore`, `NativeAuthOptions`, the session stores, `IAccessTokenProvider`). They are shared with the platform code and the tests, so moving them would add churn without a boundary gain. They are candidates for a later pass.
+- Namespace updates: `App/AppComposition.cs`, `Native.Core` consumers (features, playback, state, view models), `Tests/*`, and `Tests/Visual/*`. Test references to `AuthenticationService.ReadEndpoint` now use `OidcDiscovery.ReadEndpoint`.
+- No console check was added. The existing redirect, session-store, auth-config, and remote-playback checks exercise the split paths, and the console count stays at 150 so the gate is unchanged.
+
+Line counts (`wc -l`, HEAD to now):
+
+| Old type | Lines before | New types (lines after) |
+| --- | --- | --- |
+| `Services/AuthenticationService.cs` | 491 | `Auth/AuthenticationService.cs` 298, `Auth/RefreshTokenStore.cs` 54, `Auth/TokenEndpointClient.cs` 44, `Auth/OidcDiscovery.cs` 45, `Auth/AuthorizationCallback.cs` 42, `Auth/PkceRequest.cs` 38, `Auth/UserInfoClient.cs` 33, `Auth/OidcTokenEndpointException.cs` 8, `Auth/OidcErrorCodes.cs` 8, `Auth/OidcJson.cs` 9, `Auth/OidcMetadata.cs` 3, `Auth/TokenResponse.cs` 3 |
+| `Services/MusifyApiClient.cs` | 332 | `Api/MusifyApiHttp.cs` 155, `Api/TracksApi.cs` 56, `Api/PlaylistsApi.cs` 47, `Api/AlbumsApi.cs` 44, `Api/ListeningApi.cs` 36, `Api/UsersApi.cs` 35, `Api/UploadsApi.cs` 37, `Api/MusifyApiClient.cs` 37, `Api/CoverSize.cs` 9 |
+
+The task brief gave 437 and 260 lines for these files. The actual HEAD sizes are 491 and 332, and the table uses the measured values. Every new file is at or below 300 lines.
+
+Behavior differences: none intended. The known API difference is the type of the cover size argument (enum instead of string). Its only caller uses the default value.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 3 warnings (CS8602 in `LibraryViewModel.cs` and two AVLN3001, all pre-existing). Output: `.artifacts/refactor/phase-6/desktop-build.txt`. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. Output: `.artifacts/refactor/phase-6/android-build.txt`. |
+| Console checks | Pass: 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-6/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 ...`; 0 errors. |
+| Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-6/visual.txt`. |
+| Visual parity | Pass: all 95 phase 6 PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing, or extra. Comparison: `.artifacts/refactor/phase-6/parity.txt` (empty diff). |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every touched `.cs` file in `Native.Core`, `Tests`, and `App`. All touched files use CRLF. |

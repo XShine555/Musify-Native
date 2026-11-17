@@ -1,5 +1,6 @@
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Core.State;
 
@@ -35,7 +36,7 @@ public abstract class LibraryWriteService
         EnsureWriteLease(lease);
         var reservation = await reserve(picture, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
-        await Api.UploadPictureAsync(reservation, content, lease.Token).ConfigureAwait(false);
+        await Api.Uploads.UploadPictureAsync(reservation, content, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         return reservation;
     }

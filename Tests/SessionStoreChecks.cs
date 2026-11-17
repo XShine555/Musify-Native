@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Native.Core.Services;
+using Native.Core.Auth;
 
 namespace Native.Tests;
 

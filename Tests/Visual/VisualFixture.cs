@@ -4,6 +4,7 @@ using System.Text.Json;
 using Native.Core.Models;
 using Native.Core.PlayBack;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.ViewModels;
 using Native.Core.Features.Home;
 using Native.Core.Features.Profile;

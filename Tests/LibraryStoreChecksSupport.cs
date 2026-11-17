@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Tests;
 

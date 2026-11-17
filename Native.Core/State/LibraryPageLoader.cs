@@ -1,5 +1,6 @@
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Core.State;
 
@@ -12,14 +13,14 @@ internal sealed class LibraryPageLoader(MusifyApiClient api)
     {
         var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load library data.");
         var favoritesTask = TryLoadAsync(lease, () => FetchAllPagesAsync(lease,
-            (page, size, token) => api.GetLikedTracksAsync(page, size, token)));
+            (page, size, token) => api.Listening.GetLikedTracksAsync(page, size, token)));
         var ownedTracksTask = TryLoadAsync(lease, () => FetchAllPagesAsync(lease,
-            (page, size, token) => api.GetUserTracksAsync(userId, page, size, token)));
+            (page, size, token) => api.Tracks.GetUserTracksAsync(userId, page, size, token)));
         var playlistsTask = TryLoadAsync(lease, () => FetchAllPagesAsync(lease,
-            (page, size, token) => api.GetUserPlaylistsAsync(userId, pageNumber: page, pageSize: size,
+            (page, size, token) => api.Playlists.GetUserPlaylistsAsync(userId, pageNumber: page, pageSize: size,
                 cancellationToken: token)));
         var albumsTask = TryLoadAsync(lease, () => FetchAllPagesAsync(lease,
-            (page, size, token) => api.GetUserAlbumsAsync(userId, page, size, token)));
+            (page, size, token) => api.Albums.GetUserAlbumsAsync(userId, page, size, token)));
         await Task.WhenAll(favoritesTask, ownedTracksTask, playlistsTask, albumsTask).ConfigureAwait(false);
         lease.ThrowIfStale();
 
@@ -50,7 +51,7 @@ internal sealed class LibraryPageLoader(MusifyApiClient api)
     {
         var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load playlist data.");
         var playlists = await TryLoadAsync(lease, () => FetchAllPagesAsync(lease,
-            (page, size, token) => api.GetUserPlaylistsAsync(userId, pageNumber: page, pageSize: size,
+            (page, size, token) => api.Playlists.GetUserPlaylistsAsync(userId, pageNumber: page, pageSize: size,
                 cancellationToken: token))).ConfigureAwait(false);
         lease.ThrowIfStale();
         if (playlists.Error is not null) return new LibraryPlaylistReadResult(null, false, playlists.Error);
@@ -108,7 +109,7 @@ internal sealed class LibraryPageLoader(MusifyApiClient api)
             try
             {
                 lease.ThrowIfStale();
-                var page = await api.GetPlaylistTracksAsync(playlist.Id, 1, 1, lease.Token).ConfigureAwait(false);
+                var page = await api.Playlists.GetPlaylistTracksAsync(playlist.Id, 1, 1, lease.Token).ConfigureAwait(false);
                 lease.ThrowIfStale();
                 if (page.TotalItemCount < 0)
                     throw new InvalidDataException("The Musify API returned an invalid playlist song count.");

@@ -15,6 +15,7 @@ using Native.Core.Mvvm;
 using Native.Core.Models;
 using Native.Core.PlayBack;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 

@@ -3,6 +3,7 @@ using System.Text;
 using Native.Core.Models;
 using Native.Core.PlayBack;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.ViewModels;
 
 namespace Native.Tests;

@@ -2,6 +2,7 @@ using System.Net;
 using Native.Core.Features.Library;
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 using Native.Core.State;
 using Native.Core.ViewModels;
 using static Native.Tests.LibraryStoreChecksSupport;

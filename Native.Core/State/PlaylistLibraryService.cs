@@ -1,5 +1,6 @@
 using Native.Core.Models;
 using Native.Core.Services;
+using Native.Core.Api;
 
 namespace Native.Core.State;
 
@@ -9,7 +10,7 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
     public async Task<PlaylistWriteResult> CreateAsync(SessionLease lease, PlaylistWriteRequest request)
     {
         EnsureWriteLease(lease);
-        var playlist = await Api.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
+        var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
         return new PlaylistWriteResult(playlist, refreshError);
@@ -18,10 +19,10 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
     public async Task<PlaylistWriteResult> CreateWithCoverAsync(SessionLease lease, string name, string? description,
         string visibility, PictureUploadRequest picture, Stream content)
     {
-        var reservation = await UploadPictureAsync(lease, picture, content, Api.ReservePlaylistPictureAsync).ConfigureAwait(false);
+        var reservation = await UploadPictureAsync(lease, picture, content, Api.Uploads.ReservePlaylistPictureAsync).ConfigureAwait(false);
         lease.ThrowIfStale();
         var request = new PlaylistWriteRequest(name.Trim(), description, visibility, reservation.IntentId);
-        var playlist = await Api.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
+        var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
         return new PlaylistWriteResult(playlist, refreshError);
@@ -36,14 +37,14 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
     public async Task<PlaylistWriteResult> UpdateWithCoverAsync(SessionLease lease, Guid playlistId,
         PlaylistUpdateRequest request, PictureUploadRequest picture, Stream content)
     {
-        var reservation = await UploadPictureAsync(lease, picture, content, Api.ReservePlaylistPictureAsync).ConfigureAwait(false);
+        var reservation = await UploadPictureAsync(lease, picture, content, Api.Uploads.ReservePlaylistPictureAsync).ConfigureAwait(false);
         return await UpdateCoreAsync(lease, playlistId, request with { NewPictureIntentId = reservation.IntentId }).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(SessionLease lease, Guid playlistId)
     {
         EnsureWriteLease(lease);
-        await Api.DeletePlaylistAsync(playlistId, lease.Token).ConfigureAwait(false);
+        await Api.Playlists.DeletePlaylistAsync(playlistId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
     }
@@ -51,14 +52,14 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
     public async Task AddTrackAsync(SessionLease lease, Guid playlistId, Guid trackId)
     {
         EnsureWriteLease(lease);
-        await Api.AddTrackToPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
+        await Api.Playlists.AddTrackToPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
     }
 
     public async Task RemoveTrackAsync(SessionLease lease, Guid playlistId, Guid trackId)
     {
         EnsureWriteLease(lease);
-        await Api.RemoveTrackFromPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
+        await Api.Playlists.RemoveTrackFromPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
     }
 
@@ -74,7 +75,7 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
         if (snapshot.Playlists.All(playlist => playlist.Playlist.Id != playlistId))
             throw new InvalidOperationException("The playlist is no longer in your library.");
 
-        var addedCount = await Api.AddAlbumToPlaylistAsync(playlistId, albumId, lease.Token).ConfigureAwait(false);
+        var addedCount = await Api.Playlists.AddAlbumToPlaylistAsync(playlistId, albumId, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         return addedCount;
     }
@@ -82,7 +83,7 @@ public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState se
     private async Task<PlaylistWriteResult> UpdateCoreAsync(SessionLease lease, Guid playlistId, PlaylistUpdateRequest request)
     {
         EnsureWriteLease(lease);
-        var playlist = await Api.UpdatePlaylistAsync(playlistId, request, lease.Token).ConfigureAwait(false);
+        var playlist = await Api.Playlists.UpdatePlaylistAsync(playlistId, request, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
         return new PlaylistWriteResult(playlist, refreshError);
