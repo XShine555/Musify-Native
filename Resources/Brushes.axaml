@@ -1,4 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <BoxShadows x:Key="Musify.Elevation.Floating">0 18 52 0 #47000000</BoxShadows>
+    <BoxShadows x:Key="Musify.Elevation.Drawer">-12 8 32 0 #59000000</BoxShadows>
 </ResourceDictionary>

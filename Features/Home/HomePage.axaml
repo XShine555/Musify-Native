@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:vm="using:Native.Core.Features.Home"
              xmlns:core="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
@@ -35,36 +36,36 @@
                     Padding="32" Height="242">
                 <Grid x:Name="HeroGrid" ColumnDefinitions="*,320" ColumnSpacing="32">
                     <StackPanel x:Name="HeroIntroduction" VerticalAlignment="Center" Spacing="16">
-                        <TextBlock Text="Your day, your rhythm." Classes="home-hero-title"
+                        <TextBlock Text="{x:Static uitext:UiText.YourDayYourRhythm}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding !IsAnonymousHome}" />
-                        <TextBlock Text="Descubre tu próxima canción." Classes="home-hero-title"
+                        <TextBlock Text="{x:Static uitext:UiText.DescubreTuProximaCancion}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding IsAnonymousHome}" />
-                        <TextBlock Text="Songs to keep you company from your first coffee&#10;to the city's last light."
+                        <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFrom}"
                                    Classes="page-subtitle" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
                                    IsVisible="{Binding !IsAnonymousHome}" />
-                        <TextBlock Text="Explora música nueva y encuentra algo que te encante."
+                        <TextBlock Text="{x:Static uitext:UiText.ExploraMusicaNuevaYEncuentraAlgo}"
                                    Classes="page-subtitle" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
                                    IsVisible="{Binding IsAnonymousHome}" />
                         <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,16,0,0"
                                     IsVisible="{Binding HasHomeContent}">
-                            <Button Content="Listen now" Classes="primary-action" FontSize="14"
+                            <Button Content="{x:Static uitext:UiText.ListenNow}" Classes="primary-action" FontSize="14"
                                     Command="{Binding ListenNowCommand}" />
-                            <Button Content="Explore" Command="{Binding ExploreCommand}"
+                            <Button Content="{x:Static uitext:UiText.Explore}" Command="{Binding ExploreCommand}"
                                     Classes="text-action" Foreground="{DynamicResource Musify.Brush.Text.Primary}"
                                     FontSize="14" FontWeight="Medium" Padding="0" Height="40" />
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="ListeningStats" Grid.Column="1" VerticalAlignment="Center" Spacing="16">
                         <Grid ColumnDefinitions="*,Auto" Height="48">
-                            <TextBlock Text="New songs this week" Classes="page-subtitle" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.NewSongsThisWeek}" Classes="page-subtitle" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding HomeNewSongsText}" Classes="metric-value" VerticalAlignment="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" Height="48">
-                            <TextBlock Text="Listening time this week" Classes="page-subtitle" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.ListeningTimeThisWeek}" Classes="page-subtitle" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding HomeListeningTimeText}" Classes="metric-value" VerticalAlignment="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" Height="48">
-                            <TextBlock Text="Listening streak" Classes="page-subtitle" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.ListeningStreak}" Classes="page-subtitle" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding HomeStreakText}" Classes="metric-value" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
@@ -73,8 +74,8 @@
 
             <StackPanel Spacing="12" IsVisible="{Binding HasRecentTracks}">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="Listen again" Classes="section-title" />
-                    <TextBlock Text="Pick up where you left off." Classes="page-subtitle" FontSize="13" Height="21.343612670898438" />
+                    <TextBlock Text="{x:Static uitext:UiText.ListenAgain}" Classes="section-title" />
+                    <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle" FontSize="13" Height="21.343612670898438" />
                 </StackPanel>
                 <ItemsControl x:Name="RecentItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding RecentTracks}">
                     <ItemsControl.ItemsPanel>
@@ -85,7 +86,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:TrackViewModel">
                             <Button Classes="recent-track" Command="{Binding PlayCommand}"
-                                    AutomationProperties.Name="Play track">
+                                    AutomationProperties.Name="{x:Static uitext:UiText.PlayTrack}">
                                 <Grid Classes="recent-identity" ColumnDefinitions="64,*" ColumnSpacing="12">
                                     <Border Classes="recent-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
@@ -104,8 +105,8 @@
 
             <StackPanel x:Name="MixShelf" IsVisible="{Binding HasMixes}" Spacing="12">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="Made for you" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
-                    <TextBlock Text="A different mix every day." FontSize="13" LineHeight="21" Classes="page-subtitle" />
+                    <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="21" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="MixItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding Mixes}">
                     <ItemsControl.ItemsPanel>
@@ -130,8 +131,8 @@
 
             <StackPanel x:Name="PlaylistShelf" Spacing="16" IsVisible="{Binding HasHomePlaylists}">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="Return to your playlists" Classes="section-title" />
-                    <TextBlock Text="Rediscover your favorite playlists." FontSize="13" LineHeight="21" Classes="page-subtitle" />
+                    <TextBlock Text="{x:Static uitext:UiText.ReturnToYourPlaylists}" Classes="section-title" />
+                    <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="21" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="PlaylistItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding HomePlaylists}">
                     <ItemsControl.ItemsPanel>

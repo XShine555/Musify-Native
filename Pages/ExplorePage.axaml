@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:models="using:Native.Core.Models"
              xmlns:components="using:Native.Shared.Components"
@@ -33,7 +34,7 @@
     </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="explore-content" behaviors:ViewportClasses.IsTracked="True" Spacing="16">
-            <components:PageHeader Title="Explore"
+            <components:PageHeader Title="{x:Static uitext:UiText.Explore}"
                                    Subtitle="Discover songs to match your mood." />
             <ItemsControl x:Name="GenreList" ItemsSource="{Binding Search.Genres}" MaxWidth="620" HorizontalAlignment="Left">
                 <ItemsControl.ItemsPanel>

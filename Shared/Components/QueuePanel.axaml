@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:behaviors="using:Native.Shared.Behaviors"
@@ -30,10 +31,10 @@
         <DockPanel>
             <Grid x:Name="DesktopHeader" Classes="queue-desktop-only" DockPanel.Dock="Top" ColumnDefinitions="*,40" Margin="0,0,0,8"
                   behaviors:ViewportClasses.IsTracked="True">
-                <TextBlock Text="NOW PLAYING" FontSize="14" FontWeight="Medium"
+                <TextBlock Text="{x:Static uitext:UiText.NOWPLAYING}" FontSize="14" FontWeight="Medium"
                            VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="icon-button" Click="OnCloseClicked"
-                        AutomationProperties.Name="Close queue" ToolTip.Tip="Close queue">
+                        AutomationProperties.Name="{x:Static uitext:UiText.CloseQueue}" ToolTip.Tip="{x:Static uitext:UiText.CloseQueue}">
                     <components:MusifyIcon Kind="Close" Size="20"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
@@ -58,7 +59,7 @@
                     <Button Grid.Column="1" Classes="icon-button"
                             Command="{Binding Player.CurrentTrack.ToggleLikeCommand}"
                             IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding Player.HasCurrentTrack}"
-                            AutomationProperties.Name="Like current track" ToolTip.Tip="Like current track">
+                            AutomationProperties.Name="{x:Static uitext:UiText.LikeCurrentTrack}" ToolTip.Tip="{x:Static uitext:UiText.LikeCurrentTrack}">
                         <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" />
                     </Button>
                 </Grid>
@@ -69,17 +70,17 @@
             <StackPanel x:Name="MobileHeader" Classes="queue-mobile-only" DockPanel.Dock="Top" Orientation="Horizontal"
                         Spacing="12" Height="60" behaviors:ViewportClasses.IsTracked="True">
                 <Button Classes="icon-button" Width="48" Height="48" Click="OnCloseClicked"
-                        AutomationProperties.Name="Back to previous page">
+                        AutomationProperties.Name="{x:Static uitext:UiText.BackToPreviousPage}">
                     <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%" RenderTransform="rotate(180deg)"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
                 <StackPanel VerticalAlignment="Center" Spacing="4">
-                    <TextBlock Text="Queue" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock Text="Songs up next" FontSize="14"
+                    <TextBlock Text="{x:Static uitext:UiText.Queue}" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static uitext:UiText.SongsUpNext}" FontSize="14"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                 </StackPanel>
             </StackPanel>
-            <TextBlock x:Name="MobileNowPlayingLabel" Classes="queue-mobile-only" DockPanel.Dock="Top" Text="Now playing"
+            <TextBlock x:Name="MobileNowPlayingLabel" Classes="queue-mobile-only" DockPanel.Dock="Top" Text="{x:Static uitext:UiText.NowPlaying}"
                        FontSize="12" Margin="0,20,0,13" behaviors:ViewportClasses.IsTracked="True"
                        Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
             <Panel x:Name="MobileCurrentTrackHost" Classes="queue-mobile-only" DockPanel.Dock="Top"
@@ -105,10 +106,10 @@
             </Panel>
             <Grid x:Name="UpNextHeader" Classes="queue-up-next-header" DockPanel.Dock="Top"
                   ColumnDefinitions="*" behaviors:ViewportClasses.IsTracked="True">
-                <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only" Text="UP NEXT" FontWeight="Medium"
+                <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only" Text="{x:Static uitext:UiText.UPNEXT}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                            VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
-                <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="Up next" FontWeight="Medium"
+                <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="{x:Static uitext:UiText.UpNext}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                            VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
             </Grid>
@@ -135,8 +136,8 @@
                                 </Button>
                                 <Button Grid.Column="1" Classes="icon-button"
                                         Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
-                                        CommandParameter="{Binding}" ToolTip.Tip="Remove from queue"
-                                        AutomationProperties.Name="Remove from queue">
+                                        CommandParameter="{Binding}" ToolTip.Tip="{x:Static uitext:UiText.RemoveFromQueue}"
+                                        AutomationProperties.Name="{x:Static uitext:UiText.RemoveFromQueue}">
                                     <components:MusifyIcon Kind="Close" Size="18"
                                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                 </Button>

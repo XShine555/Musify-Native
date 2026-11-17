@@ -17,7 +17,7 @@
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
         <Setter Property="Height" Value="36" />
         <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
     </Style>

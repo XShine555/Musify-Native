@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:routes="using:Native.Core.Services"
              xmlns:vm="using:Native.Core.ViewModels" xmlns:lib="using:Native.Core.Features.Library"
              xmlns:components="using:Native.Shared.Components"
@@ -56,19 +57,19 @@
     <ScrollViewer x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="library-content" behaviors:ViewportClasses.IsTracked="True">
             <Grid ColumnDefinitions="*,Auto" Height="72">
-                <components:PageHeader Title="Your library"
+                <components:PageHeader Title="{x:Static uitext:UiText.YourLibrary}"
                                        Subtitle="All your playlists in one place." />
-                <Button x:Name="CreateAction" Grid.Column="1" Content="Create playlist"
+                <Button x:Name="CreateAction" Grid.Column="1" Content="{x:Static uitext:UiText.CreatePlaylist}"
                         Command="{Binding Editor.CreatePlaylistCommand}" Classes="primary-action library-create-action"
                         behaviors:ViewportClasses.IsTracked="True" Classes.has-playlists="{Binding HasPlaylists}"
                         VerticalAlignment="Center" />
             </Grid>
             <controls:UniformGrid x:Name="MobileShortcuts" Classes="library-shortcuts" behaviors:ViewportClasses.IsTracked="True"
                                   Columns="2" Margin="-4">
-                <Button Content="My songs" Tag="{x:Static routes:NativeRoute.Music}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Albums" Tag="{x:Static routes:NativeRoute.Albums}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Favorites" Tag="{x:Static routes:NativeRoute.Favorites}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="Upload music" Tag="{x:Static routes:NativeRoute.Upload}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="{x:Static uitext:UiText.MySongs}" Tag="{x:Static routes:NativeRoute.Music}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="{x:Static uitext:UiText.Albums}" Tag="{x:Static routes:NativeRoute.Albums}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="{x:Static uitext:UiText.Favorites}" Tag="{x:Static routes:NativeRoute.Favorites}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
+                <Button Content="{x:Static uitext:UiText.UploadMusic}" Tag="{x:Static routes:NativeRoute.Upload}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
             </controls:UniformGrid>
             <ScrollViewer x:Name="PlaylistGalleryScroll" Classes="library-gallery-scroll" behaviors:ViewportClasses.IsTracked="True"
                           IsVisible="{Binding HasPlaylists}" VerticalScrollBarVisibility="Disabled">
@@ -97,8 +98,8 @@
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     MinHeight="480" Padding="32">
-                <components:EmptyState Title="Your library is empty"
-                                       Description="Create your first playlist to start building your library."
+                <components:EmptyState Title="{x:Static uitext:UiText.YourLibraryIsEmpty}"
+                                       Description="{x:Static uitext:UiText.CreateYourFirstPlaylistToStart}"
                                        IconKind="PlusOutlined"
                                        ActionLabel="Create playlist"
                                        ActionCommand="{Binding Editor.CreatePlaylistCommand}"
@@ -112,7 +113,7 @@
                 Classes.has-playlists="{Binding HasPlaylists}"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Command="{Binding Editor.CreatePlaylistCommand}"
-                AutomationProperties.Name="Create playlist">
+                AutomationProperties.Name="{x:Static uitext:UiText.CreatePlaylist}">
             <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Button>
     </Grid>

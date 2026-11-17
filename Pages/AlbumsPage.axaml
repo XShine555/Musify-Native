@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:components="using:Native.Shared.Components"
              xmlns:behaviors="using:Native.Shared.Behaviors"
@@ -28,7 +29,7 @@
     </UserControl.Styles>
     <Grid>
         <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewportClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="16">
-            <components:PageHeader x:Name="AlbumsHeader" Classes="albums-header" behaviors:ViewportClasses.IsTracked="True" Title="Albums" MinHeight="72" />
+            <components:PageHeader x:Name="AlbumsHeader" Classes="albums-header" behaviors:ViewportClasses.IsTracked="True" Title="{x:Static uitext:UiText.Albums}" MinHeight="72" />
             <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.AlbumActionMessage}"
                        Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                        HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -41,7 +42,7 @@
             <Button x:Name="DesktopCreateCard" Classes="library-gallery-card"
                     Background="{DynamicResource Musify.Brush.Background.Raised}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}" Width="205"
-                    AutomationProperties.Name="Create album">
+                    AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
                 <StackPanel Spacing="8">
                     <Border Classes="library-gallery-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
@@ -50,8 +51,8 @@
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Spacing="2">
-                        <TextBlock Text="Create album" Classes="collection-card-title" />
-                        <TextBlock Text="Add a new album" Classes="collection-card-subtitle" />
+                        <TextBlock Text="{x:Static uitext:UiText.CreateAlbum}" Classes="collection-card-title" />
+                        <TextBlock Text="{x:Static uitext:UiText.AddANewAlbum}" Classes="collection-card-subtitle" />
                     </StackPanel>
                 </StackPanel>
             </Button>
@@ -115,8 +116,8 @@
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     Padding="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <components:EmptyState Title="No albums yet"
-                                       Description="Create an album for your music."
+                <components:EmptyState Title="{x:Static uitext:UiText.NoAlbumsYet}"
+                                       Description="{x:Static uitext:UiText.CreateAnAlbumForYourMusic}"
                                        IconKind="PlusOutlined" ActionLabel="Create album"
                                        ActionCommand="{Binding Library.Editor.CreateAlbumCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" Gap="16"
@@ -126,7 +127,7 @@
             <Button x:Name="MobileCreate" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="library-mobile-create"
                     behaviors:ViewportClasses.IsTracked="True" Classes.has-albums="{Binding Albums.HasAlbums}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}"
-                    AutomationProperties.Name="Create album">
+                    AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
                 <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
             </Button>
         </Grid>

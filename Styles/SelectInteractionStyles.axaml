@@ -70,7 +70,7 @@
                 <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
-                <Setter Property="Padding" Value="4" />
+                <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.FlyoutPadding}" />
                 <Setter Property="BoxShadow" Value="none" />
             </Style>
         </ControlTheme>
@@ -83,7 +83,7 @@
     <!-- Web Dropdown option: 40 px row, small radius, 4 px between rows. -->
     <Style Selector="ComboBoxItem">
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.MenuItemHeight}" />
-        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
         <Setter Property="Margin" Value="0,0,0,4" />
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />

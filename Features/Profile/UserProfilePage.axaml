@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:vm="using:Native.Core.ViewModels"
              xmlns:profileVm="using:Native.Core.Features.Profile"
              xmlns:components="using:Native.Shared.Components"
@@ -98,7 +99,7 @@
     <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Margin="24" Spacing="24">
             <StackPanel x:Name="AllSongsNavigation" IsVisible="{Binding AllSongsNavigationVisible}" Spacing="12">
-                <Button x:Name="BackToProfileButton" Classes="text-action" Content="Back to profile" HorizontalAlignment="Left" Height="18" MinHeight="0" FontSize="13" Padding="0" Click="OnBackToProfileClicked" />
+                <Button x:Name="BackToProfileButton" Classes="text-action" Content="{x:Static uitext:UiText.BackToProfile}" HorizontalAlignment="Left" Height="18" MinHeight="0" FontSize="13" Padding="0" Click="OnBackToProfileClicked" />
                 <TextBlock x:Name="AllSongsCount" Text="{Binding AllSongsCountText}" Classes="profile-section-title" />
             </StackPanel>
             <Border x:Name="ProfileHeader" IsVisible="{Binding ProfileHeaderVisible}" Background="{DynamicResource Musify.Brush.Background.Raised}"
@@ -109,7 +110,7 @@
                         <TextBlock x:Name="InitialsText" Text="{Binding InitialsText}" Classes="profile-avatar-initials" />
                     </Border>
                     <StackPanel x:Name="IdentityDetails" Grid.Column="1" VerticalAlignment="Center" Spacing="8">
-                        <TextBlock Text="PROFILE" Classes="profile-label" />
+                        <TextBlock Text="{x:Static uitext:UiText.PROFILE}" Classes="profile-label" />
                         <TextBlock x:Name="DesktopName" Text="{Binding Profile.ProfileUser.Name}" Classes="profile-name"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="CompactName" Text="{Binding Profile.ProfileUser.Name}" Classes="profile-name-compact"
@@ -124,14 +125,14 @@
 
             <Border x:Name="EmptyProfile" IsVisible="{Binding EmptyProfileVisible}" Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" MinHeight="637" Padding="40">
-                <components:EmptyState x:Name="EmptyStateContent" Title="Aún no ha compartido nada"
-                                       Description="Síguele para saber cuándo publique algo y vuelve más tarde."
+                <components:EmptyState x:Name="EmptyStateContent" Title="{x:Static uitext:UiText.AunNoHaCompartidoNada}"
+                                       Description="{x:Static uitext:UiText.SigueleParaSaberCuandoPubliqueAlgo}"
                                        IconKind="SearchOutlined" ActionLabel="{Binding EmptyActionLabel}" ActionCommand="{Binding Profile.ToggleFollowCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
 
             <StackPanel x:Name="PlaylistsSection" IsVisible="{Binding PlaylistsSectionVisible}" Spacing="16">
-                <TextBlock Text="Playlists" Classes="profile-section-title" />
+                <TextBlock Text="{x:Static uitext:UiText.Playlists}" Classes="profile-section-title" />
                 <ItemsControl x:Name="PlaylistsGallery" ItemsSource="{Binding Profile.ProfilePlaylists}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -157,8 +158,8 @@
 
             <StackPanel x:Name="CreatedSongsSection" IsVisible="{Binding CreatedSongsSectionVisible}" Spacing="16">
                 <Grid x:Name="CreatedSongsHeadingRow" ColumnDefinitions="*,Auto" IsVisible="{Binding CreatedSongsHeadingVisible}">
-                    <TextBlock x:Name="CreatedSongsHeading" Text="Created songs" Classes="profile-section-title" IsVisible="{Binding CreatedSongsHeadingVisible}" />
-                    <Button x:Name="SeeAllSongsButton" Grid.Column="1" Classes="text-action" Content="See all" Height="18" MinHeight="0" FontSize="13" VerticalAlignment="Center" Click="OnSeeAllSongsClicked" IsVisible="{Binding SeeAllSongsVisible}"
+                    <TextBlock x:Name="CreatedSongsHeading" Text="{x:Static uitext:UiText.CreatedSongs}" Classes="profile-section-title" IsVisible="{Binding CreatedSongsHeadingVisible}" />
+                    <Button x:Name="SeeAllSongsButton" Grid.Column="1" Classes="text-action" Content="{x:Static uitext:UiText.SeeAll}" Height="18" MinHeight="0" FontSize="13" VerticalAlignment="Center" Click="OnSeeAllSongsClicked" IsVisible="{Binding SeeAllSongsVisible}"
                             Foreground="{DynamicResource Musify.Brush.Accent.Primary}" Padding="0" />
                 </Grid>
                 <ItemsControl x:Name="CreatedSongsList" ItemsSource="{Binding Profile.ProfileTracks}">
@@ -187,7 +188,7 @@
             </StackPanel>
 
             <StackPanel x:Name="AlbumsSection" IsVisible="{Binding AlbumsSectionVisible}" Spacing="16">
-                <TextBlock Text="Created albums" Classes="profile-section-title" />
+                <TextBlock Text="{x:Static uitext:UiText.CreatedAlbums}" Classes="profile-section-title" />
                 <ItemsControl x:Name="AlbumsGallery" ItemsSource="{Binding Profile.ProfileAlbums}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>

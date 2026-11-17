@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:routes="using:Native.Core.Services"
              xmlns:components="using:Native.Shared.Components"
              x:Class="Native.Shared.Components.BottomNavigation">
@@ -25,7 +26,7 @@
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Home" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                    <TextBlock Text="Home" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Home}" FontSize="12" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="ExploreNavigation" Grid.Column="1" Classes="bottom-navigation-item"
@@ -33,7 +34,7 @@
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Explore" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                    <TextBlock Text="Discover" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Discover}" FontSize="12" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="LibraryNavigation" Grid.Column="2" Classes="bottom-navigation-item"
@@ -41,7 +42,7 @@
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="Library" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                    <TextBlock Text="Playlists" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Playlists}" FontSize="12" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="ProfileNavigation" Grid.Column="3" Classes="bottom-navigation-item"
@@ -49,7 +50,7 @@
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="User" Size="24" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                    <TextBlock Text="Profile" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Profile}" FontSize="12" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
         </Grid>

@@ -15,4 +15,5 @@
     <Color x:Key="Musify.Color.Black">#000000</Color>
 
     <SolidColorBrush x:Key="Musify.Brush.Modal.Backdrop" Color="#A3000000" />
+    <SolidColorBrush x:Key="Musify.Brush.Modal.Scrim" Color="#66000000" />
 </ResourceDictionary>

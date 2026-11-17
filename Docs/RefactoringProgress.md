@@ -608,3 +608,54 @@ Validation results:
 | Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-6/visual.txt`. |
 | Visual parity | Pass: all 95 phase 6 PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing, or extra. Comparison: `.artifacts/refactor/phase-6/parity.txt` (empty diff). |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every touched `.cs` file in `Native.Core`, `Tests`, and `App`. All touched files use CRLF. |
+
+## Phase 7 — XAML and styles
+
+Status: partial; awaiting parent review. The style split, the color literals and the XAML text centralization are done. The dimension literals in views and the C# user-visible strings are not, and are listed below.
+
+Changes:
+
+- `Styles/ControlStyles.axaml` (448 lines) is split into six files, in the original order, and `App/App.axaml` includes them where it included the old file. The bodies were verified to match the HEAD file line for line.
+  - `Styles/TextStyles.axaml` (84): musify switch, text roles, icon and artwork defaults.
+  - `Styles/ActionButtonStyles.axaml` (96): sidebar item, collection card text and cover, primary, secondary and icon buttons.
+  - `Styles/InputStyles.axaml` (55): TextBox, search field, ComboBox.
+  - `Styles/ScrollAndMenuStyles.axaml` (54): scrollbars, profile menu, pointer cursor.
+  - `Styles/NavigationAndTrackStyles.axaml` (100): navigation items, recent tracks, shelf cards, text actions, track table rows.
+  - `Styles/EmptyStateAndLibraryStyles.axaml` (79): empty states, library gallery and shortcuts.
+- Hex colors: the three hex literals outside `Resources/` are tokens. `Musify.Brush.Modal.Scrim` (`PrimitiveColors.axaml`) replaces the confirmation scrim, and `Musify.Elevation.Drawer` (`Brushes.axaml`) replaces the drawer shadow in `TrackEditorPage` and `UploadPage`. Both are theme-independent, so they use `StaticResource`.
+- Dimension tokens added: `Musify.Size.IconButton.Minimum`, `Musify.Size.ScrollBar.Thickness`, `Musify.Size.ProfileMenu.Width`, `Musify.Thickness.InlineHorizontal`, `Musify.Thickness.FlyoutPadding`, `Musify.Typography.LineHeight.Size24`. Literals in the styles that already matched a token now use it (`NavigationItemPadding`, `FontSize.Medium`, `LineHeight.Large`).
+- Text: `Native.Core/Localization/UiText.cs` (`Native.Core.Localization.UiText`, 203 lines) holds one `const string` per distinct user-visible value. The XAML of `Pages/`, `Features/`, `Shared/Components/` and `Shell/` references them with `{x:Static uitext:UiText.Name}`. Constants are compile-time values, so they work with compiled bindings and AOT. The 299 literal `Text`, `Content`, `Header`, `Watermark`, `Title`, `PlaceholderText`, `Description`, `Message`, `ToolTip.Tip` and `AutomationProperties.Name` attributes map to 194 constants. Values keep their characters exactly, including the trailing space in `"Hello, "`, the curly apostrophes and the `&#10;` line break, which is `\n` in the constant.
+
+Literal counts (`grep`/script over `*.axaml`, excluding `Resources/`, `Tests/`, `bin/`, `obj/`; HEAD `git archive` versus working tree):
+
+| Measure | HEAD | Phase 7 |
+| --- | --- | --- |
+| Hex color literals in XAML views and styles | 3 | 0 |
+| Literal text attributes in XAML views | 299 | 0 (all `x:Static`) |
+| Numeric attribute lines in `Styles/` | 77 | 61 |
+| Numeric attribute lines in `Pages/`, `Shared/`, `Features/`, `Shell/` | 895 | 895 (unchanged) |
+| C# string literals that look like copy (spaces, rough scan) | about 313 lines in `Pages`, `Shell`, `Shared`, `Features`, `Native.Core` | unchanged |
+
+Left as literals, with reasons:
+
+- `Styles/TextStyles.axaml`: switch geometry (52 x 28, thumb 22, radius 14, padding 3), the page-title optical offsets (`RenderTransform`, negative bottom margin) and the `Padding="0,0,0,8"` clip allowance. These are one-off geometry tied to a single control, and naming each one would hide the reason for it.
+- `Styles/ScrollAndMenuStyles.axaml`, `Styles/PlaybackRangeStyles.axaml`: the `Opacity` values and the playback range thumb height (14 and 4 px). The range height matches no existing token and has no other user.
+- Page, shared component and feature XAML (about 900 numeric attribute lines): grid indexes (`Grid.Row`, `Grid.Column`), `Value` and `Opacity` are not design values and are excluded. The rest is layout geometry, and most of it repeats common values (8, 12, 16, 24 spacing; 13, 14, 16 font sizes; 16 and 8 radii). It was not tokenized in this phase. The next pass should map the spacing and radius values to `Musify.Spacing.*` and `Musify.Radius.*` by property, and the font sizes to `Musify.Typography.FontSize.*`.
+- C# copy in code-behind and view models (validation messages, status text, placeholders, accessible names set in code): not moved. Native.Core view models keep their literals. Moving them is the second half of this phase and needs the same `UiText` constants.
+- `Pages/AlbumEditorPage.axaml` is 340 lines (339 at HEAD). It is above the 300-line limit before and after this phase. Splitting a XAML view needs a template or a child control, which changes the visual tree, so it is left for a separate change.
+
+Behavior differences: none in the captures. Text, colors and dimensions resolve to the same values as before.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Warnings are the pre-existing CS8602 in `LibraryViewModel.cs` and two AVLN3001. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. Output: `.artifacts/refactor/phase-7/android-build.txt`. |
+| Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-7/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| Visual checks | Pass: headless run, exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-7/visual/`, log `.artifacts/refactor/phase-7/visual.txt`. |
+| Visual parity | Pass: all 95 phase 7 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256; 0 changed, missing or extra. |
+| Text mapping | Pass: every literal text attribute at HEAD (299, in 27 files) maps to a `UiText` constant with the same value; no literal remains in those files. |
+| Formatter | Pass: `dotnet format whitespace Native.Core/Native.Core.csproj --verify-no-changes --include Native.Core/Localization/UiText.cs` exit 0. |
+| Line endings and size | Every touched file is CRLF. `UiText.cs` is 203 lines. `AlbumEditorPage.axaml` remains 340 lines (see above). |

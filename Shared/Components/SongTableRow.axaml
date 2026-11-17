@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
              x:Class="Native.Shared.Components.SongTableRow"
@@ -26,7 +27,7 @@
                 </StackPanel>
             </Grid>
         </Button>
-        <TextBlock x:Name="AlbumText" Grid.Column="2" Text="–" Classes="page-subtitle" VerticalAlignment="Center" />
+        <TextBlock x:Name="AlbumText" Grid.Column="2" Text="{x:Static uitext:UiText.Dash}" Classes="page-subtitle" VerticalAlignment="Center" />
         <TextBlock x:Name="DurationText" Grid.Column="3" Text="{Binding DurationText}" Classes="page-subtitle"
                    VerticalAlignment="Center" HorizontalAlignment="Center" />
         <Button x:Name="RemoveButton" Grid.Column="4" Classes="icon-button song-table-remove" Width="32" Height="32"

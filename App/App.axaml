@@ -15,7 +15,12 @@
 
     <Application.Styles>
         <FluentTheme />
-        <StyleInclude Source="avares://Native/Styles/ControlStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/TextStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/ActionButtonStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/InputStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/ScrollAndMenuStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/NavigationAndTrackStyles.axaml" />
+        <StyleInclude Source="avares://Native/Styles/EmptyStateAndLibraryStyles.axaml" />
         <StyleInclude Source="avares://Native/Styles/ButtonInteractionStyles.axaml" />
         <StyleInclude Source="avares://Native/Styles/InputInteractionStyles.axaml" />
         <StyleInclude Source="avares://Native/Styles/SelectInteractionStyles.axaml" />

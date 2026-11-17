@@ -1,12 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:uitext="using:Native.Core.Localization"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:components="using:Native.Shared.Components"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Native.Shell.MainWindow"
-        Title="Musify"
+        Title="{x:Static uitext:UiText.Musify}"
         Width="1360"
         Height="860"
         MinWidth="360"
@@ -45,16 +46,16 @@
         <Grid x:Name="TitleBar" Grid.RowSpan="2" Height="32" VerticalAlignment="Top" ColumnDefinitions="*,Auto" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
             <StackPanel x:Name="CompactBrand" Orientation="Horizontal" Spacing="8" Margin="16,0" VerticalAlignment="Center" IsHitTestVisible="False">
                 <components:MusifyIcon Kind="Brand" Width="20" Height="16" Size="16" />
-                <TextBlock Text="Musify" FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="12" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static uitext:UiText.Musify}" FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="12" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked" chrome:WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="Minimize window" ToolTip.Tip="Minimize">
+                <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked" chrome:WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}" ToolTip.Tip="{x:Static uitext:UiText.Minimize}">
                     <Path Data="M2,8 L12,8" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
-                <Button x:Name="MaximizeButton" Classes="window-caption" Click="OnMaximizeClicked" chrome:WindowDecorationProperties.ElementRole="MaximizeButton" AutomationProperties.Name="Maximize window" ToolTip.Tip="Maximize">
+                <Button x:Name="MaximizeButton" Classes="window-caption" Click="OnMaximizeClicked" chrome:WindowDecorationProperties.ElementRole="MaximizeButton" AutomationProperties.Name="{x:Static uitext:UiText.MaximizeWindow}" ToolTip.Tip="{x:Static uitext:UiText.Maximize}">
                     <Path x:Name="MaximizeGlyph" Data="M2.5,2.5 L11.5,2.5 L11.5,11.5 L2.5,11.5 Z" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
-                <Button x:Name="CloseButton" Classes="window-caption window-close" Click="OnCloseClicked" chrome:WindowDecorationProperties.ElementRole="CloseButton" AutomationProperties.Name="Close window" ToolTip.Tip="Close">
+                <Button x:Name="CloseButton" Classes="window-caption window-close" Click="OnCloseClicked" chrome:WindowDecorationProperties.ElementRole="CloseButton" AutomationProperties.Name="{x:Static uitext:UiText.CloseWindow}" ToolTip.Tip="{x:Static uitext:UiText.Close}">
                     <Path Data="M2.5,2.5 L11.5,11.5 M11.5,2.5 L2.5,11.5" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
             </StackPanel>

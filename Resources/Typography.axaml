@@ -32,6 +32,7 @@
     <x:Double x:Key="Musify.Typography.LineHeight.Size21">21</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.HeadingMedium">22</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.Metric">24</x:Double>
+    <x:Double x:Key="Musify.Typography.LineHeight.Size24">24</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.Size28">28</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.PageTitle">32</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.Hero">38</x:Double>

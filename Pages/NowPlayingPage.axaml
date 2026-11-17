@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Native.Core.Localization"
              xmlns:components="using:Native.Shared.Components"
              xmlns:vm="using:Native.Core.ViewModels"
              x:Class="Native.Pages.NowPlayingPage"
@@ -31,7 +32,7 @@
             <StackPanel x:Name="ScreenPanel" Margin="24,24,24,24">
                 <StackPanel x:Name="BackRow" Height="48" HorizontalAlignment="Left" Margin="0,0,0,0">
                     <Button x:Name="BackButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
-                            Click="OnBackClicked" AutomationProperties.Name="Go back" ToolTip.Tip="Go back">
+                            Click="OnBackClicked" AutomationProperties.Name="{x:Static uitext:UiText.GoBack}" ToolTip.Tip="{x:Static uitext:UiText.GoBack}">
                         <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%"
                                                RenderTransform="rotate(180deg)"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -72,7 +73,7 @@
                                                   Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
                                                   IsEnabled="{Binding Player.CanSeek}" SmallChange="0.1" LargeChange="10"
                                                   VerticalAlignment="Center"
-                                                  AutomationProperties.Name="Playback position" />
+                                                  AutomationProperties.Name="{x:Static uitext:UiText.PlaybackPosition}" />
                         <TextBlock Grid.Column="2" Text="{Binding Player.DurationText}" VerticalAlignment="Center"
                                    FontSize="{DynamicResource Musify.Typography.FontSize.Caption}"
                                    FontWeight="Medium"
@@ -83,17 +84,17 @@
                         <ToggleButton x:Name="ShuffleButton" Classes="now-playing-transport"
                                       IsChecked="{Binding Player.IsShuffle, Mode=OneWay}"
                                       Command="{Binding Player.ToggleShuffleCommand}"
-                                      AutomationProperties.Name="Shuffle" ToolTip.Tip="Shuffle">
+                                      AutomationProperties.Name="{x:Static uitext:UiText.Shuffle}" ToolTip.Tip="{x:Static uitext:UiText.Shuffle}">
                             <components:MusifyIcon x:Name="ShuffleIcon" Kind="Shuffle" Size="24"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </ToggleButton>
                         <Button Classes="now-playing-transport" Command="{Binding Player.PreviousCommand}"
-                                AutomationProperties.Name="Previous track" ToolTip.Tip="Previous track">
+                                AutomationProperties.Name="{x:Static uitext:UiText.PreviousTrack}" ToolTip.Tip="{x:Static uitext:UiText.PreviousTrack}">
                             <components:MusifyIcon Kind="Previous" Size="24"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </Button>
                         <Button Classes="now-playing-transport" Command="{Binding Player.PlayPauseCommand}"
-                                AutomationProperties.Name="Play or pause" ToolTip.Tip="Play or pause">
+                                AutomationProperties.Name="{x:Static uitext:UiText.PlayOrPause}" ToolTip.Tip="{x:Static uitext:UiText.PlayOrPause}">
                             <Button.Template>
                                 <ControlTemplate>
                                     <Border Width="48" Height="48" CornerRadius="24"
@@ -108,14 +109,14 @@
                                                    Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                         </Button>
                         <Button Classes="now-playing-transport" Command="{Binding Player.NextCommand}"
-                                AutomationProperties.Name="Next track" ToolTip.Tip="Next track">
+                                AutomationProperties.Name="{x:Static uitext:UiText.NextTrack}" ToolTip.Tip="{x:Static uitext:UiText.NextTrack}">
                             <components:MusifyIcon Kind="Next" Size="24"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </Button>
                         <ToggleButton x:Name="RepeatButton" Classes="now-playing-transport"
                                       IsChecked="{Binding Player.IsRepeat, Mode=OneWay}"
                                       Command="{Binding Player.ToggleRepeatCommand}"
-                                      AutomationProperties.Name="Repeat" ToolTip.Tip="Repeat">
+                                      AutomationProperties.Name="{x:Static uitext:UiText.Repeat}" ToolTip.Tip="{x:Static uitext:UiText.Repeat}">
                             <components:MusifyIcon x:Name="RepeatIcon" Kind="Repeat" Size="24"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </ToggleButton>
@@ -123,11 +124,11 @@
                 </StackPanel>
 
                 <StackPanel x:Name="QueueSection" Margin="0,32,0,12" IsVisible="{Binding Player.HasCurrentTrack}">
-                    <TextBlock Text="Up next" Margin="0,0,0,10"
+                    <TextBlock Text="{x:Static uitext:UiText.UpNext}" Margin="0,0,0,10"
                                FontSize="{DynamicResource Musify.Typography.FontSize.HeadingSmall}"
                                LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingMedium}"
                                Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
-                    <TextBlock x:Name="EmptyQueueText" Text="Your queue is empty" Margin="0,4,0,0" IsVisible="{Binding Queue.IsEmpty}"
+                    <TextBlock x:Name="EmptyQueueText" Text="{x:Static uitext:UiText.YourQueueIsEmpty}" Margin="0,4,0,0" IsVisible="{Binding Queue.IsEmpty}"
                                FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                     <ItemsControl ItemsSource="{Binding Queue.Items}">
