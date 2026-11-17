@@ -1,0 +1,50 @@
+using Native.Core.Api;
+using Native.Core.Models;
+using Native.Core.PlayBack;
+using Native.Core.Services;
+using Native.Core.State;
+using Native.Core.ViewModels;
+
+namespace Native.Core.Tests.Support;
+
+/// <summary>
+/// A <see cref="PlaybackCoordinator"/> built directly from its delegates, so playback rules can be tested without
+/// the rest of the view-model graph. Errors, error clearing and remote session resets are recorded for assertions.
+/// </summary>
+public sealed class CoordinatorHarness : IAsyncDisposable
+{
+    public CoordinatorHarness(MusifyApiClient? api, RecordingMediaPlayback playback, SessionState session,
+        RemoteQueueClient? remoteQueue = null, IUiDispatcher? dispatcher = null)
+    {
+        Playback = playback;
+        Session = session;
+        Dispatcher = dispatcher as QueuedDispatcher;
+        Coordinator = new PlaybackCoordinator(api, playback, session, remoteQueue, dispatcher ?? new ImmediateUiDispatcher(),
+            (action, token) => action(token), Errors.Add, () => ClearErrorCount++, ErrorMessages.Add,
+            () => Sources, CreateQueueTrack, () => RemoteSessionResets++);
+    }
+
+    public PlaybackCoordinator Coordinator { get; }
+    public RecordingMediaPlayback Playback { get; }
+    public SessionState Session { get; }
+    public QueuedDispatcher? Dispatcher { get; }
+    public List<Exception> Errors { get; } = [];
+    public List<string> ErrorMessages { get; } = [];
+    public int ClearErrorCount { get; private set; }
+    public int RemoteSessionResets { get; private set; }
+
+    /// <summary>Track sources searched when the coordinator builds a local queue from a row the user chose.</summary>
+    public List<IEnumerable<TrackViewModel>> Sources { get; } = [];
+
+    /// <summary>Creates a playable catalog row. Its status controls whether the coordinator will play it.</summary>
+    public static TrackViewModel Row(int id, string status = "Completed", double duration = 200) =>
+        new(TestData.Track(id) with { AudioStatus = status, Duration = duration }, _ => Task.CompletedTask, _ => Task.CompletedTask);
+
+    public async ValueTask DisposeAsync() => await Coordinator.DisposeAsync();
+
+    private static TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
+        new(new Track(track.Id, track.Title, track.Artist, "Completed", track.DurationSeconds, 0, DateTime.UnixEpoch,
+                DateTime.UnixEpoch, track.ArtistUserId, [], false),
+            _ => Task.CompletedTask, _ => Task.CompletedTask, queueEntryId: entry.Id,
+            selectQueueEntry: _ => Task.CompletedTask, canSelectQueueEntry: () => true);
+}

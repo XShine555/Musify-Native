@@ -36,6 +36,17 @@ The API client supports catalog search, user tracks and recent listening history
 
 Signed-in playback uses the authoritative, versioned `/PlayBack/Queue` API. Native restores the queue without starting audio, requires explicit takeover when another device owns playback, preserves command IDs during uncertain network retries, and sends progress checkpoints while playing. Queue changes from other clients are polled every five seconds. Anonymous playback is limited to the individual preview authorized by the server. Listening statistics remain blank until real service data is available.
 
+## Project structure
+
+Native has four projects, listed in `Native.slnx`:
+
+- `Native.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
+- `Native.Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
+- `Tests/Native.Core.Tests/`: xUnit v3 tests for `Native.Core`.
+- `Tests/Native.VisualTests/`: a headless harness that renders the real views and writes review captures.
+
+Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders are `App/`, `Shell/`, `Features/`, `Pages/` (screens not yet migrated), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
+
 ## Run and verify
 
 Run the following commands from this directory with the .NET 10 SDK installed:
@@ -43,9 +54,36 @@ Run the following commands from this directory with the .NET 10 SDK installed:
 ```powershell
 dotnet run --project Native.csproj -f net10.0
 dotnet build Native.csproj -f net10.0
+dotnet build Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21
 dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj
+dotnet format whitespace Native.csproj --verify-no-changes --include <touched files>
 dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review
 ```
+
+Add `-p:RuntimeIdentifier=android-arm64` to the Android build when no device is attached, so the build does not query ADB. The `dotnet format` line checks one or more touched files against the project that owns them; the repository is not yet clean repo-wide. Use `dotnet format style` with the same arguments for the style rules.
+
+The test project covers view models and playback without a window: the in-memory Musify API, the playback coordinator with a scripted remote queue, the library and session state, the upload batch, and the editors. It runs as `dotnet test`, and it does not contact a real service.
+
+### Visual harness modes
+
+`Tests/Native.VisualTests` writes PNG captures and layout JSON to the output directory given as its first argument. The modes come after that argument:
+
+| Command after the output directory | What it writes or checks |
+| --- | --- |
+| *(none)* | Default parity captures at 390, 768, 1025, 1200 and 1360 px: the anonymous and empty states and each filled route. This is 95 PNG files and 95 JSON files. |
+| `<width> <state>` | A single capture at that width for one visual state, such as `390 Empty`. |
+| `text-colors`, `text-raster` | Text color and rasterization checks. |
+| `interactions` | Pointer and keyboard focus, text replacement, multiline editing, dropdowns, and the search debounce. |
+| `window` | Desktop window routing and transitions with dark and light captures. |
+| `icons` | The icon atlas and the player icon state changes. |
+| `scroll-extent <state>`, `compact-hover`, `progress-track` | Scroll extents, compact hover states, and playback range tracks. |
+| `now-playing` | The full-screen now-playing view at 390, 768 and 1360 px. |
+| `pages`, `editors`, `lists`, `catalog`, `states` | Navigation, dialogs, editors, long lists, search and error states. |
+| `album-parity`, `album-context`, `library-profile`, `music-geometry` | Album and library layout parity and geometry. |
+| `profile`, `collections`, `upload` | Profile, collection detail, and upload layouts and flows. |
+| `live` | Read-only replay of a private snapshot at `.artifacts/page-audit/api-snapshot.json`. It needs an explicitly authorized local snapshot and rejects mutation requests. |
+
+Example: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. Check the console output for `FAIL` lines. Captures are review artifacts for the headless renderer, not a production data mode. Keep private snapshots and captures in ignored artifact folders.
 
 The contract harness checks API payloads, optional authentication, mutation authorization, listening progress, and asynchronous account/playback isolation using in-process test doubles. The visual harness renders the real views at 390, 768, 1200, and 1360 pixels wide with Avalonia's headless renderer; it neither opens a window nor controls the desktop. It also exercises dialog navigation and pointer input on playback ranges. Its PNGs and layout JSON files are review artifacts, not a production data mode.
 

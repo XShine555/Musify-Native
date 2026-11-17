@@ -1,0 +1,97 @@
+using System.ComponentModel;
+using Native.Core.Features.Albums;
+using Native.Core.Tests.Support;
+
+namespace Native.Core.Tests.Features.Albums;
+
+/// <summary>The albums page: album cards, the playlist targets for the album menu, and adding an album to a playlist.</summary>
+public sealed class AlbumsViewModelTests
+{
+    [Fact]
+    public async Task ItemsAreTheLibraryAlbumsAndHasAlbumsFollowsThem()
+    {
+        var server = new LibraryServer();
+        await using var host = new ViewModelHost(server);
+        await host.InitializeAsync();
+        var albums = host.ViewModel.Albums;
+        var notified = new List<string?>();
+        albums.PropertyChanged += (_, eventArgs) => notified.Add(eventArgs.PropertyName);
+        Assert.False(albums.HasAlbums);
+
+        server.OwnedAlbums.Add(LibrarySeed.Album(1, "First Album"));
+        await host.InitializeAsync();
+
+        Assert.Equal(new[] { "First Album" }, albums.Items.Select(item => item.Title).ToArray());
+        Assert.True(albums.HasAlbums);
+        Assert.Contains(nameof(AlbumsViewModel.HasAlbums), notified);
+    }
+
+    [Fact]
+    public async Task PlaylistTargetsListLibraryPlaylistsInLibraryOrder()
+    {
+        var server = new LibraryServer();
+        server.OwnedPlaylists.AddRange([LibrarySeed.Playlist(1, "Road trip"), LibrarySeed.Playlist(2, "Focus")]);
+        await using var host = new ViewModelHost(server);
+        await host.InitializeAsync();
+
+        var targets = host.ViewModel.Albums.PlaylistTargets();
+
+        Assert.Equal(new[]
+        {
+            new AlbumPlaylistTarget(LibrarySeed.Playlist(1, "Road trip").Id, "Road trip"),
+            new AlbumPlaylistTarget(LibrarySeed.Playlist(2, "Focus").Id, "Focus"),
+        }, targets);
+    }
+
+    [Fact]
+    public async Task AddingAnAlbumReportsTheNumberOfTracksAdded()
+    {
+        var album = LibrarySeed.Album(1, "Night Sessions");
+        var playlist = LibrarySeed.Playlist(2, "Late");
+        var server = new LibraryServer { AlbumAddCount = 3 };
+        server.OwnedAlbums.Add(album);
+        server.OwnedPlaylists.Add(playlist);
+        await using var host = new ViewModelHost(server);
+        await host.InitializeAsync();
+
+        await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
+
+        var message = host.ViewModel.Library.AlbumActionMessage;
+        Assert.Contains("Night Sessions", message, StringComparison.Ordinal);
+        Assert.Contains("Late", message, StringComparison.Ordinal);
+        Assert.Contains($"/api/playlists/{playlist.Id:D}/albums/{album.Id:D}", server.Requests.Select(request => request.Path));
+    }
+
+    [Fact]
+    public async Task AddingAnAlbumAlreadyInThePlaylistSaysSo()
+    {
+        var album = LibrarySeed.Album(1, "Night Sessions");
+        var playlist = LibrarySeed.Playlist(2, "Late");
+        var server = new LibraryServer { AlbumAddCount = 0 };
+        server.OwnedAlbums.Add(album);
+        server.OwnedPlaylists.Add(playlist);
+        await using var host = new ViewModelHost(server);
+        await host.InitializeAsync();
+
+        await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
+
+        Assert.Contains("ya estaba", host.ViewModel.Library.AlbumActionMessage, StringComparison.Ordinal);
+        Assert.False(host.ViewModel.HasError);
+    }
+
+    [Fact]
+    public async Task AddingAnAlbumThatLeftTheLibraryReportsAnError()
+    {
+        var playlist = LibrarySeed.Playlist(2, "Late");
+        var server = new LibraryServer();
+        server.OwnedPlaylists.Add(playlist);
+        await using var host = new ViewModelHost(server);
+        await host.InitializeAsync();
+
+        await host.ViewModel.Albums.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id);
+
+        Assert.True(host.ViewModel.HasError);
+        Assert.Contains("no longer in your library", host.ViewModel.ErrorMessage, StringComparison.Ordinal);
+        Assert.Empty(host.Server.Requests.Where(request => request.Method == HttpMethod.Post && request.Path.Contains("/albums/", StringComparison.Ordinal)));
+    }
+}

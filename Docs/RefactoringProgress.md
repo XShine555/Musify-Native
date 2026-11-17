@@ -712,3 +712,81 @@ Validation results:
 | Visual checks | Pass: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8a/visual>`; exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-8a/visual.txt`. |
 | Visual parity | Pass: all 95 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256; the diff is empty. Files: `.artifacts/refactor/phase-8a/ref-hashes.txt`, `new-hashes.txt`, `parity.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes`, scoped to `Tests/Native.Core.Tests` and `Native.Core/InternalsVisibleTo.cs`, exit 0. |
+
+## Phase 8B — ViewModel and PlaybackCoordinator tests, documentation
+
+Status: complete. Phase 8 is closed with this entry. Nothing is committed. Three product gaps found by the new tests are recorded below as skipped tests; no product code changed in this phase.
+
+Changes:
+
+- Test harness in `Tests/Native.Core.Tests/Support`: `LibraryServer` (with `LibraryServer.Writes.cs`) is an in-memory Musify API with a request log, forced responses through `Intercept`, and stream gates. `ViewModelHost` wires the full view-model graph to it. `RecordingMediaPlayback` records engine commands and can hold playback or wait for a play count. `CoordinatorHarness` builds `PlaybackCoordinator` from its delegates. `LibrarySeed`, `TestUploads` and `ServerRequest` are small builders and records. `QueuedDispatcher` gains `RunPending()`.
+- Playback tests in `Tests/Native.Core.Tests/Playback`: `ListenTrackerTests` (injected clock, exact values), `PlaybackCoordinatorLocalTests` (queue building, transport, shuffle, repeat, seek, volume), `PlaybackCoordinatorEngineTests` (engine reports, stream failures, pending-stream ordering, identity change), `PlaybackCoordinatorRemoteTests` (restore, takeover, start, conflicts, next, remove, move, select, checkpoints), `PlaybackCoordinatorDispatchTests` (dispatcher ordering, account reset, restore failures, polling start and stop), `PlaybackCoordinatorListenTests` (listen progress against the stream's listen ID), and `RemoteQueuePollingTests`. `CoordinatorRig` and `PlaybackSnapshotFactory` support them.
+- View-model tests in `Tests/Native.Core.Tests/Features/<Feature>`: `Shell` (busy and error state), `Player`, `Queue`, `Favorites` (filter and numbering), `Music` (genre and status filters, empty states, delete confirmation), `Albums` (playlist targets and add messages), `Search` (`SearchResultsViewModel`: categories, caps, counts and empty states), `Collections` (`CollectionDetailViewModel`: filters, inline validation and saves, deletion), `Profile` (`UserProfilePageViewModel`: sections, counts, follow text), and `Editors` (`PlaylistEditorViewModel`, `AlbumEditorViewModel`, `TrackEditorViewModel`, `UploadViewModel`, `UploadBatchViewModel`, `UploadDraftEditorViewModel`). Failure paths are covered: server errors, zero-byte covers, rejected and thrown uploads, stale account responses, and a missing library album.
+- `AGENTS.md` is rewritten for the current structure: folder responsibilities, the refactoring rules from the plan, test conventions and the shared doubles, and verification commands with acceptance criteria. Its folder table matches the repository, and it names the places that still differ (`Pages/`, `ViewModels/`).
+- `README.md` gains a project-structure section, the build, test, format and Android commands, and a table of the VisualTests modes and what each writes or checks.
+- Removed two empty folders left by earlier phases, `Components/` and `Presentation/`. They contained no files.
+
+Test counts (the runner's totals):
+
+| Run | Total | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Phase 8A (before) | 177 | 177 | 0 | 0 |
+| Phase 8B (after) | 360 | 357 | 0 | 3 |
+
+The 183 new cases come from 32 new `.cs` files and one modified support file. The three skipped tests are the known gaps listed below. Each is a `[Fact(Skip = "Known gap: ...")]`, so it stays visible in the test run.
+
+Bugs and gaps found by the tests (reported, not fixed):
+
+1. Shuffle stops at the last queue position. `PlaybackCoordinator.PlayNextAsync` checks the end of the queue before the shuffle branch. With shuffle on and repeat off, Next from the last position stops playback instead of choosing another track. Fixing it changes shuffle's end-of-session behavior, so it needs a product decision. Test: `PlaybackCoordinatorLocalTests.ShuffleChoosesAnotherTrackEvenFromTheLastQueuePosition` (skipped).
+2. A shared queue loses its position. For a queue owned by another device, `ApplyRemoteSnapshot` sets the snapshot position and then calls `_playback.Stop()`. The engine's stop report sets the displayed position back to 0, so the position shows 0:00. Test: `PlaybackCoordinatorRemoteTests.SharedQueueKeepsTheRemotePositionWhileNotOwned` (skipped).
+3. A title over 200 characters shows "Ready" but is excluded from upload. `UploadDraftViewModel.Status` does not check the length that `IsReady` checks, so the draft appears ready while the count and the upload exclude it. A correct status needs new user-facing copy, so it is reported. Test: `UploadBatchViewModelTests.OverlongTitleIsNotReportedAsReady` (skipped).
+
+Other findings from reading the code (not covered by a test):
+
+- `AsyncRelayCommand.Execute` and `AsyncParameterCommand.Execute` are `async void` without error capture, which AGENTS.md forbids. An exception that escapes `_execute` would be raised on the UI context.
+- The playlist dialog accepts names of any length, while the inline title edit in `CollectionDetailViewModel` enforces 50 characters. The two should share the rule.
+- `AlbumEditorViewModel.SelectedSongsText` always says "songs" ("1 songs selected").
+- `TrackEditorViewModel.SongPositionText` shows "Song 0 of N" when the row is not in `MyTracks`.
+- Upload stages (`UploadBatchViewModel`, `UploadDraftViewModel`) are string literals ("Draft", "Processing", "Uploaded", "Error"), which breaks the enum rule.
+- `LibraryViewModel.AddAlbumToPlaylistAsync` builds Spanish messages inline instead of through `UiText`. `FavoritesMetadataText` has no space after "songs·".
+- Phase 4.5 said the `PlaybackCoordinator` partials each stayed under 300 lines. The main file is 502 lines, so that note was wrong.
+
+Documented exceptions measured in this phase (`wc -l`, source files outside `Tests/` and `.artifacts/`):
+
+| File | Lines | Limit | Note |
+| --- | --- | --- | --- |
+| `Native.Core/PlayBack/PlaybackCoordinator.cs` | 502 | 300 | Main file of the coordinator; partials are separate. Not split in this phase. |
+| `Native.Core/ViewModels/MusifyViewModel.cs` | 478 | 250 | Composition root. It still owns sign-in, sign-out, account reset and initialization. |
+| `Native.Core/PlayBack/RemoteQueueClient.cs` | 355 | 300 | Queue API client; not split in this phase. |
+| `Native.Core/State/LibraryStore.cs` | 318 | 300 | Recorded in phase 4.3. |
+| `Native.Core/Features/Library/LibraryViewModel.cs` | 314 | 250 | Recorded in phase 4.4. |
+
+The VisualTests harness predates the limit and was not split: `Program.cs` 467, `ListAuditChecks.cs` 399, `VisualFixture.cs` 382, `AlbumContextChecks.cs` 347, `TextColorParityChecks.cs` 318, `LibraryProfileParityChecks.cs` 316.
+
+Structural exceptions: `Pages/` still holds 12 screens. Seven source files contain private nested helper types, which the rules allow: `ListenTracker`, `FavoriteTrackOverrides`, `LibraryPageLoader`, `MacKeychainSessionStore`, `MusifyIcon`, `AvaloniaDialogService`, and `LibsecretSessionStore`. The phase 7 items remain open: dimension literals in views and user-visible C# strings.
+
+Formatting: the 33 touched `.cs` files verify clean with `dotnet format whitespace` and `dotnet format style --verify-no-changes --include`. Two files that this phase did not touch still fail whitespace verification: `Tests/Native.Core.Tests/Session/SessionStateFixture.cs` (three findings) and `Tests/Native.Core.Tests/Contracts/MusifyApiContractTests.cs` (line-ending finding on line 1). Repository-wide formatting was not checked in this phase.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings. Log: `.artifacts/refactor/phase-8b/build-desktop.txt`. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. Log: `build-android.txt`. |
+| xUnit tests | Pass with 3 documented skips: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`; total 360, passed 357, failed 0, skipped 3. Log: `.artifacts/refactor/phase-8b/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors, 3 warnings (from the app project). Log: `visual-build.txt`. |
+| Visual checks | Pass: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8b/visual>`; exit 0, 95 PNG captures, no FAIL lines. Log: `visual.txt`. |
+| Visual parity | Pass: all 95 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256. Output: `.artifacts/refactor/phase-8b/parity.txt`. |
+| Formatter | Pass for touched files: `dotnet format whitespace` and `dotnet format style` with `--verify-no-changes --include` over the 33 touched files; exit 0. Logs: `format-whitespace.txt`, `format-style.txt`, `touched-files.txt`. |
+| Size and encoding | Pass: every touched `.cs` file is 300 lines or fewer, with CRLF line endings. The largest is `Playback/PlaybackCoordinatorRemoteTests.cs` at 288 lines. |
+
+Refactor summary (phases 0 to 8):
+
+- Phases 0 to 3: baseline, mechanical standardization, `Native.Core` separated from Avalonia, and `AppComposition`, typed navigation and UI services.
+- Phase 4: `MusifyViewModel` moved into feature view models. It went from 1,861 lines to 478. Its remaining responsibilities are the exceptions listed above. Editors, playback (`PlaybackCoordinator`), player, queue and shell state each have their own type.
+- Phase 5: code-behind is minimal in the migrated views, and layout rules moved into viewport classes and styles. Phase 5 is still open: the `CollectionDetailPage`, `UserProfilePage`, `HomePage` and `UploadPage` layouts, and an audit of `BottomNavigation`.
+- Phase 6: `AuthenticationService` and `MusifyApiClient` were split into focused types.
+- Phase 7: styles split per control and color literals replaced with tokens. Dimension literals in views and user-visible C# strings are open.
+- Phase 8: console checks became xUnit tests (177 in 8A), and view models, `PlaybackCoordinator` and the documentation are covered in 8B (360 total, 3 documented skips).
+
+What remains: the open Phase 5 page layouts and Phase 7 literals; the file-size exceptions listed above; the three skipped product gaps; the `async void` command handlers; the string upload stages; and device verification of Android playback, sign-in and release signing, which this environment could not perform.
