@@ -136,10 +136,10 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         FinishPlaylistEdit();
         if (result.RefreshError is not null) _setError(result.RefreshError);
     }, token);
-    public Task UpdatePlaylistAsync(Guid id, PlaylistUpdateRequest request, CancellationToken token = default) => RunWrite(async lease =>
+    public Task ChangePlaylistAsync(Guid id, ChangePlaylistRequest request, CancellationToken token = default) => RunWrite(async lease =>
     {
         if (!HasPlaylist(lease, id)) return;
-        var result = await _playlists.UpdateAsync(lease, id, request);
+        var result = await _playlists.ChangeAsync(lease, id, request);
         ApplySnapshot(_store.Snapshot);
         var item = Playlists.FirstOrDefault(p => p.Playlist?.Id == id);
         if (item is null)
@@ -152,10 +152,10 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         await OpenCollectionAsync(item, lease);
         if (result.RefreshError is not null) _setError(result.RefreshError);
     }, token);
-    public Task UpdatePlaylistWithCoverAsync(Guid id, PlaylistUpdateRequest request, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease =>
+    public Task ChangePlaylistWithCoverAsync(Guid id, ChangePlaylistRequest request, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease =>
     {
         if (!HasPlaylist(lease, id)) return;
-        var result = await _playlists.UpdateWithCoverAsync(lease, id, request, picture, content);
+        var result = await _playlists.ChangeWithCoverAsync(lease, id, request, picture, content);
         ApplySnapshot(_store.Snapshot);
         var item = Playlists.FirstOrDefault(p => p.Playlist?.Id == id);
         if (item is null)
@@ -205,8 +205,8 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         await _tracks.UploadAsync(lease, request); if (navigateToMusic) _navigation.Navigate(NativeRoute.Music);
     }, token);
     public Task SubmitUploadAsync(TrackUploadRequest request, CancellationToken token = default) => UploadTrackAsync(request, token);
-    public Task UpdateTrackAsync(Guid id, TrackUpdateRequest request, CancellationToken token = default) => RunWrite(async lease => await _tracks.UpdateAsync(lease, id, request), token);
-    public Task UpdateTrackWithCoverAsync(Guid id, string title, IReadOnlyList<string> tags, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease => await _tracks.UpdateWithCoverAsync(lease, id, title, tags, picture, content), token);
+    public Task ChangeTrackAsync(Guid id, ChangeTrackRequest request, CancellationToken token = default) => RunWrite(async lease => await _tracks.ChangeAsync(lease, id, request), token);
+    public Task ChangeTrackWithCoverAsync(Guid id, ChangeTrackRequest request, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease => await _tracks.ChangeWithCoverAsync(lease, id, request, picture, content), token);
     public Task DeleteTrackAsync(Guid id, CancellationToken token = default) => RunWrite(async lease => { if (HasOwnedTrack(lease, id)) await _tracks.DeleteAsync(lease, id); }, token);
     public Task CreateAlbumWithCoverAsync(string title, string? description, int? year, PictureUploadRequest picture, Stream content, IReadOnlyCollection<Guid>? selected = null, CancellationToken token = default) => RunWrite(async lease =>
     {
@@ -228,8 +228,8 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         _navigation.Navigate(NativeRoute.Albums);
         if (result.RefreshError is not null) _setError(result.RefreshError);
     }, token);
-    public Task UpdateAlbumAsync(Guid id, AlbumUpdateRequest request, CancellationToken token = default) => RunWrite(async lease => { if (HasAlbum(lease, id)) await _albums.UpdateAsync(lease, id, request); }, token);
-    public Task UpdateAlbumWithCoverAsync(Guid id, AlbumUpdateRequest request, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease => { if (HasAlbum(lease, id)) await _albums.UpdateWithCoverAsync(lease, id, request, picture, content); }, token);
+    public Task ChangeAlbumAsync(Guid id, ChangeAlbumRequest request, CancellationToken token = default) => RunWrite(async lease => { if (HasAlbum(lease, id)) await _albums.ChangeAsync(lease, id, request); }, token);
+    public Task ChangeAlbumWithCoverAsync(Guid id, ChangeAlbumRequest request, PictureUploadRequest picture, Stream content, CancellationToken token = default) => RunWrite(async lease => { if (HasAlbum(lease, id)) await _albums.ChangeWithCoverAsync(lease, id, request, picture, content); }, token);
     public Task DeleteAlbumAsync(Guid id, CancellationToken token = default) => RunWrite(async lease => { if (HasAlbum(lease, id)) await _albums.DeleteAsync(lease, id); }, token);
     public Task AddTrackToAlbumAsync(Guid albumId, Guid trackId, CancellationToken token = default) => RunWrite(async lease => await _albums.AddTrackAsync(lease, albumId, trackId), token);
     public Task RemoveTrackFromAlbumAsync(Guid albumId, Guid trackId, CancellationToken token = default) => RunWrite(async lease => await _albums.RemoveTrackAsync(lease, albumId, trackId), token);

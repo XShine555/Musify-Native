@@ -43,7 +43,7 @@ public sealed class AccountChangeWriteFixture : ScenarioFixture
         var service = new TrackLibraryService(CreateApi(http, authentication), session, store);
         using var lease = session.Capture(requireSignedIn: true);
         using var content = new MemoryStream([1, 2, 3]);
-        var update = service.UpdateWithCoverAsync(lease, track.Id, "Updated", ["Pop"],
+        var update = service.ChangeWithCoverAsync(lease, track.Id, new ChangeTrackRequest("Updated", ["Pop"]),
             new PictureUploadRequest("png", "image/png", 3), content);
         await upload.RequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
         authentication.SetUser(new AuthenticatedUser("next-owner", "Next owner"));

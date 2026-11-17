@@ -24,8 +24,11 @@ public sealed class PlaylistsApi
     public Task<Playlist> CreatePlaylistAsync(PlaylistWriteRequest request, CancellationToken cancellationToken = default) =>
         _http.PostAsync<Playlist>("playlists", request, authenticated: true, cancellationToken);
 
-    public Task<Playlist> UpdatePlaylistAsync(Guid playlistId, PlaylistUpdateRequest request, CancellationToken cancellationToken = default) =>
+    public Task<Playlist> ChangePlaylistAsync(Guid playlistId, ChangePlaylistRequest request, CancellationToken cancellationToken = default) =>
         _http.PutAsync<Playlist>($"playlists/{playlistId:D}", request, authenticated: true, cancellationToken);
+
+    public Task<Playlist> ChangePlaylistImageAsync(Guid playlistId, ChangePlaylistImageRequest request, CancellationToken cancellationToken = default) =>
+        _http.PatchAsync<Playlist>($"playlists/{playlistId:D}/image", request, authenticated: true, cancellationToken);
 
     public Task DeletePlaylistAsync(Guid playlistId, CancellationToken cancellationToken = default) =>
         _http.DeleteAsync($"playlists/{playlistId:D}", authenticated: true, cancellationToken);

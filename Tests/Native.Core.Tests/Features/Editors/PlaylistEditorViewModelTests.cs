@@ -84,9 +84,9 @@ public sealed class PlaylistEditorViewModelTests
         await editor.SaveCommand.ExecuteAsync(null);
 
         var body = JsonDocument.Parse(Assert.Single(Requests(host, HttpMethod.Put, "/api/playlists/" + library.Playlists[0].Playlist!.Id.ToString("D"))).Body!).RootElement;
-        Assert.Equal("Mix v2", body.GetProperty("newName").GetString());
-        Assert.Equal("Old", body.GetProperty("newDescription").GetString());
-        Assert.Equal("Public", body.GetProperty("newVisibility").GetString());
+        Assert.Equal("Mix v2", body.GetProperty("name").GetString());
+        Assert.Equal("Old", body.GetProperty("description").GetString());
+        Assert.Equal("Public", body.GetProperty("visibility").GetString());
         Assert.Equal("Public", server.OwnedPlaylists[0].Visibility);
     }
 

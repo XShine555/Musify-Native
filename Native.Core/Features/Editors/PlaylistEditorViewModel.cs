@@ -124,16 +124,16 @@ public sealed partial class PlaylistEditorViewModel : ObservableObject
         {
             if (_library.SelectedCollection?.Playlist is { } playlist)
             {
-                var request = new PlaylistUpdateRequest(name, description, null, visibility);
+                var request = new ChangePlaylistRequest(name, description, visibility);
                 if (CoverAsset is null)
                 {
-                    await _library.UpdatePlaylistAsync(playlist.Id, request);
+                    await _library.ChangePlaylistAsync(playlist.Id, request);
                 }
                 else
                 {
                     var (picture, stream) = await OpenCoverAsync(CoverAsset);
                     await using var content = stream;
-                    await _library.UpdatePlaylistWithCoverAsync(playlist.Id, request, picture, content);
+                    await _library.ChangePlaylistWithCoverAsync(playlist.Id, request, picture, content);
                 }
             }
             else if (CoverAsset is null)

@@ -163,9 +163,9 @@ internal sealed class VisualFixture : IDisposable
             }
             if (AllowPlaylistWrites && request.Method == HttpMethod.Put && request.RequestUri!.AbsolutePath.StartsWith("/api/playlists/", StringComparison.Ordinal) && Guid.TryParse(request.RequestUri.Segments.Last(), out var playlistId))
             {
-                var body = JsonSerializer.Deserialize<PlaylistUpdateRequest>(await request.Content!.ReadAsStringAsync(cancellationToken), JsonOptions)!;
+                var body = JsonSerializer.Deserialize<ChangePlaylistRequest>(await request.Content!.ReadAsStringAsync(cancellationToken), JsonOptions)!;
                 var original = _writtenPlaylists.GetValueOrDefault(playlistId) ?? HomePlaylists.Single(playlist => playlist.Id == playlistId);
-                var updated = original with { Name = body.NewName ?? original.Name, Description = body.NewDescription ?? original.Description, Visibility = body.NewVisibility ?? original.Visibility };
+                var updated = original with { Name = body.Name, Description = string.IsNullOrEmpty(body.Description) ? null : body.Description, Visibility = body.Visibility };
                 _writtenPlaylists[playlistId] = updated;
                 return await Json(updated);
             }
@@ -177,8 +177,8 @@ internal sealed class VisualFixture : IDisposable
                 var original = LibraryTracks.Single(track => track.Id == trackId);
                 var updated = original with
                 {
-                    Title = body.RootElement.GetProperty("newTitle").GetString()!,
-                    Tags = body.RootElement.GetProperty("newTags").EnumerateArray().Select(item => item.GetString()!).ToArray()
+                    Title = body.RootElement.GetProperty("title").GetString()!,
+                    Tags = body.RootElement.GetProperty("tags").EnumerateArray().Select(item => item.GetString()!).ToArray()
                 };
                 _updatedTracks[trackId] = updated;
                 return await Json(updated);

@@ -74,22 +74,25 @@ public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState sessi
         return new AlbumCreateResult(album, false, addTrackError, refreshError);
     }
 
-    public async Task<Album> UpdateAsync(SessionLease lease, Guid albumId, AlbumUpdateRequest request)
+    public async Task<Album> ChangeAsync(SessionLease lease, Guid albumId, ChangeAlbumRequest request)
     {
         EnsureWriteLease(lease);
-        var album = await Api.Albums.UpdateAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
+        var album = await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
         return album;
     }
 
-    public async Task<Album> UpdateWithCoverAsync(SessionLease lease, Guid albumId, AlbumUpdateRequest request,
+    /// <summary>Uploads the picture, saves the full metadata, then attaches the picture with a separate PATCH.</summary>
+    public async Task<Album> ChangeWithCoverAsync(SessionLease lease, Guid albumId, ChangeAlbumRequest request,
         PictureUploadRequest picture, Stream content)
     {
         var reservation = await UploadPictureAsync(lease, picture, content, Api.Uploads.ReserveAlbumPictureAsync).ConfigureAwait(false);
         lease.ThrowIfStale();
-        var album = await Api.Albums.UpdateAlbumAsync(albumId,
-            request with { NewPictureIntentId = reservation.IntentId }, lease.Token).ConfigureAwait(false);
+        await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
+        lease.ThrowIfStale();
+        var album = await Api.Albums.ChangeAlbumImageAsync(albumId,
+            new ChangeAlbumImageRequest(reservation.IntentId), lease.Token).ConfigureAwait(false);
         lease.ThrowIfStale();
         await RefreshAsync(lease).ConfigureAwait(false);
         return album;

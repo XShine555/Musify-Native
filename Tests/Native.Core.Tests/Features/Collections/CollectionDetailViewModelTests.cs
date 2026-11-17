@@ -66,8 +66,21 @@ public sealed class CollectionDetailViewModelTests
 
         Assert.Equal(MetadataSaveOutcome.Saved, outcome);
         Assert.Equal("New text", host.Detail.DescriptionText);
-        Assert.Equal("New text", PlaylistUpdate(host.Host, "newDescription"));
-        Assert.Null(PlaylistUpdate(host.Host, "newName"));
+        Assert.Equal("New text", PlaylistUpdate(host.Host, "description"));
+        Assert.Equal("Mix", PlaylistUpdate(host.Host, "name"));
+        Assert.Equal("Private", PlaylistUpdate(host.Host, "visibility"));
+    }
+
+    [Fact]
+    public async Task TitleEditSendsTheCurrentDescriptionAndVisibilityToo()
+    {
+        await using var host = await OpenOwnedPlaylistAsync();
+
+        Assert.Equal(MetadataSaveOutcome.Saved, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Renamed"));
+
+        Assert.Equal("Renamed", PlaylistUpdate(host.Host, "name"));
+        Assert.Equal(OriginalDescription, PlaylistUpdate(host.Host, "description"));
+        Assert.Equal("Private", PlaylistUpdate(host.Host, "visibility"));
     }
 
     [Fact]
@@ -86,7 +99,7 @@ public sealed class CollectionDetailViewModelTests
     }
 
     [Fact]
-    public async Task DescriptionRejectsOverlongTextAndClearingAnExistingDescription()
+    public async Task DescriptionRejectsOverlongText()
     {
         await using var host = await OpenOwnedPlaylistAsync();
 
@@ -94,10 +107,22 @@ public sealed class CollectionDetailViewModelTests
         Assert.Equal(MetadataSaveOutcome.ValidationFailed, overlong);
         Assert.Equal("Keep the description within 256 characters.", host.Detail.MetadataValidationMessage);
 
-        var cleared = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "   ");
-        Assert.Equal(MetadataSaveOutcome.ValidationFailed, cleared);
-        Assert.Equal("The API cannot clear an existing description yet.", host.Detail.MetadataValidationMessage);
         Assert.Empty(PutRequests(host.Host));
+    }
+
+    [Fact]
+    public async Task BlankDescriptionClearsAnExistingDescriptionOnTheServer()
+    {
+        await using var host = await OpenOwnedPlaylistAsync();
+
+        var cleared = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "   ");
+
+        Assert.Equal(MetadataSaveOutcome.Saved, cleared);
+        var body = JsonDocument.Parse(Assert.Single(PutRequests(host.Host)).Body!).RootElement;
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("description").ValueKind);
+        Assert.Equal("Mix", body.GetProperty("name").GetString());
+        Assert.Null(host.Host.Server.OwnedPlaylists[0].Description);
+        Assert.False(host.Detail.ShowDescription && host.Detail.DescriptionText == OriginalDescription);
     }
 
     [Fact]

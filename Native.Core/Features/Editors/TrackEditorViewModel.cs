@@ -155,7 +155,7 @@ public sealed partial class TrackEditorViewModel : ObservableObject
             var coverAsset = CoverAsset;
             if (coverAsset is null)
             {
-                await _library.UpdateTrackAsync(track.Id, new TrackUpdateRequest(title, Tags, null));
+                await _library.ChangeTrackAsync(track.Id, new ChangeTrackRequest(title, Tags));
             }
             else
             {
@@ -166,7 +166,7 @@ public sealed partial class TrackEditorViewModel : ObservableObject
                 }
 
                 await using var content = await coverAsset.OpenRead();
-                await _library.UpdateTrackWithCoverAsync(track.Id, title, Tags,
+                await _library.ChangeTrackWithCoverAsync(track.Id, new ChangeTrackRequest(title, Tags),
                     new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes), content);
             }
 

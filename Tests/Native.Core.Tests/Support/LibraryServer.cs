@@ -67,6 +67,7 @@ public sealed partial class LibraryServer : HttpMessageHandler
         if (request.Method == HttpMethod.Get) return Read(request, segments.Skip(1).ToArray());
         if (request.Method == HttpMethod.Post) return Create(segments.Skip(1).ToArray(), body);
         if (request.Method == HttpMethod.Put) return Update(segments.Skip(1).ToArray(), body);
+        if (request.Method == HttpMethod.Patch) return ChangeImage(segments.Skip(1).ToArray(), body);
         if (request.Method == HttpMethod.Delete) return Remove(segments.Skip(1).ToArray());
         return Status(HttpStatusCode.MethodNotAllowed);
     }

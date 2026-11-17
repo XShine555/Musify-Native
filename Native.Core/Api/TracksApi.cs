@@ -42,8 +42,11 @@ public sealed class TracksApi
         return stream;
     }
 
-    public Task<Track> UpdateTrackAsync(Guid trackId, TrackUpdateRequest request, CancellationToken cancellationToken = default) =>
+    public Task<Track> ChangeTrackAsync(Guid trackId, ChangeTrackRequest request, CancellationToken cancellationToken = default) =>
         _http.PutAsync<Track>($"tracks/{trackId:D}", request, authenticated: true, cancellationToken);
+
+    public Task<Track> ChangeTrackImageAsync(Guid trackId, ChangeTrackImageRequest request, CancellationToken cancellationToken = default) =>
+        _http.PatchAsync<Track>($"tracks/{trackId:D}/image", request, authenticated: true, cancellationToken);
 
     public Task DeleteTrackAsync(Guid trackId, CancellationToken cancellationToken = default) =>
         _http.DeleteAsync($"tracks/{trackId:D}", authenticated: true, cancellationToken);

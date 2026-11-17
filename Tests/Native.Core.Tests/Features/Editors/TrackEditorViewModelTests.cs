@@ -67,8 +67,8 @@ public sealed class TrackEditorViewModelTests
         await editor.SaveCommand.ExecuteAsync(null);
 
         var body = JsonDocument.Parse(Assert.Single(host.Server.Requests.Where(request => request.Method == HttpMethod.Put)).Body!).RootElement;
-        Assert.Equal("Renamed", body.GetProperty("newTitle").GetString());
-        Assert.Equal(new[] { "Pop", "Rock" }, body.GetProperty("newTags").EnumerateArray().Select(tag => tag.GetString()).ToArray());
+        Assert.Equal("Renamed", body.GetProperty("title").GetString());
+        Assert.Equal(new[] { "Pop", "Rock" }, body.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()).ToArray());
         Assert.Equal("Renamed", host.Server.OwnedTracks[0].Title);
         Assert.Equal(string.Empty, editor.ValidationMessage);
         Assert.Equal(NativeRoute.Music, host.Navigation.CurrentRoute);

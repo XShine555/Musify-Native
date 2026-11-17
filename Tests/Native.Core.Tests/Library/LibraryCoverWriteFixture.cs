@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Native.Core.Features.Library;
 using Native.Core.Models;
 using Native.Core.Services;
@@ -18,6 +19,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         await CheckTrackCoverPipelineAsync();
         await CheckPlaylistCoverPipelineAsync();
         await CheckPlaylistWritesWithPartialDetailsAsync();
+        await CheckPlaylistClearsDescriptionAndPatchesPictureAsync();
     }
 
     private async Task CheckTrackCoverPipelineAsync()
@@ -26,6 +28,8 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         var authentication = CreateAuthentication();
         var reserveCount = 0;
         var updateCount = 0;
+        var pictureCount = 0;
+        string? pictureBody = null;
         var original = Track(30);
         var handler = new DelegatingTestHandler((request, _) =>
         {
@@ -40,6 +44,12 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
                 updateCount++;
                 return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }));
             }
+            if (path == $"/api/tracks/{original.Id:D}/image" && request.Method == HttpMethod.Patch)
+            {
+                pictureCount++;
+                pictureBody = request.Content!.ReadAsStringAsync().Result;
+                return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }));
+            }
             return Task.FromResult(LibraryResponses.Read(request, [original], []));
         });
 
@@ -49,11 +59,12 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         var service = new TrackLibraryService(CreateApi(http, authentication), session, store);
         using var lease = session.Capture(requireSignedIn: true);
         using var content = new MemoryStream([1, 2, 3]);
-        var updated = await service.UpdateWithCoverAsync(lease, original.Id, "Updated", ["Pop"],
+        var updated = await service.ChangeWithCoverAsync(lease, original.Id, new ChangeTrackRequest("Updated", ["Pop"]),
             new PictureUploadRequest("png", "image/png", 3), content);
 
-        Check(updated.Title == "Updated" && reserveCount == 1 && upload.RequestCount == 1 && updateCount == 1,
-            "Track cover update reserves and uploads one picture before one track update");
+        Check(updated.Title == "Updated" && reserveCount == 1 && upload.RequestCount == 1 && updateCount == 1 && pictureCount == 1 &&
+              pictureBody is not null && pictureBody.Contains("\"imageIntentId\"", StringComparison.Ordinal),
+            "Track cover update reserves and uploads one picture, then sends one track update and one image PATCH");
     }
 
     private async Task CheckPlaylistCoverPipelineAsync()
@@ -158,11 +169,59 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
 
         library.Editor.OpenPlaylistEditor(library.Playlists.Single());
         failedPlaylistDetailId = original.Id;
-        await library.UpdatePlaylistAsync(original.Id,
-            new PlaylistUpdateRequest(updated.Name, updated.Description, null, updated.Visibility));
+        await library.ChangePlaylistAsync(original.Id,
+            new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility));
         Check(updateCount == 1 && library.SelectedCollection?.Playlist?.Name == updated.Name &&
               library.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name &&
               store.Snapshot.Playlists.Single(item => item.Playlist.Id == original.Id).TrackCount is null,
             "A confirmed update opens the returned playlist when its summary detail is omitted");
+    }
+
+    private async Task CheckPlaylistClearsDescriptionAndPatchesPictureAsync()
+    {
+        await using var upload = new TestUploadServer();
+        var authentication = CreateAuthentication();
+        var original = Playlist(24, "Described playlist") with { Description = "Old text" };
+        var intentId = Guid.NewGuid();
+        var bodies = new List<(HttpMethod Method, string Path, string Body)>();
+        var handler = new DelegatingTestHandler(async (request, token) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (request.Content is not null) bodies.Add((request.Method, path, await request.Content.ReadAsStringAsync(token)));
+            if (path == "/api/playlists/upload-picture")
+                return TestResponses.Json(new UploadReservation(intentId, upload.UploadUrl, "image/png", 60));
+            if (path.StartsWith($"/api/playlists/{original.Id:D}", StringComparison.Ordinal) &&
+                (request.Method == HttpMethod.Put || request.Method == HttpMethod.Patch))
+                return TestResponses.Json(original);
+            return LibraryResponses.Read(request, [], []);
+        });
+
+        using var http = new HttpClient(handler);
+        using var session = new SessionState(authentication);
+        using var store = new LibraryStore(CreateApi(http, authentication), session);
+        var service = new PlaylistLibraryService(CreateApi(http, authentication), session, store);
+        using var lease = session.Capture(requireSignedIn: true);
+
+        await service.ChangeAsync(lease, original.Id, new ChangePlaylistRequest(original.Name, null, original.Visibility));
+        var clear = Assert.Single(bodies, entry => entry.Method == HttpMethod.Put);
+        using var clearJson = JsonDocument.Parse(clear.Body);
+        Check(clearJson.RootElement.GetProperty("description").ValueKind == JsonValueKind.Null &&
+              clearJson.RootElement.GetProperty("name").GetString() == original.Name &&
+              clearJson.RootElement.GetProperty("visibility").GetString() == original.Visibility &&
+              !clearJson.RootElement.TryGetProperty("pictureIntentId", out _),
+            "Clearing a playlist description sends a null description with the full metadata");
+
+        bodies.Clear();
+        using var content = new MemoryStream([1, 2, 3]);
+        await service.ChangeWithCoverAsync(lease, original.Id,
+            new ChangePlaylistRequest(original.Name, "Old text", original.Visibility),
+            new PictureUploadRequest("png", "image/png", 3), content);
+        var requests = bodies.Where(entry => entry.Path.StartsWith("/api/playlists/" + original.Id.ToString("D"), StringComparison.Ordinal)).ToArray();
+        using var patchJson = requests.Length == 2 ? JsonDocument.Parse(requests[1].Body) : null;
+        Check(requests.Length == 2 && requests[0].Method == HttpMethod.Put && requests[1].Method == HttpMethod.Patch &&
+              requests[1].Path.EndsWith("/image", StringComparison.Ordinal) &&
+              !requests[0].Body.Contains("pictureIntentId", StringComparison.Ordinal) &&
+              patchJson!.RootElement.GetProperty("imageIntentId").GetGuid() == intentId,
+            "A playlist cover change sends the full PUT and then one image PATCH with the intent");
     }
 }

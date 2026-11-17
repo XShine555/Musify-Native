@@ -69,7 +69,6 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 | Rule | Limit or convention |
 | --- | --- |
-| File size | 300 lines or fewer; view models 250 or fewer. Exceeding either limit needs a justification in review. Current exceptions are listed in `Docs/RefactoringProgress.md` under Phase 8B. |
 | Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `Native.Core/Features/Albums`; `Native.Shell` for `Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`. |
 | Types per file | One top-level type per file, and the file name is the type name. A private nested helper that only serves its file's type is allowed. |
 | Code-behind | View initialization and purely visual behavior only. Filtering, validation, saving, and state belong in view models. |
@@ -79,6 +78,59 @@ These rules keep new code from drifting back toward the previous monolithic layo
 | XAML values | Colors, margins, and sizes come from `Musify.*` tokens in `Resources/`. A new literal in a view or style needs a review note. |
 | Platform boundary | Android-only types live in `Platforms/Android`; desktop-only types live in `Platforms/Desktop`. `Native.csproj` excludes the other platform's sources. Shared XAML must not depend on a platform-only control. |
 
+## Code rules
+
+### Data modeling
+
+- Make required data non-nullable. Use `null` only for meaningful absence, and document the meaning when it is not obvious.
+- Do not replace `null` with empty strings, empty ids, fake objects, or arbitrary defaults.
+- Model finite, application-defined sets (visibility, upload stages, states, modes) with enums, never strings or string constants. Use one enum per concept, in its own file.
+- Model each operation with its own typed request. Do not use one request type with many mutually exclusive optional fields.
+- Do not use tuples such as `(string Name, int Count)` for parameters, return values, fields, or collection elements. Use a `record`, or a `private` nested record when only one type needs it, so the values have a name and a type that can evolve.
+
+### API client and contracts
+
+- Keep one `*Api` class per backend resource on top of `MusifyApiHttp`. Name operations after the backend operation (`ChangePlaylistAsync`, `ChangePlaylistImageAsync`).
+- A `PUT` request sends every editable field. `null` on an optional field clears the stored value. Changing only a sub-resource, such as an image, uses its own `PATCH` route.
+- Register every request and response type in `MusifyJsonContext`. Do not use reflection-based serialization.
+- Treat user identifiers at the HTTP boundary as strings.
+- When the backend contract changes, update the models, the API classes, the test server, and the tests in the same change.
+
+### View models and state
+
+- Put filtering, sorting, validation, form state, derived text, and save flows in view models. Code-behind handles view initialization and purely visual behavior only.
+- Keep view models and services in `Native.Core` free of Avalonia types.
+- Avoid `async void`: an exception thrown from it cannot be awaited or caught by the caller and can crash the process. Return `Task` or `ValueTask` instead. Use `async void` only when the signature leaves no choice, such as a framework event handler, and then catch and report every exception inside it. Asynchronous commands must capture their exceptions.
+- Accept and propagate a `CancellationToken` through every asynchronous call.
+- Compose child view models from their parent instead of creating them in views.
+
+### User-visible text and styling
+
+- Define every user-visible string in `UiText`, including messages produced by view models, and reference it from XAML with `x:Static`.
+- Take colors, spacing, sizes, and radii from `Musify.*` tokens. Use literals only for one-off geometry or values derived from measured size.
+- Express width-dependent layout with the viewport classes and styles, not with imperative `UpdateResponsiveLayout` methods.
+
+### Navigation and composition
+
+- Navigate only through the typed routes of `INavigationService`, never with route strings.
+- Reach dialogs, file pickers, and the UI dispatcher through their interfaces.
+- Create services and the single `HttpClient` in `AppComposition`. Views do not construct services.
+
+### C# style
+
+- Use file-scoped namespaces that match the folder path, and one type per file named after the type.
+- Compare values and `null` explicitly with `==` and `!=`. Name boolean parameters descriptively and pass booleans as named arguments.
+- Use `_camelCase` for private fields and `OnXClicked` for event handlers.
+- Write comments only for decisions and constraints that the code does not make clear.
+
+### Platform code
+
+- Keep Android and desktop specifics in `Platforms/Android` and `Platforms/Desktop`. Shared views and view models do not check the platform.
+
+### Tests
+
+- Write tests with xUnit v3. Core tests do not depend on Avalonia or the real network.
+- Every new view model or service behavior comes with a test. Prefer one behavior per `[Fact]` and `[Theory]` for tables of cases.
 ## Design system and themes
 
 - Mirror shared Musify design values from `WebApp/src/lib/theme/tokens.css` and `component-tokens.css` into Native's typed XAML resources. Keep the projects independently buildable and update corresponding tokens deliberately when the design system changes.
@@ -117,7 +169,7 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 - The phase 8A `ScenarioFixture` pattern (one ordered multi-step scenario per class, one `[Theory]` case per recorded check) remains in the older tests. New tests use plain `[Fact]`s.
 - Mirror the source layout: view-model tests go in `Features/<Feature>/`, playback tests in `Playback/`, and existing areas keep their folder names.
 - A known product gap is documented in code as `[Fact(Skip = "Known gap: ...")]` and must also appear in the progress document. Do not encode a known bug as expected behavior.
-- Keep test files to the same limits as the app: 300 lines or fewer, CRLF line endings, file-scoped namespaces, one top-level type per file.
+- Keep test files with CRLF line endings, file-scoped namespaces, and one top-level type per file.
 
 ## Verification and delivery
 
@@ -139,3 +191,7 @@ Acceptance criteria for a change:
 - For documentation-only changes, review the content and Markdown formatting; an application rebuild is not required.
 - Do not edit generated files or commit secrets, signing keys, or build artifacts.
 - Report which target was built, and distinguish local build verification from testing on a device or validating a real service.
+
+## Version control
+
+- Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.

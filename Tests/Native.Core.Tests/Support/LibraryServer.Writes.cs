@@ -68,9 +68,9 @@ public sealed partial class LibraryServer
                 var current = OwnedPlaylists[playlistIndex];
                 var updated = current with
                 {
-                    Name = Optional(playlistUpdate, "newName") ?? current.Name,
-                    Description = Optional(playlistUpdate, "newDescription") ?? current.Description,
-                    Visibility = Optional(playlistUpdate, "newVisibility") ?? current.Visibility,
+                    Name = Text(playlistUpdate, "name"),
+                    Description = Optional(playlistUpdate, "description") is { Length: > 0 } text ? text : null,
+                    Visibility = Text(playlistUpdate, "visibility"),
                 };
                 OwnedPlaylists[playlistIndex] = updated;
                 return TestResponses.Json(updated);
@@ -81,8 +81,8 @@ public sealed partial class LibraryServer
                 var currentTrack = OwnedTracks[trackIndex];
                 var updatedTrack = currentTrack with
                 {
-                    Title = Text(trackUpdate, "newTitle"),
-                    Tags = [.. StringArray(trackUpdate, "newTags")],
+                    Title = Text(trackUpdate, "title"),
+                    Tags = [.. StringArray(trackUpdate, "tags")],
                 };
                 OwnedTracks[trackIndex] = updatedTrack;
                 return TestResponses.Json(updatedTrack);
@@ -93,8 +93,10 @@ public sealed partial class LibraryServer
                 var currentAlbum = OwnedAlbums[albumIndex];
                 var updatedAlbum = currentAlbum with
                 {
-                    Title = Optional(albumUpdate, "newTitle") ?? currentAlbum.Title,
-                    Description = Optional(albumUpdate, "newDescription") ?? currentAlbum.Description,
+                    Title = Text(albumUpdate, "title"),
+                    Description = Optional(albumUpdate, "description") is { Length: > 0 } albumText ? albumText : null,
+                    ReleaseYear = albumUpdate.TryGetProperty("releaseYear", out var releaseYear) && releaseYear.ValueKind == JsonValueKind.Number
+                        ? releaseYear.GetInt32() : null,
                 };
                 OwnedAlbums[albumIndex] = updatedAlbum;
                 return TestResponses.Json(updatedAlbum);
@@ -102,6 +104,29 @@ public sealed partial class LibraryServer
                 var progress = JsonDocument.Parse(body!).RootElement.GetProperty("playedSeconds").GetDouble();
                 ListenProgress.Add((Guid.Parse(listenId), progress));
                 return Status(HttpStatusCode.NoContent);
+            default:
+                return Status(HttpStatusCode.NotFound);
+        }
+    }
+
+    private HttpResponseMessage ChangeImage(string[] route, string? body)
+    {
+        var imageKey = $"pictures/{JsonDocument.Parse(body!).RootElement.GetProperty("imageIntentId").GetGuid():N}";
+        switch (route)
+        {
+            case ["playlists", var playlistId, "image"]:
+                var playlistIndex = OwnedPlaylists.FindIndex(item => item.Id.ToString("D") == playlistId);
+                if (playlistIndex < 0) return Status(HttpStatusCode.NotFound);
+                OwnedPlaylists[playlistIndex] = OwnedPlaylists[playlistIndex] with { MediumImageKeyName = imageKey };
+                return TestResponses.Json(OwnedPlaylists[playlistIndex]);
+            case ["albums", var albumId, "image"]:
+                var albumIndex = OwnedAlbums.FindIndex(item => item.Id.ToString("D") == albumId);
+                if (albumIndex < 0) return Status(HttpStatusCode.NotFound);
+                OwnedAlbums[albumIndex] = OwnedAlbums[albumIndex] with { MediumImageKeyName = imageKey };
+                return TestResponses.Json(OwnedAlbums[albumIndex]);
+            case ["tracks", var trackId, "image"]:
+                var track = OwnedTracks.Find(item => item.Id.ToString("D") == trackId);
+                return track is null ? Status(HttpStatusCode.NotFound) : TestResponses.Json(track);
             default:
                 return Status(HttpStatusCode.NotFound);
         }

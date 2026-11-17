@@ -30,8 +30,11 @@ public sealed class AlbumsApi
     public Task<Album> CreateAlbumAsync(AlbumWriteRequest request, CancellationToken cancellationToken = default) =>
         _http.PostAsync<Album>("albums", request, authenticated: true, cancellationToken);
 
-    public Task<Album> UpdateAlbumAsync(Guid albumId, AlbumUpdateRequest request, CancellationToken cancellationToken = default) =>
+    public Task<Album> ChangeAlbumAsync(Guid albumId, ChangeAlbumRequest request, CancellationToken cancellationToken = default) =>
         _http.PutAsync<Album>($"albums/{albumId:D}", request, authenticated: true, cancellationToken);
+
+    public Task<Album> ChangeAlbumImageAsync(Guid albumId, ChangeAlbumImageRequest request, CancellationToken cancellationToken = default) =>
+        _http.PatchAsync<Album>($"albums/{albumId:D}/image", request, authenticated: true, cancellationToken);
 
     public Task DeleteAlbumAsync(Guid albumId, CancellationToken cancellationToken = default) =>
         _http.DeleteAsync($"albums/{albumId:D}", authenticated: true, cancellationToken);

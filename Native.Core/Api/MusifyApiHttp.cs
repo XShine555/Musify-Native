@@ -49,6 +49,9 @@ internal sealed class MusifyApiHttp
     public Task<T> PutAsync<T>(string path, object body, bool authenticated, CancellationToken cancellationToken) =>
         SendJsonForResultAsync<T>(HttpMethod.Put, path, body, authenticated, cancellationToken);
 
+    public Task<T> PatchAsync<T>(string path, object body, bool authenticated, CancellationToken cancellationToken) =>
+        SendJsonForResultAsync<T>(HttpMethod.Patch, path, body, authenticated, cancellationToken);
+
     public async Task SendJsonNoContentAsync(HttpMethod method, string path, object body, bool authenticated, CancellationToken cancellationToken)
     {
         using var response = await SendJsonAsync(method, path, body, authenticated, cancellationToken);

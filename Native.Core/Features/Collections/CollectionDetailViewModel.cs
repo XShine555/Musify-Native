@@ -119,13 +119,13 @@ public sealed class CollectionDetailViewModel : ObservableObject
         var validation = isTitle && (string.IsNullOrWhiteSpace(value) || value.Trim().Length > 50)
             ? "Enter a playlist name of up to 50 characters."
             : !isTitle && value.Length > 256 ? "Keep the description within 256 characters."
-            : !isTitle && !string.IsNullOrWhiteSpace(playlist.Description) && string.IsNullOrWhiteSpace(value)
-                ? "The API cannot clear an existing description yet." : string.Empty;
+                : string.Empty;
         MetadataValidationMessage = validation;
         if (validation.Length > 0) return MetadataSaveOutcome.ValidationFailed;
 
-        await Library.UpdatePlaylistAsync(playlist.Id, new PlaylistUpdateRequest(
-            isTitle ? value : null, isTitle ? null : value, null, null), cancellationToken);
+        var description = isTitle ? playlist.Description : string.IsNullOrWhiteSpace(value) ? null : value;
+        await Library.ChangePlaylistAsync(playlist.Id, new ChangePlaylistRequest(
+            isTitle ? value : playlist.Name, description, playlist.Visibility), cancellationToken);
         if (Library.HasError) return MetadataSaveOutcome.Failed;
         if (!isTitle) DescriptionText = ToDescriptionText(value);
         return MetadataSaveOutcome.Saved;
