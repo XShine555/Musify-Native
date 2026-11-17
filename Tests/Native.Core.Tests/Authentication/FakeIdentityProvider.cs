@@ -1,0 +1,37 @@
+using System.Net;
+using Native.Core.Tests.Support;
+
+namespace Native.Core.Tests.Authentication;
+
+internal sealed class FakeIdentityProvider : HttpMessageHandler
+{
+    private const string DiscoveryJson =
+        """{"issuer":"https://idp.test/","authorization_endpoint":"https://idp.test/authorize","token_endpoint":"https://idp.test/token","userinfo_endpoint":"https://idp.test/userinfo"}""";
+
+    public (HttpStatusCode Status, string? Error)? TokenError { get; init; }
+    public string RefreshToken { get; init; } = "refresh-1";
+    public string? TokenRequest { get; private set; }
+    public string? RefreshTokenSent { get; private set; }
+    public int RequestCount { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        RequestCount++;
+        var path = request.RequestUri!.AbsolutePath;
+        if (path.EndsWith("/.well-known/openid-configuration", StringComparison.Ordinal))
+            return TestResponses.JsonText(DiscoveryJson);
+
+        if (path == "/token")
+        {
+            TokenRequest = await request.Content!.ReadAsStringAsync(cancellationToken);
+            RefreshTokenSent = OAuthTextParser.ParseForm(TokenRequest).GetValueOrDefault("refresh_token");
+            if (TokenError is { } error)
+                return TestResponses.JsonText(error.Error is null ? "oops" : $"{{\"error\":\"{error.Error}\"}}", error.Status);
+
+            return TestResponses.JsonText($"{{\"access_token\":\"access-1\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}");
+        }
+
+        if (path == "/userinfo") return TestResponses.JsonText("{\"sub\":\"user-1\",\"name\":\"Test User\"}");
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+    }
+}

@@ -659,3 +659,56 @@ Validation results:
 | Text mapping | Pass: every literal text attribute at HEAD (299, in 27 files) maps to a `UiText` constant with the same value; no literal remains in those files. |
 | Formatter | Pass: `dotnet format whitespace Native.Core/Native.Core.csproj --verify-no-changes --include Native.Core/Localization/UiText.cs` exit 0. |
 | Line endings and size | Every touched file is CRLF. `UiText.cs` is 203 lines. `AlbumEditorPage.axaml` remains 340 lines (see above). |
+
+## Phase 8A — xUnit console checks
+
+Status: complete. The console checks run as xUnit tests in `Tests/Native.Core.Tests`, and the old console project is removed. Phase 8B (ViewModel and `PlaybackCoordinator` tests, AGENTS.md update) is not started.
+
+Changes:
+
+- `Tests/Native.Core.Tests/Native.Core.Tests.csproj` (namespace `Native.Core.Tests`) references `Native.Core` and uses `xunit.v3` 4.0.1, `Microsoft.NET.Test.Sdk` 18.10.1 and `xunit.runner.visualstudio` 4.0.0. These versions were already in the local NuGet cache. Restore succeeded without new downloads.
+- `global.json` at `Native/` sets `"test": { "runner": "Microsoft.Testing.Platform" }`. The .NET 10 SDK needs it for `dotnet test` with xUnit v3. Without it, `dotnet test` stops with the VSTest error.
+- `Scenarios/ScenarioFixture` runs one ordered multi-step scenario per test class. Each check is recorded by its former PASS message, and one `[Theory]` case per message asserts that the recorded check passed. This keeps the step order and the message names. Stateless checks (navigation, OIDC configuration, API contracts) are `[Fact]`s with xUnit `Assert` calls.
+- Every printed PASS line (146 check lines, after the four banner lines) keeps its message as one test case. Upload batch, session state and session store checks ran silently before, so they now assert their own results, which adds 30 tests. One unconfigured-write check was added in the library store scenario. Total: 146 + 30 + 1 = 177.
+- Four banner lines (Home summary, session summary, Native contract summary, upload batch summary) have no test of their own. Their checks are covered individually.
+- Two messages now lack a dynamic suffix: `Signed-in initialization completes` and `Remote playback initializes with the catalog`. The error text is in the failure output instead.
+- `AuthConfigEnvironment` captures and restores the five `MUSIFY_OIDC_*` variables. Only `AuthConfigTests` changes the process environment.
+- `Tests/Visual` moved to `Tests/Native.VisualTests`. The depth is the same, so `../../Native.csproj` and the output paths are unchanged. The visual sources are unchanged.
+- Removed: `Tests/Native.Tests.csproj`, `Tests/Program.cs`, and the 20 console check and support files they compiled. Their logic now lives in the `Tests/Native.Core.Tests` folders listed above.
+- `Native.slnx` lists the two new test projects. `Native.Core/InternalsVisibleTo.cs` grants `Native.Core.Tests` instead of `Native.Tests`.
+- `README.md` runs `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj` and the visual commands from `Tests/Native.VisualTests`. Earlier phase entries above keep the paths they were recorded with.
+
+Test counts by area (177 tests, 0 failed, 0 skipped):
+
+| Area | Tests |
+| --- | --- |
+| Navigation (facts and editor theories) | 15 |
+| Profile view model | 12 |
+| Home view model | 12 |
+| Session state | 15 |
+| Session store restore | 9 |
+| Library store | 20 |
+| Library cover writes | 4 |
+| Album create | 4 |
+| Account change during writes | 2 |
+| Auth configuration | 19 |
+| Auth redirect and PKCE | 10 |
+| API contracts and listening progress | 11 |
+| Remote queue | 8 |
+| Workflows | 20 |
+| Upload batch | 6 |
+| Remote playback | 10 |
+
+Files: 59 `.cs` files in `Tests/Native.Core.Tests` (all CRLF, one type per file, at most 300 lines). The largest is `Library/LibraryStoreFixture.cs` at 217 lines. `LibraryWriteChecks.cs` (366 lines) was split into `LibraryCoverWriteFixture`, `AlbumCreateFixture` and `AccountChangeWriteFixture`, each with its own test class.
+
+Validation results:
+
+| Gate | Result |
+| --- | --- |
+| Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings. |
+| Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. |
+| xUnit tests | Pass: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`; total 177, passed 177, failed 0, 0 warnings in the test build. Output: `.artifacts/refactor/phase-8a/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. The 3 warnings come from the app project (CS8602 in `LibraryViewModel.cs`, AVLN3001 for `MainView.axaml` and `MainWindow.axaml`). |
+| Visual checks | Pass: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8a/visual>`; exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-8a/visual.txt`. |
+| Visual parity | Pass: all 95 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256; the diff is empty. Files: `.artifacts/refactor/phase-8a/ref-hashes.txt`, `new-hashes.txt`, `parity.txt`. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes`, scoped to `Tests/Native.Core.Tests` and `Native.Core/InternalsVisibleTo.cs`, exit 0. |

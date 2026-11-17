@@ -1,0 +1,125 @@
+using Native.Core.Auth;
+using Native.Core.Services;
+using Native.Core.Tests.Scenarios;
+using Native.Core.Tests.Support;
+using static Native.Core.Tests.Authentication.OAuthTextParser;
+
+namespace Native.Core.Tests.Authentication;
+
+public sealed class AuthRedirectFixture : ScenarioFixture
+{
+    private static readonly NativeAuthOptions Options = new(
+        new Uri("https://idp.test/"),
+        "native-client",
+        new Uri("http://127.0.0.1:17453/callback"),
+        "openid profile email offline_access");
+
+    protected override async Task RunAsync()
+    {
+        await CheckValidCallbackAndPkceAsync();
+        await CheckInvalidCallbacksAsync();
+        await CheckCancellationAsync();
+    }
+
+    private async Task CheckValidCallbackAndPkceAsync()
+    {
+        var handler = new FakeIdentityProvider();
+        using var httpClient = new HttpClient(handler);
+        var store = new MemorySessionStore();
+        var redirectFlow = new FakeRedirectFlow((authorizationUri, redirectUri, _) =>
+        {
+            var query = ParseQuery(authorizationUri.Query);
+            var callback = new UriBuilder(redirectUri)
+            {
+                Query = $"code=authorization-code&state={Uri.EscapeDataString(query["state"])}"
+            };
+            return Task.FromResult(callback.Uri);
+        });
+        var service = new AuthenticationService(httpClient, Options, store, redirectFlow);
+        var changeCount = 0;
+        service.CurrentUserChanged += (_, _) => changeCount++;
+
+        await service.SignInAsync();
+
+        Check(service.CurrentUser is { Id: "user-1" } && changeCount == 1, "Valid redirect completes sign-in");
+        Check(redirectFlow.Timeout == TimeSpan.FromMinutes(5), "Redirect flow receives the existing five-minute timeout");
+        Check(handler.TokenRequest is not null, "Authorization code reaches the token endpoint");
+        var tokenRequest = ParseForm(handler.TokenRequest ?? string.Empty);
+        Check(tokenRequest.GetValueOrDefault("grant_type") == "authorization_code" &&
+              tokenRequest.GetValueOrDefault("code") == "authorization-code",
+            "Callback code is exchanged as an authorization-code grant");
+        Check(tokenRequest.GetValueOrDefault("redirect_uri") == Options.RedirectUri.AbsoluteUri,
+            "Token exchange keeps the registered redirect URI");
+
+        var challengeQuery = ParseQuery(redirectFlow.AuthorizationUri!.Query);
+        var verifier = tokenRequest.GetValueOrDefault("code_verifier") ?? string.Empty;
+        Check(challengeQuery.GetValueOrDefault("code_challenge_method") == "S256" &&
+              challengeQuery.GetValueOrDefault("code_challenge") == S256Challenge(verifier),
+            "Authorization request and code exchange preserve PKCE S256");
+        Check(await store.LoadAsync() == $"{Options.Issuer.AbsoluteUri}\n{Options.ClientId}\nrefresh-1",
+            "Successful sign-in persists the refresh token");
+    }
+
+    private async Task CheckInvalidCallbacksAsync()
+    {
+        var wrongStateFlow = new FakeRedirectFlow((authorizationUri, redirectUri, _) =>
+        {
+            var state = ParseQuery(authorizationUri.Query)["state"] + "-wrong";
+            return Task.FromResult(new UriBuilder(redirectUri) { Query = $"code=authorization-code&state={Uri.EscapeDataString(state)}" }.Uri);
+        });
+        Check(await IsRejectedBeforeTokenExchangeAsync(wrongStateFlow),
+            "Callback with mismatched state is rejected before token exchange");
+
+        var wrongRedirectFlow = new FakeRedirectFlow((authorizationUri, _, _) =>
+        {
+            var state = ParseQuery(authorizationUri.Query)["state"];
+            return Task.FromResult(new UriBuilder("https://attacker.test/callback")
+            {
+                Query = $"code=authorization-code&state={Uri.EscapeDataString(state)}"
+            }.Uri);
+        });
+        Check(await IsRejectedBeforeTokenExchangeAsync(wrongRedirectFlow),
+            "Callback with mismatched redirect is rejected before token exchange");
+    }
+
+    private static async Task<bool> IsRejectedBeforeTokenExchangeAsync(FakeRedirectFlow redirectFlow)
+    {
+        var handler = new FakeIdentityProvider();
+        using var httpClient = new HttpClient(handler);
+        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow);
+        try
+        {
+            await service.SignInAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            return handler.TokenRequest is null;
+        }
+
+        return false;
+    }
+
+    private async Task CheckCancellationAsync()
+    {
+        var redirectFlow = new FakeRedirectFlow(async (_, _, cancellationToken) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return Options.RedirectUri;
+        });
+        var handler = new FakeIdentityProvider();
+        using var httpClient = new HttpClient(handler);
+        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
+        var canceledWithoutExchange = false;
+        try
+        {
+            await service.SignInAsync(cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            canceledWithoutExchange = handler.TokenRequest is null;
+        }
+
+        Check(canceledWithoutExchange, "Cancellation during redirect does not exchange a token");
+    }
+}

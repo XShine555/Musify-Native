@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("Native.Tests")]
+[assembly: InternalsVisibleTo("Native.Core.Tests")]
