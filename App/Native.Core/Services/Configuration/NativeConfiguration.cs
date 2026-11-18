@@ -5,7 +5,7 @@ namespace Native.Core.Services.Configuration
 {
     public static class NativeConfiguration
     {
-        const string SettingsResourceSuffix = ".musify.settings.json";
+        const string SettingsResourceSuffix = ".Musify.Settings.json";
 
         static readonly Lazy<JsonDocument?> _settings = new(LoadSettings);
 

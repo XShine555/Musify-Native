@@ -18,7 +18,7 @@ namespace Native.VisualTests.Controls
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
 
             using var document = JsonDocument.Parse(
-                File.ReadAllText(Path.Combine(nativeRoot, "App", "Native", "Assets", "Icons", "icons.json")));
+                File.ReadAllText(Path.Combine(nativeRoot, "App", "Native", "Assets", "Icons", "Icons.json")));
             var entries = document.RootElement
                 .EnumerateObject()
                 .Select(item => new IconEntry(item.Name, item.Name, 1, 1))

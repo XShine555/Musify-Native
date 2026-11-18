@@ -2,7 +2,7 @@
 
 Musify's independent Avalonia 12 / .NET 10 client for desktop and Android. It includes Home, genre and catalog discovery, track/album/user search, public profiles, favorites, playlists, albums, music uploads and editing, and a native audio player. The app uses the dark theme only for now; light theme resources exist but nothing switches to them. Wide layouts use a side navigation and queue; compact layouts use bottom navigation.
 
-The native client talks directly to the configured Musify API. It does not depend on the WebApp server. API service configuration is provided by environment variables or by an embedded `musify.settings.json` resource. Environment variables take precedence.
+The native client talks directly to the configured Musify API. It does not depend on the WebApp server. API service configuration is provided by environment variables or by an embedded `Musify.Settings.json` resource. Environment variables take precedence.
 
 ## API configuration
 
@@ -89,7 +89,7 @@ The contract harness checks API payloads, optional authentication, mutation auth
 
 Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Native/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
 
-`node Tests/Native.VisualTests/Scripts/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
+`node Tests/Native.VisualTests/Scripts/IconSourceCheck.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
 
 Control interaction checks can be run with `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. They exercise pointer and keyboard focus, text replacement, accented and non-Latin input, multiline editing, button states, dropdown selection, and the search debounce. Input and select themes derive from Fluent so native editing and accessibility behavior remain available; their visual states follow the WebApp controls.
 
@@ -117,4 +117,4 @@ Desktop audio uses LibVLC; Windows native binaries are packaged by the project. 
 
 ## Verification
 
-Run `bash scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`). See `AGENTS.md` for the list of steps.
+Run `bash Scripts/Verify.sh` from the repository root before finishing a change. See `AGENTS.md` for the list of steps.

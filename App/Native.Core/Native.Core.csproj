@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="../Native/musify.settings.json" Link="musify.settings.json" />
+    <EmbeddedResource Include="../Native/Musify.Settings.json" Link="Musify.Settings.json" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 </Project>

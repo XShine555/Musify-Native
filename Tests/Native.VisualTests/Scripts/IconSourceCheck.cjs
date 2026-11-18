@@ -6,7 +6,7 @@ const nativeRoot = path.resolve(__dirname, '../../..');
 const repositoryRoot = path.resolve(nativeRoot, '..');
 const webRoot = path.join(repositoryRoot, 'WebApp');
 const webRequire = createRequire(path.join(webRoot, 'package.json'));
-const iconsPath = path.join(nativeRoot, 'App', 'Native', 'Assets', 'Icons', 'icons.json');
+const iconsPath = path.join(nativeRoot, 'App', 'Native', 'Assets', 'Icons', 'Icons.json');
 
 // Keep each Native key tied to the exact Iconify module used by the WebApp.
 // Keys whose function has no WebApp counterpart are called out separately below.
@@ -204,7 +204,7 @@ function main() {
 		return;
 	}
 	if (!fs.existsSync(iconsPath) || fs.readFileSync(iconsPath, 'utf8') !== json) {
-		throw new Error('icons.json differs from the mapped WebApp Iconify source. Run with --write to regenerate it.');
+		throw new Error('Icons.json differs from the mapped WebApp Iconify source. Run with --write to regenerate it.');
 	}
 	console.log(`Verified ${Object.keys(icons).length} exact-source icon records against the installed WebApp Iconify modules.`);
 }

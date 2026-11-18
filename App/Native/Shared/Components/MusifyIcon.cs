@@ -127,7 +127,7 @@ namespace Native.Shared.Components
 
         static IReadOnlyDictionary<string, IconData> LoadIcons()
         {
-            using var stream = AssetLoader.Open(new Uri("avares://Native/Assets/Icons/icons.json"));
+            using var stream = AssetLoader.Open(new Uri("avares://Native/Assets/Icons/Icons.json"));
             using var document = JsonDocument.Parse(stream);
 
             return document.RootElement.EnumerateObject().ToDictionary(item => item.Name, item => new IconData(
