@@ -8,6 +8,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="../Native/musify.settings.json" Link="musify.settings.json" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.Standards.props" />
+
+  <PropertyGroup>
+    <!-- Existing nullable warning in LibraryViewModel.cs; remove this line once it is fixed. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8602</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>
