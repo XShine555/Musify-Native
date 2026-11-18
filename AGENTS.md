@@ -59,7 +59,6 @@ Dependencies point toward `Native.Core`. The app references it; the tests refere
 - Create files and abstractions for a real responsibility or reuse. Avoid forwarding-only layers, duplicated models, and large view models that combine unrelated features.
 - Keep dependencies flowing toward application and domain services. Views should not own credentials, endpoint configuration, or persistence details.
 
-<!-- BEGIN shared:general (generated from Standards/Agents/General.md; edit it there) -->
 ## General rules
 
 Base rules for every repository and every language. Language, framework, and infrastructure rules add to them. If two rules conflict, the more specific one wins, then the project's own `AGENTS.md`.
@@ -219,9 +218,9 @@ Rules:
   - Folders `node_modules`, `static`, `public`, `bin`, `obj`.
   - Compound extensions that tools pair by name: `Page.axaml.cs`, `Name.test.ts`, `Name.d.ts`.
 - Generated files (EF Core migrations, generated API clients) keep the generator's names.
-- Other justified exceptions go in `naming.allow` of the repository in `Standards/Repos.json`, with a reason.
+- Document any other justified exception in this file, with the reason.
 
-Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`, and `public/`:
+Web projects, inside `Src/`, `static/`, and `public/`:
 
 | What | Convention | Example |
 | --- | --- | --- |
@@ -232,11 +231,7 @@ Web projects (`naming.webSource` set in `Repos.json`), inside `Src/`, `static/`,
 
 The source root itself is named `Src/` (SvelteKit: `kit.files.src = 'Src'`); everything below it follows the table. Outside `Src/` a web project follows the general rule: `Docs/`, `Scripts/`, `Tests/`.
 
-To add another framework, add its convention to this table and a new `webSource` value in `Scripts/CheckNames.mjs`.
-
 Rename with `git mv`. On a case-insensitive file system a case-only rename takes two steps (`git mv a a.tmp && git mv a.tmp A`).
-
-Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--root <workspace>`). It lists each violation with the suggested name and exits with 1.
 
 ### Types and files
 
@@ -252,11 +247,8 @@ Check: `node <Standards>/Scripts/CheckNames.mjs --repo <Name>` (in CI add `--roo
 ### Tooling
 
 - If a tool can check a rule (`.editorconfig`, analyzer, ESLint, Prettier), the tool enforces it. The text gives the reason and an example.
-- Shared config files start with "Generated from Standards. Edit it there." Change `Standards`, then run its sync script. Do not edit them in a project.
 - Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`, `.editorconfig`: `end_of_line = lf`).
-<!-- END shared:general -->
 
-<!-- BEGIN shared:csharp (generated from Standards/Agents/CSharp.md; edit it there) -->
 ## C# rules
 
 For handwritten C# code and tests. Generated code keeps its generator's style. Apply to new and touched code only.
@@ -458,7 +450,6 @@ The example leaves out logging and error handling that real code needs.
 - Enum validation and wire compatibility.
 - Casing and `_` prefix.
 - Do not copy existing violations.
-<!-- END shared:csharp -->
 
 ## Refactoring rules
 
@@ -546,8 +537,7 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 Run these from the repository root (`Native/`).
 
 - Run `bash Scripts/Verify.sh` before finishing a change.
-- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository (when Standards is available next to it or in `STANDARDS_DIR`); `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Native.slnx`; builds of `Native.Core`, the desktop app (`net10.0`), `Native.Core.Tests` and `Native.VisualTests`; the Android build only when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`), and skipped otherwise; `Native.Core.Tests`; and the headless visual harness, which fails on any `FAIL` line.
-- After a change in `Standards`, run `node ../Standards/Scripts/Sync.mjs` (without `--check`) to update the generated files.
+- The script runs, in order, and reports every failed step at the end: `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Native.slnx`; builds of `Native.Core`, the desktop app (`net10.0`), `Native.Core.Tests` and `Native.VisualTests`; the Android build only when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`), and skipped otherwise; `Native.Core.Tests`; and the headless visual harness, which fails on any `FAIL` line.
 - The individual commands below remain available for focused runs.
 - Desktop build: `dotnet build App/Native/Native.csproj -f net10.0`
 - Android build: `dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21`. Add `-p:RuntimeIdentifier=android-arm64` when no device is attached, so the build does not query ADB.
@@ -566,11 +556,9 @@ Acceptance criteria for a change:
 - Do not commit build artifacts.
 - Report which target was built, and distinguish local build verification from testing on a device or validating a real service.
 
-<!-- BEGIN shared:version-control (generated from Standards/Agents/VersionControl.md; edit it there) -->
 ## Version control
 
 - Do not add an AI `Co-Authored-By` trailer, or any other AI attribution line, to commit messages or pull request descriptions. Commits carry only the human author.
 - Write commit messages in English. Make one logical change per commit.
 - Do not bypass hooks or verification (for example `--no-verify`).
 - Change only files that belong to the task. Leave unrelated modified files untouched and unstaged.
-<!-- END shared:version-control -->
