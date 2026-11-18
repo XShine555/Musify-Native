@@ -500,7 +500,7 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 
 Run these from the repository root (`Native/`).
 
-- Run `bash scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out Standards into `_standards` using the `MUSIFY_IC_STANDARDS_TOKEN` secret (a token with read access to the Standards repository, needed because the repository is private); without the secret the sync check is skipped with a message and the rest still runs.
+- Run `bash scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out the public Standards repository into `_standards` for the sync check; no secret is needed.
 - The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository (when Standards is available next to it or in `STANDARDS_DIR`); `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Native.slnx`; builds of `Native.Core`, the desktop app (`net10.0`), `Native.Core.Tests` and `Native.VisualTests`; the Android build only when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`), and skipped otherwise; `Native.Core.Tests`; and the headless visual harness, which fails on any `FAIL` line.
 - After a change in `Standards`, run `node ../Standards/scripts/sync.mjs` (without `--check`) to update the generated files.
 - The individual commands below remain available for focused runs.
