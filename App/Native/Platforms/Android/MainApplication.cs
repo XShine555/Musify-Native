@@ -4,13 +4,14 @@ using Android.Runtime;
 using Avalonia.Android;
 using NativeApplication = Native.App.App;
 
-namespace Native.Platforms.Android;
-
-[Application]
-public class MainApplication : AvaloniaAndroidApplication<NativeApplication>
+namespace Native.Platforms.Android
 {
-    public MainApplication(IntPtr javaReference, JniHandleOwnership transfer)
-        : base(javaReference, transfer)
+    [Application]
+    public class MainApplication : AvaloniaAndroidApplication<NativeApplication>
     {
+        public MainApplication(IntPtr javaReference, JniHandleOwnership transfer)
+            : base(javaReference, transfer)
+        {
+        }
     }
 }

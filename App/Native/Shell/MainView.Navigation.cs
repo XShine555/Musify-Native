@@ -1,175 +1,199 @@
 using Avalonia;
-using Native.Core.Features.Player;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Styling;
 using Avalonia.Media;
-using Native.Core.Services.Navigation;
-using Native.Features.Home;
-using Native.Features.Profile;
-using Native.Core.PlayBack;
-using Native.Core.Features.Collections;
-using Native.Core.Features.Profile;
-using Native.PlayBack;
-using Native.Shared.Components;
+using Avalonia.Styling;
 using Native.App;
-using Native.Core.ViewModels;
+using Native.Core.Features.Collections;
 using Native.Core.Features.Editors;
+using Native.Core.Features.Player;
+using Native.Core.Features.Profile;
+using Native.Core.PlayBack;
+using Native.Core.Services.Navigation;
+using Native.Core.ViewModels;
 using Native.Features.Albums;
 using Native.Features.Collections;
 using Native.Features.Editors;
 using Native.Features.Explore;
 using Native.Features.Favorites;
+using Native.Features.Home;
 using Native.Features.Library;
 using Native.Features.Music;
+using Native.Features.Profile;
 using Native.Features.Search;
+using Native.PlayBack;
+using Native.Shared.Components;
 
-namespace Native.Shell;
-
-/// <summary>
-/// Route rendering: page creation, page hosts, dialog and navigation guard. Kept apart from the layout state in
-/// <c>MainView.axaml.cs</c>.
-/// </summary>
-public partial class MainView
+namespace Native.Shell
 {
-    private bool CanNavigate(NativeRoute route) =>
-        DialogHost.Content is not ConfirmationPanel &&
-        !(_viewModel.IsSignedIn && _navigation.CurrentRoute == NativeRoute.Upload && PageHost.Content is UploadPage { Batch.IsBusy: true });
-
-    private void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
-
-    private void OnNavigationRequested(NativeRoute route)
+    /// <summary>
+    /// Route rendering: page creation, page hosts, dialog and navigation guard. Kept apart from the layout state in
+    /// <c>MainView.axaml.cs</c>.
+    /// </summary>
+    public partial class MainView
     {
-        if (route == NativeRoute.Account)
-        {
-            if (_viewModel.CurrentAccountId is { } userId)
-                _ = _viewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: CancellationToken.None);
-            else
-                _ = _viewModel.SignInCommand.ExecuteAsync();
-            return;
-        }
-        RenderRoute(route);
-    }
+        private bool CanNavigate(NativeRoute route) =>
+            DialogHost.Content is not ConfirmationPanel
+            && !(_viewModel.IsSignedIn
+                && _navigation.CurrentRoute == NativeRoute.Upload
+                && PageHost.Content is UploadPage { Batch.IsBusy: true });
 
-    private void RenderRoute(NativeRoute pageRoute)
-    {
-        CloseNowPlaying();
-        if (_activeTrackEditor is { } previousTrackEditor)
+        private void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
+
+        private void OnNavigationRequested(NativeRoute route)
         {
-            if (PageHost.Content is MusicPage musicPage)
-                musicPage.UnmountInlineEditor(previousTrackEditor);
-            if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
+            if (route == NativeRoute.Account)
             {
-                TrackEditorHost.IsVisible = false;
-                TrackEditorHost.Content = null;
+                if (_viewModel.CurrentAccountId is { } userId)
+                    _ = _viewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: CancellationToken.None);
+                else
+                    _ = _viewModel.SignInCommand.ExecuteAsync();
+                return;
             }
-            _activeTrackEditor = null;
-            previousTrackEditor.Dispose();
+
+            RenderRoute(route);
         }
-        if (pageRoute == NativeRoute.PlaylistEditor)
+
+        private void RenderRoute(NativeRoute pageRoute)
         {
-            DialogHost.Content = new PlaylistEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel.Library };
-            DialogHost.IsVisible = true;
-            SetDialogBackgroundState(true);
-            return;
-        }
-        DialogHost.IsVisible = false;
-        DialogHost.Content = null;
-        SetDialogBackgroundState(false);
-        if (pageRoute == NativeRoute.TrackEditor)
-        {
-            var editor = new TrackEditorPage { FilePickerService = _composition.FilePickerService, DataContext = _viewModel.Library };
-            _activeTrackEditor = editor;
-            if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
+            CloseNowPlaying();
+
+            if (_activeTrackEditor is { } previousTrackEditor)
             {
-                TrackEditorHost.Content = null;
-                TrackEditorHost.IsVisible = false;
+                if (PageHost.Content is MusicPage musicPage)
+                    musicPage.UnmountInlineEditor(previousTrackEditor);
+                if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
+                {
+                    TrackEditorHost.IsVisible = false;
+                    TrackEditorHost.Content = null;
+                }
+                _activeTrackEditor = null;
+                previousTrackEditor.Dispose();
             }
-            else
+
+            if (pageRoute == NativeRoute.PlaylistEditor)
             {
-                editor.SetInlineDesktopMode(false);
-                TrackEditorHost.Content = editor;
-                TrackEditorHost.IsVisible = true;
+                DialogHost.Content = new PlaylistEditorPage
+                {
+                    FilePickerService = _composition.FilePickerService,
+                    DataContext = _viewModel.Library
+                };
+                DialogHost.IsVisible = true;
+                SetDialogBackgroundState(true);
+                return;
             }
-            UpdateLayoutMode();
-            return;
-        }
-        TrackEditorHost.IsVisible = false;
-        TrackEditorHost.Content = null;
-        if (pageRoute == NativeRoute.Queue && Bounds.Width <= 1024)
-        {
-            FullscreenQueue.DataContext = _viewModel;
-            _isFullScreenQueue = true;
-            FullscreenQueue.IsVisible = true;
-            UpdateLayoutMode();
-            return;
-        }
 
-        _isFullScreenQueue = false;
-        FullscreenQueue.IsVisible = false;
-        TopBar.SetPage(pageRoute);
+            DialogHost.IsVisible = false;
+            DialogHost.Content = null;
+            SetDialogBackgroundState(false);
 
-        Control page = pageRoute switch
-        {
-            NativeRoute.Search => new SearchPage(),
-            NativeRoute.Explore => new ExplorePage(),
-            NativeRoute.Albums => new AlbumsPage(),
-            NativeRoute.Library => new LibraryPage(),
-            NativeRoute.Favorites => new FavoritesPage(),
-            NativeRoute.Music => new MusicPage(),
-            NativeRoute.Upload => new UploadPage { FilePickerService = _composition.FilePickerService },
-            NativeRoute.AlbumEditor => new AlbumEditorPage { FilePickerService = _composition.FilePickerService },
-            NativeRoute.Collection => new CollectionDetailPage(),
-            NativeRoute.Queue => new QueuePanel(),
-            NativeRoute.UserProfile => new UserProfilePage(),
-            _ => new HomePage()
-        };
-        page.DataContext = page switch
-        {
-            UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
-            CollectionDetailPage => new CollectionDetailViewModel(_viewModel.Library, _viewModel.ExploreTracks, _viewModel.ExploreCommand),
-            HomePage => _viewModel.Home,
-            UploadPage => new UploadViewModel(_viewModel.Library),
-            LibraryPage or AlbumEditorPage or
-                PlaylistEditorPage or TrackEditorPage => _viewModel.Library,
-            _ => _viewModel
-        };
-        PageHost.Content = page;
-        if (page is UploadPage uploadPage)
-            uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
-
-        if (page is QueuePanel queuePage)
-        {
-            queuePage.CloseRequested += CloseQueuePage;
-        }
-
-        if (page is ExplorePage explorePage)
-        {
-            explorePage.GenreSelected += genre =>
+            if (pageRoute == NativeRoute.TrackEditor)
             {
-                _viewModel.Search.SelectedGenre = genre;
-                _viewModel.SearchText = string.Empty;
-                _navigation.Navigate(NativeRoute.Search, recordHistory: true);
-                _viewModel.Search.SearchCommand.Execute(null);
+                var editor = new TrackEditorPage
+                {
+                    FilePickerService = _composition.FilePickerService,
+                    DataContext = _viewModel.Library
+                };
+                _activeTrackEditor = editor;
+
+                if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
+                {
+                    TrackEditorHost.Content = null;
+                    TrackEditorHost.IsVisible = false;
+                }
+                else
+                {
+                    editor.SetInlineDesktopMode(false);
+                    TrackEditorHost.Content = editor;
+                    TrackEditorHost.IsVisible = true;
+                }
+
+                UpdateLayoutMode();
+                return;
+            }
+
+            TrackEditorHost.IsVisible = false;
+            TrackEditorHost.Content = null;
+
+            if (pageRoute == NativeRoute.Queue && Bounds.Width <= 1024)
+            {
+                FullscreenQueue.DataContext = _viewModel;
+                _isFullScreenQueue = true;
+                FullscreenQueue.IsVisible = true;
+                UpdateLayoutMode();
+                return;
+            }
+
+            _isFullScreenQueue = false;
+            FullscreenQueue.IsVisible = false;
+            TopBar.SetPage(pageRoute);
+
+            Control page = pageRoute switch
+            {
+                NativeRoute.Search => new SearchPage(),
+                NativeRoute.Explore => new ExplorePage(),
+                NativeRoute.Albums => new AlbumsPage(),
+                NativeRoute.Library => new LibraryPage(),
+                NativeRoute.Favorites => new FavoritesPage(),
+                NativeRoute.Music => new MusicPage(),
+                NativeRoute.Upload => new UploadPage { FilePickerService = _composition.FilePickerService },
+                NativeRoute.AlbumEditor => new AlbumEditorPage { FilePickerService = _composition.FilePickerService },
+                NativeRoute.Collection => new CollectionDetailPage(),
+                NativeRoute.Queue => new QueuePanel(),
+                NativeRoute.UserProfile => new UserProfilePage(),
+                _ => new HomePage()
             };
+            page.DataContext = page switch
+            {
+                UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
+                CollectionDetailPage => new CollectionDetailViewModel(
+                    _viewModel.Library,
+                    _viewModel.ExploreTracks,
+                    _viewModel.ExploreCommand),
+                HomePage => _viewModel.Home,
+                UploadPage => new UploadViewModel(_viewModel.Library),
+                LibraryPage or AlbumEditorPage or PlaylistEditorPage or TrackEditorPage => _viewModel.Library,
+                _ => _viewModel
+            };
+
+            PageHost.Content = page;
+
+            if (page is UploadPage uploadPage)
+                uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
+
+            if (page is QueuePanel queuePage)
+            {
+                queuePage.CloseRequested += CloseQueuePage;
+            }
+
+            if (page is ExplorePage explorePage)
+            {
+                explorePage.GenreSelected += genre =>
+                {
+                    _viewModel.Search.SelectedGenre = genre;
+                    _viewModel.SearchText = string.Empty;
+                    _navigation.Navigate(NativeRoute.Search, recordHistory: true);
+                    _viewModel.Search.SearchCommand.Execute(null);
+                };
+            }
+
+            if (page is LibraryPage libraryPage)
+            {
+                libraryPage.PageRequested += RequestNavigation;
+            }
+
+            NavigationBar.SetActivePage(pageRoute);
+            DesktopNavigation.SetActivePage(pageRoute);
+            UpdateLayoutMode();
         }
 
-        if (page is LibraryPage libraryPage)
+        internal void SetDialogBackgroundState(bool isOpen)
         {
-            libraryPage.PageRequested += RequestNavigation;
-        }
-
-        NavigationBar.SetActivePage(pageRoute);
-        DesktopNavigation.SetActivePage(pageRoute);
-        UpdateLayoutMode();
-    }
-
-    internal void SetDialogBackgroundState(bool isOpen)
-    {
-        foreach (var control in new Control[] { Workspace, DesktopNavigation, NavigationBar, TopBar, PlayerBar })
-        {
-            control.IsHitTestVisible = !isOpen;
-            control.Effect = isOpen ? new BlurEffect { Radius = 3 } : null;
+            foreach (var control in new Control[] { Workspace, DesktopNavigation, NavigationBar, TopBar, PlayerBar })
+            {
+                control.IsHitTestVisible = !isOpen;
+                control.Effect = isOpen ? new BlurEffect { Radius = 3 } : null;
+            }
         }
     }
 }

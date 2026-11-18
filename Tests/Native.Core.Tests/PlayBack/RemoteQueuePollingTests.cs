@@ -1,69 +1,94 @@
-using Native.Core.Models.PlayBack;
 using System.Net;
-using Native.Core.Api;
+using Native.Core.Models.PlayBack;
 using Native.Core.Models.Users;
 using Native.Core.PlayBack;
 using Native.Core.Tests.Support;
 using static Native.Core.Tests.PlayBack.PlaybackSnapshotFactory;
 
-namespace Native.Core.Tests.PlayBack;
-
-/// <summary>The polling loop that keeps another device's changes visible, and how it reports failures.</summary>
-public sealed class RemoteQueuePollingTests
+namespace Native.Core.Tests.PlayBack
 {
-    [Fact]
-    public async Task PollingReportsFailuresAndKeepsReloadingUntilCancelled()
+    /// <summary>The polling loop that keeps another device's changes visible, and how it reports failures.</summary>
+    public sealed class RemoteQueuePollingTests
     {
-        var requests = 0;
-        var reachedFour = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var handler = new RemoteQueueHandler
+        [Fact]
+        public async Task PollingReportsFailuresAndKeepsReloadingUntilCancelled()
         {
-            Handle = (_, _, _) =>
+            var requests = 0;
+            var reachedFour = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var handler = new RemoteQueueHandler
             {
-                requests++;
-                if (requests == 4)
-                    reachedFour.TrySetResult();
-                return Task.FromResult(requests <= 2
-                    ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
-                    : Respond(Create(requests, [1], 1, null, isPlaying: false, positionSeconds: 0, positionRevision: 0, shuffle: false, repeat: PlaybackRepeatMode.Off)));
-            },
-        };
-        using var http = new HttpClient(handler);
-        var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-        await using var remote = new RemoteQueueClient(http, new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
-        var errors = new List<Exception>();
-        remote.Error += errors.Add;
-        using var cancellation = new CancellationTokenSource();
+                Handle = (_, _, _) =>
+                {
+                    requests++;
+                    if (requests == 4)
+                        reachedFour.TrySetResult();
 
-        var polling = remote.StartPollingAsync(TimeSpan.FromMilliseconds(5), cancellation.Token);
-        await reachedFour.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        cancellation.Cancel();
-        await polling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                    return Task.FromResult(
+                        requests <= 2
+                            ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                            : Respond(
+                                Create(
+                                    requests,
+                                    [1],
+                                    1,
+                                    null,
+                                    isPlaying: false,
+                                    positionSeconds: 0,
+                                    positionRevision: 0,
+                                    shuffle: false,
+                                    repeat: PlaybackRepeatMode.Off)));
+                },
+            };
+            using var http = new HttpClient(handler);
+            var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
+            await using var remote = new RemoteQueueClient(
+                http,
+                new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
+                authentication);
+            var errors = new List<Exception>();
+            remote.Error += errors.Add;
+            using var cancellation = new CancellationTokenSource();
 
-        Assert.Equal(2, errors.Count);
-        Assert.All(errors, error => Assert.IsType<HttpRequestException>(error));
-        Assert.NotNull(remote.Snapshot);
-    }
+            var polling = remote.StartPollingAsync(TimeSpan.FromMilliseconds(5), cancellation.Token);
+            await reachedFour.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            cancellation.Cancel();
+            await polling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-    [Fact]
-    public async Task PollingRejectsANonPositiveInterval()
-    {
-        var http = new HttpClient(new RemoteQueueHandler());
-        var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-        await using var remote = new RemoteQueueClient(http, new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
+            Assert.Equal(2, errors.Count);
+            Assert.All(errors, error => Assert.IsType<HttpRequestException>(error));
+            Assert.NotNull(remote.Snapshot);
+        }
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => remote.StartPollingAsync(TimeSpan.Zero, cancellationToken: TestContext.Current.CancellationToken));
-        http.Dispose();
-    }
+        [Fact]
+        public async Task PollingRejectsANonPositiveInterval()
+        {
+            var http = new HttpClient(new RemoteQueueHandler());
+            var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
+            await using var remote = new RemoteQueueClient(
+                http,
+                new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
+                authentication);
 
-    [Fact]
-    public async Task ExecutingNullOperationIsRejected()
-    {
-        var http = new HttpClient(new RemoteQueueHandler());
-        var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-        await using var remote = new RemoteQueueClient(http, new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => remote.StartPollingAsync(TimeSpan.Zero, cancellationToken: TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() => remote.ExecuteAsync(null!, cancellationToken: TestContext.Current.CancellationToken));
-        http.Dispose();
+            http.Dispose();
+        }
+
+        [Fact]
+        public async Task ExecutingNullOperationIsRejected()
+        {
+            var http = new HttpClient(new RemoteQueueHandler());
+            var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
+            await using var remote = new RemoteQueueClient(
+                http,
+                new Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
+                authentication);
+
+            await Assert.ThrowsAsync<ArgumentNullException>(
+                () => remote.ExecuteAsync(null!, cancellationToken: TestContext.Current.CancellationToken));
+
+            http.Dispose();
+        }
     }
 }

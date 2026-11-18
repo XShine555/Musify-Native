@@ -1,5 +1,4 @@
-using System.Text.Json.Serialization;
-
-namespace Native.Core.Models.PlayBack.Operations;
-
-public sealed record PreviousPlaybackOperation() : PlaybackOperation;
+namespace Native.Core.Models.PlayBack.Operations
+{
+    public sealed record PreviousPlaybackOperation() : PlaybackOperation;
+}

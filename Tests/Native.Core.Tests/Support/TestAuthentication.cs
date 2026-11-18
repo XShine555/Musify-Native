@@ -1,30 +1,32 @@
 using Native.Core.Models.Users;
 using Native.Core.Services.Session;
 
-namespace Native.Core.Tests.Support;
-
-public sealed class TestAuthentication(AuthenticatedUser? user) : IAuthenticationSession
+namespace Native.Core.Tests.Support
 {
-    public AuthenticatedUser? CurrentUser { get; private set; } = user;
-
-    public bool IsConfigured => true;
-
-    public event EventHandler? CurrentUserChanged;
-
-    public void SetUser(AuthenticatedUser? value)
+    public sealed class TestAuthentication(AuthenticatedUser? user) : IAuthenticationSession
     {
-        CurrentUser = value;
-        CurrentUserChanged?.Invoke(this, EventArgs.Empty);
+        public AuthenticatedUser? CurrentUser { get; private set; } = user;
+
+        public bool IsConfigured => true;
+
+        public event EventHandler? CurrentUserChanged;
+
+        public void SetUser(AuthenticatedUser? value)
+        {
+            CurrentUser = value;
+            CurrentUserChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public Task SignInAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SignOutAsync(CancellationToken cancellationToken)
+        {
+            SetUser(null);
+
+            return Task.CompletedTask;
+        }
+
+        public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(CurrentUser is null ? null : "test-token");
     }
-
-    public Task SignInAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task SignOutAsync(CancellationToken cancellationToken)
-    {
-        SetUser(null);
-        return Task.CompletedTask;
-    }
-
-    public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(CurrentUser is null ? null : "test-token");
 }

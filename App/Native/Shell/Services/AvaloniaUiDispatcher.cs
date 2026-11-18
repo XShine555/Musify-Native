@@ -1,15 +1,16 @@
 using Avalonia.Threading;
 using Native.Core.Services.Ui;
 
-namespace Native.Shell.Services;
-
-public sealed class AvaloniaUiDispatcher : IUiDispatcher
+namespace Native.Shell.Services
 {
-    public void Post(Action action)
+    public sealed class AvaloniaUiDispatcher : IUiDispatcher
     {
-        if (Dispatcher.UIThread.CheckAccess())
-            action();
-        else
-            Dispatcher.UIThread.Post(action);
+        public void Post(Action action)
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+                action();
+            else
+                Dispatcher.UIThread.Post(action);
+        }
     }
 }

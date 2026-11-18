@@ -1,11 +1,12 @@
 using Avalonia.Controls;
 
-namespace Native.Features.Favorites;
-
-public partial class FavoritesPage : UserControl
+namespace Native.Features.Favorites
 {
-    public FavoritesPage()
+    public partial class FavoritesPage : UserControl
     {
-        InitializeComponent();
+        public FavoritesPage()
+        {
+            InitializeComponent();
+        }
     }
 }

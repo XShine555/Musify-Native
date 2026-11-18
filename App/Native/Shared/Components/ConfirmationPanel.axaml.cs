@@ -1,42 +1,56 @@
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Native.Shared.Components;
-
-public partial class ConfirmationPanel : UserControl
+namespace Native.Shared.Components
 {
-    public static readonly StyledProperty<string> MessageProperty =
-        AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(Message), string.Empty);
-
-    public static readonly StyledProperty<bool> IsOpenProperty =
-        AvaloniaProperty.Register<ConfirmationPanel, bool>(nameof(IsOpen));
-
-    public static readonly StyledProperty<string> ConfirmLabelProperty = AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(ConfirmLabel), "Delete");
-
-    public ConfirmationPanel()
+    public partial class ConfirmationPanel : UserControl
     {
-        InitializeComponent();
-    }
+        public static readonly StyledProperty<string> MessageProperty =
+            AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(Message), string.Empty);
 
-    public string Message { get => GetValue(MessageProperty); set => SetValue(MessageProperty, value); }
+        public static readonly StyledProperty<bool> IsOpenProperty =
+            AvaloniaProperty.Register<ConfirmationPanel, bool>(nameof(IsOpen));
 
-    public bool IsOpen { get => GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
+        public static readonly StyledProperty<string> ConfirmLabelProperty =
+            AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(ConfirmLabel), "Delete");
 
-    public string ConfirmLabel { get => GetValue(ConfirmLabelProperty); set => SetValue(ConfirmLabelProperty, value); }
+        public ConfirmationPanel()
+        {
+            InitializeComponent();
+        }
 
-    public event EventHandler? Confirmed;
+        public string Message
+        {
+            get => GetValue(MessageProperty);
+            set => SetValue(MessageProperty, value);
+        }
 
-    public event EventHandler? Cancelled;
+        public bool IsOpen
+        {
+            get => GetValue(IsOpenProperty);
+            set => SetValue(IsOpenProperty, value);
+        }
 
-    private void OnConfirmClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        IsOpen = false;
-        Confirmed?.Invoke(this, EventArgs.Empty);
-    }
+        public string ConfirmLabel
+        {
+            get => GetValue(ConfirmLabelProperty);
+            set => SetValue(ConfirmLabelProperty, value);
+        }
 
-    private void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        IsOpen = false;
-        Cancelled?.Invoke(this, EventArgs.Empty);
+        public event EventHandler? Confirmed;
+
+        public event EventHandler? Cancelled;
+
+        private void OnConfirmClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            IsOpen = false;
+            Confirmed?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            IsOpen = false;
+            Cancelled?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

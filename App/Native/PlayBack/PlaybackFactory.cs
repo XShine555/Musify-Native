@@ -5,16 +5,17 @@ using Native.Platforms.Desktop;
 #endif
 using Native.Core.PlayBack;
 
-namespace Native.PlayBack;
-
-public static class PlaybackFactory
+namespace Native.PlayBack
 {
-    public static IMediaPlayback Create()
+    public static class PlaybackFactory
     {
+        public static IMediaPlayback Create()
+        {
 #if ANDROID
-        return new AndroidMediaPlayback();
+            return new AndroidMediaPlayback();
 #else
-        return new VlcMediaPlayback();
+            return new VlcMediaPlayback();
 #endif
+        }
     }
 }

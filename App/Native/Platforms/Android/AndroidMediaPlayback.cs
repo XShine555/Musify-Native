@@ -2,184 +2,195 @@ using Android.Media;
 using Avalonia.Threading;
 using Native.Core.PlayBack;
 
-namespace Native.Platforms.Android;
-
-public sealed class AndroidMediaPlayback : IMediaPlayback
+namespace Native.Platforms.Android
 {
-    private MediaPlayer? _player;
-
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-
-    private double? _previewDurationSeconds;
-
-    private double _volume = 1;
-
-    private bool _disposed;
-
-    private bool _isReady;
-
-    public event Action<MediaPlaybackState>? StateChanged;
-
-    public event Action? Ended;
-
-    public AndroidMediaPlayback()
+    public sealed class AndroidMediaPlayback : IMediaPlayback
     {
-        _timer.Tick += (_, _) => PublishState();
-    }
+        private MediaPlayer? _player;
 
-    public async Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        cancellationToken.ThrowIfCancellationRequested();
-        Stop();
-        var player = new MediaPlayer();
-        _player = player;
-        _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
-        var prepared = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        player.Prepared += (_, _) => prepared.TrySetResult();
-        player.Error += (_, args) =>
+        private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+
+        private double? _previewDurationSeconds;
+
+        private double _volume = 1;
+
+        private bool _disposed;
+
+        private bool _isReady;
+
+        public event Action<MediaPlaybackState>? StateChanged;
+
+        public event Action? Ended;
+
+        public AndroidMediaPlayback()
         {
-            args.Handled = true;
-            prepared.TrySetException(new InvalidOperationException("The audio stream could not be opened."));
-            Dispatcher.UIThread.Post(() =>
+            _timer.Tick += (_, _) => PublishState();
+        }
+
+        public async Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            cancellationToken.ThrowIfCancellationRequested();
+            Stop();
+
+            var player = new MediaPlayer();
+            _player = player;
+            _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
+
+            var prepared = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            player.Prepared += (_, _) => prepared.TrySetResult();
+
+            player.Error += (_, args) =>
+            {
+                args.Handled = true;
+                prepared.TrySetException(new InvalidOperationException("The audio stream could not be opened."));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_disposed || _player != player)
+                    {
+                        return;
+                    }
+
+                    _isReady = false;
+                    _timer.Stop();
+                    StateChanged?.Invoke(new(false, 0, 0, "The audio stream could not be played."));
+                });
+            };
+
+            player.Completion += (_, _) => Dispatcher.UIThread.Post(() =>
             {
                 if (_disposed || _player != player)
                 {
                     return;
                 }
 
-                _isReady = false;
                 _timer.Stop();
-                StateChanged?.Invoke(new(false, 0, 0, "The audio stream could not be played."));
+                PublishState();
+                Ended?.Invoke();
             });
-        };
-        player.Completion += (_, _) => Dispatcher.UIThread.Post(() =>
+
+            try
+            {
+                await player.SetDataSourceAsync(streamUri.AbsoluteUri);
+                player.PrepareAsync();
+                await prepared.Task.WaitAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (_disposed || _player != player)
+                {
+                    return;
+                }
+
+                _isReady = true;
+                player.SetVolume((float)_volume, (float)_volume);
+                player.Start();
+                _timer.Start();
+                PublishState();
+            }
+            catch
+            {
+                if (_player == player)
+                {
+                    Stop();
+                }
+
+                throw;
+            }
+        }
+
+        public void Pause()
         {
-            if (_disposed || _player != player)
+            if (!_isReady || _player is null)
             {
                 return;
             }
 
+            _player.Pause();
             _timer.Stop();
             PublishState();
-            Ended?.Invoke();
-        });
+        }
 
-        try
+        public void Resume()
         {
-            await player.SetDataSourceAsync(streamUri.AbsoluteUri);
-            player.PrepareAsync();
-            await prepared.Task.WaitAsync(cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (_disposed || _player != player)
+            if (!_isReady || _player is null)
             {
                 return;
             }
 
-            _isReady = true;
-            player.SetVolume((float)_volume, (float)_volume);
-            player.Start();
+            _player.Start();
             _timer.Start();
             PublishState();
         }
-        catch
+
+        public void Stop()
         {
-            if (_player == player)
+            _timer.Stop();
+            _isReady = false;
+            var player = _player;
+            _player = null;
+            player?.Release();
+            player?.Dispose();
+
+            StateChanged?.Invoke(new(false, 0, 0, Error: null));
+        }
+
+        public void Seek(double positionSeconds)
+        {
+            if (!_isReady || _player is null || !double.IsFinite(positionSeconds))
             {
-                Stop();
+                return;
             }
 
-            throw;
+            var maximum = Math.Max(0, _previewDurationSeconds ?? _player.Duration / 1000d);
+            _player.SeekTo((int)(Math.Clamp(positionSeconds, 0, maximum) * 1000));
         }
-    }
 
-    public void Pause()
-    {
-        if (!_isReady || _player is null)
+        public void SetVolume(double volume)
         {
-            return;
+            if (!double.IsFinite(volume))
+            {
+                return;
+            }
+
+            _volume = Math.Clamp(volume, 0, 1);
+            if (_isReady)
+            {
+                _player?.SetVolume((float)_volume, (float)_volume);
+            }
         }
 
-        _player.Pause();
-        _timer.Stop();
-        PublishState();
-    }
-
-    public void Resume()
-    {
-        if (!_isReady || _player is null)
+        private void PublishState()
         {
-            return;
+            if (_disposed || !_isReady || _player is null)
+            {
+                return;
+            }
+
+            var position = Math.Max(0, _player.CurrentPosition / 1000d);
+            if (_previewDurationSeconds is double preview && position >= preview)
+            {
+                _player.Pause();
+                _timer.Stop();
+                position = preview;
+            }
+
+            var duration = Math.Max(0, _player.Duration / 1000d);
+            StateChanged?.Invoke(new(
+                _player.IsPlaying,
+                position,
+                Math.Min(duration, _previewDurationSeconds ?? double.MaxValue),
+                Error: null));
         }
 
-        _player.Start();
-        _timer.Start();
-        PublishState();
-    }
-
-    public void Stop()
-    {
-        _timer.Stop();
-        _isReady = false;
-        var player = _player;
-        _player = null;
-        player?.Release();
-        player?.Dispose();
-        StateChanged?.Invoke(new(false, 0, 0, Error: null));
-    }
-
-    public void Seek(double positionSeconds)
-    {
-        if (!_isReady || _player is null || !double.IsFinite(positionSeconds))
+        public void Dispose()
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            Stop();
         }
-
-        var maximum = Math.Max(0, _previewDurationSeconds ?? _player.Duration / 1000d);
-        _player.SeekTo((int)(Math.Clamp(positionSeconds, 0, maximum) * 1000));
-    }
-
-    public void SetVolume(double volume)
-    {
-        if (!double.IsFinite(volume))
-        {
-            return;
-        }
-
-        _volume = Math.Clamp(volume, 0, 1);
-        if (_isReady)
-        {
-            _player?.SetVolume((float)_volume, (float)_volume);
-        }
-    }
-
-    private void PublishState()
-    {
-        if (_disposed || !_isReady || _player is null)
-        {
-            return;
-        }
-
-        var position = Math.Max(0, _player.CurrentPosition / 1000d);
-        if (_previewDurationSeconds is double preview && position >= preview)
-        {
-            _player.Pause();
-            _timer.Stop();
-            position = preview;
-        }
-
-        var duration = Math.Max(0, _player.Duration / 1000d);
-        StateChanged?.Invoke(new(_player.IsPlaying, position, Math.Min(duration, _previewDurationSeconds ?? double.MaxValue), Error: null));
-    }
-
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
-        Stop();
     }
 }

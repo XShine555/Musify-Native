@@ -1,21 +1,22 @@
-using Avalonia;
 using System;
+using Avalonia;
 using NativeApplication = Native.App.App;
 
-namespace Native.Platforms.Desktop;
-
-class Program
+namespace Native.Platforms.Desktop
 {
-    [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    class Program
+    {
+        [STAThread]
+        public static void Main(string[] args) => BuildAvaloniaApp()
+            .StartWithClassicDesktopLifetime(args);
 
-    public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<NativeApplication>()
-            .UsePlatformDetect()
+        public static AppBuilder BuildAvaloniaApp()
+            => AppBuilder.Configure<NativeApplication>()
+                .UsePlatformDetect()
 #if DEBUG
-            .WithDeveloperTools()
+                .WithDeveloperTools()
 #endif
-            .WithInterFont()
-            .LogToTrace();
+                .WithInterFont()
+                .LogToTrace();
+    }
 }

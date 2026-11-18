@@ -1,134 +1,155 @@
 using System.Net;
 using Native.Core.Tests.Support;
 
-namespace Native.Core.Tests.PlayBack;
-
-/// <summary>Engine reports, stream failures, pending-stream ordering, and account changes during playback.</summary>
-public sealed class PlaybackCoordinatorEngineTests
+namespace Native.Core.Tests.PlayBack
 {
-    [Fact]
-    public async Task EngineStateDrivesPositionDurationAndTheirText()
+    /// <summary>Engine reports, stream failures, pending-stream ordering, and account changes during playback.</summary>
+    public sealed class PlaybackCoordinatorEngineTests
     {
-        await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-        await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: "Completed")]);
-
-        rig.Playback.Advance(65);
-
-        Assert.Equal(65, rig.Coordinator.PositionSeconds);
-        Assert.Equal(65, rig.Coordinator.SeekPositionSeconds);
-        Assert.Equal("1:05", rig.Coordinator.PositionText);
-        Assert.Equal("3:20", rig.Coordinator.DurationText);
-    }
-
-    [Fact]
-    public async Task EngineErrorMessagesAreForwardedToTheShell()
-    {
-        await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-
-        rig.Playback.ReportError("The decoder rejected the stream.");
-
-        Assert.Equal(new[] { "The decoder rejected the stream." }, rig.Harness.ErrorMessages);
-    }
-
-    [Fact]
-    public async Task StreamFailureReportsTheErrorAndNeverStartsAudio()
-    {
-        var server = new LibraryServer
+        [Fact]
+        public async Task EngineStateDrivesPositionDurationAndTheirText()
         {
-            Intercept = request => request.RequestUri!.AbsolutePath.EndsWith("/stream", StringComparison.Ordinal)
-                ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null,
-        };
-        await using var rig = CoordinatorRig.Create(signedIn: false, server: server, queueHandler: null, dispatcher: null);
-        var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: "Completed")]);
 
-        await rig.Coordinator.PlayTrackAsync(track);
+            rig.Playback.Advance(65);
 
-        Assert.Empty(rig.Playback.PlayedUris);
-        Assert.Single(rig.Harness.Errors);
-        Assert.True(rig.Harness.ClearErrorCount >= 1);
-        Assert.Same(track, rig.Coordinator.CurrentTrack);
-    }
+            Assert.Equal(65, rig.Coordinator.PositionSeconds);
+            Assert.Equal(65, rig.Coordinator.SeekPositionSeconds);
+            Assert.Equal("1:05", rig.Coordinator.PositionText);
+            Assert.Equal("3:20", rig.Coordinator.DurationText);
+        }
 
-    [Fact]
-    public async Task ResetPrivateStateClearsQueueFlagsAndCurrentTrack()
-    {
-        await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-        await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: "Completed", duration: 200), CoordinatorHarness.Row(2, status: "Completed", duration: 200)]);
-        await rig.Coordinator.ToggleShuffleAsync();
-        await rig.Coordinator.ToggleRepeatAsync();
+        [Fact]
+        public async Task EngineErrorMessagesAreForwardedToTheShell()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
 
-        await rig.Coordinator.ResetPrivateStateAsync();
+            rig.Playback.ReportError("The decoder rejected the stream.");
 
-        Assert.Empty(rig.Coordinator.CurrentQueue);
-        Assert.Empty(rig.Coordinator.Queue);
-        Assert.Null(rig.Coordinator.CurrentTrack);
-        Assert.False(rig.Coordinator.IsShuffle);
-        Assert.False(rig.Coordinator.IsRepeat);
-        Assert.True(rig.Playback.StopCalls > 0);
-    }
+            Assert.Equal(new[] { "The decoder rejected the stream." }, rig.Harness.ErrorMessages);
+        }
 
-    [Fact]
-    public async Task AnonymousEndOfTrackStopsAndInterruptsWithoutAdvancing()
-    {
-        await using var rig = CoordinatorRig.Create(signedIn: false, queueHandler: null, dispatcher: null, server: null);
-        await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: "Completed", duration: 200));
-        var stopsBefore = rig.Playback.StopCalls;
+        [Fact]
+        public async Task StreamFailureReportsTheErrorAndNeverStartsAudio()
+        {
+            var server = new LibraryServer
+            {
+                Intercept = request => request.RequestUri!.AbsolutePath.EndsWith("/stream", StringComparison.Ordinal)
+                    ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null,
+            };
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false,
+                server: server,
+                queueHandler: null,
+                dispatcher: null);
+            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
 
-        rig.Playback.RaiseEnded();
+            await rig.Coordinator.PlayTrackAsync(track);
 
-        Assert.Equal(stopsBefore + 1, rig.Playback.StopCalls);
-        Assert.Single(rig.Playback.PlayedUris);
-    }
+            Assert.Empty(rig.Playback.PlayedUris);
+            Assert.Single(rig.Harness.Errors);
+            Assert.True(rig.Harness.ClearErrorCount >= 1);
+            Assert.Same(track, rig.Coordinator.CurrentTrack);
+        }
 
-    [Fact]
-    public async Task EndOfTrackAdvancesTheSignedInQueue()
-    {
-        await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-        var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
-        await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: "Completed", duration: 200), second]);
+        [Fact]
+        public async Task ResetPrivateStateClearsQueueFlagsAndCurrentTrack()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            await rig.Coordinator.PlayTracksAsync(
+            [
+                CoordinatorHarness.Row(1, status: "Completed", duration: 200),
+                CoordinatorHarness.Row(2, status: "Completed", duration: 200)
+            ]);
+            await rig.Coordinator.ToggleShuffleAsync();
+            await rig.Coordinator.ToggleRepeatAsync();
 
-        rig.Playback.RaiseEnded();
-        await rig.Playback.WaitForPlayCountAsync(2);
+            await rig.Coordinator.ResetPrivateStateAsync();
 
-        Assert.Same(second, rig.Coordinator.CurrentTrack);
-    }
+            Assert.Empty(rig.Coordinator.CurrentQueue);
+            Assert.Empty(rig.Coordinator.Queue);
+            Assert.Null(rig.Coordinator.CurrentTrack);
+            Assert.False(rig.Coordinator.IsShuffle);
+            Assert.False(rig.Coordinator.IsRepeat);
+            Assert.True(rig.Playback.StopCalls > 0);
+        }
 
-    [Fact]
-    public async Task StaleStreamResponseCannotReplaceANewerTrack()
-    {
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var server = new LibraryServer();
-        var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-        var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
-        server.StreamGates[first.Id] = gate.Task;
-        await using var rig = CoordinatorRig.Create(signedIn: false, server: server, queueHandler: null, dispatcher: null);
+        [Fact]
+        public async Task AnonymousEndOfTrackStopsAndInterruptsWithoutAdvancing()
+        {
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false,
+                queueHandler: null,
+                dispatcher: null,
+                server: null);
+            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: "Completed", duration: 200));
+            var stopsBefore = rig.Playback.StopCalls;
 
-        var slowStart = rig.Coordinator.PlayTrackAsync(first);
-        await rig.Coordinator.PlayTrackAsync(second);
-        gate.SetResult();
-        await slowStart;
+            rig.Playback.RaiseEnded();
 
-        var uri = Assert.Single(rig.Playback.PlayedUris);
-        Assert.Contains("ticket-" + second.Id.ToString("N"), uri.AbsoluteUri, StringComparison.Ordinal);
-        Assert.Same(second, rig.Coordinator.CurrentTrack);
-        Assert.Empty(rig.Harness.Errors);
-    }
+            Assert.Equal(stopsBefore + 1, rig.Playback.StopCalls);
+            Assert.Single(rig.Playback.PlayedUris);
+        }
 
-    [Fact]
-    public async Task IdentityChangeCancelsAPendingStream()
-    {
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var server = new LibraryServer();
-        var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-        server.StreamGates[track.Id] = gate.Task;
-        await using var rig = CoordinatorRig.Create(server: server, signedIn: true, queueHandler: null, dispatcher: null);
+        [Fact]
+        public async Task EndOfTrackAdvancesTheSignedInQueue()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: "Completed", duration: 200), second]);
 
-        var pending = rig.Coordinator.PlayTracksAsync([track]);
-        rig.Coordinator.OnIdentityChanged();
-        gate.SetResult();
-        await pending;
+            rig.Playback.RaiseEnded();
+            await rig.Playback.WaitForPlayCountAsync(2);
 
-        Assert.Empty(rig.Playback.PlayedUris);
-        Assert.Empty(rig.Harness.Errors);
+            Assert.Same(second, rig.Coordinator.CurrentTrack);
+        }
+
+        [Fact]
+        public async Task StaleStreamResponseCannotReplaceANewerTrack()
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var server = new LibraryServer();
+            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            server.StreamGates[first.Id] = gate.Task;
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false,
+                server: server,
+                queueHandler: null,
+                dispatcher: null);
+
+            var slowStart = rig.Coordinator.PlayTrackAsync(first);
+            await rig.Coordinator.PlayTrackAsync(second);
+            gate.SetResult();
+            await slowStart;
+
+            var uri = Assert.Single(rig.Playback.PlayedUris);
+            Assert.Contains("ticket-" + second.Id.ToString("N"), uri.AbsoluteUri, StringComparison.Ordinal);
+            Assert.Same(second, rig.Coordinator.CurrentTrack);
+            Assert.Empty(rig.Harness.Errors);
+        }
+
+        [Fact]
+        public async Task IdentityChangeCancelsAPendingStream()
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var server = new LibraryServer();
+            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            server.StreamGates[track.Id] = gate.Task;
+            await using var rig = CoordinatorRig.Create(
+                server: server,
+                signedIn: true,
+                queueHandler: null,
+                dispatcher: null);
+
+            var pending = rig.Coordinator.PlayTracksAsync([track]);
+            rig.Coordinator.OnIdentityChanged();
+            gate.SetResult();
+            await pending;
+
+            Assert.Empty(rig.Playback.PlayedUris);
+            Assert.Empty(rig.Harness.Errors);
+        }
     }
 }

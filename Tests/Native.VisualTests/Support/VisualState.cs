@@ -1,8 +1,9 @@
-namespace Native.VisualTests.Support;
-
-internal enum VisualState
+namespace Native.VisualTests.Support
 {
-    Anonymous,
-    Empty,
-    Filled
+    internal enum VisualState
+    {
+        Anonymous,
+        Empty,
+        Filled
+    }
 }

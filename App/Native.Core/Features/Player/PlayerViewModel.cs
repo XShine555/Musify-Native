@@ -1,97 +1,123 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using Native.Core.Shared;
 using Native.Core.PlayBack;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 
-namespace Native.Core.Features.Player;
-
-/// <summary>Player bar and now-playing state and transport commands, backed by the playback coordinator.</summary>
-public sealed class PlayerViewModel : ObservableObject
+namespace Native.Core.Features.Player
 {
-    private readonly PlaybackCoordinator _playback;
-
-    public PlayerViewModel(PlaybackCoordinator playback)
+    /// <summary>Player bar and now-playing state and transport commands, backed by the playback coordinator.</summary>
+    public sealed class PlayerViewModel : ObservableObject
     {
-        _playback = playback;
-        PlayPauseCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.TogglePlaybackAsync(), () => _playback.CurrentTrack is not null && _playback.CanControlPlayback);
-        PreviousCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.PlayPreviousAsync(), () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
-        NextCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.PlayNextAsync(), () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
-        ToggleShuffleCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.ToggleShuffleAsync(), () => _playback.IsSignedIn && _playback.CanControlPlayback);
-        ToggleRepeatCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.ToggleRepeatAsync(), () => _playback.IsSignedIn && _playback.CanControlPlayback);
-        SeekCommand = new Native.Core.Shared.AsyncRelayCommand(() => SeekAsync(SeekPositionSeconds, cancellationToken: CancellationToken.None), () => _playback.CanSeek);
-        TakeOverPlaybackCommand = new Native.Core.Shared.AsyncRelayCommand(() => _playback.TakeOverPlaybackAsync(), () => _playback.CanTakeOver);
-        _playback.CommandsChanged += NotifyCommands;
-        _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
-    }
+        private readonly PlaybackCoordinator _playback;
 
-    public Native.Core.Shared.AsyncRelayCommand PlayPauseCommand { get; }
+        public PlayerViewModel(PlaybackCoordinator playback)
+        {
+            _playback = playback;
 
-    public Native.Core.Shared.AsyncRelayCommand PreviousCommand { get; }
+            PlayPauseCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.TogglePlaybackAsync(),
+                () => _playback.CurrentTrack is not null && _playback.CanControlPlayback);
+            PreviousCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.PlayPreviousAsync(),
+                () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+            NextCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.PlayNextAsync(),
+                () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+            ToggleShuffleCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.ToggleShuffleAsync(),
+                () => _playback.IsSignedIn && _playback.CanControlPlayback);
+            ToggleRepeatCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.ToggleRepeatAsync(),
+                () => _playback.IsSignedIn && _playback.CanControlPlayback);
+            SeekCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => SeekAsync(SeekPositionSeconds, cancellationToken: CancellationToken.None),
+                () => _playback.CanSeek);
+            TakeOverPlaybackCommand = new Native.Core.Shared.AsyncRelayCommand(
+                () => _playback.TakeOverPlaybackAsync(),
+                () => _playback.CanTakeOver);
 
-    public Native.Core.Shared.AsyncRelayCommand NextCommand { get; }
+            _playback.CommandsChanged += NotifyCommands;
+            _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+        }
 
-    public Native.Core.Shared.AsyncRelayCommand ToggleShuffleCommand { get; }
+        public Native.Core.Shared.AsyncRelayCommand PlayPauseCommand { get; }
 
-    public Native.Core.Shared.AsyncRelayCommand ToggleRepeatCommand { get; }
+        public Native.Core.Shared.AsyncRelayCommand PreviousCommand { get; }
 
-    public Native.Core.Shared.AsyncRelayCommand SeekCommand { get; }
+        public Native.Core.Shared.AsyncRelayCommand NextCommand { get; }
 
-    public Native.Core.Shared.AsyncRelayCommand TakeOverPlaybackCommand { get; }
+        public Native.Core.Shared.AsyncRelayCommand ToggleShuffleCommand { get; }
 
-    public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
+        public Native.Core.Shared.AsyncRelayCommand ToggleRepeatCommand { get; }
 
-    public bool HasCurrentTrack => _playback.HasCurrentTrack;
+        public Native.Core.Shared.AsyncRelayCommand SeekCommand { get; }
 
-    public bool IsPlaying => _playback.IsPlaying;
+        public Native.Core.Shared.AsyncRelayCommand TakeOverPlaybackCommand { get; }
 
-    public string PlaybackActionText => _playback.PlaybackActionText;
+        public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
 
-    public bool IsShuffle => _playback.IsShuffle;
+        public bool HasCurrentTrack => _playback.HasCurrentTrack;
 
-    public bool IsRepeat => _playback.IsRepeat;
+        public bool IsPlaying => _playback.IsPlaying;
 
-    public bool IsSignedIn => _playback.IsSignedIn;
+        public string PlaybackActionText => _playback.PlaybackActionText;
 
-    public bool CanSeek => _playback.CanSeek;
+        public bool IsShuffle => _playback.IsShuffle;
 
-    public bool CanTakeOver => _playback.CanTakeOver;
+        public bool IsRepeat => _playback.IsRepeat;
 
-    public bool IsPlaybackOwnedByThisDevice => _playback.IsPlaybackOwnedByThisDevice;
+        public bool IsSignedIn => _playback.IsSignedIn;
 
-    public bool IsPlayingOnAnotherDevice => _playback.IsPlayingOnAnotherDevice;
+        public bool CanSeek => _playback.CanSeek;
 
-    public double Volume { get => _playback.Volume; set => _playback.Volume = value; }
+        public bool CanTakeOver => _playback.CanTakeOver;
 
-    public double PositionSeconds => _playback.PositionSeconds;
+        public bool IsPlaybackOwnedByThisDevice => _playback.IsPlaybackOwnedByThisDevice;
 
-    public double DurationSeconds => _playback.DurationSeconds;
+        public bool IsPlayingOnAnotherDevice => _playback.IsPlayingOnAnotherDevice;
 
-    public string PositionText => _playback.PositionText;
+        public double Volume
+        {
+            get => _playback.Volume;
+            set => _playback.Volume = value;
+        }
 
-    public string DurationText => _playback.DurationText;
+        public double PositionSeconds => _playback.PositionSeconds;
 
-    public double SeekPositionSeconds { get => _playback.SeekPositionSeconds; set => _playback.SeekPositionSeconds = value; }
+        public double DurationSeconds => _playback.DurationSeconds;
 
-    public void Seek(double positionSeconds) => _ = _playback.SeekAsync(positionSeconds, cancellationToken: CancellationToken.None);
+        public string PositionText => _playback.PositionText;
 
-    public Task SeekAsync(double positionSeconds, CancellationToken cancellationToken) =>
-        _playback.SeekAsync(positionSeconds, cancellationToken);
+        public string DurationText => _playback.DurationText;
 
-    /// <summary>Re-evaluates commands that depend on the account; called when the signed-in user changes.</summary>
-    public void NotifyAccountChanged()
-    {
-        OnPropertyChanged(nameof(IsSignedIn));
-        NotifyCommands();
-    }
+        public double SeekPositionSeconds
+        {
+            get => _playback.SeekPositionSeconds;
+            set => _playback.SeekPositionSeconds = value;
+        }
 
-    private void NotifyCommands()
-    {
-        SeekCommand.NotifyCanExecuteChanged();
-        PlayPauseCommand.NotifyCanExecuteChanged();
-        PreviousCommand.NotifyCanExecuteChanged();
-        NextCommand.NotifyCanExecuteChanged();
-        ToggleShuffleCommand.NotifyCanExecuteChanged();
-        ToggleRepeatCommand.NotifyCanExecuteChanged();
-        TakeOverPlaybackCommand.NotifyCanExecuteChanged();
+        public void Seek(double positionSeconds) =>
+            _ = _playback.SeekAsync(positionSeconds, cancellationToken: CancellationToken.None);
+
+        public Task SeekAsync(double positionSeconds, CancellationToken cancellationToken) =>
+            _playback.SeekAsync(positionSeconds, cancellationToken);
+
+        /// <summary>Re-evaluates commands that depend on the account; called when the signed-in user changes.</summary>
+        public void NotifyAccountChanged()
+        {
+            OnPropertyChanged(nameof(IsSignedIn));
+            NotifyCommands();
+        }
+
+        private void NotifyCommands()
+        {
+            SeekCommand.NotifyCanExecuteChanged();
+            PlayPauseCommand.NotifyCanExecuteChanged();
+            PreviousCommand.NotifyCanExecuteChanged();
+            NextCommand.NotifyCanExecuteChanged();
+            ToggleShuffleCommand.NotifyCanExecuteChanged();
+            ToggleRepeatCommand.NotifyCanExecuteChanged();
+            TakeOverPlaybackCommand.NotifyCanExecuteChanged();
+        }
     }
 }

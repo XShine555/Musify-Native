@@ -1,5 +1,4 @@
-using System.Text.Json.Serialization;
-
-namespace Native.Core.Api.Contracts;
-
-internal sealed record AddPlaylistTrackRequest(Guid TrackId);
+namespace Native.Core.Api.Contracts
+{
+    internal sealed record AddPlaylistTrackRequest(Guid TrackId);
+}

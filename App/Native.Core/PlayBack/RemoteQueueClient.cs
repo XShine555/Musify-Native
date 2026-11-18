@@ -1,399 +1,482 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Native.Core.Api;
 using Native.Core.Models.PlayBack;
 using Native.Core.Models.PlayBack.Operations;
 using Native.Core.Services.Session;
-using Native.Core.Api;
 
-namespace Native.Core.PlayBack;
-
-public sealed class RemoteQueueClient : IAsyncDisposable
+namespace Native.Core.PlayBack
 {
-    private const string QueuePath = "PlayBack/Queue";
-
-    private readonly HttpClient _httpClient;
-
-    private readonly IAuthenticationSession _authentication;
-
-    private readonly SemaphoreSlim _commands = new(1, 1);
-
-    private readonly CancellationTokenSource _lifetime = new();
-
-    private readonly object _stateLock = new();
-
-    private PlaybackSnapshot? _snapshot;
-
-    private CancellationTokenSource _sessionCancellation = new();
-
-    private string? _sessionUserId;
-
-    private long _sessionEpoch;
-
-    private bool _disposed;
-
-    public RemoteQueueClient(HttpClient httpClient, MusifyApiOptions options, IAuthenticationSession authentication)
+    public sealed class RemoteQueueClient : IAsyncDisposable
     {
-        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
-        ArgumentNullException.ThrowIfNull(options);
-        _httpClient.BaseAddress = options.BaseAddress;
-        _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
-        _sessionUserId = authentication.CurrentUser?.Id;
-        _authentication.CurrentUserChanged += OnCurrentUserChanged;
-        DeviceId = Guid.NewGuid();
-    }
+        private const string QueuePath = "PlayBack/Queue";
 
-    public Guid DeviceId { get; }
+        private readonly HttpClient _httpClient;
 
-    public PlaybackSnapshot? Snapshot
-    {
-        get
+        private readonly IAuthenticationSession _authentication;
+
+        private readonly SemaphoreSlim _commands = new(1, 1);
+
+        private readonly CancellationTokenSource _lifetime = new();
+
+        private readonly object _stateLock = new();
+
+        private PlaybackSnapshot? _snapshot;
+
+        private CancellationTokenSource _sessionCancellation = new();
+
+        private string? _sessionUserId;
+
+        private long _sessionEpoch;
+
+        private bool _disposed;
+
+        public RemoteQueueClient(
+            HttpClient httpClient,
+            MusifyApiOptions options,
+            IAuthenticationSession authentication)
         {
-            lock (_stateLock)
-                return _snapshot;
+            _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+            ArgumentNullException.ThrowIfNull(options);
+            _httpClient.BaseAddress = options.BaseAddress;
+            _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
+            _sessionUserId = authentication.CurrentUser?.Id;
+
+            _authentication.CurrentUserChanged += OnCurrentUserChanged;
+            DeviceId = Guid.NewGuid();
         }
-    }
 
-    public bool OwnsPlayback => Snapshot?.State.ActiveDeviceId == DeviceId;
+        public Guid DeviceId { get; }
 
-    public event Action<PlaybackSnapshot>? SnapshotChanged;
-
-    public event Action<Exception>? Error;
-
-    public event Action? SessionReset;
-
-    /// <summary>Loads the account queue as display state only; it never takes ownership or starts audio.</summary>
-    public async Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken)
-    {
-        ThrowIfDisposed();
-        try
+        public PlaybackSnapshot? Snapshot
         {
-            return await ReloadAsync(cancellationToken).ConfigureAwait(false);
+            get
+            {
+                lock (_stateLock)
+                    return _snapshot;
+            }
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            PublishError(exception);
-            throw;
-        }
-    }
 
-    public async Task<PlaybackSnapshot> ReloadAsync(CancellationToken cancellationToken)
-    {
-        ThrowIfDisposed();
-        var (epoch, token) = CreateSessionToken(cancellationToken, out var linked);
-        using (linked)
+        public bool OwnsPlayback => Snapshot?.State.ActiveDeviceId == DeviceId;
+
+        public event Action<PlaybackSnapshot>? SnapshotChanged;
+
+        public event Action<Exception>? Error;
+
+        public event Action? SessionReset;
+
+        /// <summary>Loads the account queue as display state only; it never takes ownership or starts audio.</summary>
+        public async Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken)
         {
+            ThrowIfDisposed();
+
             try
             {
-                using var request = await CreateRequestAsync(HttpMethod.Get, QueuePath, token).ConfigureAwait(false);
-                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
-                await EnsureSuccessAsync(response, token).ConfigureAwait(false);
-                var snapshot = await JsonSerializer.DeserializeAsync(
-                    await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
-                    PlaybackJsonContext.Default.PlaybackSnapshot,
-                    token).ConfigureAwait(false)
-                    ?? throw new InvalidDataException("The playback queue response was empty.");
-                ValidateSnapshot(snapshot);
-                PublishSnapshot(snapshot, epoch);
-                token.ThrowIfCancellationRequested();
-                return GetSnapshotForEpoch(epoch) ?? throw new OperationCanceledException(token);
-            }
-            catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
-            {
-                throw new TimeoutException("The playback queue request timed out.", exception);
-            }
-        }
-    }
-
-    public async Task<bool> ExecuteAsync(PlaybackOperation operation, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(operation);
-        ThrowIfDisposed();
-        var (epoch, token) = CreateSessionToken(cancellationToken, out var linked);
-        var entered = false;
-        try
-        {
-            await _commands.WaitAsync(token).ConfigureAwait(false);
-            entered = true;
-            var retriedConflict = false;
-            while (true)
-            {
-                token.ThrowIfCancellationRequested();
-                var current = GetSnapshotForEpoch(epoch);
-                var requestDto = new PlaybackCommandRequest(Guid.NewGuid(), current?.Version ?? 0, DeviceId, operation);
-                var endpoint = operation is CheckpointPlaybackOperation
-                    ? $"{QueuePath}/Checkpoint"
-                    : $"{QueuePath}/Commands";
-
-                using var response = await SendCommandWithRetryAsync(endpoint, requestDto, token).ConfigureAwait(false);
-
-                if (response.StatusCode == HttpStatusCode.Conflict)
-                {
-                    await ReloadAsync(token).ConfigureAwait(false);
-                    if (!IsCurrentEpoch(epoch))
-                        return false;
-                    if (!retriedConflict && IsSafeToRetry(operation))
-                    {
-                        retriedConflict = true;
-                        continue;
-                    }
-
-                    return false;
-                }
-
-                await EnsureSuccessAsync(response, token).ConfigureAwait(false);
-                if (response.StatusCode == HttpStatusCode.NoContent)
-                {
-                    var snapshot = GetSnapshotForEpoch(epoch);
-                    if (snapshot is not null && snapshot.Version == requestDto.ExpectedVersion)
-                    {
-                        PublishSnapshot(snapshot with { Version = snapshot.Version + 1 }, epoch);
-                    }
-                    else
-                    {
-                        await ReloadAsync(token).ConfigureAwait(false);
-                    }
-                    return true;
-                }
-
-                var updated = await JsonSerializer.DeserializeAsync(
-                    await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
-                    PlaybackJsonContext.Default.PlaybackSnapshot,
-                    token).ConfigureAwait(false)
-                    ?? throw new InvalidDataException("The playback command response was empty.");
-                ValidateSnapshot(updated);
-                PublishSnapshot(updated, epoch);
-                return IsCurrentEpoch(epoch);
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            return false;
-        }
-        catch (Exception exception)
-        {
-            if (!token.IsCancellationRequested)
-                PublishError(exception);
-            throw;
-        }
-        finally
-        {
-            if (entered)
-                _commands.Release();
-            linked.Dispose();
-        }
-    }
-
-    public Task<bool> CheckpointAsync(Guid expectedEntryId, double positionSeconds, bool isPlaying, CancellationToken cancellationToken) =>
-        ExecuteAsync(new CheckpointPlaybackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
-
-    /// <summary>Periodically reloads the authoritative queue until cancellation. No playback ownership is implied.</summary>
-    public async Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken)
-    {
-        if (interval <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(interval), "Polling interval must be positive.");
-
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
-        while (!linked.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(interval, linked.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (linked.IsCancellationRequested)
-            {
-                break;
-            }
-            try
-            {
-                await ReloadAsync(linked.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (linked.IsCancellationRequested)
-            {
-                break;
+                return await ReloadAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                // A sign-out or account switch cancels only the current reload; polling may resume for the next session.
-            }
-            catch (UnauthorizedAccessException) when (_authentication.CurrentUser is null)
-            {
-                // Stay quiet while signed out; the next poll can load the newly signed-in account.
+                throw;
             }
             catch (Exception exception)
             {
                 PublishError(exception);
+                throw;
             }
         }
-    }
 
-    public async ValueTask DisposeAsync()
-    {
-        lock (_stateLock)
-        {
-            if (_disposed)
-                return;
-            _disposed = true;
-            _authentication.CurrentUserChanged -= OnCurrentUserChanged;
-            _sessionCancellation.Cancel();
-            _sessionCancellation.Dispose();
-        }
-        _lifetime.Cancel();
-        await _commands.WaitAsync().ConfigureAwait(false);
-        _commands.Release();
-        _commands.Dispose();
-        _lifetime.Dispose();
-    }
-
-    private async Task<HttpRequestMessage> CreateRequestAsync(HttpMethod method, string path, CancellationToken cancellationToken)
-    {
-        var request = new HttpRequestMessage(method, path);
-        try
-        {
-            var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(accessToken))
-                throw new UnauthorizedAccessException("Sign in before using the remote playback queue.");
-
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            return request;
-        }
-        catch
-        {
-            request.Dispose();
-            throw;
-        }
-    }
-
-    private async Task<HttpResponseMessage> SendCommandWithRetryAsync(string endpoint, PlaybackCommandRequest command, CancellationToken cancellationToken)
-    {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(command, PlaybackJsonContext.Default.PlaybackCommandRequest);
-        for (var attempt = 0; ; attempt++)
-        {
-            using var request = await CreateRequestAsync(HttpMethod.Post, endpoint, cancellationToken).ConfigureAwait(false);
-            request.Content = new ByteArrayContent(payload);
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-            try
-            {
-                return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
-            {
-                // HttpClient timeout is an uncertain commit, so retry the identical command once.
-            }
-            catch (Exception exception) when (attempt == 0 && !cancellationToken.IsCancellationRequested && exception is (HttpRequestException or IOException))
-            {
-                // Preserve the request ID and payload when retrying an uncertain commit.
-            }
-        }
-    }
-
-    private static bool IsSafeToRetry(PlaybackOperation operation) =>
-        operation is SetPlayingPlaybackOperation or SeekPlaybackOperation or SettingsPlaybackOperation;
-
-    private static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (response.IsSuccessStatusCode)
-            return Task.CompletedTask;
-        throw new HttpRequestException(
-            $"Playback queue request failed with HTTP {(int)response.StatusCode}.",
-            null,
-            response.StatusCode);
-    }
-
-    private (long Epoch, CancellationToken Token) CreateSessionToken(CancellationToken callerToken, out CancellationTokenSource linked)
-    {
-        lock (_stateLock)
+        public async Task<PlaybackSnapshot> ReloadAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
-            linked = CancellationTokenSource.CreateLinkedTokenSource(callerToken, _lifetime.Token, _sessionCancellation.Token);
-            return (_sessionEpoch, linked.Token);
+
+            var (epoch, token) = CreateSessionToken(cancellationToken, out var linked);
+
+            using (linked)
+            {
+                try
+                {
+                    using var request = await CreateRequestAsync(HttpMethod.Get, QueuePath, token)
+                        .ConfigureAwait(false);
+                    using var response = await _httpClient.SendAsync(
+                        request,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        token).ConfigureAwait(false);
+                    await EnsureSuccessAsync(response, token).ConfigureAwait(false);
+
+                    var snapshot = await JsonSerializer.DeserializeAsync(
+                        await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
+                        PlaybackJsonContext.Default.PlaybackSnapshot,
+                        token).ConfigureAwait(false)
+                        ?? throw new InvalidDataException("The playback queue response was empty.");
+
+                    ValidateSnapshot(snapshot);
+                    PublishSnapshot(snapshot, epoch);
+                    token.ThrowIfCancellationRequested();
+
+                    return GetSnapshotForEpoch(epoch) ?? throw new OperationCanceledException(token);
+                }
+                catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
+                {
+                    throw new TimeoutException("The playback queue request timed out.", exception);
+                }
+            }
         }
-    }
 
-    private PlaybackSnapshot? GetSnapshotForEpoch(long epoch)
-    {
-        lock (_stateLock)
-            return _sessionEpoch == epoch ? _snapshot : null;
-    }
-
-    private bool IsCurrentEpoch(long epoch)
-    {
-        lock (_stateLock)
-            return !_disposed && _sessionEpoch == epoch;
-    }
-
-    private void PublishSnapshot(PlaybackSnapshot snapshot, long epoch)
-    {
-        lock (_stateLock)
+        public async Task<bool> ExecuteAsync(PlaybackOperation operation, CancellationToken cancellationToken)
         {
-            if (_disposed || epoch != _sessionEpoch || (_snapshot is { } current && snapshot.Version <= current.Version))
-                return;
-            _snapshot = snapshot;
+            ArgumentNullException.ThrowIfNull(operation);
+            ThrowIfDisposed();
+
+            var (epoch, token) = CreateSessionToken(cancellationToken, out var linked);
+            var entered = false;
+
             try
             {
-                SnapshotChanged?.Invoke(snapshot);
+                await _commands.WaitAsync(token).ConfigureAwait(false);
+                entered = true;
+
+                var retriedConflict = false;
+                while (true)
+                {
+                    token.ThrowIfCancellationRequested();
+
+                    var current = GetSnapshotForEpoch(epoch);
+                    var requestDto = new PlaybackCommandRequest(Guid.NewGuid(), current?.Version ?? 0, DeviceId, operation);
+                    var endpoint = operation is CheckpointPlaybackOperation
+                        ? $"{QueuePath}/Checkpoint"
+                        : $"{QueuePath}/Commands";
+
+                    using var response = await SendCommandWithRetryAsync(endpoint, requestDto, token).ConfigureAwait(false);
+
+                    if (response.StatusCode == HttpStatusCode.Conflict)
+                    {
+                        await ReloadAsync(token).ConfigureAwait(false);
+                        if (!IsCurrentEpoch(epoch))
+                            return false;
+
+                        if (!retriedConflict && IsSafeToRetry(operation))
+                        {
+                            retriedConflict = true;
+                            continue;
+                        }
+
+                        return false;
+                    }
+
+                    await EnsureSuccessAsync(response, token).ConfigureAwait(false);
+
+                    if (response.StatusCode == HttpStatusCode.NoContent)
+                    {
+                        var snapshot = GetSnapshotForEpoch(epoch);
+                        if (snapshot is not null && snapshot.Version == requestDto.ExpectedVersion)
+                        {
+                            PublishSnapshot(snapshot with { Version = snapshot.Version + 1 }, epoch);
+                        }
+                        else
+                        {
+                            await ReloadAsync(token).ConfigureAwait(false);
+                        }
+
+                        return true;
+                    }
+
+                    var updated = await JsonSerializer.DeserializeAsync(
+                        await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
+                        PlaybackJsonContext.Default.PlaybackSnapshot,
+                        token).ConfigureAwait(false)
+                        ?? throw new InvalidDataException("The playback command response was empty.");
+
+                    ValidateSnapshot(updated);
+                    PublishSnapshot(updated, epoch);
+
+                    return IsCurrentEpoch(epoch);
+                }
+            }
+            catch (OperationCanceledException)
+                when (token.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                return false;
             }
             catch (Exception exception)
             {
-                PublishError(exception);
+                if (!token.IsCancellationRequested)
+                    PublishError(exception);
+
+                throw;
+            }
+            finally
+            {
+                if (entered)
+                    _commands.Release();
+
+                linked.Dispose();
             }
         }
-    }
 
-    private void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
-    {
-        var userId = _authentication.CurrentUser?.Id;
-        lock (_stateLock)
+        public Task<bool> CheckpointAsync(
+            Guid expectedEntryId,
+            double positionSeconds,
+            bool isPlaying,
+            CancellationToken cancellationToken) =>
+            ExecuteAsync(new CheckpointPlaybackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
+
+        /// <summary>Periodically reloads the authoritative queue until cancellation. No playback ownership is implied.</summary>
+        public async Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken)
         {
-            if (_disposed || string.Equals(_sessionUserId, userId, StringComparison.Ordinal))
-                return;
-            _sessionUserId = userId;
-            _sessionEpoch++;
-            _snapshot = null;
-            _sessionCancellation.Cancel();
-            _sessionCancellation.Dispose();
-            _sessionCancellation = new CancellationTokenSource();
+            if (interval <= TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(interval), "Polling interval must be positive.");
+
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+            while (!linked.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(interval, linked.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                try
+                {
+                    await ReloadAsync(linked.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (OperationCanceledException)
+                {
+                    // A sign-out or account switch cancels only the current reload; polling may resume for the next session.
+                }
+                catch (UnauthorizedAccessException) when (_authentication.CurrentUser is null)
+                {
+                    // Stay quiet while signed out; the next poll can load the newly signed-in account.
+                }
+                catch (Exception exception)
+                {
+                    PublishError(exception);
+                }
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            lock (_stateLock)
+            {
+                if (_disposed)
+                    return;
+
+                _disposed = true;
+                _authentication.CurrentUserChanged -= OnCurrentUserChanged;
+                _sessionCancellation.Cancel();
+                _sessionCancellation.Dispose();
+            }
+
+            _lifetime.Cancel();
+            await _commands.WaitAsync().ConfigureAwait(false);
+            _commands.Release();
+            _commands.Dispose();
+            _lifetime.Dispose();
+        }
+
+        private async Task<HttpRequestMessage> CreateRequestAsync(
+            HttpMethod method,
+            string path,
+            CancellationToken cancellationToken)
+        {
+            var request = new HttpRequestMessage(method, path);
+
             try
             {
-                SessionReset?.Invoke();
+                var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (string.IsNullOrWhiteSpace(accessToken))
+                    throw new UnauthorizedAccessException("Sign in before using the remote playback queue.");
+
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                return request;
             }
-            catch (Exception exception)
+            catch
             {
-                PublishError(exception);
+                request.Dispose();
+                throw;
             }
         }
-    }
 
-    private static void ValidateSnapshot(PlaybackSnapshot snapshot)
-    {
-        if (snapshot.Version < 0 || snapshot.State is null || snapshot.Tracks is null || snapshot.State.Items is null ||
-            snapshot.State.Items.Any(entry => entry is null) || snapshot.Tracks.Any(track => track is null))
-            throw new InvalidDataException("The playback queue response did not contain a valid snapshot.");
-        if (!double.IsFinite(snapshot.State.PositionSeconds) || snapshot.State.PositionSeconds < 0 || snapshot.State.PositionRevision < 0)
-            throw new InvalidDataException("The playback queue response contained an invalid playback position.");
-        if (snapshot.State.CurrentEntryId is { } currentEntry && !snapshot.State.Items.Any(entry => entry.Id == currentEntry))
-            throw new InvalidDataException("The playback queue response referenced a current entry that is not in the queue.");
-        if (snapshot.State.Items.Select(entry => entry.Id).Distinct().Count() != snapshot.State.Items.Count)
-            throw new InvalidDataException("The playback queue response contained duplicate entry IDs.");
-        var trackIds = snapshot.Tracks.Select(track => track.Id).ToHashSet();
-        if (snapshot.State.Items.Any(entry => !trackIds.Contains(entry.TrackId)))
-            throw new InvalidDataException("The playback queue response omitted track details for a queue entry.");
-    }
-
-    private void PublishError(Exception exception)
-    {
-        try
+        private async Task<HttpResponseMessage> SendCommandWithRetryAsync(
+            string endpoint,
+            PlaybackCommandRequest command,
+            CancellationToken cancellationToken)
         {
-            Error?.Invoke(exception);
-        }
-        catch { }
-    }
+            var payload = JsonSerializer.SerializeToUtf8Bytes(command, PlaybackJsonContext.Default.PlaybackCommandRequest);
 
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
+            for (var attempt = 0; ; attempt++)
+            {
+                using var request = await CreateRequestAsync(
+                    HttpMethod.Post,
+                    endpoint,
+                    cancellationToken).ConfigureAwait(false);
+                request.Content = new ByteArrayContent(payload);
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+                try
+                {
+                    return await _httpClient.SendAsync(
+                        request,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
+                {
+                    // HttpClient timeout is an uncertain commit, so retry the identical command once.
+                }
+                catch (Exception exception)
+                    when (attempt == 0
+                        && !cancellationToken.IsCancellationRequested
+                        && exception is (HttpRequestException or IOException))
+                {
+                    // Preserve the request ID and payload when retrying an uncertain commit.
+                }
+            }
+        }
+
+        private static bool IsSafeToRetry(PlaybackOperation operation) =>
+            operation is SetPlayingPlaybackOperation or SeekPlaybackOperation or SettingsPlaybackOperation;
+
+        private static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (response.IsSuccessStatusCode)
+                return Task.CompletedTask;
+
+            throw new HttpRequestException(
+                $"Playback queue request failed with HTTP {(int)response.StatusCode}.",
+                null,
+                response.StatusCode);
+        }
+
+        private (long Epoch, CancellationToken Token) CreateSessionToken(
+            CancellationToken callerToken,
+            out CancellationTokenSource linked)
+        {
+            lock (_stateLock)
+            {
+                ThrowIfDisposed();
+
+                linked = CancellationTokenSource.CreateLinkedTokenSource(
+                    callerToken,
+                    _lifetime.Token,
+                    _sessionCancellation.Token);
+                return (_sessionEpoch, linked.Token);
+            }
+        }
+
+        private PlaybackSnapshot? GetSnapshotForEpoch(long epoch)
+        {
+            lock (_stateLock)
+                return _sessionEpoch == epoch ? _snapshot : null;
+        }
+
+        private bool IsCurrentEpoch(long epoch)
+        {
+            lock (_stateLock)
+                return !_disposed && _sessionEpoch == epoch;
+        }
+
+        private void PublishSnapshot(PlaybackSnapshot snapshot, long epoch)
+        {
+            lock (_stateLock)
+            {
+                if (_disposed
+                    || epoch != _sessionEpoch
+                    || (_snapshot is { } current && snapshot.Version <= current.Version))
+                    return;
+
+                _snapshot = snapshot;
+
+                try
+                {
+                    SnapshotChanged?.Invoke(snapshot);
+                }
+                catch (Exception exception)
+                {
+                    PublishError(exception);
+                }
+            }
+        }
+
+        private void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
+        {
+            var userId = _authentication.CurrentUser?.Id;
+
+            lock (_stateLock)
+            {
+                if (_disposed || string.Equals(_sessionUserId, userId, StringComparison.Ordinal))
+                    return;
+
+                _sessionUserId = userId;
+                _sessionEpoch++;
+                _snapshot = null;
+                _sessionCancellation.Cancel();
+                _sessionCancellation.Dispose();
+                _sessionCancellation = new CancellationTokenSource();
+
+                try
+                {
+                    SessionReset?.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    PublishError(exception);
+                }
+            }
+        }
+
+        private static void ValidateSnapshot(PlaybackSnapshot snapshot)
+        {
+            if (snapshot.Version < 0
+                || snapshot.State is null
+                || snapshot.Tracks is null
+                || snapshot.State.Items is null
+                || snapshot.State.Items.Any(entry => entry is null)
+                || snapshot.Tracks.Any(track => track is null))
+                throw new InvalidDataException("The playback queue response did not contain a valid snapshot.");
+
+            if (!double.IsFinite(snapshot.State.PositionSeconds)
+                || snapshot.State.PositionSeconds < 0
+                || snapshot.State.PositionRevision < 0)
+                throw new InvalidDataException("The playback queue response contained an invalid playback position.");
+
+            if (snapshot.State.CurrentEntryId is { } currentEntry
+                && !snapshot.State.Items.Any(entry => entry.Id == currentEntry))
+                throw new InvalidDataException(
+                    "The playback queue response referenced a current entry that is not in the queue.");
+
+            if (snapshot.State.Items.Select(entry => entry.Id).Distinct().Count() != snapshot.State.Items.Count)
+                throw new InvalidDataException("The playback queue response contained duplicate entry IDs.");
+
+            var trackIds = snapshot.Tracks.Select(track => track.Id).ToHashSet();
+
+            if (snapshot.State.Items.Any(entry => !trackIds.Contains(entry.TrackId)))
+                throw new InvalidDataException("The playback queue response omitted track details for a queue entry.");
+        }
+
+        private void PublishError(Exception exception)
+        {
+            try
+            {
+                Error?.Invoke(exception);
+            }
+            catch
+            {
+            }
+        }
+
+        private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
+    }
 }

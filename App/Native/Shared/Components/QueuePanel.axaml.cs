@@ -1,16 +1,17 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace Native.Shared.Components;
-
-public partial class QueuePanel : UserControl
+namespace Native.Shared.Components
 {
-    public event Action? CloseRequested;
-
-    public QueuePanel()
+    public partial class QueuePanel : UserControl
     {
-        InitializeComponent();
-    }
+        public event Action? CloseRequested;
 
-    private void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
+        public QueuePanel()
+        {
+            InitializeComponent();
+        }
+
+        private void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
+    }
 }

@@ -1,31 +1,39 @@
 using Native.Core.PlayBack;
 
-namespace Native.Core.Tests.Support;
-
-public sealed class TestPlayback : IMediaPlayback
+namespace Native.Core.Tests.Support
 {
-    public int PlayCalls { get; private set; }
-
-    public event Action<MediaPlaybackState>? StateChanged;
-
-    public event Action? Ended { add { } remove { } }
-
-    public Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
+    public sealed class TestPlayback : IMediaPlayback
     {
-        PlayCalls++;
-        StateChanged?.Invoke(new(true, 0, 123, Error: null));
-        return Task.CompletedTask;
+        public int PlayCalls { get; private set; }
+
+        public event Action<MediaPlaybackState>? StateChanged;
+
+        public event Action? Ended { add { } remove { } }
+
+        public Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
+        {
+            PlayCalls++;
+            StateChanged?.Invoke(new(true, 0, 123, Error: null));
+
+            return Task.CompletedTask;
+        }
+
+        public void Stop() => StateChanged?.Invoke(new(false, 0, 0, Error: null));
+
+        public void Pause() => StateChanged?.Invoke(new(false, 1, 123, Error: null));
+
+        public void Resume() => StateChanged?.Invoke(new(true, 1, 123, Error: null));
+
+        public void Seek(double positionSeconds)
+        {
+        }
+
+        public void SetVolume(double volume)
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
-
-    public void Stop() => StateChanged?.Invoke(new(false, 0, 0, Error: null));
-
-    public void Pause() => StateChanged?.Invoke(new(false, 1, 123, Error: null));
-
-    public void Resume() => StateChanged?.Invoke(new(true, 1, 123, Error: null));
-
-    public void Seek(double positionSeconds) { }
-
-    public void SetVolume(double volume) { }
-
-    public void Dispose() { }
 }

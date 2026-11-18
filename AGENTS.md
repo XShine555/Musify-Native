@@ -75,7 +75,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 | Rule | Limit or convention |
 | --- | --- |
-| Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `App/Native.Core/Features/Albums`; `Native.Shell` for `App/Native/Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`, and the visual harness uses `Native.VisualTests` with its folders. |
+| Namespaces | Declare with traditional brace-delimited syntax (`namespace X { ... }`), never file-scoped `namespace X;`. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `App/Native.Core/Features/Albums`; `Native.Shell` for `App/Native/Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`, and the visual harness uses `Native.VisualTests` with its folders. |
 | Types per file | One top-level type per file, and the file name is the type name. A private nested helper that only serves its file's type is allowed. |
 | Code-behind | View initialization and purely visual behavior only. Filtering, validation, saving, and state belong in view models. |
 | Navigation | Typed routes: `INavigationService.Navigate(NativeRoute.X)`. Never pass route names as strings. |
@@ -92,7 +92,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 - Do not replace `null` with empty strings, empty ids, fake objects, or arbitrary defaults.
 - Model finite, application-defined sets (visibility, upload stages, states, modes) with enums, never strings or string constants. Use one enum per concept, in its own file.
 - Model each operation with its own typed request. Do not use one request type with many mutually exclusive optional fields.
-- Do not use tuples such as `(string Name, int Count)` for parameters, return values, fields, or collection elements. Use a `record`, or a `private` nested record when only one type needs it, so the values have a name and a type that can evolve.
+- Do not use tuples such as `(string Name, int Count)` for parameters, return values, fields, or collection elements. Use a `record`, or a nested record when only one type needs it, so the values have a name and a type that can evolve.
 
 ### API client and contracts
 
@@ -124,10 +124,27 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 ### C# style
 
-- Use file-scoped namespaces that match the folder path, and one type per file named after the type.
-- Compare values and `null` explicitly with `==` and `!=`. Name boolean parameters descriptively and pass booleans as named arguments.
+- Declare namespaces with traditional brace-delimited syntax (`namespace X { }`), never file-scoped `namespace X;`. The namespace still equals the folder path, and each file has one type named after the file.
+- Compare values and `null` explicitly with `==` and `!=`, combining conditions with `&&` and `||`. Never use `is`, `is not`, `is null`, `is not null`, property patterns such as `is { } value` or `is not { } value`, or other pattern-matching shortcuts in conditions. Declare a variable and compare it explicitly instead:
+
+  ```csharp
+  // Wrong
+  if (_collection?.Playlist is not { } playlist)
+      return;
+
+  // Right
+  var playlist = _collection?.Playlist;
+  if (playlist == null)
+      return;
+  ```
+
+- Name boolean parameters descriptively and pass booleans as named arguments.
 - Use `_camelCase` for private fields and `OnXClicked` for event handlers.
-- Write comments only for decisions and constraints that the code does not make clear.
+- Avoid target-typed `new()`. Write the type explicitly: `new List<Track>()` or `var tracks = new List<Track>();`, not `List<Track> tracks = new();`.
+- Omit the `private` modifier: members of a class are private by default. Write access modifiers only when they change the visibility (`public`, `internal`, `protected`).
+- Do not use tuples, named or unnamed, for parameters, return values, fields, locals, or collection elements. Use a `record` (a nested record when only one type needs it).
+- Do not write comments or `/// <summary>` documentation by default. Add one only when it is strictly necessary: a decision, constraint, or workaround that the code and names cannot express. Never write comments that narrate what the next line does.
+- Log what matters for diagnosing the app, with the right level: `Debug` for detail that helps while developing (request flow, state transitions), `Information` for expected significant events (sign-in, sign-out, upload completed, playback session started), `Warning` for recoverable problems (a retry, a fallback, a stale response ignored), and `Error` for failures that the user sees or that lose data, always with the exception. Use structured message templates (`"Playlist {PlaylistId} not found"`), not string interpolation. Never log tokens, passwords, authorization codes, or other secrets. New code logs through `ILogger<T>` provided by `AppComposition`; replace `System.Diagnostics.Debug.WriteLine` when you touch code that uses it.
 - Leave one blank line between the members of a type: fields, events, properties, constructors, and methods, including the members of an interface. Do not stack member declarations on consecutive lines:
 
   ```csharp
@@ -157,14 +174,65 @@ These rules keep new code from drifting back toward the previous monolithic layo
   ```csharp
   // Wrong
   foreach (var item in items) collection.Add(item);
-  if (track is null) return;
+  if (track == null) return;
 
   // Right
   foreach (var item in items)
       collection.Add(item);
-  if (track is null)
+  if (track == null)
       return;
   ```
+
+### Formatting and separation into blocks
+
+Code must never be a dense sequence of statements without spacing. `dotnet format` normalizes whitespace but does not decide which statements belong together: whoever writes the code must write that separation. These rules apply to every model and every change, including small edits.
+
+- Write one statement per line. Never join statements with `;` on one line.
+- Inside a method, separate conceptual steps with one blank line: read inputs, validate, load data, change state, perform the external operation, and build or return the result.
+- Keep the statements of one step together. Do not put a blank line between every statement, and do not put the whole method in one block.
+- Leave a blank line after the closing `}` of a block (`if`, `foreach`, `using`, `try`, and so on) when another statement follows in the same scope. `else`, `catch`, `finally`, and the `while` of a `do` loop stay attached to their block.
+- Leave a blank line before the final `return` when it follows a different step. A method with only one step needs none.
+- Separate a guard clause (`if (...)` plus `return` or `throw`) from the code it protects.
+- Use exactly one blank line between blocks. No consecutive blank lines, and no blank line right after `{` or right before `}`.
+- Break long argument lists, conditions, object initializers, collection expressions, and LINQ chains across lines, one argument or clause per line, when a line passes about 120 characters or when that makes the parts easier to read.
+- Order `using` directives with `System` namespaces first, then packages, then project namespaces. Do not leave unused directives.
+- Before finishing, reread every touched method as a whole and check its blocks. Passing `dotnet format` does not mean the code is well organized.
+
+```csharp
+// Wrong
+public async Task<PlaylistWriteResult> RenamePlaylistAsync(Guid playlistId, string title, CancellationToken cancellationToken)
+{
+    var trimmedTitle = title.Trim();
+    if (trimmedTitle.Length == 0)
+        return PlaylistWriteResult.Invalid(UiText.PlaylistTitleRequired);
+    var playlist = await _api.Playlists.GetAsync(playlistId, cancellationToken);
+    if (playlist == null)
+        return PlaylistWriteResult.NotFound;
+    playlist = playlist with { Title = trimmedTitle }; await _api.Playlists.ChangeAsync(playlist, cancellationToken);
+    _store.Replace(playlist);
+    return PlaylistWriteResult.Saved(playlist);
+}
+
+// Right
+public async Task<PlaylistWriteResult> RenamePlaylistAsync(Guid playlistId, string title, CancellationToken cancellationToken)
+{
+    var trimmedTitle = title.Trim();
+    if (trimmedTitle.Length == 0)
+        return PlaylistWriteResult.Invalid(UiText.PlaylistTitleRequired);
+
+    var playlist = await _api.Playlists.GetAsync(playlistId, cancellationToken);
+    if (playlist == null)
+        return PlaylistWriteResult.NotFound;
+
+    playlist = playlist with { Title = trimmedTitle };
+    await _api.Playlists.ChangeAsync(playlist, cancellationToken);
+    _store.Replace(playlist);
+
+    return PlaylistWriteResult.Saved(playlist);
+}
+```
+
+The types in the example are illustrative, not existing APIs. The example separates input and validation, loading, the change, and the result. Do not add meaningless intermediate variables just to copy its shape.
 
 ### Platform code
 
@@ -212,7 +280,7 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 - The phase 8A `ScenarioFixture` pattern (one ordered multi-step scenario per class, one `[Theory]` case per recorded check) remains in the older tests. New tests use plain `[Fact]`s.
 - Mirror the source layout: view-model tests go in `Features/<Feature>/` (`Home` and `Profile` included), playback tests in `PlayBack/`, and existing areas keep their folder names.
 - A known product gap is documented in code as `[Fact(Skip = "Known gap: ...")]` and must also appear in the progress document. Do not encode a known bug as expected behavior.
-- Keep test files with CRLF line endings, file-scoped namespaces, and one top-level type per file.
+- Keep test files with CRLF line endings, brace-delimited namespaces, and one top-level type per file.
 
 ## Verification and delivery
 

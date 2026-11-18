@@ -1,6 +1,7 @@
-namespace Native.Core.Services.Ui;
-
-public interface IUiDispatcher
+namespace Native.Core.Services.Ui
 {
-    void Post(Action action);
+    public interface IUiDispatcher
+    {
+        void Post(Action action);
+    }
 }

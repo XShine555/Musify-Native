@@ -2,189 +2,204 @@ using Avalonia.Controls;
 using Native.Core.Services.Ui;
 using Native.Shared.Components;
 
-namespace Native.Shell.Services;
-
-public sealed class AvaloniaDialogService : IDialogService, IDisposable
+namespace Native.Shell.Services
 {
-    private readonly object _sync = new();
-
-    private readonly ContentControl _host;
-
-    private readonly IUiDispatcher _dispatcher;
-
-    private readonly Action<bool> _setBackgroundState;
-
-    private ConfirmationRequest? _active;
-
-    private bool _disposed;
-
-    public AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, Action<bool> setBackgroundState)
+    public sealed class AvaloniaDialogService : IDialogService, IDisposable
     {
-        _host = host;
-        _dispatcher = dispatcher;
-        _setBackgroundState = setBackgroundState;
-    }
+        private readonly object _sync = new();
 
-    public Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
-    {
-        if (cancellationToken.IsCancellationRequested)
-            return Task.FromResult(false);
-        ConfirmationRequest request;
-        lock (_sync)
+        private readonly ContentControl _host;
+
+        private readonly IUiDispatcher _dispatcher;
+
+        private readonly Action<bool> _setBackgroundState;
+
+        private ConfirmationRequest? _active;
+
+        private bool _disposed;
+
+        public AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, Action<bool> setBackgroundState)
         {
-            if (_disposed || _active is not null || _host.Content is not null)
+            _host = host;
+            _dispatcher = dispatcher;
+            _setBackgroundState = setBackgroundState;
+        }
+
+        public Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
                 return Task.FromResult(false);
-            var panel = new ConfirmationPanel { Message = message };
-            request = new ConfirmationRequest(panel);
-            request.ConfirmedHandler = (_, _) => Finish(request, true);
-            request.CancelledHandler = (_, _) => Finish(request, false);
-            request.OnCleaned = () =>
+
+            ConfirmationRequest request;
+            lock (_sync)
             {
-                lock (_sync)
+                if (_disposed || _active is not null || _host.Content is not null)
+                    return Task.FromResult(false);
+
+                var panel = new ConfirmationPanel { Message = message };
+                request = new ConfirmationRequest(panel);
+                request.ConfirmedHandler = (_, _) => Finish(request, true);
+                request.CancelledHandler = (_, _) => Finish(request, false);
+                request.OnCleaned = () =>
                 {
-                    if (ReferenceEquals(_active, request))
-                        _active = null;
-                    if (ReferenceEquals(_host.Content, panel))
+                    lock (_sync)
                     {
-                        _host.Content = null;
-                        _host.IsVisible = false;
+                        if (ReferenceEquals(_active, request))
+                            _active = null;
+                        if (ReferenceEquals(_host.Content, panel))
+                        {
+                            _host.Content = null;
+                            _host.IsVisible = false;
+                        }
+
+                        _setBackgroundState(false);
                     }
-                    _setBackgroundState(false);
-                }
-            };
-            _active = request;
-            panel.Confirmed += request.ConfirmedHandler;
-            panel.Cancelled += request.CancelledHandler;
-            _host.Content = panel;
-            _host.IsVisible = true;
-            _setBackgroundState(true);
-            panel.IsOpen = true;
-        }
+                };
 
-        if (cancellationToken.CanBeCanceled)
-        {
-            var registration = cancellationToken.Register(() =>
+                _active = request;
+                panel.Confirmed += request.ConfirmedHandler;
+                panel.Cancelled += request.CancelledHandler;
+                _host.Content = panel;
+                _host.IsVisible = true;
+                _setBackgroundState(true);
+                panel.IsOpen = true;
+            }
+
+            if (cancellationToken.CanBeCanceled)
             {
-                request.Resolve(false);
-                try
+                var registration = cancellationToken.Register(() =>
                 {
-                    _dispatcher.Post(request.Cleanup);
-                }
-                catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
-                {
-                    request.Abandon();
-                    Forget(request);
-                }
-            });
-            request.SetRegistration(registration);
-        }
-        return request.Result.Task;
-    }
+                    request.Resolve(false);
 
-    public void Dispose()
-    {
-        ConfirmationRequest? request;
-        lock (_sync)
+                    try
+                    {
+                        _dispatcher.Post(request.Cleanup);
+                    }
+                    catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
+                    {
+                        request.Abandon();
+                        Forget(request);
+                    }
+                });
+
+                request.SetRegistration(registration);
+            }
+
+            return request.Result.Task;
+        }
+
+        public void Dispose()
         {
-            if (_disposed)
+            ConfirmationRequest? request;
+            lock (_sync)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+                request = _active;
+            }
+
+            if (request is null)
                 return;
-            _disposed = true;
-            request = _active;
-        }
-        if (request is null)
-            return;
-        request.Resolve(false);
-        try
-        {
-            _dispatcher.Post(request.Cleanup);
-        }
-        catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
-        {
-            request.Abandon();
-            Forget(request);
-        }
-    }
 
-    private void Finish(ConfirmationRequest request, bool confirmed)
-    {
-        lock (_sync)
-            request.Resolve(confirmed && !_disposed);
-        request.Cleanup();
-    }
+            request.Resolve(false);
 
-    private void Forget(ConfirmationRequest request)
-    {
-        lock (_sync)
-            if (ReferenceEquals(_active, request))
-                _active = null;
-    }
-
-    private sealed class ConfirmationRequest(ConfirmationPanel panel)
-    {
-        private int _resolved;
-
-        private int _cleaned;
-
-        private int _released;
-
-        private CancellationTokenRegistration _registration;
-
-        private bool _hasRegistration;
-
-        public ConfirmationPanel Panel { get; } = panel;
-
-        public TaskCompletionSource<bool> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public EventHandler? ConfirmedHandler { get; set; }
-
-        public EventHandler? CancelledHandler { get; set; }
-
-        public Action? OnCleaned { get; set; }
-
-        public void SetRegistration(CancellationTokenRegistration registration)
-        {
-            _registration = registration;
-            _hasRegistration = true;
-            if (Volatile.Read(ref _resolved) != 0)
-                registration.Dispose();
+            try
+            {
+                _dispatcher.Post(request.Cleanup);
+            }
+            catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
+            {
+                request.Abandon();
+                Forget(request);
+            }
         }
 
-        public void Resolve(bool confirmed)
+        private void Finish(ConfirmationRequest request, bool confirmed)
         {
-            if (Interlocked.Exchange(ref _resolved, 1) == 0)
-                Result.TrySetResult(confirmed);
+            lock (_sync)
+                request.Resolve(confirmed && !_disposed);
+            request.Cleanup();
         }
 
-        public void Cleanup()
+        private void Forget(ConfirmationRequest request)
         {
-            if (Interlocked.Exchange(ref _cleaned, 1) != 0)
-                return;
-            ReleaseHandlersAndRegistration();
-            Panel.IsOpen = false;
-            OnCleaned?.Invoke();
-            OnCleaned = null;
+            lock (_sync)
+                if (ReferenceEquals(_active, request))
+                    _active = null;
         }
 
-        public void Abandon()
+        private sealed class ConfirmationRequest(ConfirmationPanel panel)
         {
-            if (Interlocked.Exchange(ref _cleaned, 1) != 0)
-                return;
-            ReleaseHandlersAndRegistration();
-            OnCleaned = null;
-        }
+            private int _resolved;
 
-        private void ReleaseHandlersAndRegistration()
-        {
-            if (Interlocked.Exchange(ref _released, 1) != 0)
-                return;
-            if (ConfirmedHandler is not null)
-                Panel.Confirmed -= ConfirmedHandler;
-            if (CancelledHandler is not null)
-                Panel.Cancelled -= CancelledHandler;
-            ConfirmedHandler = null;
-            CancelledHandler = null;
-            if (_hasRegistration)
-                _registration.Dispose();
+            private int _cleaned;
+
+            private int _released;
+
+            private CancellationTokenRegistration _registration;
+
+            private bool _hasRegistration;
+
+            public ConfirmationPanel Panel { get; } = panel;
+
+            public TaskCompletionSource<bool> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public EventHandler? ConfirmedHandler { get; set; }
+
+            public EventHandler? CancelledHandler { get; set; }
+
+            public Action? OnCleaned { get; set; }
+
+            public void SetRegistration(CancellationTokenRegistration registration)
+            {
+                _registration = registration;
+                _hasRegistration = true;
+                if (Volatile.Read(ref _resolved) != 0)
+                    registration.Dispose();
+            }
+
+            public void Resolve(bool confirmed)
+            {
+                if (Interlocked.Exchange(ref _resolved, 1) == 0)
+                    Result.TrySetResult(confirmed);
+            }
+
+            public void Cleanup()
+            {
+                if (Interlocked.Exchange(ref _cleaned, 1) != 0)
+                    return;
+
+                ReleaseHandlersAndRegistration();
+                Panel.IsOpen = false;
+                OnCleaned?.Invoke();
+                OnCleaned = null;
+            }
+
+            public void Abandon()
+            {
+                if (Interlocked.Exchange(ref _cleaned, 1) != 0)
+                    return;
+
+                ReleaseHandlersAndRegistration();
+                OnCleaned = null;
+            }
+
+            private void ReleaseHandlersAndRegistration()
+            {
+                if (Interlocked.Exchange(ref _released, 1) != 0)
+                    return;
+
+                if (ConfirmedHandler is not null)
+                    Panel.Confirmed -= ConfirmedHandler;
+                if (CancelledHandler is not null)
+                    Panel.Cancelled -= CancelledHandler;
+                ConfirmedHandler = null;
+                CancelledHandler = null;
+
+                if (_hasRegistration)
+                    _registration.Dispose();
+            }
         }
     }
 }

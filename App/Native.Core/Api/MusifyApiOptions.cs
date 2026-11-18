@@ -1,19 +1,22 @@
 using Native.Core.Services.Configuration;
 
-namespace Native.Core.Api;
-
-public sealed record MusifyApiOptions(Uri BaseAddress)
+namespace Native.Core.Api
 {
-    public static MusifyApiOptions FromEnvironment()
+    public sealed record MusifyApiOptions(Uri BaseAddress)
     {
-        var configuredAddress = NativeConfiguration.GetValue("MUSIFY_API_BASE_URL", "apiBaseUrl");
-        if (!Uri.TryCreate(configuredAddress, UriKind.Absolute, out var baseAddress) ||
-            (baseAddress.Scheme != Uri.UriSchemeHttp && baseAddress.Scheme != Uri.UriSchemeHttps) ||
-            !string.IsNullOrEmpty(baseAddress.UserInfo))
+        public static MusifyApiOptions FromEnvironment()
         {
-            throw new InvalidOperationException("Set MUSIFY_API_BASE_URL to the configured Musify API HTTP(S) base URL.");
-        }
+            var configuredAddress = NativeConfiguration.GetValue("MUSIFY_API_BASE_URL", "apiBaseUrl");
 
-        return new MusifyApiOptions(new Uri(baseAddress.AbsoluteUri.TrimEnd('/') + "/"));
+            if (!Uri.TryCreate(configuredAddress, UriKind.Absolute, out var baseAddress) ||
+                (baseAddress.Scheme != Uri.UriSchemeHttp && baseAddress.Scheme != Uri.UriSchemeHttps) ||
+                !string.IsNullOrEmpty(baseAddress.UserInfo))
+            {
+                throw new InvalidOperationException(
+                    "Set MUSIFY_API_BASE_URL to the configured Musify API HTTP(S) base URL.");
+            }
+
+            return new MusifyApiOptions(new Uri(baseAddress.AbsoluteUri.TrimEnd('/') + "/"));
+        }
     }
 }

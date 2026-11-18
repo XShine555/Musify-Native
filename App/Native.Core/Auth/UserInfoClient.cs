@@ -2,32 +2,42 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Native.Core.Models.Users;
 
-namespace Native.Core.Auth;
-
-/// <summary>Reads the signed-in user's subject and display name from the OIDC userinfo endpoint.</summary>
-internal sealed class UserInfoClient(HttpClient httpClient)
+namespace Native.Core.Auth
 {
-    public async Task<AuthenticatedUser> GetCurrentUserAsync(Uri userInfoEndpoint, string accessToken, CancellationToken cancellationToken)
+    /// <summary>Reads the signed-in user's subject and display name from the OIDC userinfo endpoint.</summary>
+    internal sealed class UserInfoClient(HttpClient httpClient)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        public async Task<AuthenticatedUser> GetCurrentUserAsync(
+            Uri userInfoEndpoint,
+            string accessToken,
+            CancellationToken cancellationToken)
         {
-            using var errorDocument = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            var errorCode = OidcJson.ReadString(errorDocument.RootElement, "error");
-            throw new OidcTokenEndpointException(response.StatusCode, errorCode);
-        }
+            using var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
 
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-        var root = document.RootElement;
-        var subject = OidcJson.ReadString(root, "sub");
-        if (string.IsNullOrWhiteSpace(subject))
-        {
-            throw new InvalidDataException("The OIDC userinfo response did not include a subject.");
-        }
+            if (!response.IsSuccessStatusCode)
+            {
+                using var errorDocument = await JsonDocument.ParseAsync(
+                    await response.Content.ReadAsStreamAsync(cancellationToken),
+                    cancellationToken: cancellationToken);
+                var errorCode = OidcJson.ReadString(errorDocument.RootElement, "error");
+                throw new OidcTokenEndpointException(response.StatusCode, errorCode);
+            }
 
-        var name = OidcJson.ReadString(root, "name") ?? OidcJson.ReadString(root, "preferred_username") ?? subject;
-        return new AuthenticatedUser(subject, name);
+            using var document = await JsonDocument.ParseAsync(
+                await response.Content.ReadAsStreamAsync(cancellationToken),
+                cancellationToken: cancellationToken);
+            var root = document.RootElement;
+            var subject = OidcJson.ReadString(root, "sub");
+
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                throw new InvalidDataException("The OIDC userinfo response did not include a subject.");
+            }
+
+            var name = OidcJson.ReadString(root, "name") ?? OidcJson.ReadString(root, "preferred_username") ?? subject;
+            return new AuthenticatedUser(subject, name);
+        }
     }
 }

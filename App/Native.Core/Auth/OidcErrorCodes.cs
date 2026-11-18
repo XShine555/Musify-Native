@@ -1,9 +1,10 @@
-namespace Native.Core.Auth;
-
-/// <summary>OAuth error codes that change how a rejected refresh token is handled.</summary>
-internal static class OidcErrorCodes
+namespace Native.Core.Auth
 {
-    public const string InvalidGrant = "invalid_grant";
+    /// <summary>OAuth error codes that change how a rejected refresh token is handled.</summary>
+    internal static class OidcErrorCodes
+    {
+        public const string InvalidGrant = "invalid_grant";
 
-    public const string InvalidClient = "invalid_client";
+        public const string InvalidClient = "invalid_client";
+    }
 }

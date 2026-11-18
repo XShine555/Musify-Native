@@ -4,54 +4,58 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Native.Core.Services.Navigation;
 
-namespace Native.Shared.Components;
-
-public partial class BottomNavigation : UserControl
+namespace Native.Shared.Components
 {
-    private NativeRoute _activePage = NativeRoute.Home;
-
-    public event Action<NativeRoute>? PageRequested;
-
-    public BottomNavigation()
+    public partial class BottomNavigation : UserControl
     {
-        InitializeComponent();
-        SizeChanged += OnSizeChanged;
-        Loaded += (_, _) => SetActivePage(_activePage);
-    }
+        private NativeRoute _activePage = NativeRoute.Home;
 
-    public void SetActivePage(NativeRoute page)
-    {
-        _activePage = page;
-        SetActive(HomeNavigation, page == NativeRoute.Home, "Home", "HomeActive");
-        SetActive(ExploreNavigation, page == NativeRoute.Explore, "Explore", "ExploreActive");
-        SetActive(LibraryNavigation, page is NativeRoute.Library or NativeRoute.Albums or NativeRoute.Favorites or NativeRoute.Music,
-            "Library", "LibraryActive");
-        SetActive(ProfileNavigation, page is NativeRoute.Account or NativeRoute.UserProfile, "User", "User");
-    }
+        public event Action<NativeRoute>? PageRequested;
 
-    private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (sender is not Button button || button.Tag is not NativeRoute page)
+        public BottomNavigation()
         {
-            return;
+            InitializeComponent();
+            SizeChanged += OnSizeChanged;
+            Loaded += (_, _) => SetActivePage(_activePage);
         }
 
-        PageRequested?.Invoke(page);
-    }
-
-    private void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
-    {
-        NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
-            ? new Avalonia.Thickness(0, 8, 0, 8)
-            : new Avalonia.Thickness(0, 8, 0, 16);
-    }
-
-    private static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
-    {
-        button.Classes.Set("active", isActive);
-        if (button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault() is { } icon)
+        public void SetActivePage(NativeRoute page)
         {
-            icon.Kind = defaultIcon;
+            _activePage = page;
+            SetActive(HomeNavigation, page == NativeRoute.Home, "Home", "HomeActive");
+            SetActive(ExploreNavigation, page == NativeRoute.Explore, "Explore", "ExploreActive");
+            SetActive(
+                LibraryNavigation,
+                page is NativeRoute.Library or NativeRoute.Albums or NativeRoute.Favorites or NativeRoute.Music,
+                "Library",
+                "LibraryActive");
+            SetActive(ProfileNavigation, page is NativeRoute.Account or NativeRoute.UserProfile, "User", "User");
+        }
+
+        private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is not Button button || button.Tag is not NativeRoute page)
+            {
+                return;
+            }
+
+            PageRequested?.Invoke(page);
+        }
+
+        private void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
+        {
+            NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
+                ? new Avalonia.Thickness(0, 8, 0, 8)
+                : new Avalonia.Thickness(0, 8, 0, 16);
+        }
+
+        private static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
+        {
+            button.Classes.Set("active", isActive);
+            if (button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault() is { } icon)
+            {
+                icon.Kind = defaultIcon;
+            }
         }
     }
 }

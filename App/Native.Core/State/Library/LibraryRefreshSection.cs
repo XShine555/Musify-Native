@@ -1,9 +1,10 @@
-namespace Native.Core.State.Library;
-
-internal enum LibraryRefreshSection
+namespace Native.Core.State.Library
 {
-    OwnedTracks,
-    Favorites,
-    Playlists,
-    Albums
+    internal enum LibraryRefreshSection
+    {
+        OwnedTracks,
+        Favorites,
+        Playlists,
+        Albums
+    }
 }

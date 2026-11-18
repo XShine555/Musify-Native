@@ -3,21 +3,24 @@ using System.Text;
 using System.Text.Json;
 using Native.Core.Models.Shared;
 
-namespace Native.Core.Tests.Support;
-
-public static class TestResponses
+namespace Native.Core.Tests.Support
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    public static class TestResponses
+    {
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static HttpResponseMessage Json<T>(T value, HttpStatusCode statusCode) =>
-        JsonText(JsonSerializer.Serialize(value, JsonOptions), statusCode);
+        public static HttpResponseMessage Json<T>(T value, HttpStatusCode statusCode) =>
+            JsonText(JsonSerializer.Serialize(value, JsonOptions), statusCode);
 
-    public static HttpResponseMessage JsonText(string value, HttpStatusCode statusCode) =>
-        new(statusCode) { Content = new StringContent(value, Encoding.UTF8, "application/json") };
+        public static HttpResponseMessage JsonText(string value, HttpStatusCode statusCode) =>
+            new(statusCode) { Content = new StringContent(value, Encoding.UTF8, "application/json") };
 
-    public static HttpResponseMessage Page<T>(IReadOnlyList<T> items, int? totalCount,
-        int pageNumber, bool hasNextPage) =>
-        Json(new Page<T>(items, pageNumber, 50, 1, totalCount ?? items.Count, pageNumber > 1, hasNextPage), statusCode: HttpStatusCode.OK);
+        public static HttpResponseMessage Page<T>(IReadOnlyList<T> items, int? totalCount,
+            int pageNumber, bool hasNextPage) =>
+            Json(
+                new Page<T>(items, pageNumber, 50, 1, totalCount ?? items.Count, pageNumber > 1, hasNextPage),
+                statusCode: HttpStatusCode.OK);
 
-    public static HttpResponseMessage Empty(HttpStatusCode statusCode) => new(statusCode);
+        public static HttpResponseMessage Empty(HttpStatusCode statusCode) => new(statusCode);
+    }
 }

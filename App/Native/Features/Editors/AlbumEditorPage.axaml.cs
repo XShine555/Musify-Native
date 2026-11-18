@@ -1,104 +1,117 @@
-using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
-using Native.Core.Services.Ui;
 using Native.Core.Features.Library;
+using Native.Core.Services.Ui;
 using Native.Core.ViewModels;
 
-namespace Native.Features.Editors;
-
-public partial class AlbumEditorPage : UserControl
+namespace Native.Features.Editors
 {
-    private Bitmap? _preview;
-
-    private CancellationTokenSource? _filePickerCancellation;
-
-    public IFilePickerService? FilePickerService { get; set; }
-
-    public AlbumEditorPage()
+    public partial class AlbumEditorPage : UserControl
     {
-        InitializeComponent();
-        SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
-        DetachedFromVisualTree += (_, _) =>
+        private Bitmap? _preview;
+
+        private CancellationTokenSource? _filePickerCancellation;
+
+        public IFilePickerService? FilePickerService { get; set; }
+
+        public AlbumEditorPage()
         {
-            _filePickerCancellation?.Cancel();
-            DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
-            _preview?.Dispose();
-            _preview = null;
-        };
-    }
+            InitializeComponent();
+            SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
 
-    // Mirrors the web's wrapping flex row: the 190 px search sits to the right of the title when both fit,
-    // and drops under it (left-aligned) when the panel is narrow.
-    private void UpdateSongHeading()
-    {
-        const double searchWidth = 190, gap = 16;
-        var titleWidth = AvailableSongsTitle.DesiredSize.Width;
-        var fitsOnOneLine = SongHeading.Bounds.Width >= titleWidth + gap + searchWidth;
-        SongHeading.ColumnDefinitions[1].Width = fitsOnOneLine ? GridLength.Auto : new GridLength(0);
-        SongHeading.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-        if (SongHeading.RowDefinitions.Count == 0)
-        {
-            SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        }
-        Grid.SetColumn(SongSearchSurface, fitsOnOneLine ? 1 : 0);
-        Grid.SetRow(SongSearchSurface, fitsOnOneLine ? 0 : 1);
-        SongSearchSurface.HorizontalAlignment = fitsOnOneLine
-            ? Avalonia.Layout.HorizontalAlignment.Right
-            : Avalonia.Layout.HorizontalAlignment.Left;
-        SongSearchSurface.Margin = new Thickness(0, fitsOnOneLine ? 0 : gap, 0, 0);
-    }
-
-    private void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
-            viewModel.Editor.Album.AddSong(track);
-    }
-
-    private void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
-            viewModel.Editor.Album.RemoveSong(track);
-    }
-
-    private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
-    {
-        if (FilePickerService is not { } filePicker)
-            return;
-        if (DataContext is not LibraryViewModel viewModel)
-            return;
-        _filePickerCancellation?.Cancel();
-        using var pickerCancellation = new CancellationTokenSource();
-        _filePickerCancellation = pickerCancellation;
-        try
-        {
-            if (await filePicker.PickImageAsync(ImagePickerPurpose.AlbumCover, pickerCancellation.Token) is { } selectedAsset &&
-                !pickerCancellation.IsCancellationRequested && TopLevel.GetTopLevel(this) is not null)
+            DetachedFromVisualTree += (_, _) =>
             {
-                await using var stream = await selectedAsset.OpenRead();
-                var preview = new Bitmap(stream);
-                if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null)
-                {
-                    preview.Dispose();
-                    return;
-                }
-                viewModel.Editor.Album.SetCover(selectedAsset);
-                DesktopCoverPreview.Source = MobileCoverPreview.Source = preview;
+                _filePickerCancellation?.Cancel();
+                DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
                 _preview?.Dispose();
-                _preview = preview;
+                _preview = null;
+            };
+        }
+
+        // Mirrors the web's wrapping flex row: the 190 px search sits to the right of the title when both fit,
+        // and drops under it (left-aligned) when the panel is narrow.
+        private void UpdateSongHeading()
+        {
+            const double searchWidth = 190, gap = 16;
+            var titleWidth = AvailableSongsTitle.DesiredSize.Width;
+            var fitsOnOneLine = SongHeading.Bounds.Width >= titleWidth + gap + searchWidth;
+
+            SongHeading.ColumnDefinitions[1].Width = fitsOnOneLine ? GridLength.Auto : new GridLength(0);
+            SongHeading.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+
+            if (SongHeading.RowDefinitions.Count == 0)
+            {
+                SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             }
+
+            Grid.SetColumn(SongSearchSurface, fitsOnOneLine ? 1 : 0);
+            Grid.SetRow(SongSearchSurface, fitsOnOneLine ? 0 : 1);
+            SongSearchSurface.HorizontalAlignment = fitsOnOneLine
+                ? Avalonia.Layout.HorizontalAlignment.Right
+                : Avalonia.Layout.HorizontalAlignment.Left;
+            SongSearchSurface.Margin = new Thickness(0, fitsOnOneLine ? 0 : gap, 0, 0);
         }
-        catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested) { }
-        catch (Exception exception)
+
+        private void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            viewModel.Editor.Album.ShowValidation($"Unable to open the selected cover image: {exception.Message}");
+            if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
+                viewModel.Editor.Album.AddSong(track);
         }
-        finally
+
+        private void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
-                _filePickerCancellation = null;
+            if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
+                viewModel.Editor.Album.RemoveSong(track);
+        }
+
+        private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            if (FilePickerService is not { } filePicker)
+                return;
+            if (DataContext is not LibraryViewModel viewModel)
+                return;
+
+            _filePickerCancellation?.Cancel();
+            using var pickerCancellation = new CancellationTokenSource();
+            _filePickerCancellation = pickerCancellation;
+            try
+            {
+                if (await filePicker.PickImageAsync(
+                        ImagePickerPurpose.AlbumCover,
+                        pickerCancellation.Token) is { } selectedAsset
+                    && !pickerCancellation.IsCancellationRequested
+                    && TopLevel.GetTopLevel(this) is not null)
+                {
+                    await using var stream = await selectedAsset.OpenRead();
+                    var preview = new Bitmap(stream);
+
+                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null)
+                    {
+                        preview.Dispose();
+                        return;
+                    }
+
+                    viewModel.Editor.Album.SetCover(selectedAsset);
+                    DesktopCoverPreview.Source = MobileCoverPreview.Source = preview;
+                    _preview?.Dispose();
+                    _preview = preview;
+                }
+            }
+            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                viewModel.Editor.Album.ShowValidation($"Unable to open the selected cover image: {exception.Message}");
+            }
+            finally
+            {
+                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
+                    _filePickerCancellation = null;
+            }
         }
     }
 }

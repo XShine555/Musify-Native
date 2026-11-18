@@ -1,7 +1,8 @@
-namespace Native.Core.Features.Editors;
-
-public enum PlaylistVisibility
+namespace Native.Core.Features.Editors
 {
-    Private,
-    Public
+    public enum PlaylistVisibility
+    {
+        Private,
+        Public
+    }
 }

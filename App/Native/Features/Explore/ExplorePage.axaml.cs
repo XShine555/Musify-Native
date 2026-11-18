@@ -1,20 +1,21 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace Native.Features.Explore;
-
-public partial class ExplorePage : UserControl
+namespace Native.Features.Explore
 {
-    public event Action<string>? GenreSelected;
-
-    public ExplorePage()
+    public partial class ExplorePage : UserControl
     {
-        InitializeComponent();
-    }
+        public event Action<string>? GenreSelected;
 
-    private void OnGenreClicked(object? sender, RoutedEventArgs eventArgs)
-    {
-        if (sender is Button { Tag: string genre } && !string.IsNullOrWhiteSpace(genre))
-            GenreSelected?.Invoke(genre);
+        public ExplorePage()
+        {
+            InitializeComponent();
+        }
+
+        private void OnGenreClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is Button { Tag: string genre } && !string.IsNullOrWhiteSpace(genre))
+                GenreSelected?.Invoke(genre);
+        }
     }
 }

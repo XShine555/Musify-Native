@@ -4,120 +4,170 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Native.Core.ViewModels;
 using Native.Core.Models.Tracks;
+using Native.Core.ViewModels;
 
-namespace Native.Shared.Components;
-
-public sealed class LikeIcon : UserControl
+namespace Native.Shared.Components
 {
-    public static readonly StyledProperty<TrackViewModel?> TrackProperty = AvaloniaProperty.Register<LikeIcon, TrackViewModel?>(nameof(Track));
-
-    public static readonly StyledProperty<double> SizeProperty = AvaloniaProperty.Register<LikeIcon, double>(nameof(Size), 24);
-
-    public static readonly StyledProperty<Vector> ArtworkScaleProperty = AvaloniaProperty.Register<LikeIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
-
-    private readonly MusifyIcon _icon = new() { Kind = "Heart", RenderTransform = new ScaleTransform(1, 1), RenderTransformOrigin = RelativePoint.Center };
-
-    private TrackViewModel? _observedTrack;
-
-    private CancellationTokenSource? _animation;
-
-    private bool _attached;
-
-    public TrackViewModel? Track { get => GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
-
-    public double Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
-
-    public Vector ArtworkScale { get => GetValue(ArtworkScaleProperty); set => SetValue(ArtworkScaleProperty, value); }
-
-    public LikeIcon()
+    public sealed class LikeIcon : UserControl
     {
-        Content = _icon;
-        AttachedToVisualTree += (_, _) =>
+        public static readonly StyledProperty<TrackViewModel?> TrackProperty =
+            AvaloniaProperty.Register<LikeIcon, TrackViewModel?>(nameof(Track));
+
+        public static readonly StyledProperty<double> SizeProperty =
+            AvaloniaProperty.Register<LikeIcon, double>(nameof(Size), 24);
+
+        public static readonly StyledProperty<Vector> ArtworkScaleProperty =
+            AvaloniaProperty.Register<LikeIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
+
+        private readonly MusifyIcon _icon = new()
         {
-            _attached = true;
-            ObserveTrack();
+            Kind = "Heart",
+            RenderTransform = new ScaleTransform(1, 1),
+            RenderTransformOrigin = RelativePoint.Center
         };
-        DetachedFromVisualTree += (_, _) =>
+
+        private TrackViewModel? _observedTrack;
+
+        private CancellationTokenSource? _animation;
+
+        private bool _attached;
+
+        public TrackViewModel? Track
         {
-            _attached = false;
+            get => GetValue(TrackProperty);
+            set => SetValue(TrackProperty, value);
+        }
+
+        public double Size
+        {
+            get => GetValue(SizeProperty);
+            set => SetValue(SizeProperty, value);
+        }
+
+        public Vector ArtworkScale
+        {
+            get => GetValue(ArtworkScaleProperty);
+            set => SetValue(ArtworkScaleProperty, value);
+        }
+
+        public LikeIcon()
+        {
+            Content = _icon;
+
+            AttachedToVisualTree += (_, _) =>
+            {
+                _attached = true;
+                ObserveTrack();
+            };
+
+            DetachedFromVisualTree += (_, _) =>
+            {
+                _attached = false;
+                StopObserving();
+                CancelAnimation();
+            };
+
+            UpdateSize();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == TrackProperty)
+                ObserveTrack();
+            if (change.Property == SizeProperty || change.Property == ArtworkScaleProperty)
+                UpdateSize();
+        }
+
+        private void UpdateSize()
+        {
+            Width = Height = _icon.Size = Size;
+            _icon.ArtworkScale = ArtworkScale;
+        }
+
+        private void StopObserving()
+        {
+            if (_observedTrack is not null)
+                _observedTrack.PropertyChanged -= OnTrackChanged;
+            _observedTrack = null;
+        }
+
+        private void ObserveTrack()
+        {
             StopObserving();
             CancelAnimation();
-        };
-        UpdateSize();
-    }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == TrackProperty)
-            ObserveTrack();
-        if (change.Property == SizeProperty || change.Property == ArtworkScaleProperty)
-            UpdateSize();
-    }
+            if (_attached && Track is { } track)
+            {
+                _observedTrack = track;
+                track.PropertyChanged += OnTrackChanged;
+            }
 
-    private void UpdateSize()
-    {
-        Width = Height = _icon.Size = Size;
-        _icon.ArtworkScale = ArtworkScale;
-    }
-
-    private void StopObserving()
-    {
-        if (_observedTrack is not null)
-            _observedTrack.PropertyChanged -= OnTrackChanged;
-        _observedTrack = null;
-    }
-
-    private void ObserveTrack()
-    {
-        StopObserving();
-        CancelAnimation();
-        if (_attached && Track is { } track)
-        {
-            _observedTrack = track;
-            track.PropertyChanged += OnTrackChanged;
+            UpdateState();
         }
-        UpdateState();
-    }
 
-    private void UpdateState()
-    {
-        var liked = Track?.IsLiked == true;
-        _icon.Kind = liked ? "LikeFilled" : "Heart";
-        _icon.Bind(MusifyIcon.ForegroundProperty, this.GetResourceObservable(liked ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary"));
-    }
-
-    private void OnTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
-    {
-        if (eventArgs.PropertyName != nameof(TrackViewModel.IsLiked))
-            return;
-        UpdateState();
-        Animate(Track?.IsLiked == true);
-    }
-
-    private void CancelAnimation()
-    {
-        _animation?.Cancel();
-        _animation?.Dispose();
-        _animation = null;
-        if (_icon.RenderTransform is ScaleTransform transform)
-            transform.ScaleX = transform.ScaleY = 1;
-    }
-
-    private async void Animate(bool liked)
-    {
-        CancelAnimation();
-        var cancellation = new CancellationTokenSource();
-        _animation = cancellation;
-        var animation = new Animation { Duration = TimeSpan.FromMilliseconds(liked ? 280 : 240), Easing = new SplineEasing(0.22, 1, 0.36, 1) };
-        foreach (var (cue, scale) in liked ? new[] { (0.0, 0.92), (0.45, 1.06), (0.75, 0.99), (1.0, 1.0) } : new[] { (0.0, 1.04), (0.5, 0.98), (1.0, 1.0) })
-            animation.Children.Add(new KeyFrame { Cue = new Cue(cue), Setters = { new Setter(ScaleTransform.ScaleXProperty, scale), new Setter(ScaleTransform.ScaleYProperty, scale) } });
-        try
+        private void UpdateState()
         {
-            await animation.RunAsync(_icon, cancellation.Token);
+            var liked = Track?.IsLiked == true;
+            _icon.Kind = liked ? "LikeFilled" : "Heart";
+            _icon.Bind(
+                MusifyIcon.ForegroundProperty,
+                this.GetResourceObservable(liked ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary"));
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+
+        private void OnTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName != nameof(TrackViewModel.IsLiked))
+                return;
+
+            UpdateState();
+            Animate(Track?.IsLiked == true);
+        }
+
+        private void CancelAnimation()
+        {
+            _animation?.Cancel();
+            _animation?.Dispose();
+            _animation = null;
+
+            if (_icon.RenderTransform is ScaleTransform transform)
+                transform.ScaleX = transform.ScaleY = 1;
+        }
+
+        private async void Animate(bool liked)
+        {
+            CancelAnimation();
+
+            var cancellation = new CancellationTokenSource();
+            _animation = cancellation;
+
+            var animation = new Animation
+            {
+                Duration = TimeSpan.FromMilliseconds(liked ? 280 : 240),
+                Easing = new SplineEasing(0.22, 1, 0.36, 1)
+            };
+            foreach (var (cue, scale) in liked
+                ? new[] { (0.0, 0.92), (0.45, 1.06), (0.75, 0.99), (1.0, 1.0) }
+                : new[] { (0.0, 1.04), (0.5, 0.98), (1.0, 1.0) })
+                animation.Children.Add(new KeyFrame
+                {
+                    Cue = new Cue(cue),
+                    Setters =
+                    {
+                        new Setter(ScaleTransform.ScaleXProperty, scale),
+                        new Setter(ScaleTransform.ScaleYProperty, scale)
+                    }
+                });
+
+            try
+            {
+                await animation.RunAsync(_icon, cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+            }
+        }
     }
 }

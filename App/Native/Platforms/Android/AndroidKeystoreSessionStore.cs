@@ -8,14 +8,14 @@ using Javax.Crypto;
 using Javax.Crypto.Spec;
 using Native.Core.Services.Session;
 
-namespace Native.Platforms.Android;
-
-/// <summary>
-/// Encrypts the session value with a non-exportable AES-256-GCM key held in the Android Keystore
-/// (hardware-backed where the device supports it) and keeps only the ciphertext in app-private preferences.
-/// </summary>
-public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
+namespace Native.Platforms.Android
 {
+    /// <summary>
+    /// Encrypts the session value with a non-exportable AES-256-GCM key held in the Android Keystore
+    /// (hardware-backed where the device supports it) and keeps only the ciphertext in app-private preferences.
+    /// </summary>
+    public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
+    {
         private const string KeystoreProvider = "AndroidKeyStore";
 
         private const string KeyAlias = "com.musify.app.session";
@@ -54,14 +54,18 @@ public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
                     }
 
                     var cipher = Cipher.GetInstance(Transformation)!;
-                    cipher.Init(CipherMode.DecryptMode, key, new GCMParameterSpec(TagLengthBits, Convert.FromBase64String(ivText)));
+                    cipher.Init(
+                        CipherMode.DecryptMode,
+                        key,
+                        new GCMParameterSpec(TagLengthBits, Convert.FromBase64String(ivText)));
                     var plaintext = cipher.DoFinal(Convert.FromBase64String(ciphertextText))!;
                     return ValueTask.FromResult<string?>(Encoding.UTF8.GetString(plaintext));
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     // Key invalidated (lock-screen change, restore to another device) or data corrupted: the session cannot be recovered.
-                    System.Diagnostics.Debug.WriteLine($"Musify session store could not decrypt the stored session: {exception.GetType().Name}");
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Musify session store could not decrypt the stored session: {exception.GetType().Name}");
                     Remove();
                     return ValueTask.FromResult<string?>(null);
                 }
@@ -79,15 +83,18 @@ public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
                     cipher.Init(CipherMode.EncryptMode, key);
                     var iv = cipher.GetIV()!;
                     var ciphertext = cipher.DoFinal(Encoding.UTF8.GetBytes(value))!;
+
                     GetPreferences().Edit()!
                         .PutString(CiphertextKey, Convert.ToBase64String(ciphertext))!
                         .PutString(IvKey, Convert.ToBase64String(iv))!
                         .Commit();
+
                     return ValueTask.FromResult(true);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Musify session store could not save the session: {exception.GetType().Name}");
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Musify session store could not save the session: {exception.GetType().Name}");
                     Remove();
                     return ValueTask.FromResult(false);
                 }
@@ -150,5 +157,6 @@ public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
             generator.Init(spec);
             return generator.GenerateKey();
         }
-}
+    }
 #endif
+}

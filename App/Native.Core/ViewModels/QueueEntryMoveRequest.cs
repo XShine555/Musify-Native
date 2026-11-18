@@ -1,3 +1,4 @@
-namespace Native.Core.ViewModels;
-
-public sealed record QueueEntryMoveRequest(Guid EntryId, Guid BeforeEntryId);
+namespace Native.Core.ViewModels
+{
+    public sealed record QueueEntryMoveRequest(Guid EntryId, Guid BeforeEntryId);
+}

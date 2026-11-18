@@ -1,6 +1,7 @@
-namespace Native.Core.Services.Ui;
-
-public interface IDialogService
+namespace Native.Core.Services.Ui
 {
-    Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken);
+    public interface IDialogService
+    {
+        Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken);
+    }
 }

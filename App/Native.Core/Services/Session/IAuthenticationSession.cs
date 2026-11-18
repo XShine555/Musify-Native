@@ -1,18 +1,19 @@
 using Native.Core.Models.Users;
 
-namespace Native.Core.Services.Session;
-
-public interface IAuthenticationSession : IAccessTokenProvider
+namespace Native.Core.Services.Session
 {
-    AuthenticatedUser? CurrentUser { get; }
+    public interface IAuthenticationSession : IAccessTokenProvider
+    {
+        AuthenticatedUser? CurrentUser { get; }
 
-    bool IsConfigured { get; }
+        bool IsConfigured { get; }
 
-    event EventHandler? CurrentUserChanged;
+        event EventHandler? CurrentUserChanged;
 
-    Task SignInAsync(CancellationToken cancellationToken);
+        Task SignInAsync(CancellationToken cancellationToken);
 
-    Task SignOutAsync(CancellationToken cancellationToken);
+        Task SignOutAsync(CancellationToken cancellationToken);
 
-    Task RestoreSessionAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        Task RestoreSessionAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 }

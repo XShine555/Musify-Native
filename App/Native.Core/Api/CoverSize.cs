@@ -1,9 +1,10 @@
-namespace Native.Core.Api;
-
-/// <summary>Cover image sizes served by the Musify API. The default is <see cref="Medium"/>.</summary>
-public enum CoverSize
+namespace Native.Core.Api
 {
-    Small,
-    Medium,
-    Large
+    /// <summary>Cover image sizes served by the Musify API. The default is <see cref="Medium"/>.</summary>
+    public enum CoverSize
+    {
+        Small,
+        Medium,
+        Large
+    }
 }

@@ -2,129 +2,130 @@ using Native.Core.Features.Editors;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
 
-namespace Native.Core.Tests.Features.Editors;
-
-/// <summary>The per-file details panel: values reach the draft only on a successful save, and closing discards edits.</summary>
-public sealed class UploadDraftEditorViewModelTests
+namespace Native.Core.Tests.Features.Editors
 {
-    private readonly UploadBatchViewModel _batch = new(_ => Task.FromResult<string?>(null));
-
-    [Fact]
-    public void OpenLoadsTheDraftValuesAndItsPosition()
+    /// <summary>The per-file details panel: values reach the draft only on a successful save, and closing discards edits.</summary>
+    public sealed class UploadDraftEditorViewModelTests
     {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
-        draft.Tags = ["Rock"];
-        draft.IsExplicit = true;
-        var editor = new UploadDraftEditorViewModel();
+        private readonly UploadBatchViewModel _batch = new(_ => Task.FromResult<string?>(null));
 
-        editor.Open(draft, 2, 5);
+        [Fact]
+        public void OpenLoadsTheDraftValuesAndItsPosition()
+        {
+            var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
+            draft.Tags = ["Rock"];
+            draft.IsExplicit = true;
+            var editor = new UploadDraftEditorViewModel();
 
-        Assert.True(editor.IsOpen);
-        Assert.Same(draft, editor.Draft);
-        Assert.Equal("Song", editor.Title);
-        Assert.Equal(new[] { "Rock" }, editor.Tags.ToArray());
-        Assert.True(editor.IsExplicit);
-        Assert.Equal("File 2 of 5", editor.FileCountText);
-        Assert.False(editor.HasValidationMessage);
-    }
+            editor.Open(draft, 2, 5);
 
-    [Fact]
-    public void BlankTitleIsRefusedAndTheDraftKeepsItsValues()
-    {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
-        var editor = new UploadDraftEditorViewModel();
-        editor.Open(draft, 1, 1);
-        editor.Title = "   ";
+            Assert.True(editor.IsOpen);
+            Assert.Same(draft, editor.Draft);
+            Assert.Equal("Song", editor.Title);
+            Assert.Equal(new[] { "Rock" }, editor.Tags.ToArray());
+            Assert.True(editor.IsExplicit);
+            Assert.Equal("File 2 of 5", editor.FileCountText);
+            Assert.False(editor.HasValidationMessage);
+        }
 
-        var saved = editor.TrySave();
+        [Fact]
+        public void BlankTitleIsRefusedAndTheDraftKeepsItsValues()
+        {
+            var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
+            editor.Title = "   ";
 
-        Assert.False(saved);
-        Assert.Equal("Enter a song title.", editor.ValidationMessage);
-        Assert.True(editor.HasValidationMessage);
-        Assert.Equal("Song", draft.Title);
-    }
+            var saved = editor.TrySave();
 
-    [Fact]
-    public void SaveCopiesTrimmedValuesOntoTheDraft()
-    {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
-        var editor = new UploadDraftEditorViewModel();
-        editor.Open(draft, 1, 1);
-        var cover = TestUploads.Cover(size: 3, name: "cover.png");
-        editor.Title = "  New name  ";
-        editor.Tags = ["Pop"];
-        editor.IsExplicit = true;
-        editor.SetCover(cover);
+            Assert.False(saved);
+            Assert.Equal("Enter a song title.", editor.ValidationMessage);
+            Assert.True(editor.HasValidationMessage);
+            Assert.Equal("Song", draft.Title);
+        }
 
-        var saved = editor.TrySave();
+        [Fact]
+        public void SaveCopiesTrimmedValuesOntoTheDraft()
+        {
+            var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
+            var cover = TestUploads.Cover(size: 3, name: "cover.png");
+            editor.Title = "  New name  ";
+            editor.Tags = ["Pop"];
+            editor.IsExplicit = true;
+            editor.SetCover(cover);
 
-        Assert.True(saved);
-        Assert.Equal("New name", draft.Title);
-        Assert.Equal(new[] { "Pop" }, draft.Tags.ToArray());
-        Assert.True(draft.IsExplicit);
-        Assert.Same(cover, draft.Cover);
-        Assert.Equal("Ready", draft.Status);
-    }
+            var saved = editor.TrySave();
 
-    [Fact]
-    public void SaveWithoutANewCoverKeepsTheDraftsExistingCover()
-    {
-        var existing = TestUploads.Cover(size: 7, name: "cover.png");
-        var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
-        draft.Cover = existing;
-        var editor = new UploadDraftEditorViewModel();
-        editor.Open(draft, 1, 1);
+            Assert.True(saved);
+            Assert.Equal("New name", draft.Title);
+            Assert.Equal(new[] { "Pop" }, draft.Tags.ToArray());
+            Assert.True(draft.IsExplicit);
+            Assert.Same(cover, draft.Cover);
+            Assert.Equal("Ready", draft.Status);
+        }
 
-        Assert.True(editor.TrySave());
+        [Fact]
+        public void SaveWithoutANewCoverKeepsTheDraftsExistingCover()
+        {
+            var existing = TestUploads.Cover(size: 7, name: "cover.png");
+            var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
+            draft.Cover = existing;
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
 
-        Assert.Same(existing, draft.Cover);
-    }
+            Assert.True(editor.TrySave());
 
-    [Fact]
-    public void CloseDiscardsUnsavedEditsAndRaisesClosed()
-    {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
-        var editor = new UploadDraftEditorViewModel();
-        var closed = 0;
-        editor.Closed += () => closed++;
-        editor.Open(draft, 1, 1);
-        editor.Title = "Discarded";
-        editor.ShowValidation("Pending message.");
+            Assert.Same(existing, draft.Cover);
+        }
 
-        editor.Close();
+        [Fact]
+        public void CloseDiscardsUnsavedEditsAndRaisesClosed()
+        {
+            var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            var closed = 0;
+            editor.Closed += () => closed++;
+            editor.Open(draft, 1, 1);
+            editor.Title = "Discarded";
+            editor.ShowValidation("Pending message.");
 
-        Assert.False(editor.IsOpen);
-        Assert.Null(editor.Draft);
-        Assert.Equal("Song", draft.Title);
-        Assert.False(editor.HasValidationMessage);
-        Assert.Equal(1, closed);
-    }
+            editor.Close();
 
-    [Fact]
-    public void CloseCommandClosesThePanel()
-    {
-        var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
-        var editor = new UploadDraftEditorViewModel();
-        editor.Open(draft, 1, 1);
+            Assert.False(editor.IsOpen);
+            Assert.Null(editor.Draft);
+            Assert.Equal("Song", draft.Title);
+            Assert.False(editor.HasValidationMessage);
+            Assert.Equal(1, closed);
+        }
 
-        editor.CloseCommand.Execute(null);
+        [Fact]
+        public void CloseCommandClosesThePanel()
+        {
+            var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
 
-        Assert.False(editor.IsOpen);
-    }
+            editor.CloseCommand.Execute(null);
 
-    [Fact]
-    public void OpeningAnotherDraftStartsWithoutAPendingCover()
-    {
-        var first = _batch.Add(TestUploads.Audio("first.mp3", size: 3));
-        var second = _batch.Add(TestUploads.Audio("second.mp3", size: 3));
-        var editor = new UploadDraftEditorViewModel();
-        editor.Open(first, 1, 2);
-        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
+            Assert.False(editor.IsOpen);
+        }
 
-        editor.Open(second, 2, 2);
+        [Fact]
+        public void OpeningAnotherDraftStartsWithoutAPendingCover()
+        {
+            var first = _batch.Add(TestUploads.Audio("first.mp3", size: 3));
+            var second = _batch.Add(TestUploads.Audio("second.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(first, 1, 2);
+            editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
-        Assert.Null(editor.CoverAsset);
-        Assert.Equal("second", editor.Title);
-        Assert.Equal("File 2 of 2", editor.FileCountText);
+            editor.Open(second, 2, 2);
+
+            Assert.Null(editor.CoverAsset);
+            Assert.Equal("second", editor.Title);
+            Assert.Equal("File 2 of 2", editor.FileCountText);
+        }
     }
 }

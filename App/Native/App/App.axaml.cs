@@ -1,33 +1,34 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Controls;
 using Avalonia.Media;
 using Native.Shell;
 
-namespace Native.App;
-
-public partial class App : Application
+namespace Native.App
 {
-    public override void Initialize()
+    public partial class App : Application
     {
-        AvaloniaXamlLoader.Load(this);
-        // Apply the web's grayscale text edges to windows and detached popup roots.
-        Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
-            TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
-    }
-
-    public override void OnFrameworkInitializationCompleted()
-    {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        public override void Initialize()
         {
-            desktop.MainWindow = new MainWindow(AppComposition.CreateDefault());
-        }
-        else if (ApplicationLifetime is IActivityApplicationLifetime activity)
-        {
-            activity.MainViewFactory = () => new MainView(AppComposition.CreateDefault());
+            AvaloniaXamlLoader.Load(this);
+            // Apply the web's grayscale text edges to windows and detached popup roots.
+            Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
+                TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
         }
 
-        base.OnFrameworkInitializationCompleted();
+        public override void OnFrameworkInitializationCompleted()
+        {
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                desktop.MainWindow = new MainWindow(AppComposition.CreateDefault());
+            }
+            else if (ApplicationLifetime is IActivityApplicationLifetime activity)
+            {
+                activity.MainViewFactory = () => new MainView(AppComposition.CreateDefault());
+            }
+
+            base.OnFrameworkInitializationCompleted();
+        }
     }
 }

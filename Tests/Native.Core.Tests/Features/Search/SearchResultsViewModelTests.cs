@@ -1,143 +1,146 @@
 using Native.Core.Models.Users;
 using Native.Core.Tests.Support;
 
-namespace Native.Core.Tests.Features.Search;
-
-/// <summary>The search results page: categories, capped "all" sections, counts, headers and empty states.</summary>
-public sealed class SearchResultsViewModelTests
+namespace Native.Core.Tests.Features.Search
 {
-    [Fact]
-    public async Task AllCategoryShowsTheTopResultThenCappedSongAlbumAndUserSections()
+    /// <summary>The search results page: categories, capped "all" sections, counts, headers and empty states.</summary>
+    public sealed class SearchResultsViewModelTests
     {
-        await using var host = await CreateHostAsync(songs: 10, albums: 4, users: 2);
-        var results = host.ViewModel.Results;
+        [Fact]
+        public async Task AllCategoryShowsTheTopResultThenCappedSongAlbumAndUserSections()
+        {
+            await using var host = await CreateHostAsync(songs: 10, albums: 4, users: 2);
+            var results = host.ViewModel.Results;
 
-        Assert.Equal("all", results.Category);
-        Assert.True(results.IsAllCategory);
-        Assert.True(results.TopSectionVisible);
-        Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, results.TopResult?.Id);
-        Assert.Equal(8, results.Songs.Count);
-        Assert.Equal(3, results.Albums.Count);
-        Assert.Equal(2, results.Users.Count);
-        Assert.True(results.SongsHeadingVisible);
-        Assert.Equal("Search", results.HeaderTitle);
-        Assert.Equal("10 songs", results.SongCountText);
-        Assert.Equal("4 albums", results.AlbumCountText);
-        Assert.Equal("2 users", results.UserCountText);
-    }
+            Assert.Equal("all", results.Category);
+            Assert.True(results.IsAllCategory);
+            Assert.True(results.TopSectionVisible);
+            Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, results.TopResult?.Id);
+            Assert.Equal(8, results.Songs.Count);
+            Assert.Equal(3, results.Albums.Count);
+            Assert.Equal(2, results.Users.Count);
+            Assert.True(results.SongsHeadingVisible);
+            Assert.Equal("Search", results.HeaderTitle);
+            Assert.Equal("10 songs", results.SongCountText);
+            Assert.Equal("4 albums", results.AlbumCountText);
+            Assert.Equal("2 users", results.UserCountText);
+        }
 
-    [Fact]
-    public async Task SongsCategoryListsEverySongWithAQueryHeader()
-    {
-        await using var host = await CreateHostAsync(songs: 10, albums: 4, users: 2);
-        host.ViewModel.SearchText = "tune";
-        await host.ViewModel.Search.SearchAsync();
+        [Fact]
+        public async Task SongsCategoryListsEverySongWithAQueryHeader()
+        {
+            await using var host = await CreateHostAsync(songs: 10, albums: 4, users: 2);
+            host.ViewModel.SearchText = "tune";
+            await host.ViewModel.Search.SearchAsync();
 
-        host.ViewModel.Results.SelectCategory("songs");
+            host.ViewModel.Results.SelectCategory("songs");
 
-        var results = host.ViewModel.Results;
-        Assert.Equal("songs", results.Category);
-        Assert.False(results.IsAllCategory);
-        Assert.False(results.TopSectionVisible);
-        Assert.Equal(10, results.Songs.Count);
-        Assert.Equal("Songs", results.HeaderTitle);
-        Assert.Equal("10 songs found for “tune”", results.HeaderSubtitle);
-        Assert.False(results.SongsHeadingVisible);
-    }
+            var results = host.ViewModel.Results;
+            Assert.Equal("songs", results.Category);
+            Assert.False(results.IsAllCategory);
+            Assert.False(results.TopSectionVisible);
+            Assert.Equal(10, results.Songs.Count);
+            Assert.Equal("Songs", results.HeaderTitle);
+            Assert.Equal("10 songs found for “tune”", results.HeaderSubtitle);
+            Assert.False(results.SongsHeadingVisible);
+        }
 
-    [Fact]
-    public async Task AlbumAndUserCategoriesShowOnlyTheirOwnList()
-    {
-        await using var host = await CreateHostAsync(songs: 2, albums: 4, users: 2);
-        var results = host.ViewModel.Results;
+        [Fact]
+        public async Task AlbumAndUserCategoriesShowOnlyTheirOwnList()
+        {
+            await using var host = await CreateHostAsync(songs: 2, albums: 4, users: 2);
+            var results = host.ViewModel.Results;
 
-        results.SelectCategory("albums");
-        Assert.Equal(4, results.Albums.Count);
-        Assert.Empty(results.Songs);
-        Assert.False(results.SongsSectionVisible);
-        Assert.Equal("Albums", results.HeaderTitle);
+            results.SelectCategory("albums");
+            Assert.Equal(4, results.Albums.Count);
+            Assert.Empty(results.Songs);
+            Assert.False(results.SongsSectionVisible);
+            Assert.Equal("Albums", results.HeaderTitle);
 
-        results.SelectCategory("users");
-        Assert.Equal(2, results.Users.Count);
-        Assert.Empty(results.Albums);
-        Assert.Equal("2 users found", results.HeaderSubtitle);
-    }
+            results.SelectCategory("users");
+            Assert.Equal(2, results.Users.Count);
+            Assert.Empty(results.Albums);
+            Assert.Equal("2 users found", results.HeaderSubtitle);
+        }
 
-    [Fact]
-    public async Task CategoryTabsStayVisibleOnlyWhenTheyHaveResults()
-    {
-        await using var host = await CreateHostAsync(songs: 3, albums: 0, users: 0);
-        var results = host.ViewModel.Results;
+        [Fact]
+        public async Task CategoryTabsStayVisibleOnlyWhenTheyHaveResults()
+        {
+            await using var host = await CreateHostAsync(songs: 3, albums: 0, users: 0);
+            var results = host.ViewModel.Results;
 
-        Assert.True(results.SongsCategoryVisible);
-        Assert.False(results.AlbumsCategoryVisible);
-        Assert.False(results.UsersCategoryVisible);
-    }
+            Assert.True(results.SongsCategoryVisible);
+            Assert.False(results.AlbumsCategoryVisible);
+            Assert.False(results.UsersCategoryVisible);
+        }
 
-    [Fact]
-    public async Task QueryWithNoResultsShowsTheNoResultsState()
-    {
-        await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
-        host.ViewModel.SearchText = "nothing matches";
-        await host.ViewModel.Search.SearchAsync();
+        [Fact]
+        public async Task QueryWithNoResultsShowsTheNoResultsState()
+        {
+            await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
+            host.ViewModel.SearchText = "nothing matches";
+            await host.ViewModel.Search.SearchAsync();
 
-        var results = host.ViewModel.Results;
-        Assert.True(results.NoResultsVisible);
-        Assert.Equal("No results found", results.NoResultsTitle);
-        Assert.Equal("Try a different search or check your spelling.", results.NoResultsDescription);
-        Assert.Equal("Results for “nothing matches”", results.HeaderSubtitle);
-    }
+            var results = host.ViewModel.Results;
+            Assert.True(results.NoResultsVisible);
+            Assert.Equal("No results found", results.NoResultsTitle);
+            Assert.Equal("Try a different search or check your spelling.", results.NoResultsDescription);
+            Assert.Equal("Results for “nothing matches”", results.HeaderSubtitle);
+        }
 
-    [Fact]
-    public async Task EmptyQueryNeverShowsTheNoResultsState()
-    {
-        await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
+        [Fact]
+        public async Task EmptyQueryNeverShowsTheNoResultsState()
+        {
+            await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
 
-        Assert.False(host.ViewModel.Results.NoResultsVisible);
-        Assert.Equal(string.Empty, host.ViewModel.Results.HeaderSubtitle);
-    }
+            Assert.False(host.ViewModel.Results.NoResultsVisible);
+            Assert.Equal(string.Empty, host.ViewModel.Results.HeaderSubtitle);
+        }
 
-    [Fact]
-    public async Task GenreWithoutSongsNamesTheGenreInItsSongsEmptyState()
-    {
-        await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
-        host.ViewModel.Search.SelectedGenre = "Rock";
-        await host.ViewModel.Search.SearchAsync();
+        [Fact]
+        public async Task GenreWithoutSongsNamesTheGenreInItsSongsEmptyState()
+        {
+            await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
+            host.ViewModel.Search.SelectedGenre = "Rock";
+            await host.ViewModel.Search.SearchAsync();
 
-        host.ViewModel.Results.SelectCategory("songs");
+            host.ViewModel.Results.SelectCategory("songs");
 
-        var results = host.ViewModel.Results;
-        Assert.True(results.NoResultsVisible);
-        Assert.Equal("No songs found for Rock", results.NoResultsTitle);
-        Assert.Equal("Try another genre or remove the genre filter.", results.NoResultsDescription);
-        Assert.Equal("0 songs found in Rock", results.HeaderSubtitle);
-    }
+            var results = host.ViewModel.Results;
+            Assert.True(results.NoResultsVisible);
+            Assert.Equal("No songs found for Rock", results.NoResultsTitle);
+            Assert.Equal("Try another genre or remove the genre filter.", results.NoResultsDescription);
+            Assert.Equal("0 songs found in Rock", results.HeaderSubtitle);
+        }
 
-    [Fact]
-    public async Task SingularCountsAndHeaderFollowTheLatestSearch()
-    {
-        await using var host = await CreateHostAsync(songs: 1, albums: 0, users: 0);
-        var results = host.ViewModel.Results;
+        [Fact]
+        public async Task SingularCountsAndHeaderFollowTheLatestSearch()
+        {
+            await using var host = await CreateHostAsync(songs: 1, albums: 0, users: 0);
+            var results = host.ViewModel.Results;
 
-        host.ViewModel.SearchText = "fresh";
-        await host.ViewModel.Search.SearchAsync();
+            host.ViewModel.SearchText = "fresh";
+            await host.ViewModel.Search.SearchAsync();
 
-        Assert.Equal("1 song", results.SongCountText);
-        Assert.Equal("0 albums", results.AlbumCountText);
-        Assert.Equal("Results for “fresh”", results.HeaderSubtitle);
-    }
+            Assert.Equal("1 song", results.SongCountText);
+            Assert.Equal("0 albums", results.AlbumCountText);
+            Assert.Equal("Results for “fresh”", results.HeaderSubtitle);
+        }
 
-    private static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)
-    {
-        var server = new LibraryServer();
-        for (var index = 1; index <= songs; index++)
-            server.SearchTracks.Add(TestData.Track(index, title: $"Tune {index}", owner: "owner"));
-        for (var index = 1; index <= albums; index++)
-            server.SearchAlbums.Add(TestData.Album(index, owner: "owner"));
-        for (var index = 1; index <= users; index++)
-            server.SearchUsers.Add(new UserSummary($"user-{index}", $"User {index}", null, null, null, false));
-        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
-        await host.InitializeAsync();
-        return host;
+        private static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)
+        {
+            var server = new LibraryServer();
+            for (var index = 1; index <= songs; index++)
+                server.SearchTracks.Add(TestData.Track(index, title: $"Tune {index}", owner: "owner"));
+            for (var index = 1; index <= albums; index++)
+                server.SearchAlbums.Add(TestData.Album(index, owner: "owner"));
+            for (var index = 1; index <= users; index++)
+                server.SearchUsers.Add(new UserSummary($"user-{index}", $"User {index}", null, null, null, false));
+
+            var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
+            await host.InitializeAsync();
+
+            return host;
+        }
     }
 }

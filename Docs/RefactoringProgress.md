@@ -822,3 +822,9 @@ Verification: `Native.Core`, desktop and Android app, and visual test builds suc
 - Style fixes applied across the project: `is null`/`is not null` became `== null`/`!= null`; eleven private static fields in `VisualFixture` took the `_camelCase` names; positional booleans in calls became named arguments; one statement body that shared a line with its `if` moved to its own line; one line with several statements was split; the empty one-line accessors were expanded; and all `.cs` files use CRLF line endings.
 
 Verification: the `Native.slnx` build has 0 errors. A non-incremental build reports the same warnings as the baseline: AVLN3001 (8), CS8602 (2), xUnit2029 (10) and xUnit2031 (2). `Native.Core.Tests` reports 364 total, 361 passed and 3 skipped. The full visual run exits 0 with 95 PNG and 95 JSON files, no FAIL lines, and the same file names and SHA256 hashes as the previous reference. The `icons`, `interactions` and `text-raster` modes each exit 0 with no FAIL lines. `icon-source-check.cjs` runs without `--write` and exits 0.
+
+## Brace-delimited namespaces
+
+The handwritten `.cs` files in `App/Native` (55), `App/Native.Core` (183), `Tests/Native.Core.Tests` (90) and `Tests/Native.VisualTests` (32) now declare namespaces with the brace form `namespace X { ... }` instead of the file-scoped `namespace X;`. Usings stay above the namespace, the body is indented one level, and each namespace still equals its folder path. `GlobalUsings.cs` and `InternalsVisibleTo.cs` have no namespace and are unchanged. `.editorconfig` now sets `csharp_style_namespace_declarations = block_scoped:warning`, and `AGENTS.md` requires the brace form.
+
+The conversion changed only indentation and namespace syntax. Raw string literals (10 in six test files) were indented with their closing delimiter, so their values are unchanged. No verbatim string spans more than one line, so no string content was re-indented. Line endings and byte order marks were kept per file.

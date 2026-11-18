@@ -5,19 +5,32 @@ using Native.Core.Models.PlayBack.Contexts;
 using Native.Core.PlayBack;
 using Native.Core.Tests.Support;
 
-namespace Native.Core.Tests.PlayBack;
-
-internal static class RemoteQueueSnapshots
+namespace Native.Core.Tests.PlayBack
 {
-    public static readonly Guid EntryId = Guid.Parse("dd2175f7-c6b8-48f0-97ac-a3b78e162176");
+    internal static class RemoteQueueSnapshots
+    {
+        public static readonly Guid EntryId = Guid.Parse("dd2175f7-c6b8-48f0-97ac-a3b78e162176");
 
-    public static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
+        public static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 
-    public static PlaybackSnapshot Create(long version, Guid? deviceId) => new(version,
-        new PlaybackState([new(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)], EntryId,
-            new TrackPlaybackContext(TrackId), false, PlaybackRepeatMode.Off, deviceId ?? Guid.Empty,
-            null, 0, 0, false), [new(TrackId, "Test song", "Artist", "owner", 123)]);
+        public static PlaybackSnapshot Create(long version, Guid? deviceId) => new(
+            version,
+            new PlaybackState(
+                [new(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)],
+                EntryId,
+                new TrackPlaybackContext(TrackId),
+                false,
+                PlaybackRepeatMode.Off,
+                deviceId ?? Guid.Empty,
+                null,
+                0,
+                0,
+                false),
+            [new(TrackId, "Test song", "Artist", "owner", 123)]);
 
-    public static HttpResponseMessage Respond(PlaybackSnapshot snapshot) =>
-        TestResponses.JsonText(JsonSerializer.Serialize(snapshot, PlaybackJsonContext.Default.PlaybackSnapshot), statusCode: HttpStatusCode.OK);
+        public static HttpResponseMessage Respond(PlaybackSnapshot snapshot) =>
+            TestResponses.JsonText(
+                JsonSerializer.Serialize(snapshot, PlaybackJsonContext.Default.PlaybackSnapshot),
+                statusCode: HttpStatusCode.OK);
+    }
 }

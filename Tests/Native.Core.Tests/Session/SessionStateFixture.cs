@@ -2,203 +2,228 @@ using Native.Core.Models.Users;
 using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 
-namespace Native.Core.Tests.Session;
-
-public sealed class SessionStateFixture : ScenarioFixture
+namespace Native.Core.Tests.Session
 {
-    protected override async Task RunAsync()
+    public sealed class SessionStateFixture : ScenarioFixture
     {
-        CheckEpochAndIdentityChanges();
-        await CheckLeaseCancellationAndStaleResponsesAsync();
-        await CheckAuthenticationTransitionsAndDisposalAsync();
-    }
-
-    private void CheckEpochAndIdentityChanges()
-    {
-        var user = new AuthenticatedUser("account-1", "First Name");
-        var authentication = new FakeAuthenticationSession(user);
-        using var state = new SessionState(authentication);
-        Check(state.IsConfigured && state.CurrentUser == user && state.AccountId == user.Id && state.Generation == 0,
-            "Initial session snapshot");
-
-        using var firstLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
-        SessionChange? observedChange = null;
-        var oldLeaseInvalidatedBeforeNotification = false;
-        state.Changed += change =>
+        protected override async Task RunAsync()
         {
-            observedChange = change;
-            oldLeaseInvalidatedBeforeNotification = !firstLease.IsCurrent && firstLease.Token.IsCancellationRequested;
-        };
-
-        var renamedUser = user with { Name = "Updated Name" };
-        authentication.SetCurrentUser(renamedUser);
-        Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange is
-            { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
-            "Same-account event advances epoch and preserves identity");
-        Check(oldLeaseInvalidatedBeforeNotification, "Changed observes the previous lease already invalidated and canceled");
-
-        using var secondLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
-        authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
-        Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange is
-            { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
-            "Account switch advances epoch and reports identity change");
-
-        authentication.SetCurrentUser(null);
-        Check(state.Generation == 3 && state.AccountId is null && observedChange is
-            { IdentityChanged: true, PreviousAccountId: "account-2", AccountId: null, Generation: 3 },
-            "Sign-out is an identity change");
-
-        authentication.SetCurrentUser(null);
-        Check(state.Generation == 4 && observedChange is { IdentityChanged: false, AccountId: null, Generation: 4 },
-            "Repeated anonymous event advances epoch without changing identity");
-
-        var rejected = false;
-        try
-        {
-            state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken).Dispose();
-        }
-        catch (InvalidOperationException)
-        {
-            rejected = true;
+            CheckEpochAndIdentityChanges();
+            await CheckLeaseCancellationAndStaleResponsesAsync();
+            await CheckAuthenticationTransitionsAndDisposalAsync();
         }
 
-        Check(rejected, "Signed-in lease requirement is enforced");
-    }
-
-    private async Task CheckLeaseCancellationAndStaleResponsesAsync()
-    {
-        var authentication = new FakeAuthenticationSession(new AuthenticatedUser("account-1", "First User"));
-        using var state = new SessionState(authentication);
-
-        using var callerCancellation = new CancellationTokenSource();
-        using var callerLease = state.Capture(callerCancellation.Token, requireSignedIn: true);
-        callerCancellation.Cancel();
-        Check(callerLease.Token.IsCancellationRequested && !callerLease.IsCurrent, "Caller cancellation invalidates its lease");
-        Check(ThrowsStale(callerLease), "Caller-canceled lease rejects commit");
-
-        using var successfulLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
-        authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
-        var successWasCommitted = false;
-        try
+        private void CheckEpochAndIdentityChanges()
         {
-            var response = await CompleteIgnoringCancellationAsync(successfulLease.Token);
-            successfulLease.ThrowIfStale();
-            successWasCommitted = response == "late success";
-        }
-        catch (OperationCanceledException)
-        {
-        }
+            var user = new AuthenticatedUser("account-1", "First Name");
+            var authentication = new FakeAuthenticationSession(user);
+            using var state = new SessionState(authentication);
+            Check(state.IsConfigured && state.CurrentUser == user && state.AccountId == user.Id && state.Generation == 0,
+                "Initial session snapshot");
 
-        Check(!successWasCommitted, "Ignored cancellation cannot commit a late successful response");
+            using var firstLease = state.Capture(
+                requireSignedIn: true,
+                cancellationToken: TestContext.Current.CancellationToken);
+            SessionChange? observedChange = null;
+            var oldLeaseInvalidatedBeforeNotification = false;
+            state.Changed += change =>
+            {
+                observedChange = change;
+                oldLeaseInvalidatedBeforeNotification = !firstLease.IsCurrent && firstLease.Token.IsCancellationRequested;
+            };
 
-        using var failedLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
-        authentication.SetCurrentUser(new AuthenticatedUser("account-3", "Third User"));
-        var staleFailureWasSuppressed = false;
-        try
-        {
-            await FailIgnoringCancellationAsync(failedLease.Token);
-        }
-        catch (Exception) when (!failedLease.IsCurrent)
-        {
+            var renamedUser = user with { Name = "Updated Name" };
+            authentication.SetCurrentUser(renamedUser);
+
+            Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange is
+                { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
+                "Same-account event advances epoch and preserves identity");
+            Check(oldLeaseInvalidatedBeforeNotification,
+                "Changed observes the previous lease already invalidated and canceled");
+
+            using var secondLease = state.Capture(
+                requireSignedIn: true,
+                cancellationToken: TestContext.Current.CancellationToken);
+            authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
+
+            Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange is
+                { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
+                "Account switch advances epoch and reports identity change");
+
+            authentication.SetCurrentUser(null);
+
+            Check(state.Generation == 3 && state.AccountId is null && observedChange is
+                { IdentityChanged: true, PreviousAccountId: "account-2", AccountId: null, Generation: 3 },
+                "Sign-out is an identity change");
+
+            authentication.SetCurrentUser(null);
+
+            Check(state.Generation == 4 && observedChange is { IdentityChanged: false, AccountId: null, Generation: 4 },
+                "Repeated anonymous event advances epoch without changing identity");
+
+            var rejected = false;
             try
             {
-                failedLease.ThrowIfStale();
+                state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken).Dispose();
+            }
+            catch (InvalidOperationException)
+            {
+                rejected = true;
+            }
+
+            Check(rejected, "Signed-in lease requirement is enforced");
+        }
+
+        private async Task CheckLeaseCancellationAndStaleResponsesAsync()
+        {
+            var authentication = new FakeAuthenticationSession(new AuthenticatedUser("account-1", "First User"));
+            using var state = new SessionState(authentication);
+
+            using var callerCancellation = new CancellationTokenSource();
+            using var callerLease = state.Capture(callerCancellation.Token, requireSignedIn: true);
+            callerCancellation.Cancel();
+
+            Check(callerLease.Token.IsCancellationRequested && !callerLease.IsCurrent,
+                "Caller cancellation invalidates its lease");
+            Check(ThrowsStale(callerLease), "Caller-canceled lease rejects commit");
+
+            using var successfulLease = state.Capture(
+                requireSignedIn: true,
+                cancellationToken: TestContext.Current.CancellationToken);
+            authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
+            var successWasCommitted = false;
+            try
+            {
+                var response = await CompleteIgnoringCancellationAsync(successfulLease.Token);
+                successfulLease.ThrowIfStale();
+                successWasCommitted = response == "late success";
             }
             catch (OperationCanceledException)
             {
-                staleFailureWasSuppressed = true;
             }
+
+            Check(!successWasCommitted, "Ignored cancellation cannot commit a late successful response");
+
+            using var failedLease = state.Capture(
+                requireSignedIn: true,
+                cancellationToken: TestContext.Current.CancellationToken);
+            authentication.SetCurrentUser(new AuthenticatedUser("account-3", "Third User"));
+            var staleFailureWasSuppressed = false;
+            try
+            {
+                await FailIgnoringCancellationAsync(failedLease.Token);
+            }
+            catch (Exception) when (!failedLease.IsCurrent)
+            {
+                try
+                {
+                    failedLease.ThrowIfStale();
+                }
+                catch (OperationCanceledException)
+                {
+                    staleFailureWasSuppressed = true;
+                }
+            }
+
+            Check(staleFailureWasSuppressed, "Ignored cancellation cannot surface a late stale failure");
         }
 
-        Check(staleFailureWasSuppressed, "Ignored cancellation cannot surface a late stale failure");
-    }
+        private async Task CheckAuthenticationTransitionsAndDisposalAsync()
+        {
+            var authentication = new FakeAuthenticationSession(null);
+            var state = new SessionState(authentication);
+            var user = new AuthenticatedUser("account-1", "First User");
 
-    private async Task CheckAuthenticationTransitionsAndDisposalAsync()
-    {
-        var authentication = new FakeAuthenticationSession(null);
-        var state = new SessionState(authentication);
-        var user = new AuthenticatedUser("account-1", "First User");
+            var signInRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken signInToken = default;
+            authentication.SignInHandler = async token =>
+            {
+                authentication.SetCurrentUser(user);
+                signInToken = token;
+                await signInRelease.Task.WaitAsync(token);
+            };
 
-        var signInRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken signInToken = default;
-        authentication.SignInHandler = async token =>
-        {
-            authentication.SetCurrentUser(user);
-            signInToken = token;
-            await signInRelease.Task.WaitAsync(token);
-        };
-        var signIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
-        Check(signInToken.CanBeCanceled && !signInToken.IsCancellationRequested,
-            "Expected sign-in change does not cancel its transition token");
-        signInRelease.SetResult();
-        await signIn;
+            var signIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
+            Check(signInToken.CanBeCanceled && !signInToken.IsCancellationRequested,
+                "Expected sign-in change does not cancel its transition token");
 
-        var restoreRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken restoreToken = default;
-        authentication.RestoreHandler = async token =>
-        {
-            authentication.SetCurrentUser(user with { Name = "Restored User" });
-            restoreToken = token;
-            await restoreRelease.Task.WaitAsync(token);
-        };
-        var restore = state.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
-        Check(restoreToken.CanBeCanceled && !restoreToken.IsCancellationRequested,
-            "Same-account restore change does not cancel its transition token");
-        restoreRelease.SetResult();
-        await restore;
+            signInRelease.SetResult();
+            await signIn;
 
-        var signInStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationToken pendingToken = default;
-        authentication.SignInHandler = async token =>
-        {
-            pendingToken = token;
-            signInStarted.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, token);
-        };
-        var pendingSignIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
-        await signInStarted.Task;
-        var generationAtDispose = state.Generation;
-        state.Dispose();
-        var canceledAtDisposal = false;
-        try
-        {
-            await pendingSignIn;
-        }
-        catch (OperationCanceledException)
-        {
-            canceledAtDisposal = true;
-        }
+            var restoreRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken restoreToken = default;
+            authentication.RestoreHandler = async token =>
+            {
+                authentication.SetCurrentUser(user with { Name = "Restored User" });
+                restoreToken = token;
+                await restoreRelease.Task.WaitAsync(token);
+            };
 
-        Check(canceledAtDisposal && pendingToken.IsCancellationRequested, "Disposal cancels a pending auth transition");
-        state.Dispose();
-        authentication.SetCurrentUser(new AuthenticatedUser("account-2", "After Dispose"));
-        Check(state.Generation == generationAtDispose, "Dispose is idempotent and unsubscribes authentication events");
-    }
+            var restore = state.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
+            Check(restoreToken.CanBeCanceled && !restoreToken.IsCancellationRequested,
+                "Same-account restore change does not cancel its transition token");
 
-    private static bool ThrowsStale(SessionLease lease)
-    {
-        try
-        {
-            lease.ThrowIfStale();
-        }
-        catch (OperationCanceledException)
-        {
-            return true;
+            restoreRelease.SetResult();
+            await restore;
+
+            var signInStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken pendingToken = default;
+            authentication.SignInHandler = async token =>
+            {
+                pendingToken = token;
+                signInStarted.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            };
+
+            var pendingSignIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await signInStarted.Task;
+
+            var generationAtDispose = state.Generation;
+            state.Dispose();
+
+            var canceledAtDisposal = false;
+            try
+            {
+                await pendingSignIn;
+            }
+            catch (OperationCanceledException)
+            {
+                canceledAtDisposal = true;
+            }
+
+            Check(canceledAtDisposal && pendingToken.IsCancellationRequested, "Disposal cancels a pending auth transition");
+
+            state.Dispose();
+            authentication.SetCurrentUser(new AuthenticatedUser("account-2", "After Dispose"));
+
+            Check(state.Generation == generationAtDispose, "Dispose is idempotent and unsubscribes authentication events");
         }
 
-        return false;
-    }
+        private static bool ThrowsStale(SessionLease lease)
+        {
+            try
+            {
+                lease.ThrowIfStale();
+            }
+            catch (OperationCanceledException)
+            {
+                return true;
+            }
 
-    private static Task<string> CompleteIgnoringCancellationAsync(CancellationToken cancellationToken)
-    {
-        _ = cancellationToken;
-        return Task.FromResult("late success");
-    }
+            return false;
+        }
 
-    private static async Task FailIgnoringCancellationAsync(CancellationToken cancellationToken)
-    {
-        _ = cancellationToken;
-        await Task.Yield();
-        throw new InvalidOperationException("late failure");
+        private static Task<string> CompleteIgnoringCancellationAsync(CancellationToken cancellationToken)
+        {
+            _ = cancellationToken;
+            return Task.FromResult("late success");
+        }
+
+        private static async Task FailIgnoringCancellationAsync(CancellationToken cancellationToken)
+        {
+            _ = cancellationToken;
+            await Task.Yield();
+            throw new InvalidOperationException("late failure");
+        }
     }
 }

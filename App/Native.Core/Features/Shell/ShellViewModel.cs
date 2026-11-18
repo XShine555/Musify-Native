@@ -1,91 +1,98 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.State.Session;
 
-namespace Native.Core.Features.Shell;
-
-/// <summary>
-/// Application-wide loading and error state. Every user-facing operation runs through <see cref="RunAsync"/>, so the
-/// shell shows one busy indicator and one error message regardless of which feature started the work.
-/// </summary>
-public sealed class ShellViewModel : ObservableObject
+namespace Native.Core.Features.Shell
 {
-    private readonly SessionState _session;
-
-    private readonly Action _errorChanged;
-
-    private readonly Action _loadingChanged;
-
-    private int _loadingCount;
-
-    private string _errorMessage = string.Empty;
-
-    private bool _isLoading;
-
-    public ShellViewModel(SessionState session, Action errorChanged, Action loadingChanged)
+    /// <summary>
+    /// Application-wide loading and error state. Every user-facing operation runs through <see cref="RunAsync"/>, so the
+    /// shell shows one busy indicator and one error message regardless of which feature started the work.
+    /// </summary>
+    public sealed class ShellViewModel : ObservableObject
     {
-        _session = session;
-        _errorChanged = errorChanged;
-        _loadingChanged = loadingChanged;
-    }
+        private readonly SessionState _session;
 
-    public string ErrorMessage
-    {
-        get => _errorMessage;
-        private set
+        private readonly Action _errorChanged;
+
+        private readonly Action _loadingChanged;
+
+        private int _loadingCount;
+
+        private string _errorMessage = string.Empty;
+
+        private bool _isLoading;
+
+        public ShellViewModel(SessionState session, Action errorChanged, Action loadingChanged)
         {
-            if (!SetProperty(ref _errorMessage, value))
-                return;
-            OnPropertyChanged(nameof(HasError));
-            _errorChanged();
+            _session = session;
+            _errorChanged = errorChanged;
+            _loadingChanged = loadingChanged;
         }
-    }
 
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-
-    public bool IsLoading
-    {
-        get => _isLoading;
-        private set
+        public string ErrorMessage
         {
-            if (!SetProperty(ref _isLoading, value))
-                return;
-            OnPropertyChanged(nameof(IsBusy));
-            _loadingChanged();
+            get => _errorMessage;
+            private set
+            {
+                if (!SetProperty(ref _errorMessage, value))
+                    return;
+
+                OnPropertyChanged(nameof(HasError));
+                _errorChanged();
+            }
         }
-    }
 
-    public bool IsBusy => IsLoading;
+        public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public void ClearError() => ErrorMessage = string.Empty;
-
-    public void SetError(Exception exception) => ErrorMessage = exception.Message;
-
-    /// <summary>Shows a message reported by the playback engine (for example a decoder error).</summary>
-    public void SetErrorMessage(string message) => ErrorMessage = message;
-
-    /// <summary>Runs an operation with the busy indicator on. Errors are shown unless the account changed meanwhile.</summary>
-    public async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
-    {
-        var generation = _session.Generation;
-        using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var token = operationCancellation.Token;
-        var operationDepth = Interlocked.Increment(ref _loadingCount);
-        if (operationDepth == 1)
-            ClearError();
-        IsLoading = true;
-        try
+        public bool IsLoading
         {
-            await action(token);
+            get => _isLoading;
+            private set
+            {
+                if (!SetProperty(ref _isLoading, value))
+                    return;
+
+                OnPropertyChanged(nameof(IsBusy));
+                _loadingChanged();
+            }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception)
+
+        public bool IsBusy => IsLoading;
+
+        public void ClearError() => ErrorMessage = string.Empty;
+
+        public void SetError(Exception exception) => ErrorMessage = exception.Message;
+
+        /// <summary>Shows a message reported by the playback engine (for example a decoder error).</summary>
+        public void SetErrorMessage(string message) => ErrorMessage = message;
+
+        /// <summary>Runs an operation with the busy indicator on. Errors are shown unless the account changed meanwhile.</summary>
+        public async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
         {
-            if (generation == _session.Generation)
-                SetError(exception);
-        }
-        finally
-        {
-            IsLoading = Interlocked.Decrement(ref _loadingCount) > 0;
+            var generation = _session.Generation;
+            using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var token = operationCancellation.Token;
+
+            var operationDepth = Interlocked.Increment(ref _loadingCount);
+            if (operationDepth == 1)
+                ClearError();
+
+            IsLoading = true;
+            try
+            {
+                await action(token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                if (generation == _session.Generation)
+                    SetError(exception);
+            }
+            finally
+            {
+                IsLoading = Interlocked.Decrement(ref _loadingCount) > 0;
+            }
         }
     }
 }

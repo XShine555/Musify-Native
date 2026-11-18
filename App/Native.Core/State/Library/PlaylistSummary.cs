@@ -1,19 +1,21 @@
 using Native.Core.Models.Playlists;
 
-namespace Native.Core.State.Library;
-
-public sealed class PlaylistSummary
+namespace Native.Core.State.Library
 {
-    public PlaylistSummary(Playlist playlist, int? trackCount)
+    public sealed class PlaylistSummary
     {
-        ArgumentNullException.ThrowIfNull(playlist);
-        if (trackCount < 0)
-            throw new ArgumentOutOfRangeException(nameof(trackCount));
-        Playlist = LibrarySnapshot.ClonePlaylist(playlist);
-        TrackCount = trackCount;
+        public PlaylistSummary(Playlist playlist, int? trackCount)
+        {
+            ArgumentNullException.ThrowIfNull(playlist);
+            if (trackCount < 0)
+                throw new ArgumentOutOfRangeException(nameof(trackCount));
+
+            Playlist = LibrarySnapshot.ClonePlaylist(playlist);
+            TrackCount = trackCount;
+        }
+
+        public Playlist Playlist { get; }
+
+        public int? TrackCount { get; }
     }
-
-    public Playlist Playlist { get; }
-
-    public int? TrackCount { get; }
 }

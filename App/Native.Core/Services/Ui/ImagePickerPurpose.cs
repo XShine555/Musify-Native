@@ -1,9 +1,10 @@
-namespace Native.Core.Services.Ui;
-
-public enum ImagePickerPurpose
+namespace Native.Core.Services.Ui
 {
-    UploadCover,
-    PlaylistCover,
-    AlbumCover,
-    TrackCover
+    public enum ImagePickerPurpose
+    {
+        UploadCover,
+        PlaylistCover,
+        AlbumCover,
+        TrackCover
+    }
 }

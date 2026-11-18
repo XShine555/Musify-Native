@@ -1,5 +1,4 @@
-using System.Text.Json.Serialization;
-
-namespace Native.Core.Api.Contracts;
-
-internal sealed record ListeningProgressRequest(double PlayedSeconds);
+namespace Native.Core.Api.Contracts
+{
+    internal sealed record ListeningProgressRequest(double PlayedSeconds);
+}

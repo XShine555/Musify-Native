@@ -1,6 +1,7 @@
-namespace Native.Core.Services.Ui;
-
-public sealed class ImmediateUiDispatcher : IUiDispatcher
+namespace Native.Core.Services.Ui
 {
-    public void Post(Action action) => action();
+    public sealed class ImmediateUiDispatcher : IUiDispatcher
+    {
+        public void Post(Action action) => action();
+    }
 }

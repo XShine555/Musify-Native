@@ -2,131 +2,150 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace Native.Core.Tests.Support;
-
-public sealed class TestUploadServer : IAsyncDisposable
+namespace Native.Core.Tests.Support
 {
-    private readonly TcpListener _listener;
-
-    private readonly Task _serveTask;
-
-    private readonly CancellationTokenSource _disposeCancellation = new();
-
-    public TestUploadServer()
+    public sealed class TestUploadServer : IAsyncDisposable
     {
-        _listener = new TcpListener(IPAddress.Loopback, 0);
-        _listener.Start();
-        var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        UploadUrl = $"http://127.0.0.1:{port}/upload";
-        _serveTask = Task.Run(ServeAsync);
-    }
+        private readonly TcpListener _listener;
 
-    public string UploadUrl { get; }
+        private readonly Task _serveTask;
 
-    public int RequestCount { get; private set; }
+        private readonly CancellationTokenSource _disposeCancellation = new();
 
-    public TaskCompletionSource RequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public Task? HoldResponse { get; set; }
-
-    public async ValueTask DisposeAsync()
-    {
-        _disposeCancellation.Cancel();
-        _listener.Stop();
-        try
+        public TestUploadServer()
         {
-            await _serveTask.ConfigureAwait(false);
+            _listener = new TcpListener(IPAddress.Loopback, 0);
+            _listener.Start();
+            var port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            UploadUrl = $"http://127.0.0.1:{port}/upload";
+            _serveTask = Task.Run(ServeAsync);
         }
-        catch (SocketException) { }
-        catch (ObjectDisposedException) { }
-        _disposeCancellation.Dispose();
-    }
 
-    private async Task ServeAsync()
-    {
-        while (true)
+        public string UploadUrl { get; }
+
+        public int RequestCount { get; private set; }
+
+        public TaskCompletionSource RequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task? HoldResponse { get; set; }
+
+        public async ValueTask DisposeAsync()
         {
-            TcpClient client;
+            _disposeCancellation.Cancel();
+            _listener.Stop();
+
             try
             {
-                client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                await _serveTask.ConfigureAwait(false);
             }
             catch (SocketException)
             {
-                return;
             }
             catch (ObjectDisposedException)
             {
-                return;
             }
 
-            using (client)
+            _disposeCancellation.Dispose();
+        }
+
+        private async Task ServeAsync()
+        {
+            while (true)
             {
-                var stream = client.GetStream();
-                var reader = new StreamReader(stream, Encoding.ASCII, detectEncodingFromByteOrderMarks: false,
-                    bufferSize: 1024, leaveOpen: true);
-                int contentLength;
+                TcpClient client;
                 try
                 {
-                    contentLength = await ReadHeadersAsync(reader).ConfigureAwait(false);
-                    if (contentLength > 0)
-                        await ReadBodyAsync(reader, contentLength).ConfigureAwait(false);
-                }
-                catch (IOException)
-                {
-                    continue;
+                    client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
                 }
                 catch (SocketException)
                 {
-                    continue;
+                    return;
                 }
-                RequestCount++;
-                RequestStarted.TrySetResult();
-                if (HoldResponse is { } hold)
+                catch (ObjectDisposedException)
                 {
+                    return;
+                }
+
+                using (client)
+                {
+                    var stream = client.GetStream();
+                    var reader = new StreamReader(stream, Encoding.ASCII, detectEncodingFromByteOrderMarks: false,
+                        bufferSize: 1024, leaveOpen: true);
+
+                    int contentLength;
                     try
                     {
-                        await hold.WaitAsync(_disposeCancellation.Token).ConfigureAwait(false);
+                        contentLength = await ReadHeadersAsync(reader).ConfigureAwait(false);
+                        if (contentLength > 0)
+                            await ReadBodyAsync(reader, contentLength).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException)
+                    catch (IOException)
                     {
-                        return;
+                        continue;
+                    }
+                    catch (SocketException)
+                    {
+                        continue;
+                    }
+
+                    RequestCount++;
+                    RequestStarted.TrySetResult();
+
+                    if (HoldResponse is { } hold)
+                    {
+                        try
+                        {
+                            await hold.WaitAsync(_disposeCancellation.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            return;
+                        }
+                    }
+
+                    try
+                    {
+                        var response = Encoding.ASCII.GetBytes(
+                            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                        await stream.WriteAsync(response).ConfigureAwait(false);
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (SocketException)
+                    {
                     }
                 }
-
-                try
-                {
-                    var response = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                    await stream.WriteAsync(response).ConfigureAwait(false);
-                }
-                catch (IOException) { }
-                catch (SocketException) { }
             }
         }
-    }
 
-    private static async Task<int> ReadHeadersAsync(StreamReader reader)
-    {
-        var contentLength = 0;
-        while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line && line.Length > 0)
+        private static async Task<int> ReadHeadersAsync(StreamReader reader)
         {
-            if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&
-                int.TryParse(line.AsSpan("Content-Length:".Length).Trim(), out var length))
-                contentLength = length;
+            var contentLength = 0;
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line && line.Length > 0)
+            {
+                if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(line.AsSpan("Content-Length:".Length).Trim(), out var length))
+                    contentLength = length;
+            }
+
+            return contentLength;
         }
-        return contentLength;
-    }
 
-    private static async Task ReadBodyAsync(StreamReader reader, int contentLength)
-    {
-        var buffer = new char[Math.Min(contentLength, 4096)];
-        var remaining = contentLength;
-        while (remaining > 0)
+        private static async Task ReadBodyAsync(StreamReader reader, int contentLength)
         {
-            var read = await reader.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining))).ConfigureAwait(false);
-            if (read == 0)
-                throw new EndOfStreamException("The upload request ended before its content length.");
-            remaining -= read;
+            var buffer = new char[Math.Min(contentLength, 4096)];
+            var remaining = contentLength;
+
+            while (remaining > 0)
+            {
+                var read = await reader
+                    .ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)))
+                    .ConfigureAwait(false);
+                if (read == 0)
+                    throw new EndOfStreamException("The upload request ended before its content length.");
+                remaining -= read;
+            }
         }
     }
 }

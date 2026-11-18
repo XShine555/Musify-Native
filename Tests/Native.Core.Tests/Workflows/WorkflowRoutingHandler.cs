@@ -1,117 +1,127 @@
 using System.Net;
 using System.Text;
-using Native.Core.Tests.Support;
 using Native.Core.Models.Shared;
+using Native.Core.Tests.Support;
 using static Native.Core.Tests.Workflows.WorkflowResponses;
 
-namespace Native.Core.Tests.Workflows;
-
-internal sealed class WorkflowRoutingHandler : HttpMessageHandler
+namespace Native.Core.Tests.Workflows
 {
-    private const string PlaylistJson = "{\"id\":\"11111111-1111-1111-1111-111111111111\",\"name\":\"My playlist\",\"visibility\":\"Private\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"coverTrackIds\":[]}";
-
-    public Task? StreamDelay { get; set; }
-
-    public Task? LibraryDelay { get; set; }
-
-    public TaskCompletionSource? PlaylistDetailDelay { get; set; }
-
-    public bool RejectNextSearch { get; set; }
-
-    public bool FailAlbumLibrary { get; set; }
-
-    public Task? ListeningHistoryDelay { get; set; }
-
-    public TaskCompletionSource StreamRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public TaskCompletionSource LibraryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public TaskCompletionSource PlaylistDetailRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public TaskCompletionSource ListeningHistoryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public TaskCompletionSource UploadRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public bool UploadWasCancelled { get; private set; }
-
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    internal sealed class WorkflowRoutingHandler : HttpMessageHandler
     {
-        var path = request.RequestUri!.AbsolutePath;
-        if (path == "/api/tracks/upload-urls")
+        private const string PlaylistJson = "{\"id\":\"11111111-1111-1111-1111-111111111111\",\"name\":\"My playlist\",\"visibility\":\"Private\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"coverTrackIds\":[]}";
+
+        public Task? StreamDelay { get; set; }
+
+        public Task? LibraryDelay { get; set; }
+
+        public TaskCompletionSource? PlaylistDetailDelay { get; set; }
+
+        public bool RejectNextSearch { get; set; }
+
+        public bool FailAlbumLibrary { get; set; }
+
+        public Task? ListeningHistoryDelay { get; set; }
+
+        public TaskCompletionSource StreamRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource LibraryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource PlaylistDetailRequested { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource ListeningHistoryRequested { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource UploadRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool UploadWasCancelled { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
         {
-            UploadRequested.TrySetResult();
-            try
+            var path = request.RequestUri!.AbsolutePath;
+            if (path == "/api/tracks/upload-urls")
             {
-                await Task.Delay(Timeout.Infinite, cancellationToken);
+                UploadRequested.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    UploadWasCancelled = true;
+                    throw;
+                }
             }
-            catch (OperationCanceledException)
+
+            if (path == "/api/tracks" && RejectNextSearch)
             {
-                UploadWasCancelled = true;
-                throw;
-            }
-        }
-
-        if (path == "/api/tracks" && RejectNextSearch)
-        {
-            RejectNextSearch = false;
-            return new HttpResponseMessage(HttpStatusCode.BadRequest);
-        }
-
-        if (path == "/api/albums/users/owner" && FailAlbumLibrary)
-            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
-        if (path == "/api/users/owner/listening-history" && ListeningHistoryDelay is not null)
-        {
-            ListeningHistoryRequested.TrySetResult();
-            await ListeningHistoryDelay.WaitAsync(cancellationToken);
-        }
-
-        string content;
-        if (path.EndsWith("/stream", StringComparison.Ordinal))
-        {
-            StreamRequested.TrySetResult();
-            if (StreamDelay is not null)
-                await StreamDelay.WaitAsync(cancellationToken);
-            content = "{\"manifestUrl\":\"https://media.test/manifest.m3u8\",\"ticket\":\"test-ticket\",\"expiresInSeconds\":60}";
-        }
-        else if (path == "/api/tracks/users/owner")
-        {
-            if (LibraryDelay is not null)
-            {
-                LibraryRequested.TrySetResult();
-                await LibraryDelay.WaitAsync(cancellationToken);
+                RejectNextSearch = false;
+                return new HttpResponseMessage(HttpStatusCode.BadRequest);
             }
 
-            content = Page(TrackJson + "," + TrackJson
-                .Replace("ad2175f7-c6b8-48f0-97ac-a3b78e162176", "bd2175f7-c6b8-48f0-97ac-a3b78e162176")
-                .Replace("\"ownerUserId\":\"owner\"", "\"ownerUserId\":\"someone-else\""));
-        }
-        else
-        {
-            content = path switch
+            if (path == "/api/albums/users/owner" && FailAlbumLibrary)
+                return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+
+            if (path == "/api/users/owner/listening-history" && ListeningHistoryDelay is not null)
             {
-                "/api/tracks" => SearchPage,
-                "/api/likes" => Page(FailAlbumLibrary ? TrackJson : string.Empty),
-                "/api/playlists/users/owner" => Page(PlaylistJson),
-                "/api/playlists/11111111-1111-1111-1111-111111111111/tracks" => await GetPlaylistTracksAsync(cancellationToken),
-                "/api/likes/toggle" => "true",
-                "/api/users/owner/listening-history" => "[" + TrackJson + "]",
-                "/api/users/owner/listening-stats" => "{\"tracksThisWeek\":1,\"secondsThisWeek\":60,\"streakDays\":1}",
-                "/api/genres" or "/api/genres/available" or "/api/mixes" => "[]",
-                _ => Page(string.Empty)
+                ListeningHistoryRequested.TrySetResult();
+                await ListeningHistoryDelay.WaitAsync(cancellationToken);
+            }
+
+            string content;
+            if (path.EndsWith("/stream", StringComparison.Ordinal))
+            {
+                StreamRequested.TrySetResult();
+                if (StreamDelay is not null)
+                    await StreamDelay.WaitAsync(cancellationToken);
+                content = "{\"manifestUrl\":\"https://media.test/manifest.m3u8\",\"ticket\":\"test-ticket\",\"expiresInSeconds\":60}";
+            }
+            else if (path == "/api/tracks/users/owner")
+            {
+                if (LibraryDelay is not null)
+                {
+                    LibraryRequested.TrySetResult();
+                    await LibraryDelay.WaitAsync(cancellationToken);
+                }
+
+                content = Page(TrackJson + "," + TrackJson
+                    .Replace("ad2175f7-c6b8-48f0-97ac-a3b78e162176", "bd2175f7-c6b8-48f0-97ac-a3b78e162176")
+                    .Replace("\"ownerUserId\":\"owner\"", "\"ownerUserId\":\"someone-else\""));
+            }
+            else
+            {
+                content = path switch
+                {
+                    "/api/tracks" => SearchPage,
+                    "/api/likes" => Page(FailAlbumLibrary ? TrackJson : string.Empty),
+                    "/api/playlists/users/owner" => Page(PlaylistJson),
+                    "/api/playlists/11111111-1111-1111-1111-111111111111/tracks" =>
+                        await GetPlaylistTracksAsync(cancellationToken),
+                    "/api/likes/toggle" => "true",
+                    "/api/users/owner/listening-history" => "[" + TrackJson + "]",
+                    "/api/users/owner/listening-stats" => "{\"tracksThisWeek\":1,\"secondsThisWeek\":60,\"streakDays\":1}",
+                    "/api/genres" or "/api/genres/available" or "/api/mixes" => "[]",
+                    _ => Page(string.Empty)
+                };
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(content, Encoding.UTF8, "application/json")
             };
         }
 
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content, Encoding.UTF8, "application/json") };
-    }
-
-    private async Task<string> GetPlaylistTracksAsync(CancellationToken cancellationToken)
-    {
-        if (PlaylistDetailDelay is { } delay)
+        private async Task<string> GetPlaylistTracksAsync(CancellationToken cancellationToken)
         {
-            PlaylistDetailRequested.TrySetResult();
-            await delay.Task.WaitAsync(cancellationToken);
-        }
+            if (PlaylistDetailDelay is { } delay)
+            {
+                PlaylistDetailRequested.TrySetResult();
+                await delay.Task.WaitAsync(cancellationToken);
+            }
 
-        return Page(TrackJson);
+            return Page(TrackJson);
+        }
     }
 }

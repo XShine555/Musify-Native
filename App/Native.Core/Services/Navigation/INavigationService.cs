@@ -1,16 +1,17 @@
-namespace Native.Core.Services.Navigation;
-
-public interface INavigationService
+namespace Native.Core.Services.Navigation
 {
-    NativeRoute CurrentRoute { get; }
+    public interface INavigationService
+    {
+        NativeRoute CurrentRoute { get; }
 
-    NativeRoute? PreviousRoute { get; }
+        NativeRoute? PreviousRoute { get; }
 
-    event Action<NativeRoute>? NavigationRequested;
+        event Action<NativeRoute>? NavigationRequested;
 
-    void SetGuard(Func<NativeRoute, bool>? guard);
+        void SetGuard(Func<NativeRoute, bool>? guard);
 
-    bool Navigate(NativeRoute route, bool recordHistory);
+        bool Navigate(NativeRoute route, bool recordHistory);
 
-    bool GoBack();
+        bool GoBack();
+    }
 }

@@ -2,24 +2,25 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Native.Core.PlayBack;
-
-public interface IMediaPlayback : IDisposable
+namespace Native.Core.PlayBack
 {
-    event Action<MediaPlaybackState>? StateChanged;
+    public interface IMediaPlayback : IDisposable
+    {
+        event Action<MediaPlaybackState>? StateChanged;
 
-    event Action? Ended;
+        event Action? Ended;
 
-    // previewDurationSeconds of 0 or less plays the whole track.
-    Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken);
+        // previewDurationSeconds of 0 or less plays the whole track.
+        Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken);
 
-    void Pause();
+        void Pause();
 
-    void Resume();
+        void Resume();
 
-    void Stop();
+        void Stop();
 
-    void Seek(double positionSeconds);
+        void Seek(double positionSeconds);
 
-    void SetVolume(double volume);
+        void SetVolume(double volume);
+    }
 }

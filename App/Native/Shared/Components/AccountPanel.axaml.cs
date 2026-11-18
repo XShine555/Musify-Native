@@ -1,8 +1,9 @@
 using Avalonia.Controls;
 
-namespace Native.Shared.Components;
-
-public partial class AccountPanel : UserControl
+namespace Native.Shared.Components
 {
-    public AccountPanel() => InitializeComponent();
+    public partial class AccountPanel : UserControl
+    {
+        public AccountPanel() => InitializeComponent();
+    }
 }

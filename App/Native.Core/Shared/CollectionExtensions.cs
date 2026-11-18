@@ -1,29 +1,30 @@
 using System.Collections.ObjectModel;
 using Native.Core.ViewModels;
 
-namespace Native.Core.Shared;
-
-public static class CollectionExtensions
+namespace Native.Core.Shared
 {
-    public static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
-
-    public static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+    public static class CollectionExtensions
     {
-        collection.Clear();
-        foreach (var item in items)
-            collection.Add(item);
-    }
+        public static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
 
-    public static void Append<T>(ObservableCollection<T> collection, IEnumerable<T> items)
-    {
-        foreach (var item in items)
-            collection.Add(item);
-    }
+        public static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        {
+            collection.Clear();
+            foreach (var item in items)
+                collection.Add(item);
+        }
 
-    public static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
-    {
-        var item = collection.FirstOrDefault(track => track.Id == id);
-        if (item is not null)
-            collection.Remove(item);
+        public static void Append<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        {
+            foreach (var item in items)
+                collection.Add(item);
+        }
+
+        public static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
+        {
+            var item = collection.FirstOrDefault(track => track.Id == id);
+            if (item is not null)
+                collection.Remove(item);
+        }
     }
 }
