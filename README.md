@@ -43,7 +43,7 @@ Native has four projects, listed in `Native.slnx` under the `App` and `Tests` so
 - `App/Native/Native.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
 - `App/Native.Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
 - `Tests/Native.Core.Tests/`: xUnit v3 tests for `Native.Core`.
-- `Tests/Native.VisualTests/`: a headless harness that renders the real views and writes review captures.
+- `Tests/Native.VisualTests/`: a headless harness that renders the real views and writes review captures. `Program.cs` holds only the entry point and mode dispatch; the checks live in `Features/`, `Shell/`, `Controls/` and `Platforms/Desktop/`, shared fixtures and helpers in `Support/`, and the packaged-icon check script in `Scripts/`.
 
 Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders under `App/Native/` are `App/`, `Shell/`, `Features/` (one folder per feature, holding the screens and their views), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
 
@@ -89,7 +89,7 @@ The contract harness checks API payloads, optional authentication, mutation auth
 
 Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Native/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
 
-`node Tests/Native.VisualTests/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
+`node Tests/Native.VisualTests/Scripts/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
 
 Control interaction checks can be run with `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. They exercise pointer and keyboard focus, text replacement, accented and non-Latin input, multiline editing, button states, dropdown selection, and the search debounce. Input and select themes derive from Fluent so native editing and accessibility behavior remain available; their visual states follow the WebApp controls.
 

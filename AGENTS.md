@@ -62,7 +62,7 @@ Dependencies point toward `Native.Core`. The app references it; the tests refere
 | `App/Native/Assets/` | Packaged fonts, icons, and their licenses, included as Avalonia resources. |
 | `App/Native/Properties/` | `AndroidManifest.xml` and `launchSettings.example.json`. The local `launchSettings.json` is ignored. |
 | `Tests/Native.Core.Tests` | xUnit tests (see Test conventions). |
-| `Tests/Native.VisualTests` | Headless visual and interaction harness (see README). |
+| `Tests/Native.VisualTests` | Headless visual and interaction harness (see README). `Program.cs` dispatches the modes; `Support/` holds the fixture, shared harness helpers and live replay; `Features/<Feature>/`, `Shell/`, `Controls/` and `Platforms/Desktop/` hold the checks; `Scripts/` holds `icon-source-check.cjs`. |
 | `Docs/` | `RefactoringProgress.md`, the phase log including documented exceptions. |
 
 - Keep presentation in XAML and keep code-behind focused on view initialization and genuinely view-specific event handling. Put domain rules, validation, filtering, saving, and substantial asynchronous workflows in view models or services.
@@ -75,7 +75,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 | Rule | Limit or convention |
 | --- | --- |
-| Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `App/Native.Core/Features/Albums`; `Native.Shell` for `App/Native/Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`. |
+| Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `App/Native.Core/Features/Albums`; `Native.Shell` for `App/Native/Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`, and the visual harness uses `Native.VisualTests` with its folders. |
 | Types per file | One top-level type per file, and the file name is the type name. A private nested helper that only serves its file's type is allowed. |
 | Code-behind | View initialization and purely visual behavior only. Filtering, validation, saving, and state belong in view models. |
 | Navigation | Typed routes: `INavigationService.Navigate(NativeRoute.X)`. Never pass route names as strings. |

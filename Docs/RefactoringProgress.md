@@ -809,3 +809,16 @@ Folders now match their namespaces, and the large folders are grouped by area. A
 Only namespaces, `using` directives, XAML `x:Class` and `xmlns` values changed. No global usings were added.
 
 Verification: `Native.Core`, desktop and Android app, and visual test builds succeed (desktop: 2 AVLN3001 warnings, as before). `Native.Core.Tests` reports 364 total, 361 passed, 3 skipped. The visual harness exits 0 with 95 PNG captures and no FAIL lines. Every `.cs` file under `App/Native.Core`, `App/Native` and `Tests/Native.Core.Tests` declares the namespace its folder implies, except `InternalsVisibleTo.cs`, which has no namespace. `Tests/Native.VisualTests` declares `Native.Tests.Visual` and was not changed here.
+
+## Visual harness reorganization
+
+`Tests/Native.VisualTests` now follows the same namespace and folder rules as the other projects. Namespaces are `Native.VisualTests` plus the folder path, and all moves used `git mv`. Behavior is unchanged: no check logic, thresholds, captured sizes or expected values were edited.
+
+- `Program.cs` keeps the entry point, the mode dispatch and the output directory logic. The full route walk and the state captures moved to `Shell/RouteCaptureChecks.cs`, and the `text-raster` mode moved to `Controls/TextRasterChecks.cs`.
+- `Support/VisualHarness.cs` holds the helpers that several checks shared: `Show`, `Close`, `Pump`, `WaitUntilIdle`, `Navigate`, `ClickTaggedButton` and `Capture`. Eighteen files use its `Pump`. `ListAuditChecks` and `ProfileAuditChecks` keep their own `Pump`, which omits the render-timer tick, so replacing it would change those checks.
+- `FixturePlayback` moved out of `VisualFixture` into `Support/FixturePlayback.cs`. Tuples used as data were replaced by named records: `AlbumPlaylistWrite`, `ViewportSize`, `LivePageReplay.LiveResponse`, `ProgressTrackChecks.RepeatButtonPart`, and `VisualFixture`'s private `SearchSong`.
+- `GlobalUsings.cs` imports the harness namespaces, so the check files reference each other without extra `using` lines.
+- `icon-source-check.cjs` moved to `Scripts/`. Its native root is now `path.resolve(__dirname, '../../..')`, which resolves to the same `Native/` folder as before.
+- Style fixes applied across the project: `is null`/`is not null` became `== null`/`!= null`; eleven private static fields in `VisualFixture` took the `_camelCase` names; positional booleans in calls became named arguments; one statement body that shared a line with its `if` moved to its own line; one line with several statements was split; the empty one-line accessors were expanded; and all `.cs` files use CRLF line endings.
+
+Verification: the `Native.slnx` build has 0 errors. A non-incremental build reports the same warnings as the baseline: AVLN3001 (8), CS8602 (2), xUnit2029 (10) and xUnit2031 (2). `Native.Core.Tests` reports 364 total, 361 passed and 3 skipped. The full visual run exits 0 with 95 PNG and 95 JSON files, no FAIL lines, and the same file names and SHA256 hashes as the previous reference. The `icons`, `interactions` and `text-raster` modes each exit 0 with no FAIL lines. `icon-source-check.cjs` runs without `--write` and exits 0.
