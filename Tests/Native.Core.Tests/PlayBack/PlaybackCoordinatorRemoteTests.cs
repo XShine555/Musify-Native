@@ -11,7 +11,7 @@ namespace Native.Core.Tests.PlayBack
     /// <summary>Remote queue ownership: restoring another device's queue, takeover, starting, and command conflicts.</summary>
     public sealed class PlaybackCoordinatorRemoteTests
     {
-        private static readonly Guid OtherDevice = Guid.Parse("0d000000-0000-0000-0000-000000000001");
+        static readonly Guid _otherDevice = Guid.Parse("0d000000-0000-0000-0000-000000000001");
 
         [Fact]
         public async Task RestoredSharedQueueDisplaysWithoutOwnershipOrAudio()
@@ -24,7 +24,7 @@ namespace Native.Core.Tests.PlayBack
                             3,
                             [1, 2],
                             2,
-                            OtherDevice,
+                            _otherDevice,
                             isPlaying: true,
                             positionSeconds: 42,
                             positionRevision: 1,
@@ -61,7 +61,7 @@ namespace Native.Core.Tests.PlayBack
                             3,
                             [1, 2],
                             2,
-                            OtherDevice,
+                            _otherDevice,
                             isPlaying: true,
                             positionSeconds: 42,
                             positionRevision: 1,
@@ -90,7 +90,7 @@ namespace Native.Core.Tests.PlayBack
                             3,
                             [1, 2],
                             1,
-                            OtherDevice,
+                            _otherDevice,
                             isPlaying: false,
                             positionSeconds: 0,
                             positionRevision: 0,
@@ -109,7 +109,7 @@ namespace Native.Core.Tests.PlayBack
                     2,
                     [1],
                     1,
-                    OtherDevice,
+                    _otherDevice,
                     isPlaying: false,
                     positionSeconds: 0,
                     positionRevision: 0,
@@ -120,7 +120,7 @@ namespace Native.Core.Tests.PlayBack
                     3,
                     [1],
                     1,
-                    OtherDevice,
+                    _otherDevice,
                     isPlaying: false,
                     positionSeconds: 0,
                     positionRevision: 0,
@@ -134,7 +134,7 @@ namespace Native.Core.Tests.PlayBack
                     6,
                     [3],
                     3,
-                    OtherDevice,
+                    _otherDevice,
                     isPlaying: false,
                     positionSeconds: 0,
                     positionRevision: 0,
@@ -161,7 +161,7 @@ namespace Native.Core.Tests.PlayBack
                             3,
                             [1, 2],
                             1,
-                            OtherDevice,
+                            _otherDevice,
                             positionSeconds: 10,
                             isPlaying: false,
                             positionRevision: 0,
@@ -210,7 +210,7 @@ namespace Native.Core.Tests.PlayBack
                             3,
                             [1],
                             1,
-                            OtherDevice,
+                            _otherDevice,
                             isPlaying: true,
                             positionSeconds: 0,
                             positionRevision: 0,
@@ -255,7 +255,7 @@ namespace Native.Core.Tests.PlayBack
                                     3,
                                     [1],
                                     1,
-                                    OtherDevice,
+                                    _otherDevice,
                                     isPlaying: true,
                                     positionSeconds: 0,
                                     positionRevision: 0,
@@ -603,7 +603,7 @@ namespace Native.Core.Tests.PlayBack
             Assert.False(document.RootElement.GetProperty("operation").GetProperty("isPlaying").GetBoolean());
         }
 
-        private static Guid DeviceOf(string body)
+        static Guid DeviceOf(string body)
         {
             using var document = JsonDocument.Parse(body);
             return document.RootElement.GetProperty("deviceId").GetGuid();

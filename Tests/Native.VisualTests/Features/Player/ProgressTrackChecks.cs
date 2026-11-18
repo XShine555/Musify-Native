@@ -12,7 +12,7 @@ using Native.Shared.Components;
 namespace Native.VisualTests.Features.Player
 {
     /// <summary>Both halves of the player progress track must stay painted in every pointer state.</summary>
-    internal static class ProgressTrackChecks
+    static class ProgressTrackChecks
     {
         public static void Run(string directory)
         {
@@ -23,8 +23,7 @@ namespace Native.VisualTests.Features.Player
             VisualHarness.Pump(window);
 
             fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             VisualHarness.Pump(window);
             var slider = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<PlaybackRange>("ProgressSlider")!;
 
@@ -58,12 +57,12 @@ namespace Native.VisualTests.Features.Player
             Report("disabled", slider);
             VisualHarness.Capture(window, directory, "native-progress-track");
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private sealed record RepeatButtonPart(double Width, string Fill);
+        sealed record RepeatButtonPart(double Width, string Fill);
 
-        private static void Report(string state, PlaybackRange slider)
+        static void Report(string state, PlaybackRange slider)
         {
             var parts = slider.GetVisualDescendants().OfType<RepeatButton>()
                 .Select(button => new RepeatButtonPart(

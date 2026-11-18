@@ -10,19 +10,19 @@ namespace Native.Platforms.Desktop
     /// <summary>Audio-only LibVLC playback, including the gateway's HLS streams.</summary>
     public sealed class VlcMediaPlayback : IMediaPlayback
     {
-        private LibVLC? _library;
+        LibVLC? _library;
 
-        private MediaPlayer? _player;
+        MediaPlayer? _player;
 
-        private readonly DispatcherTimer _timer;
+        readonly DispatcherTimer _timer;
 
-        private double? _previewDurationSeconds;
+        double? _previewDurationSeconds;
 
-        private bool _disposed;
+        bool _disposed;
 
-        private double _volume = 1;
+        double _volume = 1;
 
-        private double? _pendingSeekSeconds;
+        double? _pendingSeekSeconds;
 
         public event Action<MediaPlaybackState>? StateChanged;
 
@@ -61,7 +61,7 @@ namespace Native.Platforms.Desktop
             return Task.CompletedTask;
         }
 
-        private void EnsurePlayer()
+        void EnsurePlayer()
         {
             if (_player is not null)
             {
@@ -134,7 +134,7 @@ namespace Native.Platforms.Desktop
                 _player.Volume = (int)(_volume * 100);
         }
 
-        private void PublishState()
+        void PublishState()
         {
             if (_disposed || _player is null)
                 return;

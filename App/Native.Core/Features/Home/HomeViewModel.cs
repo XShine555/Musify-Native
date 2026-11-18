@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,25 +16,25 @@ namespace Native.Core.Features.Home
 {
     public sealed class HomeViewModel : ObservableObject
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly Func<Track, TrackViewModel> _createTrack;
+        readonly Func<Track, TrackViewModel> _createTrack;
 
-        private readonly Func<CollectionViewModel, Task> _openCollection;
+        readonly Func<CollectionViewModel, Task> _openCollection;
 
-        private readonly Func<CollectionViewModel, Task> _playCollection;
+        readonly Func<CollectionViewModel, Task> _playCollection;
 
-        private readonly Func<IReadOnlyList<TrackViewModel>, Task> _playTracks;
+        readonly Func<IReadOnlyList<TrackViewModel>, Task> _playTracks;
 
-        private readonly Func<PlaybackContext, PlaybackStart, Task> _startRemotePlayback;
+        readonly Func<PlaybackContext, PlaybackStart, Task> _startRemotePlayback;
 
-        private readonly bool _hasRemotePlayback;
+        readonly bool _hasRemotePlayback;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private bool _hasListeningStats;
+        bool _hasListeningStats;
 
-        private int _requestId;
+        int _requestId;
 
         public HomeViewModel(MusifyApiClient? api, Func<Track, TrackViewModel> createTrack,
             Func<CollectionViewModel, Task> openCollection, Func<CollectionViewModel, Task> playCollection,
@@ -105,7 +106,9 @@ namespace Native.Core.Features.Home
 
         public bool IsAnonymousHome => _session.CurrentUser is null;
 
-        public string HomeNewSongsText => HasHomeContent && HasListeningStats ? ListeningTracksThisWeek.ToString() : "0";
+        public string HomeNewSongsText => HasHomeContent && HasListeningStats
+            ? ListeningTracksThisWeek.ToString(CultureInfo.CurrentCulture)
+            : "0";
 
         public string HomeListeningTimeText => HasHomeContent && HasListeningStats
             ? $"{ListeningSecondsThisWeek / 3600}h {ListeningSecondsThisWeek % 3600 / 60}m" : "0h 0m";
@@ -113,7 +116,7 @@ namespace Native.Core.Features.Home
         public string HomeStreakText => $"{(HasHomeContent && HasListeningStats ? ListeningStreakDays : 0)} days";
 
         public string ListeningTimeThisWeekText =>
-            TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm");
+            TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm", CultureInfo.CurrentCulture);
 
         public ICommand SignInCommand { get; }
 
@@ -254,13 +257,13 @@ namespace Native.Core.Features.Home
             return errors;
         }
 
-        private bool IsLatestRequest(HomeLoadRequest request, SessionLease lease) =>
+        bool IsLatestRequest(HomeLoadRequest request, SessionLease lease) =>
             request.RequestId == Volatile.Read(ref _requestId) && IsCurrentViewer(request, lease);
 
-        private static bool IsCurrentViewer(HomeLoadRequest request, SessionLease lease) =>
+        static bool IsCurrentViewer(HomeLoadRequest request, SessionLease lease) =>
             request.SessionGeneration == lease.Generation && request.UserId == lease.UserId && lease.IsCurrent;
 
-        private void SetListeningStatsAvailable(bool isAvailable)
+        void SetListeningStatsAvailable(bool isAvailable)
         {
             if (_hasListeningStats == isAvailable)
                 return;
@@ -270,7 +273,7 @@ namespace Native.Core.Features.Home
             NotifyPresentation();
         }
 
-        private void NotifyPresentation()
+        void NotifyPresentation()
         {
             OnPropertyChanged(nameof(HasHomeContent));
             OnPropertyChanged(nameof(HasMixes));
@@ -280,7 +283,7 @@ namespace Native.Core.Features.Home
             ListenNowCommand.NotifyCanExecuteChanged();
         }
 
-        private async Task ListenNowAsync()
+        async Task ListenNowAsync()
         {
             if (RecentTracks.Count > 0)
             {
@@ -298,16 +301,16 @@ namespace Native.Core.Features.Home
                 await _playCollection(mix);
         }
 
-        private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> values)
+        static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> values)
         {
             target.Clear();
             foreach (var item in values)
                 target.Add(item);
         }
 
-        private static void Clear<T>(ObservableCollection<T> target) => target.Clear();
+        static void Clear<T>(ObservableCollection<T> target) => target.Clear();
 
-        private static async Task<(T? Value, Exception? Error)> TryLoadAsync<T>(
+        static async Task<(T? Value, Exception? Error)> TryLoadAsync<T>(
             Func<Task<T>> action,
             CancellationToken cancellationToken)
         {

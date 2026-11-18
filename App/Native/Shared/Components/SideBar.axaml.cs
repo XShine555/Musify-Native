@@ -7,7 +7,7 @@ namespace Native.Shared.Components
 {
     public partial class SideBar : UserControl
     {
-        private NativeRoute _activePage = NativeRoute.Home;
+        NativeRoute _activePage = NativeRoute.Home;
 
         public event Action<NativeRoute>? PageRequested;
 
@@ -39,7 +39,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: NativeRoute destination })
             {
@@ -47,7 +47,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: Native.Core.ViewModels.CollectionViewModel collection })
             {

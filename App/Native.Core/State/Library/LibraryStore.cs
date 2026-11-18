@@ -9,23 +9,23 @@ namespace Native.Core.State.Library
 {
     public sealed class LibraryStore : IDisposable
     {
-        private readonly object _sync = new();
+        readonly object _sync = new();
 
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly LibraryPageLoader? _pageLoader;
+        readonly LibraryPageLoader? _pageLoader;
 
-        private readonly LibraryRefreshVersions _refreshVersions = new();
+        readonly LibraryRefreshVersions _refreshVersions = new();
 
-        private readonly FavoriteTrackOverrides _favoriteOverrides = new();
+        readonly FavoriteTrackOverrides _favoriteOverrides = new();
 
-        private LibrarySnapshot _snapshot;
+        LibrarySnapshot _snapshot;
 
-        private long _revision;
+        long _revision;
 
-        private bool _disposed;
+        bool _disposed;
 
         public LibraryStore(MusifyApiClient? api, SessionState session)
         {
@@ -244,7 +244,7 @@ namespace Native.Core.State.Library
             SnapshotChanged = null;
         }
 
-        private bool TryCommitRefresh(
+        bool TryCommitRefresh(
             SessionLease lease,
             LibraryRefreshRequest request,
             IEnumerable<Track>? ownedTracks,
@@ -284,7 +284,7 @@ namespace Native.Core.State.Library
             return true;
         }
 
-        private LibraryRefreshRequest BeginRefresh(Func<LibraryRefreshRequest> begin)
+        LibraryRefreshRequest BeginRefresh(Func<LibraryRefreshRequest> begin)
         {
             lock (_sync)
             {
@@ -294,13 +294,13 @@ namespace Native.Core.State.Library
             }
         }
 
-        private bool IsCurrentRequest(long request, LibraryRefreshSection section)
+        bool IsCurrentRequest(long request, LibraryRefreshSection section)
         {
             lock (_sync)
                 return _refreshVersions.IsCurrent(request, section);
         }
 
-        private void PublishForLease(SessionLease lease, bool isLoaded)
+        void PublishForLease(SessionLease lease, bool isLoaded)
         {
             LibrarySnapshot next;
             lock (_sync)
@@ -321,7 +321,7 @@ namespace Native.Core.State.Library
             RaiseSnapshotChangedIfCurrent(next);
         }
 
-        private LibrarySnapshot SnapshotForAccount(string? accountId, long generation)
+        LibrarySnapshot SnapshotForAccount(string? accountId, long generation)
         {
             if (string.Equals(_snapshot.AccountId, accountId, StringComparison.Ordinal))
             {
@@ -340,7 +340,7 @@ namespace Native.Core.State.Library
             return CreateSnapshot(accountId, generation, false, [], [], [], []);
         }
 
-        private void OnSessionChanged(SessionChange change)
+        void OnSessionChanged(SessionChange change)
         {
             if (!IsCurrentChange(change))
                 return;
@@ -374,11 +374,11 @@ namespace Native.Core.State.Library
             RaiseSnapshotChangedIfCurrent(next);
         }
 
-        private bool IsCurrentChange(SessionChange change) =>
+        bool IsCurrentChange(SessionChange change) =>
             change.Generation == _session.Generation
             && string.Equals(change.AccountId, _session.AccountId, StringComparison.Ordinal);
 
-        private void EnsureLease(SessionLease lease)
+        void EnsureLease(SessionLease lease)
         {
             ArgumentNullException.ThrowIfNull(lease);
             if (!ReferenceEquals(lease.Owner, _session))
@@ -388,7 +388,7 @@ namespace Native.Core.State.Library
             lease.ThrowIfStale();
         }
 
-        private LibrarySnapshot CreateSnapshot(
+        LibrarySnapshot CreateSnapshot(
             string? accountId,
             long generation,
             bool isLoaded,
@@ -398,7 +398,7 @@ namespace Native.Core.State.Library
             IEnumerable<Album> albums) =>
             new(checked(++_revision), accountId, generation, isLoaded, ownedTracks, favoriteTracks, playlists, albums);
 
-        private void RaiseSnapshotChangedIfCurrent(LibrarySnapshot snapshot)
+        void RaiseSnapshotChangedIfCurrent(LibrarySnapshot snapshot)
         {
             if (!IsCurrentSnapshot(snapshot))
                 return;

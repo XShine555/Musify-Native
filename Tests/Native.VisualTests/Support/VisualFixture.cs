@@ -1,34 +1,34 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Native.App;
+using Native.Core.Api;
+using Native.Core.Features.Home;
+using Native.Core.Features.Profile;
 using Native.Core.Models.Albums;
-using Native.Core.Models.Shared;
 using Native.Core.Models.Mixes;
 using Native.Core.Models.PlayBack;
 using Native.Core.Models.Playlists;
+using Native.Core.Models.Shared;
 using Native.Core.Models.Tracks;
 using Native.Core.Models.Users;
+using Native.Core.PlayBack;
 using Native.Core.Services.Navigation;
 using Native.Core.Services.Session;
-using Native.Core.PlayBack;
-using Native.Core.Api;
 using Native.Core.ViewModels;
-using Native.Core.Features.Home;
-using Native.Core.Features.Profile;
-using Native.App;
 using Native.Shell.Services;
 
 namespace Native.VisualTests.Support
 {
-    internal sealed class VisualFixture : IDisposable
+    sealed class VisualFixture : IDisposable
     {
-        private const string LayoutUserId = "layout-sample";
+        const string LayoutUserId = "layout-sample";
 
-        private readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-        private readonly FixturePlayback _playback;
+        readonly FixturePlayback _playback;
 
-        private readonly FixtureApiHandler _handler;
+        readonly FixtureApiHandler _handler;
 
         public VisualFixture(VisualState state)
         {
@@ -95,10 +95,10 @@ namespace Native.VisualTests.Support
         public void Dispose()
         {
             ReleaseCatalogRequests();
-            Composition.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            Composition.DisposeAsync().CompleteSynchronously();
         }
 
-        private sealed class FixtureApiHandler(bool isFilled) : HttpMessageHandler
+        sealed class FixtureApiHandler(bool isFilled) : HttpMessageHandler
         {
             public int DisposeCount { get; private set; }
 
@@ -120,30 +120,30 @@ namespace Native.VisualTests.Support
 
             public bool VisitorProfileMode { get; set; }
 
-            private bool _isFollowingVisitor;
+            bool _isFollowingVisitor;
 
-            private sealed record SearchSong(string Title, string Artist);
+            sealed record SearchSong(string Title, string Artist);
 
-            private readonly Dictionary<Guid, Track> _updatedTracks = [];
+            readonly Dictionary<Guid, Track> _updatedTracks = [];
 
-            private readonly Dictionary<Guid, Playlist> _writtenPlaylists = [];
+            readonly Dictionary<Guid, Playlist> _writtenPlaylists = [];
 
-            private static readonly DateTimeOffset _fixtureDate = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
+            static readonly DateTimeOffset _fixtureDate = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
 
-            private static readonly int[] _profileCounts = [14, 22, 11, 36, 4];
+            static readonly int[] _profileCounts = [14, 22, 11, 36, 4];
 
-            private static readonly Playlist[] _profilePlaylists =
+            static readonly Playlist[] _profilePlaylists =
                 new[] { "In the Dim Light", "Summer Route", "Sunday Calm", "New Finds", "Favorites" }
                     .Select((name, index) => PlaylistOf(601 + index, name, null))
                 .ToArray();
 
-            private static readonly Track[] _profileTracks = new[] { "Tide", "Breeze", "Vertigo", "On the Other Side" }
+            static readonly Track[] _profileTracks = new[] { "Tide", "Breeze", "Vertigo", "On the Other Side" }
                 .Select((name, index) => TrackOf(701 + index, name, "Marina Solís", 0))
                 .ToArray();
 
-            private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+            static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
-            private static readonly SearchSong[] _searchSongs =
+            static readonly SearchSong[] _searchSongs =
             [
                 new("Midnight City", "M83"),
                 new("Midnight Rain", "Taylor Swift"),
@@ -171,7 +171,7 @@ namespace Native.VisualTests.Support
                 new("The Midnight Special", "Lead Belly")
             ];
 
-            private static readonly IReadOnlyList<Track> _homeTracks =
+            static readonly IReadOnlyList<Track> _homeTracks =
             [
                 TrackOf(1, "Midnight City", "M83", 243),
                 TrackOf(2, "Something About Us", "Daft Punk", 232),
@@ -185,7 +185,7 @@ namespace Native.VisualTests.Support
                 TrackOf(10, "Golden", "Harry Styles", 200)
             ];
 
-            private static readonly IReadOnlyList<Track> _libraryTracks =
+            static readonly IReadOnlyList<Track> _libraryTracks =
             [
                 TrackOf(101, "Midnight City", "M83", 243),
                 TrackOf(102, "Space Song", "Beach House", 320),
@@ -196,12 +196,12 @@ namespace Native.VisualTests.Support
                 TrackOf(107, "Golden", "Harry Styles", 208)
             ];
 
-            private static readonly IReadOnlyList<Playlist> _homePlaylists =
+            static readonly IReadOnlyList<Playlist> _homePlaylists =
             [
                 PlaylistOf(201, "Hola", null)
             ];
 
-            private static readonly IReadOnlyList<Mix> _homeMixes =
+            static readonly IReadOnlyList<Mix> _homeMixes =
             [
                 MixOf(301, "Daily Frequency", "Your favorites, on one wavelength"),
                 MixOf(302, "Gentle Tide", "Slow down and go with the flow"),
@@ -211,7 +211,7 @@ namespace Native.VisualTests.Support
                 MixOf(306, "Open Horizon", "A moment to look beyond")
             ];
 
-            private static readonly IReadOnlyList<PopulatedGenre> _genres =
+            static readonly IReadOnlyList<PopulatedGenre> _genres =
             new[] {
                 "Pop", "Rock", "Hip hop", "R&B", "Jazz", "Blues", "Classical", "Electronic", "House", "Techno",
                 "Trance", "Dubstep", "Drum and bass", "Metal", "Punk", "Reggae", "Reggaeton", "Country", "Folk",
@@ -229,7 +229,7 @@ namespace Native.VisualTests.Support
                 }
 
                 if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath == "/api/likes/toggle")
-                    return await Json(value: false);
+                    return await JsonAsync(value: false);
 
                 if (AllowAlbumPlaylistWrites && request.Method == HttpMethod.Post)
                 {
@@ -242,7 +242,7 @@ namespace Native.VisualTests.Support
                         && Guid.TryParse(segments[4], out var targetAlbumId))
                     {
                         AlbumPlaylistWrites.Add(new AlbumPlaylistWrite(targetPlaylistId, targetAlbumId));
-                        return await Json(new { addedCount = 3 });
+                        return await JsonAsync(new { addedCount = 3 });
                     }
                 }
 
@@ -254,9 +254,10 @@ namespace Native.VisualTests.Support
                         await request.Content!.ReadAsStringAsync(cancellationToken),
                         _jsonOptions)!;
                     var created = PlaylistOf(5001 + _writtenPlaylists.Count, body.Name, body.Description)
-                        with { Visibility = body.Visibility };
+                        with
+                    { Visibility = body.Visibility };
                     _writtenPlaylists[created.Id] = created;
-                    return await Json(created);
+                    return await JsonAsync(created);
                 }
 
                 if (AllowPlaylistWrites
@@ -276,7 +277,7 @@ namespace Native.VisualTests.Support
                         Visibility = body.Visibility
                     };
                     _writtenPlaylists[playlistId] = updated;
-                    return await Json(updated);
+                    return await JsonAsync(updated);
                 }
 
                 if (AllowTrackUpdates && request.Method == HttpMethod.Put &&
@@ -294,7 +295,7 @@ namespace Native.VisualTests.Support
                             .ToArray()
                     };
                     _updatedTracks[trackId] = updated;
-                    return await Json(updated);
+                    return await JsonAsync(updated);
                 }
 
                 if (request.RequestUri!.AbsolutePath is "/api/tracks" or "/api/albums" or "/api/users")
@@ -306,7 +307,7 @@ namespace Native.VisualTests.Support
                         return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
                 }
 
-                return await CreateResponse(request, cancellationToken);
+                return await CreateResponseAsync(request, cancellationToken);
             }
 
             protected override void Dispose(bool disposing)
@@ -316,7 +317,7 @@ namespace Native.VisualTests.Support
                 base.Dispose(disposing);
             }
 
-            private Task<HttpResponseMessage> CreateResponse(
+            Task<HttpResponseMessage> CreateResponseAsync(
                 HttpRequestMessage request,
                 CancellationToken cancellationToken)
             {
@@ -325,7 +326,7 @@ namespace Native.VisualTests.Support
                 if (VisitorProfileMode)
                 {
                     if (path is "/api/users/profile-visitor" or "/api/users/profile-visitor/profile")
-                        return Json(new UserProfile(
+                        return JsonAsync(new UserProfile(
                             "profile-visitor",
                             "Fixture visitor",
                             null,
@@ -337,21 +338,21 @@ namespace Native.VisualTests.Support
                             IsFollowing: _isFollowingVisitor,
                             CanViewFollowers: true));
                     if (path == "/api/tracks/users/profile-visitor")
-                        return Json(CreateEmptyPage<Track>(pageSize: 50));
+                        return JsonAsync(CreateEmptyPage<Track>(pageSize: 50));
                     if (path == "/api/albums/users/profile-visitor")
-                        return Json(CreateEmptyPage<Album>(pageSize: 50));
+                        return JsonAsync(CreateEmptyPage<Album>(pageSize: 50));
                     if (path == "/api/playlists/users/profile-visitor")
-                        return Json(CreateEmptyPage<Playlist>(pageSize: 50));
+                        return JsonAsync(CreateEmptyPage<Playlist>(pageSize: 50));
                 }
 
                 if (path == "/api/genres")
-                    return Json(_genres);
+                    return JsonAsync(_genres);
                 if (path == "/api/genres/available")
-                    return Json(_genres.Select(genre => new AvailableGenre(genre.Genre, Array.Empty<string>())).ToArray());
+                    return JsonAsync(_genres.Select(genre => new AvailableGenre(genre.Genre, Array.Empty<string>())).ToArray());
                 if (isFilled
                     && path == "/api/playlists/users/" + LayoutUserId
                     && request.RequestUri.Query.Contains("pageSize=3"))
-                    return Json(new Page<Playlist>(
+                    return JsonAsync(new Page<Playlist>(
                         new[]
                         {
                             PlaylistOf(202, "Late night drive", null),
@@ -364,14 +365,14 @@ namespace Native.VisualTests.Support
                         3,
                         HasPreviousPage: false,
                         HasNextPage: false));
-                if (path.StartsWith("/api/playlists/") && path.EndsWith("/tracks"))
+                if (path.StartsWith("/api/playlists/", StringComparison.Ordinal) && path.EndsWith("/tracks", StringComparison.Ordinal))
                 {
                     var profileIndex = Array.FindIndex(
                         _profilePlaylists,
                         playlist => path.Contains(playlist.Id.ToString()));
                     var count = profileIndex >= 0 ? _profileCounts[profileIndex] : 2;
                     if (request.RequestUri.Query.Contains("pageSize=1"))
-                        return Json(new Page<Track>(
+                        return JsonAsync(new Page<Track>(
                             _libraryTracks.Take(1).ToArray(),
                             1,
                             1,
@@ -379,7 +380,7 @@ namespace Native.VisualTests.Support
                             count,
                             HasPreviousPage: false,
                             HasNextPage: count > 1));
-                    return Json(CreatePage(new[]
+                    return JsonAsync(CreatePage(new[]
                     {
                         TrackOf(801, "I Really Want to Stay at Your House", "ZITADEL Admin", 247),
                         TrackOf(802, "Hello", "ZITADEL Admin", 243)
@@ -387,7 +388,7 @@ namespace Native.VisualTests.Support
                 }
 
                 if (path == "/api/users/" + LayoutUserId || path == "/api/users/" + LayoutUserId + "/profile")
-                    return Json(new UserProfile(
+                    return JsonAsync(new UserProfile(
                         LayoutUserId,
                         "Marina Solís",
                         null,
@@ -401,18 +402,18 @@ namespace Native.VisualTests.Support
                 if (path == "/api/tracks")
                 {
                     if (!SearchMode)
-                        return Json(SearchTrackPage());
+                        return JsonAsync(SearchTrackPage());
 
                     var query = Uri.UnescapeDataString(request.RequestUri.Query
                         .Split('&')
-                        .FirstOrDefault(part => part.TrimStart('?').StartsWith("name="))
+                        .FirstOrDefault(part => part.TrimStart('?').StartsWith("name=", StringComparison.Ordinal))
                         ?.Split('=', 2)[1]
                         ?? string.Empty);
                     var tracks = _searchSongs
                         .Where(song => song.Title.Contains(query, StringComparison.OrdinalIgnoreCase))
                         .Select((song, index) => TrackOf(1001 + index, song.Title, song.Artist, 0))
                         .ToArray();
-                    return Json(new
+                    return JsonAsync(new
                     {
                         items = tracks.Select(track => new { track }).ToArray(),
                         pageNumber = 1,
@@ -427,7 +428,7 @@ namespace Native.VisualTests.Support
                 if (path == "/api/albums")
                 {
                     if (!SearchMode)
-                        return Json(SearchAlbumPage());
+                        return JsonAsync(SearchAlbumPage());
 
                     var albums = new[] { "Midnights", "Midnight Memories", "Midnight Marauders" }
                         .Select((title, index) => new Album(
@@ -443,7 +444,7 @@ namespace Native.VisualTests.Support
                             _fixtureDate.UtcDateTime,
                             _fixtureDate.UtcDateTime,
                             Array.Empty<Guid>()));
-                    return Json(new
+                    return JsonAsync(new
                     {
                         items = albums.Select(album => new { album }).ToArray(),
                         pageNumber = 1,
@@ -456,7 +457,7 @@ namespace Native.VisualTests.Support
                 }
 
                 if (path == "/api/users")
-                    return Json(SearchMode
+                    return JsonAsync(SearchMode
                         ? CreatePage(new[]
                         {
                             new UserSummary(LayoutUserId, "The Midnight", null, null, null, IsFollowedByViewer:false),
@@ -466,7 +467,7 @@ namespace Native.VisualTests.Support
                         : CreateEmptyPage<UserSummary>(24));
                 if (path.EndsWith("/stream", StringComparison.Ordinal))
                 {
-                    return Json(new TrackStream(
+                    return JsonAsync(new TrackStream(
                         new Uri("http://127.0.0.1:1/media.m3u8"),
                         "visual-ticket",
                         3600,
@@ -480,30 +481,30 @@ namespace Native.VisualTests.Support
                 }
 
                 if (!isFilled)
-                    return EmptyUserResponse(path);
+                    return EmptyUserResponseAsync(path);
 
-                return FilledUserResponse(path);
+                return FilledUserResponseAsync(path);
             }
 
-            private static Task<HttpResponseMessage> EmptyUserResponse(string path)
+            static Task<HttpResponseMessage> EmptyUserResponseAsync(string path)
             {
                 if (path == "/api/likes" || path == "/api/tracks/users/" + LayoutUserId)
-                    return Json(CreateEmptyPage<Track>(pageSize: 50));
+                    return JsonAsync(CreateEmptyPage<Track>(pageSize: 50));
                 if (path == "/api/playlists/users/" + LayoutUserId)
-                    return Json(CreateEmptyPage<Playlist>(pageSize: 50));
+                    return JsonAsync(CreateEmptyPage<Playlist>(pageSize: 50));
                 if (path == "/api/albums/users/" + LayoutUserId)
-                    return Json(CreateEmptyPage<Album>(pageSize: 50));
+                    return JsonAsync(CreateEmptyPage<Album>(pageSize: 50));
                 if (path == "/api/mixes")
-                    return Json(Array.Empty<Mix>());
+                    return JsonAsync(Array.Empty<Mix>());
                 if (path == "/api/users/" + LayoutUserId + "/listening-history")
-                    return Json(Array.Empty<Track>());
+                    return JsonAsync(Array.Empty<Track>());
                 if (path == "/api/users/" + LayoutUserId + "/listening-stats")
-                    return Json(new ListeningStats(0, 0, 0));
+                    return JsonAsync(new ListeningStats(0, 0, 0));
 
-                return NotFound(path);
+                return NotFoundAsync(path);
             }
 
-            private Task<HttpResponseMessage> FilledUserResponse(string path)
+            Task<HttpResponseMessage> FilledUserResponseAsync(string path)
             {
                 string[][] tags =
                 [
@@ -522,12 +523,12 @@ namespace Native.VisualTests.Support
                     .Select(track => _updatedTracks.GetValueOrDefault(track.Id, track))
                     .ToArray();
                 if (path == "/api/likes")
-                    return Json(CreatePage(_libraryTracks));
+                    return JsonAsync(CreatePage(_libraryTracks));
                 if (path == "/api/tracks/users/" + LayoutUserId)
-                    return Json(CreatePage(ProfileMode ? _profileTracks : userTracks));
+                    return JsonAsync(CreatePage(ProfileMode ? _profileTracks : userTracks));
                 if (path == "/api/playlists/users/" + LayoutUserId)
                 {
-                    return Json(CreatePage(ProfileMode
+                    return JsonAsync(CreatePage(ProfileMode
                         ? _profilePlaylists
                         : _homePlaylists
                             .Select(playlist => _writtenPlaylists.GetValueOrDefault(playlist.Id, playlist))
@@ -555,20 +556,20 @@ namespace Native.VisualTests.Support
                                 Array.Empty<Guid>()))
                             .ToArray()
                         : Array.Empty<Album>();
-                    return Json(CreatePage(albums));
+                    return JsonAsync(CreatePage(albums));
                 }
 
                 if (path == "/api/mixes")
-                    return Json(_homeMixes);
+                    return JsonAsync(_homeMixes);
                 if (path == "/api/users/" + LayoutUserId + "/listening-history")
-                    return Json(_homeTracks);
+                    return JsonAsync(_homeTracks);
                 if (path == "/api/users/" + LayoutUserId + "/listening-stats")
-                    return Json(new ListeningStats(24, 8 * 3600 + 35 * 60, 7));
+                    return JsonAsync(new ListeningStats(24, 8 * 3600 + 35 * 60, 7));
 
-                return NotFound(path);
+                return NotFoundAsync(path);
             }
 
-            private static object SearchTrackPage() => new
+            static object SearchTrackPage() => new
             {
                 items = Array.Empty<object>(),
                 pageNumber = 1,
@@ -579,7 +580,7 @@ namespace Native.VisualTests.Support
                 hasNextPage = false
             };
 
-            private static object SearchAlbumPage() => new
+            static object SearchAlbumPage() => new
             {
                 items = Array.Empty<object>(),
                 pageNumber = 1,
@@ -590,7 +591,7 @@ namespace Native.VisualTests.Support
                 hasNextPage = false
             };
 
-            private static Task<HttpResponseMessage> Json<T>(T value) =>
+            static Task<HttpResponseMessage> JsonAsync<T>(T value) =>
                 Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(
@@ -599,13 +600,13 @@ namespace Native.VisualTests.Support
                         "application/json")
                 });
 
-            private static Task<HttpResponseMessage> NotFound(string path) =>
+            static Task<HttpResponseMessage> NotFoundAsync(string path) =>
                 Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
                 {
                     Content = new StringContent("Unmapped visual API path: " + path)
                 });
 
-            private static Track TrackOf(int id, string title, string artist, double duration) => new(
+            static Track TrackOf(int id, string title, string artist, double duration) => new(
                 GuidFor(id),
                 title,
                 artist,
@@ -618,7 +619,7 @@ namespace Native.VisualTests.Support
                 Array.Empty<string>(),
                 IsExplicit: false);
 
-            private static Playlist PlaylistOf(int id, string title, string? description) => new(
+            static Playlist PlaylistOf(int id, string title, string? description) => new(
                 GuidFor(id),
                 title,
                 description,
@@ -630,23 +631,23 @@ namespace Native.VisualTests.Support
                 _fixtureDate.UtcDateTime,
                 Array.Empty<Guid>());
 
-            private static Mix MixOf(int id, string title, string? subtitle) => new(
+            static Mix MixOf(int id, string title, string? subtitle) => new(
                 GuidFor(id),
                 title,
                 subtitle,
                 0,
                 Array.Empty<MixItem>());
 
-            private static Guid GuidFor(int id) => new($"00000000-0000-0000-0000-{id:000000000000}");
+            static Guid GuidFor(int id) => new($"00000000-0000-0000-0000-{id:000000000000}");
 
-            private static Page<T> CreateEmptyPage<T>(int pageSize) =>
+            static Page<T> CreateEmptyPage<T>(int pageSize) =>
                 new(Array.Empty<T>(), 1, pageSize, 1, 0, HasPreviousPage: false, HasNextPage: false);
 
-            private static Page<T> CreatePage<T>(IReadOnlyList<T> items) =>
+            static Page<T> CreatePage<T>(IReadOnlyList<T> items) =>
                 new(items, 1, 50, 1, items.Count, HasPreviousPage: false, HasNextPage: false);
         }
 
-        private sealed class FixtureAuthentication(AuthenticatedUser? currentUser) : IAuthenticationSession
+        sealed class FixtureAuthentication(AuthenticatedUser? currentUser) : IAuthenticationSession
         {
             public AuthenticatedUser? CurrentUser => currentUser;
 

@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native.Core.Features.Albums;
 using Native.Core.Models.Albums;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 using Native.Shared.Components;
 
@@ -15,13 +16,13 @@ namespace Native.Features.Albums
 {
     public partial class AlbumsPage : UserControl
     {
-        private ContextMenu? _activeAlbumMenu;
+        ContextMenu? _activeAlbumMenu;
 
-        private Button? _activeAlbumCard;
+        Button? _activeAlbumCard;
 
-        private TopLevel? _albumMenuOwner;
+        TopLevel? _albumMenuOwner;
 
-        private TopLevel? _albumMenuPopup;
+        TopLevel? _albumMenuPopup;
 
         public AlbumsPage()
         {
@@ -29,9 +30,9 @@ namespace Native.Features.Albums
             DetachedFromVisualTree += (_, _) => _activeAlbumMenu?.Close();
         }
 
-        private AlbumsViewModel? AlbumsModel => (DataContext as MusifyViewModel)?.Albums;
+        AlbumsViewModel? AlbumsModel => (DataContext as MusifyViewModel)?.Albums;
 
-        private void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is not Button card
                 || card.DataContext is not CollectionViewModel { Album: { } album }
@@ -88,7 +89,7 @@ namespace Native.Features.Albums
             }, DispatcherPriority.Input);
         }
 
-        private void OnAlbumMenuKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnAlbumMenuKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             var menu = _activeAlbumMenu;
             if (menu is not { IsOpen: true } || eventArgs.Handled || eventArgs.Key != Key.Escape)
@@ -110,7 +111,7 @@ namespace Native.Features.Albums
             eventArgs.Handled = true;
         }
 
-        private void OnAlbumMenuClosed(object? sender, EventArgs eventArgs)
+        void OnAlbumMenuClosed(object? sender, EventArgs eventArgs)
         {
             if (sender is not ContextMenu menu)
                 return;
@@ -131,7 +132,7 @@ namespace Native.Features.Albums
             _albumMenuPopup = null;
         }
 
-        private void OnPlaylistMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
+        void OnPlaylistMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
         {
             if (sender is not MenuItem { IsSubMenuOpen: true } item
                 || eventArgs.Property != MenuItem.IsSubMenuOpenProperty)
@@ -148,7 +149,7 @@ namespace Native.Features.Albums
             }, DispatcherPriority.Input);
         }
 
-        private static IEnumerable<MenuItem> GetMenuItems(IEnumerable items)
+        static IEnumerable<MenuItem> GetMenuItems(IEnumerable items)
         {
             foreach (var item in items.OfType<MenuItem>())
             {
@@ -158,7 +159,7 @@ namespace Native.Features.Albums
             }
         }
 
-        private MenuItem CreatePlaylistMenuItem(Native.Core.Models.Albums.Album album)
+        MenuItem CreatePlaylistMenuItem(Native.Core.Models.Albums.Album album)
         {
             var playlists = AlbumsModel?.PlaylistTargets() ?? [];
             var parent = new MenuItem
@@ -177,11 +178,9 @@ namespace Native.Features.Albums
                 };
                 Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
 
-                item.Click += async (_, _) =>
-                {
-                    if (AlbumsModel is not null)
-                        await AlbumsModel.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
-                };
+                item.Click += (_, _) => EventTask.RunTraced(
+                    "Add album to playlist",
+                    () => AddAlbumToPlaylistAsync(album.Id, playlist.Id));
 
                 parent.Items.Add(item);
             }
@@ -189,14 +188,20 @@ namespace Native.Features.Albums
             return parent;
         }
 
-        private MusifyIcon CreateMenuIcon(string kind)
+        async Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId)
+        {
+            if (AlbumsModel is not null)
+                await AlbumsModel.AddAlbumToPlaylistAsync(albumId, playlistId);
+        }
+
+        MusifyIcon CreateMenuIcon(string kind)
         {
             var icon = new MusifyIcon { Kind = kind, Size = 18 };
             icon.Bind(TemplatedControl.ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
             return icon;
         }
 
-        private TextBlock CreateMenuHeader(string text, string foregroundResource)
+        TextBlock CreateMenuHeader(string text, string foregroundResource)
         {
             var header = new TextBlock
             {
@@ -210,7 +215,7 @@ namespace Native.Features.Albums
             return header;
         }
 
-        private void OnAlbumCardKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnAlbumCardKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key != Key.Apps
                 && (eventArgs.Key != Key.F10 || !eventArgs.KeyModifiers.HasFlag(KeyModifiers.Shift)))
@@ -220,7 +225,7 @@ namespace Native.Features.Albums
             OnAlbumCardClicked(sender, new RoutedEventArgs());
         }
 
-        private void OnAlbumCardContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
+        void OnAlbumCardContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
         {
             if (sender is not Button)
                 return;

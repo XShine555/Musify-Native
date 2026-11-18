@@ -9,9 +9,9 @@ namespace Native.Shared.Components
     /// <summary>Renders the same locally packaged Iconify path data used by the web client.</summary>
     public sealed class MusifyIcon : TemplatedControl
     {
-        private sealed record IconData(double Width, double Height, Geometry[] Paths);
+        sealed record IconData(double Width, double Height, Geometry[] Paths);
 
-        private static readonly Lazy<IReadOnlyDictionary<string, IconData>> Icons = new(LoadIcons);
+        static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons = new(LoadIcons);
 
         public static readonly StyledProperty<string> KindProperty =
             AvaloniaProperty.Register<MusifyIcon, string>(nameof(Kind), "Music");
@@ -22,23 +22,23 @@ namespace Native.Shared.Components
         public static readonly StyledProperty<Vector> ArtworkScaleProperty =
             AvaloniaProperty.Register<MusifyIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
 
-        private static IBrush CreateBrandBrush(double x, double width) => new LinearGradientBrush
+        static IBrush CreateBrandBrush(double x, double width) => new LinearGradientBrush
         {
             StartPoint = new RelativePoint((1 - x) / width, 0.5, RelativeUnit.Relative),
             EndPoint = new RelativePoint((35 - x) / width, 0.5, RelativeUnit.Relative),
             GradientStops = [new GradientStop(Color.Parse("#3CA887"), 0), new GradientStop(Color.Parse("#42AA8B"), 1)]
         };
 
-        private static readonly Geometry BrandPlay =
+        static readonly Geometry _brandPlay =
             Geometry.Parse("M24.25 8.02C24.25 6.37 26.13 5.45 27.42 6.46L34.37 11.91C35.4 12.72 35.4 14.28 34.37 15.09L27.42 20.54C26.13 21.55 24.25 20.63 24.25 18.98V8.02Z");
 
-        private static readonly IBrush[] BrandBrushes =
+        static readonly IBrush[] _brandBrushes =
         [
             CreateBrandBrush(1.25, 3.5),
             CreateBrandBrush(7, 3.5),
             CreateBrandBrush(12.75, 3.5),
             CreateBrandBrush(18.5, 3.5),
-            CreateBrandBrush(BrandPlay.Bounds.X, BrandPlay.Bounds.Width)
+            CreateBrandBrush(_brandPlay.Bounds.X, _brandPlay.Bounds.Width)
         ];
 
         static MusifyIcon()
@@ -89,10 +89,10 @@ namespace Native.Shared.Components
             Vector? artworkScale)
         {
             var isBrand = kind == "Brand";
-            if (!isBrand && !Icons.Value.TryGetValue(kind, out _))
+            if (!isBrand && !_icons.Value.TryGetValue(kind, out _))
                 return;
 
-            var icon = isBrand ? null : Icons.Value[kind];
+            var icon = isBrand ? null : _icons.Value[kind];
             var width = icon?.Width ?? 36;
             var height = icon?.Height ?? 27;
             var scale = Math.Min(bounds.Width / width, bounds.Height / height);
@@ -103,11 +103,11 @@ namespace Native.Shared.Components
             {
                 if (isBrand)
                 {
-                    context.DrawRectangle(BrandBrushes[0], null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
-                    context.DrawRectangle(BrandBrushes[1], null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
-                    context.DrawRectangle(BrandBrushes[2], null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
-                    context.DrawRectangle(BrandBrushes[3], null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
-                    context.DrawGeometry(BrandBrushes[4], null, BrandPlay);
+                    context.DrawRectangle(_brandBrushes[0], null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
+                    context.DrawRectangle(_brandBrushes[1], null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
+                    context.DrawRectangle(_brandBrushes[2], null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
+                    context.DrawRectangle(_brandBrushes[3], null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
+                    context.DrawGeometry(_brandBrushes[4], null, _brandPlay);
                     return;
                 }
 
@@ -125,7 +125,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private static IReadOnlyDictionary<string, IconData> LoadIcons()
+        static IReadOnlyDictionary<string, IconData> LoadIcons()
         {
             using var stream = AssetLoader.Open(new Uri("avares://Native/Assets/Icons/icons.json"));
             using var document = JsonDocument.Parse(stream);
@@ -135,7 +135,7 @@ namespace Native.Shared.Components
                 item.Value.GetProperty("paths").EnumerateArray().Select(path => ParsePath(path.GetString()!)).ToArray()));
         }
 
-        private static Geometry ParsePath(string path) =>
+        static Geometry ParsePath(string path) =>
             Geometry.Parse(
                 path.StartsWith("F0 ", StringComparison.Ordinal) || path.StartsWith("F1 ", StringComparison.Ordinal)
                     ? path

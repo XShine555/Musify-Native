@@ -6,19 +6,19 @@ namespace Native.Core.State.Session
 {
     public sealed class SessionState : IDisposable
     {
-        private readonly object _sync = new();
+        readonly object _sync = new();
 
-        private readonly IAuthenticationSession? _authentication;
+        readonly IAuthenticationSession? _authentication;
 
-        private readonly CancellationTokenSource _lifetime = new();
+        readonly CancellationTokenSource _lifetime = new();
 
-        private CancellationTokenSource _accountScope;
+        CancellationTokenSource _accountScope;
 
-        private AuthenticatedUser? _currentUser;
+        AuthenticatedUser? _currentUser;
 
-        private long _generation;
+        long _generation;
 
-        private bool _disposed;
+        bool _disposed;
 
         public SessionState(IAuthenticationSession? authentication)
         {
@@ -66,7 +66,7 @@ namespace Native.Core.State.Session
 
         public event Action<SessionChange>? Changed;
 
-        public SessionLease Capture(CancellationToken cancellationToken, bool requireSignedIn)
+        public SessionLease Capture(bool requireSignedIn, CancellationToken cancellationToken)
         {
             lock (_sync)
             {
@@ -77,7 +77,7 @@ namespace Native.Core.State.Session
                 }
 
                 var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _accountScope.Token);
-                return new SessionLease(this, _currentUser, _generation, cancellationToken, cancellation);
+                return new SessionLease(this, _currentUser, _generation, cancellation, cancellationToken);
             }
         }
 
@@ -153,7 +153,7 @@ namespace Native.Core.State.Session
             CancelAndDispose(_lifetime);
         }
 
-        private CancellationTokenSource CreateTransitionCancellation(CancellationToken callerToken)
+        CancellationTokenSource CreateTransitionCancellation(CancellationToken callerToken)
         {
             lock (_sync)
             {
@@ -163,7 +163,7 @@ namespace Native.Core.State.Session
             }
         }
 
-        private void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
+        void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
         {
             CancellationTokenSource previousScope;
             SessionChange change;
@@ -197,7 +197,7 @@ namespace Native.Core.State.Session
             RaiseChanged(change);
         }
 
-        private void RaiseChanged(SessionChange change)
+        void RaiseChanged(SessionChange change)
         {
             var handlers = Changed;
             if (handlers is null)
@@ -222,7 +222,7 @@ namespace Native.Core.State.Session
             }
         }
 
-        private static void CancelAndDispose(CancellationTokenSource source)
+        static void CancelAndDispose(CancellationTokenSource source)
         {
             try
             {

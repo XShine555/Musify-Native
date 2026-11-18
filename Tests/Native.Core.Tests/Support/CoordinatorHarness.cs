@@ -1,9 +1,9 @@
 using Native.Core.Api;
 using Native.Core.Models.PlayBack;
 using Native.Core.Models.Tracks;
+using Native.Core.PlayBack;
 using Native.Core.Services.Ui;
 using Native.Core.State.Session;
-using Native.Core.PlayBack;
 using Native.Core.ViewModels;
 
 namespace Native.Core.Tests.Support
@@ -69,7 +69,7 @@ namespace Native.Core.Tests.Support
 
         public async ValueTask DisposeAsync() => await Coordinator.DisposeAsync();
 
-        private static TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
+        static TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
             new(new Track(track.Id, track.Title, track.Artist, "Completed", track.DurationSeconds, 0, DateTime.UnixEpoch,
                     DateTime.UnixEpoch, track.ArtistUserId, [], false),
                 _ => Task.CompletedTask, _ => Task.CompletedTask, queueEntryId: entry.Id,

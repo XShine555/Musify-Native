@@ -3,7 +3,7 @@ using Native.Core.Models.Tracks;
 
 namespace Native.Core.State.Library
 {
-    internal sealed record LibraryReadResult(
+    sealed record LibraryReadResult(
         IReadOnlyList<Track>? FavoriteTracks,
         Exception? FavoriteTracksError,
         IReadOnlyList<Track>? OwnedTracks,

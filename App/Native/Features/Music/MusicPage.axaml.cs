@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Native.Core.Features.Music;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 using Native.Features.Editors;
 using Native.Shared.Components;
@@ -12,13 +13,13 @@ namespace Native.Features.Music
 {
     public partial class MusicPage : UserControl
     {
-        private MusicLibraryViewModel? _music;
+        MusicLibraryViewModel? _music;
 
-        private TrackEditorPage? _pendingInlineEditor;
+        TrackEditorPage? _pendingInlineEditor;
 
-        private bool _updatingFilters;
+        bool _updatingFilters;
 
-        private bool? _wideTableLayout;
+        bool? _wideTableLayout;
 
         public TrackEditorPage? InlineEditor => DesktopTracks
             .GetVisualDescendants()
@@ -96,7 +97,7 @@ namespace Native.Features.Music
             return true;
         }
 
-        private void UpdateResponsiveLayout()
+        void UpdateResponsiveLayout()
         {
             var compact =
                 (this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024;
@@ -163,7 +164,7 @@ namespace Native.Features.Music
                 SongFilterSurface.Width = searchWidth;
         }
 
-        private void BindViewModel()
+        void BindViewModel()
         {
             UnbindViewModel();
             _music = (DataContext as MusifyViewModel)?.Music;
@@ -175,17 +176,17 @@ namespace Native.Features.Music
             SyncFilterControls();
         }
 
-        private void UnbindViewModel()
+        void UnbindViewModel()
         {
             if (_music is not null)
                 _music.PropertyChanged -= OnMusicPropertyChanged;
             _music = null;
         }
 
-        private void OnMusicPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => SyncFilterControls();
+        void OnMusicPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => SyncFilterControls();
 
         /// <summary>Mirrors the view model's genre and status choices into the two filter combo boxes.</summary>
-        private void SyncFilterControls()
+        void SyncFilterControls()
         {
             if (_music is null)
                 return;
@@ -224,13 +225,13 @@ namespace Native.Features.Music
             }
         }
 
-        private void OnGenreChanged(object? sender, SelectionChangedEventArgs eventArgs)
+        void OnGenreChanged(object? sender, SelectionChangedEventArgs eventArgs)
         {
             if (!_updatingFilters && _music is not null)
                 _music.SelectedGenre = (GenreFilter.SelectedItem as ComboBoxItem)?.Tag as string;
         }
 
-        private void OnStatusChanged(object? sender, SelectionChangedEventArgs eventArgs)
+        void OnStatusChanged(object? sender, SelectionChangedEventArgs eventArgs)
         {
             if (!_updatingFilters && _music is not null)
                 _music.SelectedStatus = (StatusFilter.SelectedItem as ComboBoxItem)?.Tag is MusicStatusFilter status
@@ -238,19 +239,19 @@ namespace Native.Features.Music
                     : MusicStatusFilter.All;
         }
 
-        private Grid? GetActiveSummary(Grid row)
+        Grid? GetActiveSummary(Grid row)
         {
             var expectedName = MusicWideHeader.IsVisible ? "MusicTrackWideSummary" : "MusicTrackSummary";
             return row.GetVisualDescendants().OfType<Grid>().FirstOrDefault(grid => grid.Name == expectedName);
         }
 
-        private void OnDeleteTrackClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnDeleteTrackClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: TrackViewModel track })
                 _music?.RequestDelete(track);
         }
 
-        private void OnTrackRowPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
+        void OnTrackRowPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
         {
             if (eventArgs.InitialPressMouseButton != MouseButton.Left
                 || IsInteractiveTrackSource(eventArgs.Source)
@@ -261,7 +262,7 @@ namespace Native.Features.Music
                 _ = track.PlayCommand.ExecuteAsync();
         }
 
-        private void OnTrackRowKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnTrackRowKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key is not (Key.Enter or Key.Space) || IsInteractiveTrackSource(eventArgs.Source))
                 return;
@@ -273,7 +274,7 @@ namespace Native.Features.Music
             }
         }
 
-        private static bool IsInteractiveTrackSource(object? source)
+        static bool IsInteractiveTrackSource(object? source)
         {
             if (source is not Control control)
                 return false;
@@ -282,7 +283,7 @@ namespace Native.Features.Music
                 .Any(parent => parent is Button or TextBox or ComboBox);
         }
 
-        private static bool IsDisabledDeleteTarget(Grid summary, Point position)
+        static bool IsDisabledDeleteTarget(Grid summary, Point position)
         {
             var delete = summary.GetVisualDescendants().OfType<Button>()
                 .FirstOrDefault(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Delete song");
@@ -294,7 +295,12 @@ namespace Native.Features.Music
             return location is { } point && new Rect(point, delete.Bounds.Size).Contains(position);
         }
 
-        private async void OnDeleteConfirmed(object? sender, EventArgs eventArgs)
+        void OnDeleteConfirmed(object? sender, EventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnDeleteConfirmed), ConfirmDeleteAsync);
+        }
+
+        async Task ConfirmDeleteAsync()
         {
             if (_music is not null)
                 await _music.ConfirmDeleteAsync();

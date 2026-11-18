@@ -7,27 +7,27 @@ namespace Native.Core.ViewModels
 {
     public sealed partial class TrackViewModel : ObservableObject
     {
-        private readonly Func<TrackViewModel, Task> _play;
+        readonly Func<TrackViewModel, Task> _play;
 
-        private readonly Func<TrackViewModel, Task> _toggleLike;
+        readonly Func<TrackViewModel, Task> _toggleLike;
 
-        private readonly Func<Guid, Task>? _selectQueueEntry;
+        readonly Func<Guid, Task>? _selectQueueEntry;
 
-        private readonly Func<bool>? _canSelectQueueEntry;
+        readonly Func<bool>? _canSelectQueueEntry;
 
-        private readonly string? _coverUrl;
-
-        [ObservableProperty]
-        private bool _isLiked;
+        readonly string? _coverUrl;
 
         [ObservableProperty]
-        private bool _isAlbumTrackSelected;
+        bool _isLiked;
 
         [ObservableProperty]
-        private bool _isFilteredOutOfAlbumSearch;
+        bool _isAlbumTrackSelected;
 
         [ObservableProperty]
-        private int _rowNumber;
+        bool _isFilteredOutOfAlbumSearch;
+
+        [ObservableProperty]
+        int _rowNumber;
 
         public TrackViewModel(
             Track track,
@@ -83,7 +83,7 @@ namespace Native.Core.ViewModels
 
         public string DurationText =>
             TimeSpan.FromSeconds(Math.Max(0, Track.Duration))
-                .ToString(Track.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
+                .ToString(Track.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.CurrentCulture);
 
         public string AddedDateText => FormatAddedDate(Track.CreatedAt);
 
@@ -95,7 +95,7 @@ namespace Native.Core.ViewModels
 
         public AsyncRelayCommand ToggleLikeCommand { get; }
 
-        private static string FormatAddedDate(DateTime date)
+        static string FormatAddedDate(DateTime date)
         {
             var utcDate = date.Kind == DateTimeKind.Unspecified
                 ? DateTime.SpecifyKind(date, DateTimeKind.Utc)

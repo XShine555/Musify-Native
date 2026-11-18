@@ -7,7 +7,7 @@ using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.PlayBack
 {
-    internal static class RemoteQueueSnapshots
+    static class RemoteQueueSnapshots
     {
         public static readonly Guid EntryId = Guid.Parse("dd2175f7-c6b8-48f0-97ac-a3b78e162176");
 

@@ -1,4 +1,4 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record AlbumPlaylistAddResult(int AddedCount);
+    sealed record AlbumPlaylistAddResult(int AddedCount);
 }

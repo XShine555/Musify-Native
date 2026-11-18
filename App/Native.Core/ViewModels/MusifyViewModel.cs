@@ -27,27 +27,27 @@ using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 
 namespace Native.Core.ViewModels
 {
-    public sealed class MusifyViewModel : ObservableObject, IDisposable, IAsyncDisposable
+    public sealed class MusifyViewModel : ObservableObject, IAsyncDisposable
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly RemoteQueueClient? _remoteQueue;
+        readonly RemoteQueueClient? _remoteQueue;
 
-        private readonly IUiDispatcher _uiDispatcher;
+        readonly IUiDispatcher _uiDispatcher;
 
-        private readonly INavigationService _navigation;
+        readonly INavigationService _navigation;
 
-        private bool _hasMoreSearchResults;
+        bool _hasMoreSearchResults;
 
-        private bool _isSigningIn;
+        bool _isSigningIn;
 
-        private string? _loadedAccountId;
+        string? _loadedAccountId;
 
-        private Task? _disposeTask;
+        Task? _disposeTask;
 
-        private readonly object _disposeLock = new();
+        readonly object _disposeLock = new();
 
         public MusifyViewModel(
             MusifyApiClient? api,
@@ -284,7 +284,7 @@ namespace Native.Core.ViewModels
                     }
                 }
 
-                using var lease = _session.Capture(token, requireSignedIn: false);
+                using var lease = _session.Capture(requireSignedIn: false, token);
                 if (lease.User is { } currentUser)
                 {
                     _loadedAccountId = currentUser.Id;
@@ -383,7 +383,7 @@ namespace Native.Core.ViewModels
             if (_api is null || _session.CurrentUser is null)
             {
                 Home.ClearForViewerChange();
-                using var anonymousLease = _session.Capture(cancellationToken, requireSignedIn: false);
+                using var anonymousLease = _session.Capture(requireSignedIn: false, cancellationToken);
                 await Library.RefreshAsync(anonymousLease);
                 NotifyAccountProperties();
                 return;
@@ -391,7 +391,7 @@ namespace Native.Core.ViewModels
 
             await RunLoadingAsync(async token =>
             {
-                using var lease = _session.Capture(token, requireSignedIn: true);
+                using var lease = _session.Capture(requireSignedIn: true, token);
                 _loadedAccountId = lease.UserId;
                 var error = await Library.RefreshAsync(lease);
                 if (error is not null)
@@ -461,11 +461,6 @@ namespace Native.Core.ViewModels
             await Playback.PlayTracksAsync(collection.Tracks.ToList());
         }
 
-        public void Dispose()
-        {
-            _ = DisposeAsync();
-        }
-
         public ValueTask DisposeAsync()
         {
             Task disposeTask;
@@ -475,7 +470,7 @@ namespace Native.Core.ViewModels
             return new ValueTask(disposeTask);
         }
 
-        private async Task DisposeCoreAsync()
+        async Task DisposeCoreAsync()
         {
             Profile.InvalidatePendingRequests();
             Home.InvalidatePendingRequests();
@@ -488,9 +483,9 @@ namespace Native.Core.ViewModels
             await Playback.DisposeAsync();
         }
 
-        private Task PlayTrackAsync(TrackViewModel track) => Playback.PlayTrackAsync(track);
+        Task PlayTrackAsync(TrackViewModel track) => Playback.PlayTrackAsync(track);
 
-        private IEnumerable<IEnumerable<TrackViewModel>> PlaybackSources()
+        IEnumerable<IEnumerable<TrackViewModel>> PlaybackSources()
         {
             yield return Search.Tracks;
             yield return ExploreTracks;
@@ -501,7 +496,7 @@ namespace Native.Core.ViewModels
                 yield return Library.SelectedCollection.Tracks;
         }
 
-        private TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
+        TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
             Library.CreateTrackViewModel(
                 new Track(
                     track.Id,
@@ -520,23 +515,23 @@ namespace Native.Core.ViewModels
                 Playback.SelectRemoteQueueEntryAsync,
                 () => Playback.CanControlPlayback);
 
-        private void OnRemotePlaybackSessionReset()
+        void OnRemotePlaybackSessionReset()
         {
             Profile.InvalidatePendingRequests();
             Home.InvalidatePendingRequests();
             Search.InvalidateSessionRequests();
         }
 
-        private void UpdateSearchFollowState(string userId, bool isFollowing)
+        void UpdateSearchFollowState(string userId, bool isFollowing)
         {
             for (var index = 0; index < Search.Users.Count; index++)
                 if (Search.Users[index].Id == userId)
                     Search.Users[index] = Search.Users[index] with { IsFollowedByViewer = isFollowing };
         }
 
-        private void OnLibraryPlaylistsChanged() => Home.SetHomePlaylists(Library.Playlists.Take(3));
+        void OnLibraryPlaylistsChanged() => Home.SetHomePlaylists(Library.Playlists.Take(3));
 
-        private void OnSessionChanged(SessionChange change)
+        void OnSessionChanged(SessionChange change)
         {
             if (change.Generation != _session.Generation)
                 return;
@@ -558,7 +553,7 @@ namespace Native.Core.ViewModels
             });
         }
 
-        private void HandleSessionChanged(SessionChange change, bool signInFlow)
+        void HandleSessionChanged(SessionChange change, bool signInFlow)
         {
             Profile.NotifySessionChanged();
             NotifyAccountProperties();
@@ -573,7 +568,7 @@ namespace Native.Core.ViewModels
                 _ = InitializeAsync(cancellationToken: CancellationToken.None);
         }
 
-        private async Task ResetForAccountChangeAsync()
+        async Task ResetForAccountChangeAsync()
         {
             await ClearPrivateSessionAsync();
 
@@ -581,7 +576,7 @@ namespace Native.Core.ViewModels
                 await InitializeAsync(cancellationToken: CancellationToken.None);
         }
 
-        private async Task ClearPrivateSessionAsync()
+        async Task ClearPrivateSessionAsync()
         {
             Profile.InvalidatePendingRequests();
             Home.InvalidatePendingRequests();
@@ -593,17 +588,17 @@ namespace Native.Core.ViewModels
             Profile.ClearForViewerChange();
         }
 
-        private Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+        Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             Shell.RunAsync(action, cancellationToken);
 
-        private void OnErrorChanged()
+        void OnErrorChanged()
         {
             OnPropertyChanged(nameof(ErrorMessage));
             OnPropertyChanged(nameof(HasError));
             Library.NotifyErrorChanged();
         }
 
-        private void OnLoadingChanged()
+        void OnLoadingChanged()
         {
             OnPropertyChanged(nameof(IsLoading));
             OnPropertyChanged(nameof(IsBusy));
@@ -617,7 +612,7 @@ namespace Native.Core.ViewModels
         }
 
         [MemberNotNull(nameof(_api))]
-        private void EnsureSignedIn()
+        void EnsureSignedIn()
         {
             if (_api is null)
                 throw new InvalidOperationException("Musify service configuration is missing.");
@@ -626,7 +621,7 @@ namespace Native.Core.ViewModels
                 throw new InvalidOperationException("Sign in to use this feature.");
         }
 
-        private void NotifyAccountProperties()
+        void NotifyAccountProperties()
         {
             OnPropertyChanged(nameof(DisplayName));
             OnPropertyChanged(nameof(Initials));
@@ -641,7 +636,7 @@ namespace Native.Core.ViewModels
             Player.NotifyAccountChanged();
         }
 
-        private async Task PlayFavoritesAsync()
+        async Task PlayFavoritesAsync()
         {
             if (Playback.HasRemoteQueue && IsSignedIn)
                 await Playback.StartRemotePlaybackAsync(new FavoritesPlaybackContext(), new BeginningPlaybackStart());
@@ -649,7 +644,7 @@ namespace Native.Core.ViewModels
                 await Playback.PlayTracksAsync(Library.FavoriteTracks.ToArray());
         }
 
-        private static async Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(Func<int, Task<Page<T>>> fetch)
+        static async Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(Func<int, Task<Page<T>>> fetch)
         {
             var items = new List<T>();
             var pageNumber = 1;
@@ -672,26 +667,26 @@ namespace Native.Core.ViewModels
             throw new InvalidDataException("The Musify API returned more than 1000 pages.");
         }
 
-        private void ClearError() => Shell.ClearError();
+        void ClearError() => Shell.ClearError();
 
-        private void SetError(Exception exception) => Shell.SetError(exception);
+        void SetError(Exception exception) => Shell.SetError(exception);
 
-        private static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
+        static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
 
-        private static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
         {
             collection.Clear();
             foreach (var item in items)
                 collection.Add(item);
         }
 
-        private static void Append<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        static void Append<T>(ObservableCollection<T> collection, IEnumerable<T> items)
         {
             foreach (var item in items)
                 collection.Add(item);
         }
 
-        private static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
+        static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
         {
             var item = collection.FirstOrDefault(track => track.Id == id);
             if (item is not null)

@@ -22,7 +22,7 @@ namespace Native.Core.Tests.Library
             await CheckDelayedResponseAfterAccountChangeAsync();
         }
 
-        private async Task CheckUnconfiguredFallbackAsync()
+        async Task CheckUnconfiguredFallbackAsync()
         {
             var authentication = new TestAuthentication(null);
             using var session = new SessionState(authentication);
@@ -51,7 +51,7 @@ namespace Native.Core.Tests.Library
             Check(rejected, "Unconfigured track write is rejected before any request");
         }
 
-        private async Task CheckSectionsAndLikesAsync()
+        async Task CheckSectionsAndLikesAsync()
         {
             var authentication = CreateAuthentication(accountId: "owner");
             var failAlbums = false;
@@ -165,7 +165,7 @@ namespace Native.Core.Tests.Library
                 "A same-account authentication event retains records and retags the snapshot generation");
         }
 
-        private async Task CheckLikeDuringFullRefreshAsync()
+        async Task CheckLikeDuringFullRefreshAsync()
         {
             var authentication = CreateAuthentication(accountId: "owner");
             var holdFavorites = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -184,7 +184,7 @@ namespace Native.Core.Tests.Library
                 if (path == "/api/likes")
                 {
                     favoritesRequested.TrySetResult();
-                    await holdFavorites.Task;
+                    await holdFavorites.Task.WaitAsync(TestContext.Current.CancellationToken);
                     return TestResponses.Page<Track>(
                         [firstFavorite, secondFavorite],
                         totalCount: null,
@@ -228,7 +228,7 @@ namespace Native.Core.Tests.Library
                 "A concurrent like does not discard unrelated full-refresh sections");
         }
 
-        private async Task CheckDelayedResponseAfterAccountChangeAsync()
+        async Task CheckDelayedResponseAfterAccountChangeAsync()
         {
             var authentication = CreateAuthentication(accountId: "owner");
             var releaseTracks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -239,7 +239,7 @@ namespace Native.Core.Tests.Library
                 if (request.RequestUri!.AbsolutePath == "/api/tracks/users/owner")
                 {
                     tracksRequested.TrySetResult();
-                    await releaseTracks.Task;
+                    await releaseTracks.Task.WaitAsync(TestContext.Current.CancellationToken);
                     return TestResponses.Page<Track>([staleTrack], totalCount: null, pageNumber: 1, hasNextPage: false);
                 }
 

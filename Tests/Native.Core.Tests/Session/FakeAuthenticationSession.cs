@@ -3,7 +3,7 @@ using Native.Core.Services.Session;
 
 namespace Native.Core.Tests.Session
 {
-    internal sealed class FakeAuthenticationSession(AuthenticatedUser? currentUser) : IAuthenticationSession
+    sealed class FakeAuthenticationSession(AuthenticatedUser? currentUser) : IAuthenticationSession
     {
         public AuthenticatedUser? CurrentUser { get; private set; } = currentUser;
 

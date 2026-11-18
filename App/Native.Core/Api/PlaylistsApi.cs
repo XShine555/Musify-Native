@@ -1,3 +1,4 @@
+using System.Globalization;
 using Native.Core.Api.Contracts;
 using Native.Core.Models.Playlists;
 using Native.Core.Models.Shared;
@@ -8,7 +9,7 @@ namespace Native.Core.Api
     /// <summary>Playlist reads and writes, including track and album membership.</summary>
     public sealed class PlaylistsApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal PlaylistsApi(MusifyApiHttp http) => _http = http;
 
@@ -21,7 +22,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Playlist>>(
-                $"playlists/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("onlyPublic", onlyPublic ? "true" : null), ("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"playlists/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("onlyPublic", onlyPublic ? "true" : null), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 
@@ -34,7 +35,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Track>>(
-                $"playlists/{playlistId:D}/tracks?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"playlists/{playlistId:D}/tracks?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 

@@ -5,9 +5,9 @@ namespace Native.Core.Services.Configuration
 {
     public static class NativeConfiguration
     {
-        private const string SettingsResourceSuffix = ".musify.settings.json";
+        const string SettingsResourceSuffix = ".musify.settings.json";
 
-        private static readonly Lazy<JsonDocument?> Settings = new(LoadSettings);
+        static readonly Lazy<JsonDocument?> _settings = new(LoadSettings);
 
         public static string? GetValue(string environmentVariable, string settingName)
         {
@@ -17,7 +17,7 @@ namespace Native.Core.Services.Configuration
                 return environmentValue.Trim();
             }
 
-            var root = Settings.Value?.RootElement;
+            var root = _settings.Value?.RootElement;
             if (root == null
                 || !root.Value.TryGetProperty(settingName, out var setting)
                 || setting.ValueKind != JsonValueKind.String)
@@ -29,7 +29,7 @@ namespace Native.Core.Services.Configuration
             return string.IsNullOrWhiteSpace(configuredValue) ? null : configuredValue.Trim();
         }
 
-        private static JsonDocument? LoadSettings()
+        static JsonDocument? LoadSettings()
         {
             var assembly = Assembly.GetExecutingAssembly();
             var resourceName = assembly.GetManifestResourceNames()

@@ -1,20 +1,20 @@
 namespace Native.Core.Tests.Authentication
 {
     // Process environment variables are shared, so each configuration test captures and restores them.
-    internal sealed class AuthConfigEnvironment : IDisposable
+    sealed class AuthConfigEnvironment : IDisposable
     {
-        private static readonly string[] Keys =
+        static readonly string[] _keys =
         [
             "MUSIFY_OIDC_ISSUER", "MUSIFY_OIDC_CLIENT_ID", "MUSIFY_OIDC_REDIRECT_URI",
             "MUSIFY_OIDC_ALLOW_INSECURE_HTTP", "MUSIFY_OIDC_SCOPE"
         ];
 
-        private readonly Dictionary<string, string?> _previousValues =
-            Keys.ToDictionary(key => key, Environment.GetEnvironmentVariable);
+        readonly Dictionary<string, string?> _previousValues =
+            _keys.ToDictionary(key => key, Environment.GetEnvironmentVariable);
 
-        private AuthConfigEnvironment()
+        AuthConfigEnvironment()
         {
-            foreach (var key in Keys)
+            foreach (var key in _keys)
                 Environment.SetEnvironmentVariable(key, null);
         }
 

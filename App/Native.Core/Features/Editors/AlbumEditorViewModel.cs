@@ -8,23 +8,23 @@ namespace Native.Core.Features.Editors
 {
     public sealed partial class AlbumEditorViewModel : ObservableObject
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
-        private string _title = string.Empty;
+        string _title = string.Empty;
 
-        private string _description = string.Empty;
+        string _description = string.Empty;
 
-        private string _releaseYearText = string.Empty;
+        string _releaseYearText = string.Empty;
 
-        private string _songSearchText = string.Empty;
+        string _songSearchText = string.Empty;
 
-        private bool _isChoosingSongs;
+        bool _isChoosingSongs;
 
-        private UploadAsset? _coverAsset;
+        UploadAsset? _coverAsset;
 
-        private bool _isSaving;
+        bool _isSaving;
 
-        private string _validationMessage = string.Empty;
+        string _validationMessage = string.Empty;
 
         public AlbumEditorViewModel(LibraryViewModel library)
         {
@@ -160,7 +160,7 @@ namespace Native.Core.Features.Editors
             OnPropertyChanged(nameof(SelectedSongsText));
         }
 
-        private void ApplySongSearch()
+        void ApplySongSearch()
         {
             var query = SongSearchText.Trim();
 
@@ -171,7 +171,7 @@ namespace Native.Core.Features.Editors
             }
         }
 
-        private Task SubmitMobileStepAsync()
+        Task SubmitMobileStepAsync()
         {
             if (IsChoosingSongs)
                 return SaveCommand.ExecuteAsync(null);
@@ -181,20 +181,20 @@ namespace Native.Core.Features.Editors
             return Task.CompletedTask;
         }
 
-        private void SetChoosingSongs(bool choosing)
+        void SetChoosingSongs(bool choosing)
         {
             IsChoosingSongs = choosing;
             OnPropertyChanged(nameof(SelectedSongsText));
         }
 
-        private void NotifyStepChanged()
+        void NotifyStepChanged()
         {
             OnPropertyChanged(nameof(IsDetailsStep));
             OnPropertyChanged(nameof(MobileHeaderTitle));
             OnPropertyChanged(nameof(MobileSubmitText));
         }
 
-        private async Task SaveAsync()
+        async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Title))
             {

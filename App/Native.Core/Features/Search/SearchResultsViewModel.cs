@@ -14,45 +14,45 @@ namespace Native.Core.Features.Search
     /// </summary>
     public sealed class SearchResultsViewModel : ObservableObject, IDisposable
     {
-        private readonly SearchViewModel _search;
+        readonly SearchViewModel _search;
 
-        private readonly Func<bool> _hasError;
+        readonly Func<bool> _hasError;
 
-        private string _category = "all";
+        string _category = "all";
 
-        private string _headerTitle = "Search";
+        string _headerTitle = "Search";
 
-        private string _headerSubtitle = string.Empty;
+        string _headerSubtitle = string.Empty;
 
-        private string _songCountText = string.Empty;
+        string _songCountText = string.Empty;
 
-        private string _albumCountText = string.Empty;
+        string _albumCountText = string.Empty;
 
-        private string _userCountText = string.Empty;
+        string _userCountText = string.Empty;
 
-        private string _noResultsTitle = "No results found";
+        string _noResultsTitle = "No results found";
 
-        private string _noResultsDescription = "Try a different search or check your spelling.";
+        string _noResultsDescription = "Try a different search or check your spelling.";
 
-        private bool _noResultsVisible;
+        bool _noResultsVisible;
 
-        private bool _topSectionVisible;
+        bool _topSectionVisible;
 
-        private bool _songsSectionVisible;
+        bool _songsSectionVisible;
 
-        private bool _albumsSectionVisible;
+        bool _albumsSectionVisible;
 
-        private bool _usersSectionVisible;
+        bool _usersSectionVisible;
 
-        private bool _songsHeadingVisible;
+        bool _songsHeadingVisible;
 
-        private bool _songsCategoryVisible;
+        bool _songsCategoryVisible;
 
-        private bool _albumsCategoryVisible;
+        bool _albumsCategoryVisible;
 
-        private bool _usersCategoryVisible;
+        bool _usersCategoryVisible;
 
-        private TrackViewModel? _topResult;
+        TrackViewModel? _topResult;
 
         public SearchResultsViewModel(SearchViewModel search, Func<bool> hasError)
         {
@@ -222,19 +222,19 @@ namespace Native.Core.Features.Search
             _search.Users.CollectionChanged -= OnResultsChanged;
         }
 
-        private void OnSearchChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnSearchChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (!_search.IsLoading)
                 Refresh();
         }
 
-        private void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+        void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
         {
             if (!_search.IsLoading)
                 Refresh();
         }
 
-        private void Refresh()
+        void Refresh()
         {
             if (_search.IsLoading)
                 return;
@@ -295,7 +295,7 @@ namespace Native.Core.Features.Search
             UserCountText = CountLabel(_search.UserResultCount, "user");
         }
 
-        private static string CountLabel(int count, string singular) =>
+        static string CountLabel(int count, string singular) =>
             $"{count} {(count == 1 ? singular : singular + "s")}";
     }
 }

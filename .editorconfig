@@ -21,23 +21,23 @@ dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
 # Brace-delimited namespaces (namespace X { ... }); never file-scoped namespace X;.
-csharp_style_namespace_declarations = block_scoped:warning
+csharp_style_namespace_declarations = block_scoped:error
 dotnet_diagnostic.IDE0130.severity = suggestion
 
 # No target-typed new(): write the type explicitly.
-csharp_style_implicit_object_creation_when_type_is_apparent = false:warning
+csharp_style_implicit_object_creation_when_type_is_apparent = false:error
 
 # Omit the private modifier when it is the default.
-dotnet_style_require_accessibility_modifiers = omit_if_default:warning
+dotnet_style_require_accessibility_modifiers = omit_if_default:error
 
 # One statement per line, a single embedded statement goes on its own line without braces.
-csharp_prefer_braces = false:warning
+csharp_prefer_braces = false:error
 csharp_preserve_single_line_statements = false
-csharp_style_allow_embedded_statements_on_same_line_experimental = false:warning
+csharp_style_allow_embedded_statements_on_same_line_experimental = false:error
 
 # Blank lines: never two in a row, and one after a block (experimental rules IDE2000 and IDE2003).
-dotnet_style_allow_multiple_blank_lines_experimental = false:warning
-dotnet_style_allow_statement_immediately_after_block_experimental = false:warning
+dotnet_style_allow_multiple_blank_lines_experimental = false:error
+dotnet_style_allow_statement_immediately_after_block_experimental = false:error
 
 # Explicit comparisons (== and !=) instead of is, is not, and pattern shortcuts.
 dotnet_diagnostic.IDE0019.severity = none
@@ -50,36 +50,36 @@ dotnet_diagnostic.IDE0150.severity = none
 dotnet_diagnostic.IDE0260.severity = none
 
 # Microsoft.VisualStudio.Threading.Analyzers: blocking waits, async void, unobserved tasks.
-dotnet_diagnostic.VSTHRD002.severity = warning
-dotnet_diagnostic.VSTHRD100.severity = warning
-dotnet_diagnostic.VSTHRD101.severity = warning
-dotnet_diagnostic.VSTHRD110.severity = warning
-# Reported as an error by default; kept as a warning until existing code is fixed.
-dotnet_diagnostic.VSTHRD011.severity = warning
+dotnet_diagnostic.VSTHRD002.severity = error
+dotnet_diagnostic.VSTHRD100.severity = error
+dotnet_diagnostic.VSTHRD101.severity = error
+dotnet_diagnostic.VSTHRD110.severity = error
+# Reported as an error by default.
+dotnet_diagnostic.VSTHRD011.severity = error
 
-# Correctness and performance analyzers kept as warnings, each with a concrete fix:
+# Correctness and performance analyzers, each with a concrete fix:
 # CA1305/CA1310 culture-sensitive formatting and comparison (Native.Core/Api/AlbumsApi.cs: int.ToString() in URLs),
 # CA1068 CancellationToken last, CA2016 forward the token, CA2012 unused ValueTask, CA1001 owned disposables,
 # CA1806 ignored return codes, CA2201 specific exception types, CA1869 reuse JsonSerializerOptions, CA1861 constant arrays,
 # CA1707 no underscores in production names (tests are scoped below).
-dotnet_diagnostic.CA1305.severity = warning
-dotnet_diagnostic.CA1310.severity = warning
-dotnet_diagnostic.CA1068.severity = warning
-dotnet_diagnostic.CA2016.severity = warning
-dotnet_diagnostic.CA2012.severity = warning
-dotnet_diagnostic.CA1001.severity = warning
-dotnet_diagnostic.CA1806.severity = warning
-dotnet_diagnostic.CA2201.severity = warning
-dotnet_diagnostic.CA1869.severity = warning
-dotnet_diagnostic.CA1861.severity = warning
-dotnet_diagnostic.CA1707.severity = warning
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1310.severity = error
+dotnet_diagnostic.CA1068.severity = error
+dotnet_diagnostic.CA2016.severity = error
+dotnet_diagnostic.CA2012.severity = error
+dotnet_diagnostic.CA1001.severity = error
+dotnet_diagnostic.CA1806.severity = error
+dotnet_diagnostic.CA2201.severity = error
+dotnet_diagnostic.CA1869.severity = error
+dotnet_diagnostic.CA1861.severity = error
+dotnet_diagnostic.CA1707.severity = error
 
 # Async naming: methods that return a task end in Async (VSTHRD200 stays on; endpoints and hubs are scoped below).
 # ConfigureAwait: our rule is "no ConfigureAwait(false) by default" (ASP.NET Core has no context, UI code must resume
 # on the UI thread), so CA2007 would contradict it.
-dotnet_diagnostic.VSTHRD200.severity = warning
-dotnet_diagnostic.VSTHRD003.severity = warning
-dotnet_diagnostic.VSTHRD103.severity = warning
+dotnet_diagnostic.VSTHRD200.severity = error
+dotnet_diagnostic.VSTHRD003.severity = error
+dotnet_diagnostic.VSTHRD103.severity = error
 dotnet_diagnostic.CA2007.severity = none
 
 # Logging: our rule asks for structured templates with named placeholders, not LoggerMessage source generators.
@@ -105,21 +105,26 @@ dotnet_diagnostic.CA1859.severity = none
 dotnet_diagnostic.CA1852.severity = none
 
 # Naming conventions for handwritten C# (not applied to generated code).
-dotnet_naming_rule.private_fields_use_underscore_camel_case.severity = warning
+dotnet_naming_rule.private_fields_use_underscore_camel_case.severity = error
 dotnet_naming_rule.private_fields_use_underscore_camel_case.symbols = private_or_internal_fields
 dotnet_naming_rule.private_fields_use_underscore_camel_case.style = underscore_camel_case
 
-dotnet_naming_rule.constant_fields_use_pascal_case.severity = warning
+dotnet_naming_rule.constant_fields_use_pascal_case.severity = error
 dotnet_naming_rule.constant_fields_use_pascal_case.symbols = constant_fields
 dotnet_naming_rule.constant_fields_use_pascal_case.style = pascal_case
 
-dotnet_naming_rule.types_and_members_use_pascal_case.severity = warning
+dotnet_naming_rule.types_and_members_use_pascal_case.severity = error
 dotnet_naming_rule.types_and_members_use_pascal_case.symbols = types_and_members
 dotnet_naming_rule.types_and_members_use_pascal_case.style = pascal_case
 
-dotnet_naming_rule.parameters_and_locals_use_camel_case.severity = warning
+dotnet_naming_rule.parameters_and_locals_use_camel_case.severity = error
 dotnet_naming_rule.parameters_and_locals_use_camel_case.symbols = parameters_and_locals
 dotnet_naming_rule.parameters_and_locals_use_camel_case.style = camel_case
+
+# Local functions are named like methods (PascalCase), as in the Microsoft conventions.
+dotnet_naming_rule.local_functions_use_pascal_case.severity = error
+dotnet_naming_rule.local_functions_use_pascal_case.symbols = local_functions
+dotnet_naming_rule.local_functions_use_pascal_case.style = pascal_case
 
 dotnet_naming_symbols.private_or_internal_fields.applicable_kinds = field
 dotnet_naming_symbols.private_or_internal_fields.applicable_accessibilities = private, internal, private_protected
@@ -130,7 +135,9 @@ dotnet_naming_symbols.constant_fields.required_modifiers = const
 dotnet_naming_symbols.types_and_members.applicable_kinds = namespace, class, struct, interface, enum, delegate, property, method, event, field
 dotnet_naming_symbols.types_and_members.applicable_accessibilities = public, protected, internal, protected_internal, private_protected
 
-dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local, local_function
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+
+dotnet_naming_symbols.local_functions.applicable_kinds = local_function
 
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case

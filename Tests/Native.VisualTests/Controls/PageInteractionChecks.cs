@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Core.Models.Shared;
 using Native.Core.Services.Navigation;
 using Native.Features.Albums;
@@ -16,10 +15,11 @@ using Native.Features.Favorites;
 using Native.Features.Library;
 using Native.Features.Music;
 using Native.Features.Search;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Controls
 {
-    internal static class PageInteractionChecks
+    static class PageInteractionChecks
     {
         public static void Run(string directory)
         {
@@ -119,14 +119,14 @@ namespace Native.VisualTests.Controls
                     "Search categories remain clickable");
 
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
                 Console.WriteLine($"PASS: Page navigation, pointer actions, editor cancellation and search at {width}x{height}.");
             }
         }
 
-        private static Control Page(MainView view) => (Control)view.FindControl<ContentControl>("PageHost")!.Content!;
+        static Control Page(MainView view) => (Control)view.FindControl<ContentControl>("PageHost")!.Content!;
 
-        private static IEnumerable<Button> Buttons(Control root) =>
+        static IEnumerable<Button> Buttons(Control root) =>
             root.GetVisualDescendants()
                 .OfType<Button>()
                 .Where(button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
@@ -173,7 +173,7 @@ namespace Native.VisualTests.Controls
             VisualHarness.Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var start = Environment.TickCount64;
             do
@@ -187,7 +187,7 @@ namespace Native.VisualTests.Controls
             throw new InvalidOperationException("Page interaction did not finish.");
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

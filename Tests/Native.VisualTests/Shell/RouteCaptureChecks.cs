@@ -12,7 +12,7 @@ using Native.Shared.Components;
 
 namespace Native.VisualTests.Shell
 {
-    internal static class RouteCaptureChecks
+    static class RouteCaptureChecks
     {
         internal static void CaptureState(int width, VisualState state, string outputDirectory)
         {
@@ -38,7 +38,7 @@ namespace Native.VisualTests.Shell
             VisualHarness.Navigate(view, width, "Library");
             VisualHarness.Capture(window, outputDirectory, $"native-library-{width}");
 
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
             var collectionHost = view.FindControl<ContentControl>("PageHost")!;
             if (collectionHost.Content is not Native.Features.Collections.CollectionDetailPage ||
                 !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
@@ -168,8 +168,7 @@ namespace Native.VisualTests.Shell
             fixture.ViewModel.SearchText = "";
             fixture.Profile
                 .LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             VisualHarness.Capture(window, outputDirectory, $"native-profile-{width}");
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
@@ -182,7 +181,7 @@ namespace Native.VisualTests.Shell
             VisualHarness.Close(window, view);
         }
 
-        private static void VerifyPlayerInteraction(Window window, MusifyViewModel viewModel)
+        static void VerifyPlayerInteraction(Window window, MusifyViewModel viewModel)
         {
             var slider = window.GetVisualDescendants().OfType<Slider>().Single(control => control.Name == "ProgressSlider");
             var point = slider.TranslatePoint(
@@ -204,7 +203,7 @@ namespace Native.VisualTests.Shell
             Console.WriteLine("PASS: Player ranges seek and change volume through headless pointer input.");
         }
 
-        private static void VerifyListViewport(MainView view, string name, double bottomInset)
+        static void VerifyListViewport(MainView view, string name, double bottomInset)
         {
             var page = (UserControl)view.FindControl<ContentControl>("PageHost")!.Content!;
             var scroll = page.FindControl<ScrollViewer>(name)!;
@@ -222,7 +221,7 @@ namespace Native.VisualTests.Shell
                 throw new InvalidOperationException($"{name} does not fill the available list area: bottom={bottom}, page={page.Bounds.Height}.");
         }
 
-        private static void StartReferencePlayback(MusifyViewModel viewModel)
+        static void StartReferencePlayback(MusifyViewModel viewModel)
         {
             var referenceTrack = viewModel.Library.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
                 ?? throw new InvalidOperationException("The filled fixture is missing its initial player track.");
@@ -234,7 +233,7 @@ namespace Native.VisualTests.Shell
                 Thread.Sleep(5);
             }
 
-            playTask.GetAwaiter().GetResult();
+            playTask.CompleteSynchronously();
             viewModel.Library.MyTracks.Remove(referenceTrack);
             viewModel.Player.Volume = 0.67;
             viewModel.Player.Seek(19);

@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Native.Core.Features.Editors;
 using Native.Core.Services.Ui;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 using Native.Shared.Components;
 
@@ -13,15 +14,15 @@ namespace Native.Features.Editors
 {
     public partial class UploadPage : UserControl
     {
-        private Bitmap? _editorPreview;
+        Bitmap? _editorPreview;
 
-        private readonly HashSet<GenrePicker> _preparedPickers = [];
+        readonly HashSet<GenrePicker> _preparedPickers = [];
 
-        private readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
+        readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
 
-        private bool _detached;
+        bool _detached;
 
-        private CancellationTokenSource? _filePickerCancellation;
+        CancellationTokenSource? _filePickerCancellation;
 
         public event Action? EditorVisibilityChanged;
 
@@ -33,7 +34,7 @@ namespace Native.Features.Editors
 
         public IFilePickerService? FilePickerService { get; set; }
 
-        private UploadViewModel? Vm => DataContext as UploadViewModel;
+        UploadViewModel? Vm => DataContext as UploadViewModel;
 
         public UploadPage()
         {
@@ -49,15 +50,7 @@ namespace Native.Features.Editors
                     viewModel.Editor.Tags = EditorGenres.SelectedGenres;
             };
 
-            AttachedToVisualTree += async (_, _) =>
-            {
-                _detached = false;
-
-                if (Vm is { } viewModel)
-                    await viewModel.Library.LoadAvailableGenresAsync();
-
-                PrepareRows();
-            };
+            AttachedToVisualTree += (_, _) => EventTask.RunTraced("Prepare upload page", PrepareAttachedPageAsync);
 
             DetachedFromVisualTree += (_, _) =>
             {
@@ -73,7 +66,7 @@ namespace Native.Features.Editors
             };
         }
 
-        private void AttachViewModel()
+        void AttachViewModel()
         {
             if (Vm is not { } viewModel)
                 return;
@@ -83,13 +76,13 @@ namespace Native.Features.Editors
             RefreshLayout();
         }
 
-        private void RefreshLayout()
+        void RefreshLayout()
         {
             UpdateResponsiveLayout();
             EditorVisibilityChanged?.Invoke();
         }
 
-        private void OnEditorClosed()
+        void OnEditorClosed()
         {
             EditorCoverPreview.Source = null;
             _editorPreview?.Dispose();
@@ -98,7 +91,7 @@ namespace Native.Features.Editors
             EditorVisibilityChanged?.Invoke();
         }
 
-        private void UpdateResponsiveLayout()
+        void UpdateResponsiveLayout()
         {
             var compact =
                 (this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024;
@@ -209,7 +202,17 @@ namespace Native.Features.Editors
             }
         }
 
-        private void PrepareRows()
+        async Task PrepareAttachedPageAsync()
+        {
+            _detached = false;
+
+            if (Vm is { } viewModel)
+                await viewModel.Library.LoadAvailableGenresAsync();
+
+            PrepareRows();
+        }
+
+        void PrepareRows()
         {
             if (Vm is not { } viewModel)
                 return;
@@ -251,7 +254,12 @@ namespace Native.Features.Editors
             UpdateResponsiveLayout();
         }
 
-        private async void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnChooseAudioClicked), ChooseAudioAsync);
+        }
+
+        async Task ChooseAudioAsync()
         {
             if (Vm is not { } viewModel || viewModel.Batch.IsBusy || FilePickerService is not { } filePicker)
                 return;
@@ -285,7 +293,7 @@ namespace Native.Features.Editors
             }
         }
 
-        private async Task ChooseCoverAsync(UploadDraftViewModel draft)
+        async Task ChooseCoverAsync(UploadDraftViewModel draft)
         {
             if (!draft.IsEditable || Vm?.Batch.IsBusy == true || FilePickerService is not { } filePicker)
                 return;
@@ -338,7 +346,12 @@ namespace Native.Features.Editors
             }
         }
 
-        private async void OnRowCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnRowCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnRowCoverClicked), () => ChooseRowCoverAsync(sender, eventArgs));
+        }
+
+        async Task ChooseRowCoverAsync(object? sender, RoutedEventArgs eventArgs)
         {
             if ((this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024)
             {
@@ -350,13 +363,18 @@ namespace Native.Features.Editors
                 await ChooseCoverAsync(draft);
         }
 
-        private async void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnEditorCoverClicked), ChooseEditorCoverAsync);
+        }
+
+        async Task ChooseEditorCoverAsync()
         {
             if (Vm?.Editor.Draft is { } draft)
                 await ChooseCoverAsync(draft);
         }
 
-        private void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is not Control { Tag: UploadDraftViewModel draft }
                 || Vm is not { } viewModel
@@ -370,7 +388,7 @@ namespace Native.Features.Editors
             EditorVisibilityChanged?.Invoke();
         }
 
-        private void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (Vm is not { } viewModel || !viewModel.Editor.TrySave() || viewModel.Editor.Draft is not { } draft)
                 return;
@@ -390,19 +408,19 @@ namespace Native.Features.Editors
             viewModel.Editor.Close();
         }
 
-        private void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Control { Tag: UploadDraftViewModel draft })
                 Vm?.RequestRemoval(draft);
         }
 
-        private void OnRemoveEditorClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnRemoveEditorClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (Vm is { Editor.Draft: { } draft } viewModel)
                 viewModel.RequestRemoval(draft);
         }
 
-        private void OnRemoveConfirmed(object? sender, EventArgs eventArgs)
+        void OnRemoveConfirmed(object? sender, EventArgs eventArgs)
         {
             if (Vm?.ConfirmRemoval() is not { } removed)
                 return;
@@ -411,6 +429,6 @@ namespace Native.Features.Editors
                 preview.Dispose();
         }
 
-        private void ShowError(string message) => Vm?.ShowError(message);
+        void ShowError(string message) => Vm?.ShowError(message);
     }
 }

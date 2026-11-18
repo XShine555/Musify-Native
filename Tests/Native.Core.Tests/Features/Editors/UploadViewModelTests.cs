@@ -126,7 +126,7 @@ namespace Native.Core.Tests.Features.Editors
             Assert.Equal("Owner", upload.AccountName);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var host = new ViewModelHost(
                 new LibraryServer(),

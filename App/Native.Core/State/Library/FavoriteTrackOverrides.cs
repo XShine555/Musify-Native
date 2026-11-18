@@ -2,11 +2,11 @@ using Native.Core.Models.Tracks;
 
 namespace Native.Core.State.Library
 {
-    internal sealed class FavoriteTrackOverrides
+    sealed class FavoriteTrackOverrides
     {
-        private readonly Dictionary<Guid, FavoriteTrackOverride> _overrides = [];
+        readonly Dictionary<Guid, FavoriteTrackOverride> _overrides = [];
 
-        private long _version;
+        long _version;
 
         public void Apply(Track track, bool isLiked)
         {
@@ -39,6 +39,6 @@ namespace Native.Core.State.Library
 
         public void Clear() => _overrides.Clear();
 
-        private sealed record FavoriteTrackOverride(long Version, Track Track, bool IsLiked);
+        sealed record FavoriteTrackOverride(long Version, Track Track, bool IsLiked);
     }
 }

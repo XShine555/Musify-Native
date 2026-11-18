@@ -3,7 +3,7 @@ using Native.Shell;
 
 namespace Native.VisualTests.Controls
 {
-    internal static class TextRasterChecks
+    static class TextRasterChecks
     {
         public static void Run(string outputDirectory)
         {

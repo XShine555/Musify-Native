@@ -159,7 +159,7 @@ These rules apply to handwritten C# production code and tests. Generated sources
 - Name boolean parameters descriptively, and pass boolean values as named arguments so the call site explains the meaning of `true` or `false`:
 
   ```csharp
-  await storage.GetUploadUrlAsync(bucket, key, contentType, expirationTime, cancellationToken, preventOverwrite: true);
+  await storage.GetUploadUrlAsync(bucket, key, contentType, expirationTime, preventOverwrite: true, cancellationToken);
   ```
 
 ### Namespaces and files
@@ -500,7 +500,10 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 
 Run these from the repository root (`Native/`).
 
-- Shared configuration: `node ../Standards/scripts/sync.mjs --check` (run it without `--check` after a change in `Standards`).
+- Run `bash scripts/verify.sh` before finishing a change. CI (Gitea Actions, `.gitea/workflows/ci.yml`) runs the same script on every push to `master` and on every pull request. It checks out Standards into `_standards` using the `STANDARDS_TOKEN` secret (a token with read access to the Standards repository, needed because the repository is private); without the secret the sync check is skipped with a message and the rest still runs.
+- The script runs, in order, and reports every failed step at the end: `sync.mjs --check` for this repository (when Standards is available next to it or in `STANDARDS_DIR`); `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Native.slnx`; builds of `Native.Core`, the desktop app (`net10.0`), `Native.Core.Tests` and `Native.VisualTests`; the Android build only when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`), and skipped otherwise; `Native.Core.Tests`; and the headless visual harness, which fails on any `FAIL` line.
+- After a change in `Standards`, run `node ../Standards/scripts/sync.mjs` (without `--check`) to update the generated files.
+- The individual commands below remain available for focused runs.
 - Desktop build: `dotnet build App/Native/Native.csproj -f net10.0`
 - Android build: `dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21`. Add `-p:RuntimeIdentifier=android-arm64` when no device is attached, so the build does not query ADB.
 - Core tests: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`

@@ -13,62 +13,62 @@ namespace Native.Platforms.Desktop
     [SupportedOSPlatform("macos")]
     public sealed class MacKeychainSessionStore : ISecureSessionStore
     {
-        private const string CoreFoundationPath = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+        const string CoreFoundationPath = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
-        private const string SecurityPath = "/System/Library/Frameworks/Security.framework/Security";
+        const string SecurityPath = "/System/Library/Frameworks/Security.framework/Security";
 
-        private const uint Utf8Encoding = 0x08000100;
+        const uint Utf8Encoding = 0x08000100;
 
-        private const int Success = 0;
+        const int Success = 0;
 
-        private const int ItemNotFound = -25300;
+        const int ItemNotFound = -25300;
 
-        private const string ServiceName = "com.musify.app";
+        const string ServiceName = "com.musify.app";
 
-        private const string AccountName = "session";
+        const string AccountName = "session";
 
-        private static readonly SemaphoreSlim Gate = new(1, 1);
+        static readonly SemaphoreSlim _gate = new(1, 1);
 
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 return await Task.Run(Read, cancellationToken);
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
         public async ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 return await Task.Run(() => Write(value), cancellationToken);
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
         public async ValueTask ClearAsync(CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 await Task.Run(Delete, cancellationToken);
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
-        private static string? Read()
+        static string? Read()
         {
             var references = new List<IntPtr>();
             try
@@ -108,13 +108,17 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        private static bool Write(string value)
+        static bool Write(string value)
         {
             var references = new List<IntPtr>();
             try
             {
                 var constants = KeychainConstants.Load();
-                SecItemDelete(CreateIdentityQuery(constants, references));
+                var deleteStatus = SecItemDelete(CreateIdentityQuery(constants, references));
+                if (deleteStatus != Success && deleteStatus != ItemNotFound)
+                {
+                    Log($"replace failed with status {deleteStatus}");
+                }
 
                 var attributes = CreateIdentityQuery(constants, references);
                 var data = Encoding.UTF8.GetBytes(value);
@@ -148,7 +152,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        private static void Delete()
+        static void Delete()
         {
             var references = new List<IntPtr>();
             try
@@ -171,7 +175,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        private static IntPtr CreateIdentityQuery(KeychainConstants constants, List<IntPtr> references)
+        static IntPtr CreateIdentityQuery(KeychainConstants constants, List<IntPtr> references)
         {
             var dictionary = CFDictionaryCreateMutable(IntPtr.Zero, 0, constants.KeyCallbacks, constants.ValueCallbacks);
             references.Add(dictionary);
@@ -181,7 +185,7 @@ namespace Native.Platforms.Desktop
             return dictionary;
         }
 
-        private static IntPtr CreateString(string value, List<IntPtr> references)
+        static IntPtr CreateString(string value, List<IntPtr> references)
         {
             var bytes = Encoding.UTF8.GetBytes(value + "\0");
             var reference = CFStringCreateWithCString(IntPtr.Zero, bytes, Utf8Encoding);
@@ -189,7 +193,7 @@ namespace Native.Platforms.Desktop
             return reference;
         }
 
-        private static void Release(List<IntPtr> references)
+        static void Release(List<IntPtr> references)
         {
             foreach (var reference in references)
             {
@@ -200,15 +204,15 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        private static void Log(string detail) =>
+        static void Log(string detail) =>
             System.Diagnostics.Debug.WriteLine($"Musify Keychain session store: {detail}");
 
-        private sealed record KeychainConstants(
+        sealed record KeychainConstants(
             IntPtr KeyCallbacks, IntPtr ValueCallbacks, IntPtr True, IntPtr Class, IntPtr ClassGenericPassword,
             IntPtr Service, IntPtr Account, IntPtr ValueData, IntPtr ReturnData, IntPtr MatchLimit, IntPtr MatchLimitOne,
             IntPtr Accessible, IntPtr AccessibleWhenUnlockedThisDeviceOnly)
         {
-            private static KeychainConstants? _cached;
+            static KeychainConstants? _cached;
 
             public static KeychainConstants Load()
             {
@@ -241,38 +245,38 @@ namespace Native.Platforms.Desktop
         }
 
         [DllImport(CoreFoundationPath)]
-        private static extern IntPtr CFStringCreateWithCString(IntPtr allocator, byte[] cString, uint encoding);
+        static extern IntPtr CFStringCreateWithCString(IntPtr allocator, byte[] cString, uint encoding);
 
         [DllImport(CoreFoundationPath)]
-        private static extern IntPtr CFDataCreate(IntPtr allocator, byte[] bytes, nint length);
+        static extern IntPtr CFDataCreate(IntPtr allocator, byte[] bytes, nint length);
 
         [DllImport(CoreFoundationPath)]
-        private static extern nint CFDataGetLength(IntPtr data);
+        static extern nint CFDataGetLength(IntPtr data);
 
         [DllImport(CoreFoundationPath)]
-        private static extern IntPtr CFDataGetBytePtr(IntPtr data);
+        static extern IntPtr CFDataGetBytePtr(IntPtr data);
 
         [DllImport(CoreFoundationPath)]
-        private static extern IntPtr CFDictionaryCreateMutable(
+        static extern IntPtr CFDictionaryCreateMutable(
             IntPtr allocator,
             nint capacity,
             IntPtr keyCallbacks,
             IntPtr valueCallbacks);
 
         [DllImport(CoreFoundationPath)]
-        private static extern void CFDictionarySetValue(IntPtr dictionary, IntPtr key, IntPtr value);
+        static extern void CFDictionarySetValue(IntPtr dictionary, IntPtr key, IntPtr value);
 
         [DllImport(CoreFoundationPath)]
-        private static extern void CFRelease(IntPtr reference);
+        static extern void CFRelease(IntPtr reference);
 
         [DllImport(SecurityPath)]
-        private static extern int SecItemAdd(IntPtr attributes, out IntPtr result);
+        static extern int SecItemAdd(IntPtr attributes, out IntPtr result);
 
         [DllImport(SecurityPath)]
-        private static extern int SecItemCopyMatching(IntPtr query, out IntPtr result);
+        static extern int SecItemCopyMatching(IntPtr query, out IntPtr result);
 
         [DllImport(SecurityPath)]
-        private static extern int SecItemDelete(IntPtr query);
+        static extern int SecItemDelete(IntPtr query);
     }
 #endif
 }

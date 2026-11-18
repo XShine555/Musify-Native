@@ -20,8 +20,9 @@ namespace Native.Core.Tests.Features.Editors
 
             Assert.Equal("Enter an album title.", editor.ValidationMessage);
             Assert.True(editor.HasValidationMessage);
-            Assert.Empty(host.Server.Requests.Where(request =>
-                request.Method == HttpMethod.Post && request.Path == "/api/albums"));
+            Assert.DoesNotContain(
+                host.Server.Requests,
+                request => request.Method == HttpMethod.Post && request.Path == "/api/albums");
         }
 
         [Fact]
@@ -52,8 +53,9 @@ namespace Native.Core.Tests.Features.Editors
             await editor.SaveCommand.ExecuteAsync(null);
 
             Assert.Equal("Enter a release year between 1900 and 2100.", editor.ValidationMessage);
-            Assert.Empty(host.Server.Requests.Where(request =>
-                request.Path == "/api/albums" && request.Method == HttpMethod.Post));
+            Assert.DoesNotContain(
+                host.Server.Requests,
+                request => request.Path == "/api/albums" && request.Method == HttpMethod.Post);
         }
 
         [Fact]
@@ -177,7 +179,7 @@ namespace Native.Core.Tests.Features.Editors
             Assert.True(editor.IsDetailsStep);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var server = new LibraryServer();
             server.OwnedTracks.AddRange([

@@ -5,15 +5,15 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
-using Native.Features.Profile;
-using Native.Features.Home;
 using Native.Features.Explore;
+using Native.Features.Home;
+using Native.Features.Profile;
 using Native.Features.Search;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Features.Library
 {
-    internal static class CatalogAuditChecks
+    static class CatalogAuditChecks
     {
         public static void Run(string directory)
         {
@@ -128,14 +128,14 @@ namespace Native.VisualTests.Features.Library
                 Check(disabled.Cursor?.ToString() == "Arrow", "Disabled buttons use the arrow cursor");
 
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
             }
 
             Console.WriteLine(
                 "PASS: Explore genre pointer, search typing and scrolling, user profile navigation, and button cursors.");
         }
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             control.BringIntoView();
             VisualHarness.Pump(window);
@@ -149,7 +149,7 @@ namespace Native.VisualTests.Features.Library
             VisualHarness.Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> condition)
+        static void Wait(Window window, Func<bool> condition)
         {
             var started = Environment.TickCount64;
             while (!condition() && Environment.TickCount64 - started < 5000)
@@ -161,7 +161,7 @@ namespace Native.VisualTests.Features.Library
             Check(condition(), "Catalog operation completes in time");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

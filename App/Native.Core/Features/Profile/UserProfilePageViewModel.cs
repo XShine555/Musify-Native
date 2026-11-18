@@ -12,39 +12,39 @@ namespace Native.Core.Features.Profile
     /// </summary>
     public sealed class UserProfilePageViewModel : ObservableObject
     {
-        private readonly ProfileViewModel _profile;
+        readonly ProfileViewModel _profile;
 
-        private bool _isActive;
+        bool _isActive;
 
-        private bool _showAllSongs;
+        bool _showAllSongs;
 
-        private bool _profileHeaderVisible;
+        bool _profileHeaderVisible;
 
-        private bool _emptyProfileVisible;
+        bool _emptyProfileVisible;
 
-        private bool _allSongsNavigationVisible;
+        bool _allSongsNavigationVisible;
 
-        private bool _playlistsSectionVisible;
+        bool _playlistsSectionVisible;
 
-        private bool _createdSongsSectionVisible;
+        bool _createdSongsSectionVisible;
 
-        private bool _albumsSectionVisible;
+        bool _albumsSectionVisible;
 
-        private bool _createdSongsHeadingVisible;
+        bool _createdSongsHeadingVisible;
 
-        private bool _seeAllSongsVisible;
+        bool _seeAllSongsVisible;
 
-        private bool _followButtonVisible;
+        bool _followButtonVisible;
 
-        private string _allSongsCountText = string.Empty;
+        string _allSongsCountText = string.Empty;
 
-        private string _profileCountsText = string.Empty;
+        string _profileCountsText = string.Empty;
 
-        private string _followButtonText = string.Empty;
+        string _followButtonText = string.Empty;
 
-        private string _emptyActionLabel = string.Empty;
+        string _emptyActionLabel = string.Empty;
 
-        private string _initialsText = string.Empty;
+        string _initialsText = string.Empty;
 
         public UserProfilePageViewModel(ProfileViewModel profile)
         {
@@ -178,16 +178,16 @@ namespace Native.Core.Features.Profile
             _profile.ProfilePlaylists.CollectionChanged -= OnCollectionChanged;
         }
 
-        private void OnProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName is nameof(ProfileViewModel.ProfileUser)
                 or nameof(ProfileViewModel.IsFollowingProfile))
                 Refresh();
         }
 
-        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
+        void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
 
-        private void Refresh()
+        void Refresh()
         {
             if (_profile.ProfileUser is not { } profile)
             {

@@ -1,6 +1,6 @@
 namespace Native.Core.State.Library
 {
-    internal sealed record LibraryRefreshRequest(
+    sealed record LibraryRefreshRequest(
         long OwnedTracks,
         long Favorites,
         long Playlists,

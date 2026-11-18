@@ -1,3 +1,4 @@
+using System.Globalization;
 using Native.Core.Api.Contracts;
 using Native.Core.Models.Albums;
 using Native.Core.Models.Shared;
@@ -8,7 +9,7 @@ namespace Native.Core.Api
     /// <summary>Album search and reads, album writes, and album track membership.</summary>
     public sealed class AlbumsApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal AlbumsApi(MusifyApiHttp http) => _http = http;
 
@@ -16,7 +17,7 @@ namespace Native.Core.Api
 
         public Task<IReadOnlyList<Album>> GetRecentlyListenedAlbumsAsync(int limit, CancellationToken cancellationToken) =>
             _http.GetAsync<IReadOnlyList<Album>>(
-                $"albums/recent?{MusifyApiHttp.BuildQuery(("limit", limit.ToString()))}",
+                $"albums/recent?{MusifyApiHttp.BuildQuery(("limit", limit.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: true,
                 cancellationToken);
 
@@ -27,7 +28,7 @@ namespace Native.Core.Api
             CancellationToken cancellationToken)
         {
             var result = await _http.GetAsync<AlbumSearchPage>(
-                $"albums?{MusifyApiHttp.BuildQuery(("title", title), ("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"albums?{MusifyApiHttp.BuildQuery(("title", title), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 
@@ -47,7 +48,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Album>>(
-                $"albums/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"albums/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 
@@ -57,7 +58,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Track>>(
-                $"albums/{albumId:D}/tracks?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"albums/{albumId:D}/tracks?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 

@@ -11,9 +11,9 @@ namespace Native.Core.Tests.Support
 {
     public sealed class MusifyTestComposition : IAsyncDisposable
     {
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly LibraryStore _library;
+        readonly LibraryStore _library;
 
         public MusifyTestComposition(MusifyApiClient? api, IMediaPlayback playback, IAuthenticationSession? authentication,
             RemoteQueueClient? remoteQueue, IUiDispatcher? dispatcher, INavigationService? navigation)

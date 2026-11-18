@@ -9,7 +9,7 @@ namespace Native.Features.Search
 {
     public partial class SearchPage : UserControl
     {
-        private SearchResultsViewModel? _results;
+        SearchResultsViewModel? _results;
 
         public SearchPage()
         {
@@ -28,7 +28,7 @@ namespace Native.Features.Search
             ResultsScroll.ScrollChanged += (_, _) => LoadNextPage();
         }
 
-        private void BindResults()
+        void BindResults()
         {
             UnbindResults();
             _results = (DataContext as MusifyViewModel)?.Results;
@@ -41,20 +41,20 @@ namespace Native.Features.Search
             UpdateLayoutForWidth();
         }
 
-        private void UnbindResults()
+        void UnbindResults()
         {
             if (_results is not null)
                 _results.PropertyChanged -= OnResultsChanged;
             _results = null;
         }
 
-        private void OnResultsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnResultsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
             UpdateCategoryButtons();
             UpdateLayoutForWidth();
         }
 
-        private void UpdateCategoryButtons()
+        void UpdateCategoryButtons()
         {
             if (_results is null)
                 return;
@@ -63,7 +63,7 @@ namespace Native.Features.Search
                 button.Classes.Set("active", button.Tag as string == _results.Category);
         }
 
-        private void OnCategoryClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnCategoryClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is not Button { Tag: string category } || _results is null)
                 return;
@@ -72,7 +72,7 @@ namespace Native.Features.Search
             ResultsScroll.Offset = default;
         }
 
-        private void UpdateLayoutForWidth()
+        void UpdateLayoutForWidth()
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
                 ?? Bounds.Width;
@@ -190,7 +190,7 @@ namespace Native.Features.Search
             }
         }
 
-        private void LoadNextPage()
+        void LoadNextPage()
         {
             if (_results is null
                 || ResultsScroll.Extent.Height - ResultsScroll.Viewport.Height - ResultsScroll.Offset.Y > 200)

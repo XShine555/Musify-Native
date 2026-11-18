@@ -3,7 +3,7 @@ using Native.Platforms.Desktop;
 
 namespace Native.VisualTests.Platforms.Desktop
 {
-    internal static class WindowsDpapiSessionStoreChecks
+    static class WindowsDpapiSessionStoreChecks
     {
         public static async Task RunAsync()
         {
@@ -41,13 +41,13 @@ namespace Native.VisualTests.Platforms.Desktop
             }
         }
 
-        private static void Assert(bool condition, string message)
+        static void Assert(bool condition, string message)
         {
             if (!condition)
-                throw new Exception("Session store check failed: " + message);
+                throw new InvalidOperationException("Session store check failed: " + message);
         }
 
-        private static DirectoryInfo FindNativeRoot()
+        static DirectoryInfo FindNativeRoot()
         {
             DirectoryInfo? directory = new(AppContext.BaseDirectory);
             while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Native.slnx")))

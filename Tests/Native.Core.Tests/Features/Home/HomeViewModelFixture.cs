@@ -6,8 +6,8 @@ using Native.Core.Models.PlayBack.Contexts;
 using Native.Core.Models.PlayBack.Starts;
 using Native.Core.Models.Tracks;
 using Native.Core.Models.Users;
-using Native.Core.State.Session;
 using Native.Core.PlayBack;
+using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
@@ -23,7 +23,7 @@ namespace Native.Core.Tests.Features.Home
             await AccountInvalidationAsync();
         }
 
-        private async Task HomeStateAndListenNowAsync()
+        async Task HomeStateAndListenNowAsync()
         {
             var tracks = Enumerable.Range(1, 11).Select(index => TrackOf(index, $"Recent {index}")).ToArray();
             var mixes = Enumerable.Range(0, 7).Select(index => new Mix(
@@ -110,7 +110,7 @@ namespace Native.Core.Tests.Features.Home
                 "Viewer reset clears Home history, mixes, playlist cards and listening stats");
         }
 
-        private async Task SuccessfulSupersessionAsync()
+        async Task SuccessfulSupersessionAsync()
         {
             var firstHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -143,7 +143,7 @@ namespace Native.Core.Tests.Features.Home
                 "A delayed successful superseded history response cannot replace newer Home data");
         }
 
-        private async Task AccountInvalidationAsync()
+        async Task AccountInvalidationAsync()
         {
             var historyRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -177,7 +177,7 @@ namespace Native.Core.Tests.Features.Home
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");
         }
 
-        private static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, bool hasRemotePlayback,
+        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, bool hasRemotePlayback,
             Func<IReadOnlyList<TrackViewModel>, Task>? playedTracks,
             Func<CollectionViewModel, Task>? playCollection,
             Func<PlaybackContext, PlaybackStart, Task>? startRemote) =>
@@ -198,7 +198,7 @@ namespace Native.Core.Tests.Features.Home
                 hasRemotePlayback, session,
                 new RelayCommand(() => { }), new RelayCommand(() => { }));
 
-        private static Track TrackOf(int index, string title) => new(
+        static Track TrackOf(int index, string title) => new(
             Guid.Parse($"10000000-0000-0000-0000-{index:000000000000}"), title, "Test artist", "Completed", 180, 0,
             DateTime.UnixEpoch, DateTime.UnixEpoch, "owner", [], false);
     }

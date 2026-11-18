@@ -12,7 +12,7 @@ namespace Native.Shared.Components
 {
     public partial class PlayerBar : UserControl
     {
-        private MusifyViewModel? _viewModel;
+        MusifyViewModel? _viewModel;
 
         public event Action? QueueRequested;
 
@@ -39,7 +39,7 @@ namespace Native.Shared.Components
         /// read-only collections, so these sizes cannot be declared in styles. They follow the same viewport class
         /// that the styles use, so the two never disagree.
         /// </summary>
-        private void ApplyGridDefinitions()
+        void ApplyGridDefinitions()
         {
             var isCompact = PlayerSurface.Classes.Contains(ViewportClasses.NarrowClass);
 
@@ -60,9 +60,9 @@ namespace Native.Shared.Components
             PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
         }
 
-        private void OnQueueClicked(object? sender, RoutedEventArgs eventArgs) => QueueRequested?.Invoke();
+        void OnQueueClicked(object? sender, RoutedEventArgs eventArgs) => QueueRequested?.Invoke();
 
-        private void OnCoverPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
+        void OnCoverPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
         {
             if (eventArgs.InitialPressMouseButton != MouseButton.Left)
                 return;
@@ -71,7 +71,7 @@ namespace Native.Shared.Components
             eventArgs.Handled = true;
         }
 
-        private void OnCoverKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnCoverKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key is not (Key.Enter or Key.Space))
                 return;
@@ -80,12 +80,12 @@ namespace Native.Shared.Components
             eventArgs.Handled = true;
         }
 
-        private void OnDataContextChanged(object? sender, EventArgs eventArgs)
+        void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
             ObserveViewModel();
         }
 
-        private void ObserveViewModel()
+        void ObserveViewModel()
         {
             StopObserving();
             _viewModel = DataContext as MusifyViewModel;
@@ -97,14 +97,14 @@ namespace Native.Shared.Components
             UpdateIconStates();
         }
 
-        private void StopObserving()
+        void StopObserving()
         {
             if (_viewModel is not null)
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel = null;
         }
 
-        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName is nameof(PlayerViewModel.CurrentTrack)
                 or nameof(PlayerViewModel.IsPlaying)
@@ -114,7 +114,7 @@ namespace Native.Shared.Components
                 UpdateIconStates();
         }
 
-        private void UpdateIconStates()
+        void UpdateIconStates()
         {
             if (_viewModel is null)
                 return;
@@ -127,7 +127,7 @@ namespace Native.Shared.Components
                 : _viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";
         }
 
-        private static void BindIconColor(MusifyIcon icon, bool accent)
+        static void BindIconColor(MusifyIcon icon, bool accent)
         {
             var resource = accent ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary";
 
@@ -138,6 +138,6 @@ namespace Native.Shared.Components
             icon.Bind(MusifyIcon.ForegroundProperty, icon.GetResourceObservable(resource));
         }
 
-        private void UpdatePlaybackIcon(bool isPlaying) => PlaybackActionIcon.Kind = isPlaying ? "Pause" : "Play";
+        void UpdatePlaybackIcon(bool isPlaying) => PlaybackActionIcon.Kind = isPlaying ? "Pause" : "Play";
     }
 }

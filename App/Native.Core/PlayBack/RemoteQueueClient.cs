@@ -10,27 +10,27 @@ namespace Native.Core.PlayBack
 {
     public sealed class RemoteQueueClient : IAsyncDisposable
     {
-        private const string QueuePath = "PlayBack/Queue";
+        const string QueuePath = "PlayBack/Queue";
 
-        private readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-        private readonly IAuthenticationSession _authentication;
+        readonly IAuthenticationSession _authentication;
 
-        private readonly SemaphoreSlim _commands = new(1, 1);
+        readonly SemaphoreSlim _commands = new(1, 1);
 
-        private readonly CancellationTokenSource _lifetime = new();
+        readonly CancellationTokenSource _lifetime = new();
 
-        private readonly object _stateLock = new();
+        readonly object _stateLock = new();
 
-        private PlaybackSnapshot? _snapshot;
+        PlaybackSnapshot? _snapshot;
 
-        private CancellationTokenSource _sessionCancellation = new();
+        CancellationTokenSource _sessionCancellation = new();
 
-        private string? _sessionUserId;
+        string? _sessionUserId;
 
-        private long _sessionEpoch;
+        long _sessionEpoch;
 
-        private bool _disposed;
+        bool _disposed;
 
         public RemoteQueueClient(
             HttpClient httpClient,
@@ -264,6 +264,7 @@ namespace Native.Core.PlayBack
 
         public async ValueTask DisposeAsync()
         {
+            CancellationTokenSource sessionCancellation;
             lock (_stateLock)
             {
                 if (_disposed)
@@ -271,18 +272,20 @@ namespace Native.Core.PlayBack
 
                 _disposed = true;
                 _authentication.CurrentUserChanged -= OnCurrentUserChanged;
-                _sessionCancellation.Cancel();
-                _sessionCancellation.Dispose();
+                sessionCancellation = _sessionCancellation;
             }
 
-            _lifetime.Cancel();
+            await sessionCancellation.CancelAsync().ConfigureAwait(false);
+            sessionCancellation.Dispose();
+
+            await _lifetime.CancelAsync().ConfigureAwait(false);
             await _commands.WaitAsync().ConfigureAwait(false);
             _commands.Release();
             _commands.Dispose();
             _lifetime.Dispose();
         }
 
-        private async Task<HttpRequestMessage> CreateRequestAsync(
+        async Task<HttpRequestMessage> CreateRequestAsync(
             HttpMethod method,
             string path,
             CancellationToken cancellationToken)
@@ -307,7 +310,7 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private async Task<HttpResponseMessage> SendCommandWithRetryAsync(
+        async Task<HttpResponseMessage> SendCommandWithRetryAsync(
             string endpoint,
             PlaybackCommandRequest command,
             CancellationToken cancellationToken)
@@ -344,10 +347,10 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private static bool IsSafeToRetry(PlaybackOperation operation) =>
+        static bool IsSafeToRetry(PlaybackOperation operation) =>
             operation is SetPlayingPlaybackOperation or SeekPlaybackOperation or SettingsPlaybackOperation;
 
-        private static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -360,7 +363,7 @@ namespace Native.Core.PlayBack
                 response.StatusCode);
         }
 
-        private (long Epoch, CancellationToken Token) CreateSessionToken(
+        (long Epoch, CancellationToken Token) CreateSessionToken(
             CancellationToken callerToken,
             out CancellationTokenSource linked)
         {
@@ -376,19 +379,19 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private PlaybackSnapshot? GetSnapshotForEpoch(long epoch)
+        PlaybackSnapshot? GetSnapshotForEpoch(long epoch)
         {
             lock (_stateLock)
                 return _sessionEpoch == epoch ? _snapshot : null;
         }
 
-        private bool IsCurrentEpoch(long epoch)
+        bool IsCurrentEpoch(long epoch)
         {
             lock (_stateLock)
                 return !_disposed && _sessionEpoch == epoch;
         }
 
-        private void PublishSnapshot(PlaybackSnapshot snapshot, long epoch)
+        void PublishSnapshot(PlaybackSnapshot snapshot, long epoch)
         {
             lock (_stateLock)
             {
@@ -410,7 +413,7 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
+        void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
         {
             var userId = _authentication.CurrentUser?.Id;
 
@@ -437,7 +440,7 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private static void ValidateSnapshot(PlaybackSnapshot snapshot)
+        static void ValidateSnapshot(PlaybackSnapshot snapshot)
         {
             if (snapshot.Version < 0
                 || snapshot.State is null
@@ -466,7 +469,7 @@ namespace Native.Core.PlayBack
                 throw new InvalidDataException("The playback queue response omitted track details for a queue entry.");
         }
 
-        private void PublishError(Exception exception)
+        void PublishError(Exception exception)
         {
             try
             {
@@ -477,6 +480,6 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
+        void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Native.Core.Api.Contracts;
 using Native.Core.Models.PlayBack;
 using Native.Core.Models.Shared;
@@ -8,7 +9,7 @@ namespace Native.Core.Api
     /// <summary>Track search and catalog reads, track metadata edits, streams, and genres.</summary>
     public sealed class TracksApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal TracksApi(MusifyApiHttp http) => _http = http;
 
@@ -21,7 +22,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken)
         {
-            var path = $"tracks?{MusifyApiHttp.BuildQuery(("name", name), ("genre", genre), ("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}";
+            var path = $"tracks?{MusifyApiHttp.BuildQuery(("name", name), ("genre", genre), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}";
 
             var result = await _http.GetAsync<TrackSearchPage>(path, authenticated: false, cancellationToken);
 
@@ -44,7 +45,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Track>>(
-                $"tracks/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"tracks/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 

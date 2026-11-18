@@ -29,7 +29,7 @@ namespace Native.Platforms.Android
             CompleteAuthentication(intent);
         }
 
-        private static void CompleteAuthentication(Intent? intent)
+        static void CompleteAuthentication(Intent? intent)
         {
             if (System.Uri.TryCreate(intent?.DataString, System.UriKind.Absolute, out var callback))
             {

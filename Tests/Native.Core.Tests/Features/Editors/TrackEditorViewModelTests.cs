@@ -66,8 +66,8 @@ namespace Native.Core.Tests.Features.Editors
 
             await editor.SaveCommand.ExecuteAsync(null);
 
-            var body = JsonDocument.Parse(
-                Assert.Single(host.Server.Requests.Where(request => request.Method == HttpMethod.Put)).Body!).RootElement;
+            var putRequest = Assert.Single(host.Server.Requests, request => request.Method == HttpMethod.Put);
+            var body = JsonDocument.Parse(putRequest.Body!).RootElement;
             Assert.Equal("Renamed", body.GetProperty("title").GetString());
             Assert.Equal(
                 new[] { "Pop", "Rock" },
@@ -131,7 +131,7 @@ namespace Native.Core.Tests.Features.Editors
             await editor.SaveCommand.ExecuteAsync(null);
 
             Assert.Equal("The selected cover image has no readable content.", editor.ValidationMessage);
-            Assert.Empty(host.Server.Requests.Where(request => request.Method == HttpMethod.Put));
+            Assert.DoesNotContain(host.Server.Requests, request => request.Method == HttpMethod.Put);
         }
 
         [Fact]
@@ -162,7 +162,7 @@ namespace Native.Core.Tests.Features.Editors
             Assert.False(editor.CanSave);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var server = new LibraryServer();
             server.OwnedTracks.AddRange([

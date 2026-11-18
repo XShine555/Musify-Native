@@ -8,10 +8,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models.Albums;
-using Native.Core.Models.Shared;
 using Native.Core.Models.Playlists;
+using Native.Core.Models.Shared;
 using Native.Core.Models.Tracks;
-using Native.Features.Profile;
 using Native.Core.ViewModels;
 using Native.Features.Albums;
 using Native.Features.Collections;
@@ -19,10 +18,11 @@ using Native.Features.Editors;
 using Native.Features.Favorites;
 using Native.Features.Library;
 using Native.Features.Music;
+using Native.Features.Profile;
 
 namespace Native.VisualTests.Features.Library
 {
-    internal static class ListAuditChecks
+    static class ListAuditChecks
     {
         public static void Run(string directory)
         {
@@ -41,7 +41,7 @@ namespace Native.VisualTests.Features.Library
                 "PASS: Long lists, gallery and profile scrolling, narrow row actions, empty owner profile and music filters.");
         }
 
-        private static void CheckMusicFilters()
+        static void CheckMusicFilters()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -71,7 +71,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckDesktopMusicRowsAndScroll(string directory)
+        static void CheckDesktopMusicRowsAndScroll(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -124,7 +124,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckCompactFavoritesScroll()
+        static void CheckCompactFavoritesScroll()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -144,7 +144,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckCollectionScroll(int width, int height)
+        static void CheckCollectionScroll(int width, int height)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -152,7 +152,7 @@ namespace Native.VisualTests.Features.Library
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             VisualHarness.Navigate(view, width, "Library");
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection != null);
             AddTracks(fixture.ViewModel.Library.SelectedCollection!.Tracks, 100, "Collection stress");
             Pump(window);
@@ -170,7 +170,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckLibraryAndAlbumGalleries(string directory, int width, int height)
+        static void CheckLibraryAndAlbumGalleries(string directory, int width, int height)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -263,7 +263,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckProfileScroll(int width, int height)
+        static void CheckProfileScroll(int width, int height)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareProfile();
@@ -271,8 +271,7 @@ namespace Native.VisualTests.Features.Library
             var window = Show(view, width, height);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             for (var index = 1; index <= 30; index++)
@@ -297,7 +296,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckEmptyOwnerProfile()
+        static void CheckEmptyOwnerProfile()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareProfile();
@@ -305,8 +304,7 @@ namespace Native.VisualTests.Features.Library
             var window = Show(view, 1360, 844);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             fixture.Profile.ProfileTracks.Clear();
@@ -325,11 +323,11 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static TrackViewModel CreateTrack(string title, IReadOnlyList<string> tags)
+        static TrackViewModel CreateTrack(string title, IReadOnlyList<string> tags)
         {
             var now = DateTime.UtcNow;
             var track = new Track(Guid.NewGuid(), title, "Visual Audit", "Completed", 180, 0, now, now,
-                "layout-sample", tags, IsExplicit:false);
+                "layout-sample", tags, IsExplicit: false);
             return new TrackViewModel(
                 track,
                 _ => Task.CompletedTask,
@@ -341,14 +339,14 @@ namespace Native.VisualTests.Features.Library
                 canSelectQueueEntry: null);
         }
 
-        private static void StartPlayer(MusifyViewModel viewModel)
+        static void StartPlayer(MusifyViewModel viewModel)
         {
             var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
                 ?? throw new InvalidOperationException("The filled fixture has no playable track.");
-            track.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+            track.PlayCommand.ExecuteAsync().CompleteSynchronously();
         }
 
-        private static CollectionViewModel CreatePlaylistCollection(string title)
+        static CollectionViewModel CreatePlaylistCollection(string title)
         {
             var now = DateTime.UtcNow;
             var playlist = new Playlist(Guid.NewGuid(), title, null, null, null, null, "Public", now, now,
@@ -366,7 +364,7 @@ namespace Native.VisualTests.Features.Library
                 artistName: null);
         }
 
-        private static CollectionViewModel CreateAlbumCollection(string title)
+        static CollectionViewModel CreateAlbumCollection(string title)
         {
             var now = DateTime.UtcNow;
             var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
@@ -384,14 +382,14 @@ namespace Native.VisualTests.Features.Library
                 artistName: null);
         }
 
-        private static void AddTracks(System.Collections.ObjectModel.ObservableCollection<TrackViewModel> target,
+        static void AddTracks(System.Collections.ObjectModel.ObservableCollection<TrackViewModel> target,
             int count, string prefix)
         {
             for (var index = 0; index < count; index++)
                 target.Add(CreateTrack($"{prefix} {index + 1}", ["Pop"]));
         }
 
-        private static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow)
+        static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow)
         {
             Pump(window);
             Require(scroll.Viewport.Height > 0 && scroll.Extent.Height > scroll.Viewport.Height,
@@ -416,13 +414,13 @@ namespace Native.VisualTests.Features.Library
                 $"The last row is reachable in {scroll.Name} after scrolling to the end (bottom={bottom})");
         }
 
-        private static void VerifyControlInsideViewport(ScrollViewer scroll, Control control)
+        static void VerifyControlInsideViewport(ScrollViewer scroll, Control control)
         {
             Require(IsControlInsideViewport(scroll, control),
                 $"{control.Name ?? AutomationProperties.GetName(control)} is fully inside the visible viewport");
         }
 
-        private static void VerifyCardInsideViewport(ScrollViewer scroll, Control card)
+        static void VerifyCardInsideViewport(ScrollViewer scroll, Control card)
         {
             var origin = card.TranslatePoint(default, scroll)!.Value;
             Require(origin.X >= 0 && origin.X + card.Bounds.Width <= scroll.Viewport.Width + 1,
@@ -431,7 +429,7 @@ namespace Native.VisualTests.Features.Library
                 "The final gallery card's title remains reachable in a short viewport");
         }
 
-        private static bool IsControlInsideViewport(ScrollViewer scroll, Control control)
+        static bool IsControlInsideViewport(ScrollViewer scroll, Control control)
         {
             var origin = control.TranslatePoint(default, scroll)!.Value;
             return origin.X >= 0 && origin.Y >= 0
@@ -439,7 +437,7 @@ namespace Native.VisualTests.Features.Library
                    && origin.Y + control.Bounds.Height <= scroll.Viewport.Height + 1;
         }
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             control.BringIntoView();
             Pump(window);
@@ -453,11 +451,11 @@ namespace Native.VisualTests.Features.Library
             Pump(window);
         }
 
-        private static T Page<T>(MainView view) where T : Control =>
+        static T Page<T>(MainView view) where T : Control =>
             (view.FindControl<ContentControl>("PageHost")!.Content as T)
             ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
-        private static Window Show(MainView view, int width, int height)
+        static Window Show(MainView view, int width, int height)
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             var window = new Window { Width = width, Height = height, Content = view };
@@ -466,7 +464,7 @@ namespace Native.VisualTests.Features.Library
             return window;
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -479,20 +477,20 @@ namespace Native.VisualTests.Features.Library
             throw new TimeoutException("List audit fixture did not become ready.");
         }
 
-        private static void Pump(Window window)
+        static void Pump(Window window)
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
         }
 
-        private static void Close(Window window, MainView view)
+        static void Close(Window window, MainView view)
         {
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

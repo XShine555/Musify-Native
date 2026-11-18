@@ -77,7 +77,7 @@ namespace Native.Shared.Components
                 RemoveIconControl.Kind = RemoveIcon;
         }
 
-        private void ApplyLayout()
+        void ApplyLayout()
         {
             if (RowGrid is null)
                 return;

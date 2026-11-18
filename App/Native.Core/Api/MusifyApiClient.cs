@@ -8,7 +8,7 @@ namespace Native.Core.Api
     /// </summary>
     public sealed class MusifyApiClient
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         public MusifyApiClient(HttpClient httpClient, MusifyApiOptions options, IAccessTokenProvider? tokenProvider)
         {

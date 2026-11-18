@@ -5,17 +5,17 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Native;
+using Native.App;
+using Native.Core.Api;
 using Native.Core.Models.Users;
 using Native.Core.Services.Navigation;
 using Native.Core.Services.Session;
-using Native.Core.Api;
 using Native.Core.ViewModels;
-using Native.App;
 using Native.Shell.Services;
 
 namespace Native.VisualTests.Support
 {
-    internal static class LivePageReplay
+    static class LivePageReplay
     {
         public static void Run(string snapshotPath, string directory)
         {
@@ -65,15 +65,14 @@ namespace Native.VisualTests.Support
 
                 model.Profile
                     .LoadUserProfileAsync(authentication.CurrentUser.Id, cancellationToken: CancellationToken.None)
-                    .GetAwaiter()
-                    .GetResult();
+                    .CompleteSynchronously();
                 Wait(window, model);
                 Check(model);
                 VisualHarness.Capture(window, directory, $"live-profile-{width}");
 
                 if (model.Library.Playlists.Count > 0)
                 {
-                    model.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+                    model.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
                     Wait(window, model);
                     Check(model);
                     VisualHarness.Capture(window, directory, $"live-collection-{width}");
@@ -102,12 +101,12 @@ namespace Native.VisualTests.Support
                 VisualHarness.Capture(window, directory, $"live-upload-{width}");
 
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
                 Dispatcher.UIThread.RunJobs();
             }
         }
 
-        private static string Canonical(string path)
+        static string Canonical(string path)
         {
             var parts = path.Split('?', 2);
             return parts[0] + (parts.Length == 2
@@ -115,7 +114,7 @@ namespace Native.VisualTests.Support
                 : string.Empty);
         }
 
-        private static void Wait(Window window, MusifyViewModel model)
+        static void Wait(Window window, MusifyViewModel model)
         {
             var started = Environment.TickCount64;
             do
@@ -130,15 +129,15 @@ namespace Native.VisualTests.Support
             throw new TimeoutException("Live payload replay did not become idle.");
         }
 
-        private static void Check(MusifyViewModel model)
+        static void Check(MusifyViewModel model)
         {
             if (model.HasError)
                 throw new InvalidOperationException("Live payload replay: " + model.ErrorMessage);
         }
 
-        private sealed record LiveResponse(int Status, string Body);
+        sealed record LiveResponse(int Status, string Body);
 
-        private sealed class SnapshotHandler(IReadOnlyDictionary<string, LiveResponse> responses) : HttpMessageHandler
+        sealed class SnapshotHandler(IReadOnlyDictionary<string, LiveResponse> responses) : HttpMessageHandler
         {
             protected override Task<HttpResponseMessage> SendAsync(
                 HttpRequestMessage request,
@@ -156,7 +155,7 @@ namespace Native.VisualTests.Support
             }
         }
 
-        private sealed class SnapshotAuthentication(AuthenticatedUser currentUser) : IAuthenticationSession
+        sealed class SnapshotAuthentication(AuthenticatedUser currentUser) : IAuthenticationSession
         {
             public AuthenticatedUser CurrentUser => currentUser;
 

@@ -4,11 +4,11 @@ namespace Native.Core.Shared
 {
     public sealed class AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute) : ICommand
     {
-        private readonly Func<Task> _execute = execute;
+        readonly Func<Task> _execute = execute;
 
-        private readonly Func<bool>? _canExecute = canExecute;
+        readonly Func<bool>? _canExecute = canExecute;
 
-        private bool _isExecuting;
+        bool _isExecuting;
 
         public event EventHandler? CanExecuteChanged;
 
@@ -16,13 +16,22 @@ namespace Native.Core.Shared
 
         public bool CanExecute(object? parameter) => !_isExecuting && (_canExecute?.Invoke() ?? true);
 
-        public async void Execute(object? parameter)
+        public void Execute(object? parameter)
         {
             if (!CanExecute(parameter))
             {
                 return;
             }
 
+            EventTask.RunTraced(nameof(AsyncRelayCommand), ExecuteGuardedAsync);
+        }
+
+        public Task ExecuteAsync() => _execute();
+
+        public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+
+        async Task ExecuteGuardedAsync()
+        {
             _isExecuting = true;
             NotifyCanExecuteChanged();
             try
@@ -35,9 +44,5 @@ namespace Native.Core.Shared
                 NotifyCanExecuteChanged();
             }
         }
-
-        public Task ExecuteAsync() => _execute();
-
-        public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

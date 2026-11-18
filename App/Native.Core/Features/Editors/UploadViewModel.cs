@@ -12,15 +12,15 @@ namespace Native.Core.Features.Editors
     /// </summary>
     public sealed partial class UploadViewModel : ObservableObject
     {
-        private UploadDraftViewModel? _pendingRemoval;
+        UploadDraftViewModel? _pendingRemoval;
 
-        private string _errorMessage = string.Empty;
+        string _errorMessage = string.Empty;
 
-        private bool _isErrorVisible;
+        bool _isErrorVisible;
 
-        private bool _isRemovalOpen;
+        bool _isRemovalOpen;
 
-        private string _removalMessage = string.Empty;
+        string _removalMessage = string.Empty;
 
         public UploadViewModel(LibraryViewModel library)
         {
@@ -127,7 +127,7 @@ namespace Native.Core.Features.Editors
             return draft;
         }
 
-        private async Task UploadAsync()
+        async Task UploadAsync()
         {
             IsErrorVisible = false;
 

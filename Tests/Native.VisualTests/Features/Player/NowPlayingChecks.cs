@@ -5,15 +5,15 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Features.Player;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Features.Player
 {
-    internal static class NowPlayingChecks
+    static class NowPlayingChecks
     {
         /// <summary>Renders the player bar with every control disabled (another device owns playback).</summary>
-        private static void CaptureDisabledPlayer(string directory)
+        static void CaptureDisabledPlayer(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -22,14 +22,13 @@ namespace Native.VisualTests.Features.Player
             VisualHarness.Pump(window);
 
             fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             VisualHarness.Pump(window);
             view.FindControl<PlayerBar>("PlayerBar")!.IsEnabled = false;
             VisualHarness.Pump(window);
             VisualHarness.Capture(window, directory, "native-player-disabled-1360");
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
         public static void Run(string directory)
@@ -39,7 +38,7 @@ namespace Native.VisualTests.Features.Player
                 RunWidth(width, directory);
         }
 
-        private static void RunWidth(int width, string directory)
+        static void RunWidth(int width, string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -48,8 +47,7 @@ namespace Native.VisualTests.Features.Player
             VisualHarness.Pump(window);
 
             fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             VisualHarness.Pump(window);
 
             var cover = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<Border>("CurrentCover")!;
@@ -74,7 +72,7 @@ namespace Native.VisualTests.Features.Player
                 throw new InvalidOperationException("Escape did not close Now playing.");
             Console.WriteLine($"PASS: Now playing opens from the player cover and closes with Escape at {width}px.");
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
     }
 }

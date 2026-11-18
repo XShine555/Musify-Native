@@ -14,8 +14,8 @@ namespace Native.Core.Tests.Uploads
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             UploadAsset Asset(string name) => new(
                 name,
-                name.EndsWith(".png") ? "png" : "mp3",
-                name.EndsWith(".png") ? "image/png" : "audio/mpeg",
+                name.EndsWith(".png", StringComparison.Ordinal) ? "png" : "mp3",
+                name.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "audio/mpeg",
                 3,
                 () =>
                 {
@@ -29,7 +29,7 @@ namespace Native.Core.Tests.Uploads
                 if (requests.Count == 1)
                 {
                     entered.SetResult();
-                    await waiting.Task;
+                    await waiting.Task.WaitAsync(TestContext.Current.CancellationToken);
                 }
 
                 return request.Title == "Second" ? "Connection lost after submit" : null;
@@ -78,7 +78,7 @@ namespace Native.Core.Tests.Uploads
                 if (submittedTitles.Count == 1)
                 {
                     snapshotEntered.SetResult();
-                    await releaseSnapshot.Task;
+                    await releaseSnapshot.Task.WaitAsync(TestContext.Current.CancellationToken);
                 }
 
                 return null;

@@ -5,11 +5,11 @@ namespace Native.Platforms.Android
 {
     public sealed class AndroidAuthenticationRedirectFlow : IAuthenticationRedirectFlow
     {
-        private const string RegisteredRedirectUri = "com.musify.app://oauth/callback";
+        const string RegisteredRedirectUri = "com.musify.app://oauth/callback";
 
-        private static AndroidAuthenticationRedirectFlow? _activeFlow;
+        static AndroidAuthenticationRedirectFlow? _activeFlow;
 
-        private TaskCompletionSource<Uri>? _pendingCallback;
+        TaskCompletionSource<Uri>? _pendingCallback;
 
         public void ValidateRedirectUri(Uri redirectUri)
         {
@@ -53,7 +53,7 @@ namespace Native.Platforms.Android
         public static bool HandleCallback(Uri callbackUri) =>
             Volatile.Read(ref _activeFlow)?.TrySetCallback(callbackUri) ?? false;
 
-        private bool TrySetCallback(Uri callbackUri)
+        bool TrySetCallback(Uri callbackUri)
         {
             var pendingCallback = _pendingCallback;
             return pendingCallback is not null

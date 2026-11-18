@@ -12,7 +12,7 @@ namespace Native.Features.Explore
             InitializeComponent();
         }
 
-        private void OnGenreClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnGenreClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: string genre } && !string.IsNullOrWhiteSpace(genre))
                 GenreSelected?.Invoke(genre);

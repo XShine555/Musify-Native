@@ -11,6 +11,7 @@ using Native.Core.Features.Profile;
 using Native.Core.PlayBack;
 using Native.Core.Services.Navigation;
 using Native.Core.Services.Ui;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 using Native.Features.Editors;
 using Native.Features.Home;
@@ -22,27 +23,27 @@ using Native.Shared.Components;
 
 namespace Native.Shell
 {
-    public partial class MainView : UserControl, IDisposable, IAsyncDisposable
+    public partial class MainView : UserControl, IAsyncDisposable
     {
-        private readonly AppComposition _composition;
+        readonly AppComposition _composition;
 
-        private readonly INavigationService _navigation;
+        readonly INavigationService _navigation;
 
-        private readonly IDialogService _dialogService;
+        readonly IDialogService _dialogService;
 
-        private readonly MusifyViewModel _viewModel;
+        readonly MusifyViewModel _viewModel;
 
-        private bool _initialized;
+        bool _initialized;
 
-        private bool _isQueueOpen;
+        bool _isQueueOpen;
 
-        private bool _isFullScreenQueue;
+        bool _isFullScreenQueue;
 
-        private readonly MusicContextMenuController _musicContextMenu;
+        readonly MusicContextMenuController _musicContextMenu;
 
-        private TrackEditorPage? _activeTrackEditor;
+        TrackEditorPage? _activeTrackEditor;
 
-        private Task? _disposeTask;
+        Task? _disposeTask;
 
         public void SetDesktopHeader(bool integrated, double captionInset)
         {
@@ -80,7 +81,7 @@ namespace Native.Shell
             DetachedFromVisualTree += OnDetachedFromVisualTree;
         }
 
-        private async void OnLoaded(object? sender, RoutedEventArgs eventArgs)
+        void OnLoaded(object? sender, RoutedEventArgs eventArgs)
         {
             UpdateLayoutMode();
 
@@ -88,14 +89,14 @@ namespace Native.Shell
                 return;
 
             _initialized = true;
-            await _viewModel.InitializeAsync(cancellationToken: CancellationToken.None);
+            EventTask.RunTraced(
+                "Native initialization",
+                () => _viewModel.InitializeAsync(cancellationToken: CancellationToken.None));
         }
-
-        public void Dispose() => _ = DisposeAsync();
 
         public ValueTask DisposeAsync() => new(_disposeTask ??= DisposeServicesAsync());
 
-        private async Task DisposeServicesAsync()
+        async Task DisposeServicesAsync()
         {
             _navigation.NavigationRequested -= OnNavigationRequested;
             _navigation.SetGuard(null);
@@ -120,19 +121,12 @@ namespace Native.Shell
             await _composition.DisposeAsync();
         }
 
-        private async void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
+        void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
-            try
-            {
-                await DisposeAsync();
-            }
-            catch (Exception error)
-            {
-                System.Diagnostics.Trace.WriteLine($"Native host cleanup: {error.GetType().Name}.");
-            }
+            EventTask.RunTraced("Native host cleanup", () => DisposeAsync().AsTask());
         }
 
-        private void OpenNowPlaying()
+        void OpenNowPlaying()
         {
             if (!_viewModel.Player.HasCurrentTrack || NowPlayingHost.Content is not null)
                 return;
@@ -145,7 +139,7 @@ namespace Native.Shell
             page.FocusBackButton();
         }
 
-        private void CloseNowPlaying()
+        void CloseNowPlaying()
         {
             if (NowPlayingHost.Content is not NowPlayingPage page)
                 return;
@@ -156,14 +150,14 @@ namespace Native.Shell
             UpdateLayoutMode();
         }
 
-        private void OnTopBarSearchRequested()
+        void OnTopBarSearchRequested()
         {
             _viewModel.Search.SelectedGenre = null;
             _navigation.Navigate(NativeRoute.Search, recordHistory: true);
             _viewModel.Search.SearchCommand.Execute(null);
         }
 
-        private void ToggleQueue()
+        void ToggleQueue()
         {
             if (Bounds.Width > 1024 && _viewModel.Player.HasCurrentTrack && _viewModel.IsSignedIn)
             {
@@ -175,20 +169,20 @@ namespace Native.Shell
             _navigation.Navigate(NativeRoute.Queue, recordHistory: true);
         }
 
-        private void CloseDesktopQueue()
+        void CloseDesktopQueue()
         {
             _isQueueOpen = false;
             UpdateLayoutMode();
         }
 
-        private void CloseQueuePage() => _navigation.GoBack();
+        void CloseQueuePage() => _navigation.GoBack();
 
         /// <summary>
         /// Applies the shell state. Breakpoint placement and spacing are styles keyed on the viewport classes and on the
         /// state classes set here (<c>mobile</c>, <c>queue-open</c>, <c>fullscreen-editor</c>); this method only sets those
         /// classes, the visibility of each shell region, and the grid row heights, which styles cannot set.
         /// </summary>
-        private void UpdateLayoutMode()
+        void UpdateLayoutMode()
         {
             var isDesktop = Bounds.Width > 1024;
             var isCompact = Bounds.Width <= 600;
@@ -234,7 +228,7 @@ namespace Native.Shell
             ApplyTrackEditorLayout(isDesktop);
         }
 
-        private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName is nameof(PlayerViewModel.HasCurrentTrack) or nameof(MusifyViewModel.IsSignedIn))
             {

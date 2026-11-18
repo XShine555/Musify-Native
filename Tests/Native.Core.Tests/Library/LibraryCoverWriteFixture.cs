@@ -27,7 +27,7 @@ namespace Native.Core.Tests.Library
             await CheckPlaylistClearsDescriptionAndPatchesPictureAsync();
         }
 
-        private async Task CheckTrackCoverPipelineAsync()
+        async Task CheckTrackCoverPipelineAsync()
         {
             await using var upload = new TestUploadServer();
             var authentication = CreateAuthentication(accountId: "owner");
@@ -36,7 +36,7 @@ namespace Native.Core.Tests.Library
             var pictureCount = 0;
             string? pictureBody = null;
             var original = Track(30, owner: "owner", title: null);
-            var handler = new DelegatingTestHandler((request, _) =>
+            var handler = new DelegatingTestHandler((request, cancellationToken) =>
             {
                 var path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/tracks/upload-picture")
@@ -58,13 +58,18 @@ namespace Native.Core.Tests.Library
                 if (path == $"/api/tracks/{original.Id:D}/image" && request.Method == HttpMethod.Patch)
                 {
                     pictureCount++;
-                    pictureBody = request.Content!.ReadAsStringAsync().Result;
-                    return Task.FromResult(
-                        TestResponses.Json(original with { Title = "Updated" }, statusCode: HttpStatusCode.OK));
+                    return ReadPictureAsync(request, cancellationToken);
                 }
 
                 return Task.FromResult(LibraryResponses.Read(request, [original], []));
             });
+
+            async Task<HttpResponseMessage> ReadPictureAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                pictureBody = await request.Content!.ReadAsStringAsync(cancellationToken);
+
+                return TestResponses.Json(original with { Title = "Updated" }, statusCode: HttpStatusCode.OK);
+            }
 
             using var http = new HttpClient(handler);
             using var session = new SessionState(authentication);
@@ -88,7 +93,7 @@ namespace Native.Core.Tests.Library
                 "Track cover update reserves and uploads one picture, then sends one track update and one image PATCH");
         }
 
-        private async Task CheckPlaylistCoverPipelineAsync()
+        async Task CheckPlaylistCoverPipelineAsync()
         {
             await using var upload = new TestUploadServer();
             var authentication = CreateAuthentication(accountId: "owner");
@@ -137,7 +142,7 @@ namespace Native.Core.Tests.Library
                 "Playlist cover creation reserves and uploads one picture before one playlist create");
         }
 
-        private async Task CheckPlaylistWritesWithPartialDetailsAsync()
+        async Task CheckPlaylistWritesWithPartialDetailsAsync()
         {
             var authentication = CreateAuthentication(accountId: "owner");
             var original = Playlist(22, "Original playlist");
@@ -249,7 +254,7 @@ namespace Native.Core.Tests.Library
                 "A confirmed update opens the returned playlist when its summary detail is omitted");
         }
 
-        private async Task CheckPlaylistClearsDescriptionAndPatchesPictureAsync()
+        async Task CheckPlaylistClearsDescriptionAndPatchesPictureAsync()
         {
             await using var upload = new TestUploadServer();
             var authentication = CreateAuthentication(accountId: "owner");

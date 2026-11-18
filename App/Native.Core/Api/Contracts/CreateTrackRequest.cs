@@ -1,6 +1,6 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record CreateTrackRequest(
+    sealed record CreateTrackRequest(
         string Title,
         Guid PictureIntentId,
         Guid AudioIntentId,

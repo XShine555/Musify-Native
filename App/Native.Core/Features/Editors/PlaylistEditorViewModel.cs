@@ -9,19 +9,19 @@ namespace Native.Core.Features.Editors
 {
     public sealed partial class PlaylistEditorViewModel : ObservableObject
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
-        private PlaylistVisibility _visibility = PlaylistVisibility.Private;
+        PlaylistVisibility _visibility = PlaylistVisibility.Private;
 
-        private string _name = string.Empty;
+        string _name = string.Empty;
 
-        private string _description = string.Empty;
+        string _description = string.Empty;
 
-        private UploadAsset? _coverAsset;
+        UploadAsset? _coverAsset;
 
-        private bool _isSaving;
+        bool _isSaving;
 
-        private string _validationMessage = string.Empty;
+        string _validationMessage = string.Empty;
 
         public PlaylistEditorViewModel(LibraryViewModel library)
         {
@@ -135,7 +135,7 @@ namespace Native.Core.Features.Editors
 
         public void ClearValidation() => ValidationMessage = string.Empty;
 
-        private async Task SaveAsync()
+        async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Name))
             {

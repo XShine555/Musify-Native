@@ -2,5 +2,5 @@ using Native.Core.Models.Albums;
 
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record AlbumSearchItem(Album Album);
+    sealed record AlbumSearchItem(Album Album);
 }

@@ -8,19 +8,19 @@ namespace Native.Core.Tests.Authentication
 {
     public sealed class SessionStoreFixture : ScenarioFixture
     {
-        private static readonly Uri Issuer = new("https://idp.test/");
+        static readonly Uri _issuer = new("https://idp.test/");
 
-        private const string ClientId = "native-client";
+        const string ClientId = "native-client";
 
         protected override async Task RunAsync()
         {
             var options = new NativeAuthOptions(
-                Issuer,
+                _issuer,
                 ClientId,
                 new Uri("http://127.0.0.1:17453/callback"),
                 "openid offline_access",
                 AllowInsecureHttp: false);
-            var stored = $"{Issuer.AbsoluteUri}\n{ClientId}\nrefresh-1";
+            var stored = $"{_issuer.AbsoluteUri}\n{ClientId}\nrefresh-1";
 
             var handler = new FakeIdentityProvider { RefreshToken = "refresh-2" };
             var store = new MemorySessionStore();
@@ -35,7 +35,7 @@ namespace Native.Core.Tests.Authentication
             Check(handler.RefreshTokenSent == "refresh-1", "Restore redeems the stored refresh token");
             Check(
                 await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken)
-                    == $"{Issuer.AbsoluteUri}\n{ClientId}\nrefresh-2",
+                    == $"{_issuer.AbsoluteUri}\n{ClientId}\nrefresh-2",
                 "Rotated refresh token is persisted");
             Check(await service.GetAccessTokenAsync(cancellationToken: TestContext.Current.CancellationToken) == "access-1",
                 "Restored session provides an access token");
@@ -85,7 +85,7 @@ namespace Native.Core.Tests.Authentication
             handler = new FakeIdentityProvider { RefreshToken = "refresh-2" };
             store = new MemorySessionStore();
             await store.SaveAsync(
-                $"{Issuer.AbsoluteUri}\nother-client\nrefresh-1",
+                $"{_issuer.AbsoluteUri}\nother-client\nrefresh-1",
                 cancellationToken: TestContext.Current.CancellationToken);
             service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
 

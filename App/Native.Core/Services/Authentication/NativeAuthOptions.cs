@@ -58,8 +58,8 @@ namespace Native.Core.Services.Authentication
                 allowInsecureHttp);
         }
 
-        private static bool IsLoopbackHttp(Uri uri) => uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback;
+        static bool IsLoopbackHttp(Uri uri) => uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback;
 
-        private static bool IsCustomScheme(Uri uri) => uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps;
+        static bool IsCustomScheme(Uri uri) => uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps;
     }
 }

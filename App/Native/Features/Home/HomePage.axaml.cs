@@ -7,7 +7,7 @@ namespace Native.Features.Home
 {
     public partial class HomePage : UserControl
     {
-        private HomeViewModel? _viewModel;
+        HomeViewModel? _viewModel;
 
         public HomePage()
         {
@@ -42,7 +42,7 @@ namespace Native.Features.Home
             DetachedFromVisualTree += (_, _) => UnbindViewModel();
         }
 
-        private void BindViewModel()
+        void BindViewModel()
         {
             UnbindViewModel();
             _viewModel = DataContext as HomeViewModel;
@@ -52,7 +52,7 @@ namespace Native.Features.Home
             UpdateLayoutForWidth(Bounds.Width);
         }
 
-        private void UnbindViewModel()
+        void UnbindViewModel()
         {
             if (_viewModel is null)
                 return;
@@ -60,13 +60,13 @@ namespace Native.Features.Home
             _viewModel = null;
         }
 
-        private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName is nameof(HomeViewModel.HasListeningStats) or nameof(HomeViewModel.HasHomeContent))
                 UpdateLayoutForWidth(Bounds.Width);
         }
 
-        private void UpdateLayoutForWidth(double width)
+        void UpdateLayoutForWidth(double width)
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var isCompact = applicationWidth <= 600;
@@ -101,7 +101,7 @@ namespace Native.Features.Home
             UpdateRecentLayout();
         }
 
-        private void UpdateRecentLayout()
+        void UpdateRecentLayout()
         {
             if (RecentItems.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
                 return;
@@ -134,7 +134,7 @@ namespace Native.Features.Home
                 cover.Width = cover.Height = responsive ? 48 : 64;
         }
 
-        private void UpdateCollectionLayout(ItemsControl items, bool isMix)
+        void UpdateCollectionLayout(ItemsControl items, bool isMix)
         {
             if (items.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
                 return;

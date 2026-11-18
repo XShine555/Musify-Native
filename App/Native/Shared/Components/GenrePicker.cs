@@ -15,11 +15,11 @@ namespace Native.Shared.Components
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
             new(genre => DisplayName(genre ?? string.Empty));
 
-        private readonly WrapPanel _panel = new() { Orientation = Orientation.Horizontal };
+        readonly WrapPanel _panel = new() { Orientation = Orientation.Horizontal };
 
-        private readonly List<string> _selected = [];
+        readonly List<string> _selected = [];
 
-        private IReadOnlyList<AvailableGenre> _options = [];
+        IReadOnlyList<AvailableGenre> _options = [];
 
         public event EventHandler? SelectionChanged;
 
@@ -49,7 +49,7 @@ namespace Native.Shared.Components
             Rebuild();
         }
 
-        private void Rebuild()
+        void Rebuild()
         {
             // The icon-only picker is a single table-cell control; the 42 px minimum is for editor forms with pills.
             MinHeight = IconOnly && _selected.Count == 0 ? 24 : 42;
@@ -124,7 +124,7 @@ namespace Native.Shared.Components
             _panel.Children.Add(add);
         }
 
-        private bool CanAdd(AvailableGenre option) =>
+        bool CanAdd(AvailableGenre option) =>
             !_selected.Contains(option.Genre)
             && !option.IncompatibleWith.Any(_selected.Contains)
             && !_options.Any(other => _selected.Contains(other.Genre) && other.IncompatibleWith.Contains(option.Genre));

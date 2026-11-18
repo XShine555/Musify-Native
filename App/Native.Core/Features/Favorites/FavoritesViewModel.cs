@@ -9,9 +9,9 @@ namespace Native.Core.Features.Favorites
     /// <summary>The liked-songs list with its search filter. Row numbers follow the filtered order.</summary>
     public sealed class FavoritesViewModel : ObservableObject, IDisposable
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
-        private string _searchText = string.Empty;
+        string _searchText = string.Empty;
 
         public FavoritesViewModel(LibraryViewModel library)
         {
@@ -34,9 +34,9 @@ namespace Native.Core.Features.Favorites
 
         public void Dispose() => _library.FavoriteTracks.CollectionChanged -= OnFavoritesChanged;
 
-        private void OnFavoritesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
+        void OnFavoritesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
 
-        private void Refresh()
+        void Refresh()
         {
             var query = SearchText.Trim();
             var tracks = _library.FavoriteTracks.Where(track =>

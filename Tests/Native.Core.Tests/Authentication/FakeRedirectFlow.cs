@@ -2,7 +2,7 @@ using Native.Core.Services.Authentication;
 
 namespace Native.Core.Tests.Authentication
 {
-    internal sealed class FakeRedirectFlow(
+    sealed class FakeRedirectFlow(
         Func<Uri, Uri, CancellationToken, Task<Uri>> getCallback)
         : IAuthenticationRedirectFlow
     {

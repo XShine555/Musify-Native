@@ -6,7 +6,7 @@ namespace Native.Core.ViewModels
 {
     public sealed class UploadBatchViewModel(Func<TrackUploadRequest, Task<string?>> upload) : ObservableObject
     {
-        private bool _isBusy;
+        bool _isBusy;
 
         public ObservableCollection<UploadDraftViewModel> Drafts { get; } = [];
 
@@ -118,7 +118,7 @@ namespace Native.Core.ViewModels
             }
         }
 
-        private void NotifySummary()
+        void NotifySummary()
         {
             OnPropertyChanged(nameof(Summary));
             OnPropertyChanged(nameof(ReadyCount));

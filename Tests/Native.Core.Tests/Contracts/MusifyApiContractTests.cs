@@ -9,15 +9,15 @@ namespace Native.Core.Tests.Contracts
 {
     public sealed class MusifyApiContractTests
     {
-        private static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
+        static readonly Guid _trackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 
-        private static readonly Guid PlaylistId = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        static readonly Guid _playlistId = Guid.Parse("10000000-0000-0000-0000-000000000002");
 
-        private const string TrackSearchJson = """
+        const string TrackSearchJson = """
             {"items":[{"track":{"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","title":"Test song","artist":"Artist","audioStatus":"Completed","duration":123,"listensCount":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","ownerUserId":"owner","tags":[],"isExplicit":false}}],"pageNumber":2,"pageSize":50,"pageCount":2,"totalItemCount":51,"hasPreviousPage":true,"hasNextPage":false}
             """;
 
-        private static (RecordingHandler Handler, MusifyApiClient Api) CreateAuthenticatedClient()
+        static (RecordingHandler Handler, MusifyApiClient Api) CreateAuthenticatedClient()
         {
             var handler = new RecordingHandler { Response = TrackSearchJson };
             var http = new HttpClient(handler);
@@ -37,7 +37,7 @@ namespace Native.Core.Tests.Contracts
                 genre: null,
                 pageSize: MusifyApiHttp.DefaultPageSize);
 
-            Assert.True(page.Items.Single().Id == TrackId && page.PageNumber == 2);
+            Assert.True(page.Items.Single().Id == _trackId && page.PageNumber == 2);
         }
 
         [Fact(DisplayName = "Search URL encoding and base path")]
@@ -81,9 +81,9 @@ namespace Native.Core.Tests.Contracts
                 new(new Uri("https://musify.test/api/")),
                 new TokenProvider());
 
-            await api.Listening.ToggleLikeAsync(TrackId, TestContext.Current.CancellationToken);
+            await api.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken);
 
-            Assert.True(handler.Method == HttpMethod.Post && handler.Body == $"{{\"trackId\":\"{TrackId}\"}}");
+            Assert.True(handler.Method == HttpMethod.Post && handler.Body == $"{{\"trackId\":\"{_trackId}\"}}");
         }
 
         [Fact(DisplayName = "Album playlist endpoint, empty body, authentication and response contract")]
@@ -96,12 +96,12 @@ namespace Native.Core.Tests.Contracts
                 new TokenProvider());
 
             var addedCount = await api.Playlists.AddAlbumToPlaylistAsync(
-                PlaylistId,
-                TrackId,
+                _playlistId,
+                _trackId,
                 TestContext.Current.CancellationToken);
 
             Assert.True(addedCount == 3 && handler.Method == HttpMethod.Post && handler.Body is null &&
-                handler.Address!.AbsolutePath == $"/api/playlists/{PlaylistId:D}/albums/{TrackId:D}" &&
+                handler.Address!.AbsolutePath == $"/api/playlists/{_playlistId:D}/albums/{_trackId:D}" &&
                 handler.Authorization == "Bearer test-token");
         }
 
@@ -137,7 +137,7 @@ namespace Native.Core.Tests.Contracts
                 new(new Uri("https://musify.test/api/")),
                 new TokenProvider());
 
-            var stream = await api.Tracks.GetTrackStreamAsync(TrackId, TestContext.Current.CancellationToken);
+            var stream = await api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken);
 
             Assert.True(stream.PreviewDurationSeconds == 30 && stream.ManifestUrl.Scheme == "https");
         }
@@ -152,7 +152,7 @@ namespace Native.Core.Tests.Contracts
                 tokenProvider: null);
 
             await Assert.ThrowsAsync<InvalidOperationException>(
-                () => anonymous.Listening.ToggleLikeAsync(TrackId, TestContext.Current.CancellationToken));
+                () => anonymous.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken));
 
             Assert.Equal(0, handler.RequestCount);
         }
@@ -191,7 +191,7 @@ namespace Native.Core.Tests.Contracts
                 return Task.CompletedTask;
             }, elapsedSeconds: () => clockSeconds, reportError: null);
 
-            tracker.Begin(TrackId);
+            tracker.Begin(_trackId);
             tracker.Observe(new(true, 0, 300, Error: null));
             clockSeconds = 1;
             tracker.Observe(new(true, 1, 300, Error: null));
@@ -222,7 +222,7 @@ namespace Native.Core.Tests.Contracts
                 new TokenProvider());
 
             await Assert.ThrowsAsync<InvalidDataException>(
-                () => api.Tracks.GetTrackStreamAsync(TrackId, TestContext.Current.CancellationToken));
+                () => api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken));
         }
     }
 }

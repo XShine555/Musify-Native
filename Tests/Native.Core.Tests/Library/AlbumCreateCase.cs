@@ -5,7 +5,7 @@ using Native.Core.ViewModels;
 
 namespace Native.Core.Tests.Library
 {
-    internal sealed record AlbumCreateCase(TestUploadServer Upload, HttpClient Http, SessionState Session,
+    sealed record AlbumCreateCase(TestUploadServer Upload, HttpClient Http, SessionState Session,
         LibraryStore Store, AlbumLibraryService Service, SessionLease Lease, MemoryStream Content,
         AlbumCreateResult? Result, bool IsKnownFailure,
         Func<(int Reserve, int Create, int AddTrack)> GetCounts) : IAsyncDisposable

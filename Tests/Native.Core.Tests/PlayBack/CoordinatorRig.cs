@@ -1,8 +1,8 @@
 using Native.Core.Api;
 using Native.Core.Models.Users;
+using Native.Core.PlayBack;
 using Native.Core.Services.Ui;
 using Native.Core.State.Session;
-using Native.Core.PlayBack;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.PlayBack
@@ -11,11 +11,11 @@ namespace Native.Core.Tests.PlayBack
     /// Wires a <see cref="CoordinatorHarness"/> to an in-memory API and, optionally, a scripted remote queue. Anonymous
     /// and signed-in variants share one shape so tests read the same way for both.
     /// </summary>
-    internal sealed class CoordinatorRig : IAsyncDisposable
+    sealed class CoordinatorRig : IAsyncDisposable
     {
-        private readonly HttpClient? _remoteHttp;
+        readonly HttpClient? _remoteHttp;
 
-        private CoordinatorRig(
+        CoordinatorRig(
             LibraryServer server,
             HttpClient http,
             MusifyApiClient api,

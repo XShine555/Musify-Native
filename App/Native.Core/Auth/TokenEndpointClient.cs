@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace Native.Core.Auth
 {
     /// <summary>Posts to the OIDC token endpoint for authorization-code and refresh-token grants.</summary>
-    internal sealed class TokenEndpointClient(HttpClient httpClient)
+    sealed class TokenEndpointClient(HttpClient httpClient)
     {
-        private const int DefaultExpiresInSeconds = 300;
+        const int DefaultExpiresInSeconds = 300;
 
         public async Task<TokenResponse> RequestAsync(
             Uri tokenEndpoint,

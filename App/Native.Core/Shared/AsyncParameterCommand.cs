@@ -4,11 +4,11 @@ namespace Native.Core.Shared
 {
     public sealed class AsyncParameterCommand<T>(Func<T, Task> execute, Func<T, bool>? canExecute) : ICommand
     {
-        private readonly Func<T, Task> _execute = execute;
+        readonly Func<T, Task> _execute = execute;
 
-        private readonly Func<T, bool>? _canExecute = canExecute;
+        readonly Func<T, bool>? _canExecute = canExecute;
 
-        private bool _isExecuting;
+        bool _isExecuting;
 
         public event EventHandler? CanExecuteChanged;
 
@@ -17,11 +17,18 @@ namespace Native.Core.Shared
             && parameter is T value
             && (_canExecute?.Invoke(value) ?? true);
 
-        public async void Execute(object? parameter)
+        public void Execute(object? parameter)
         {
             if (parameter is not T value || !CanExecute(parameter))
                 return;
 
+            EventTask.RunTraced(nameof(AsyncParameterCommand<T>), () => ExecuteGuardedAsync(value));
+        }
+
+        public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+
+        async Task ExecuteGuardedAsync(T value)
+        {
             _isExecuting = true;
             NotifyCanExecuteChanged();
             try
@@ -34,7 +41,5 @@ namespace Native.Core.Shared
                 NotifyCanExecuteChanged();
             }
         }
-
-        public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

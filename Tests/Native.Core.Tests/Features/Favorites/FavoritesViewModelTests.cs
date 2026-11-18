@@ -85,7 +85,7 @@ namespace Native.Core.Tests.Features.Favorites
             Assert.Equal(3, favorites.DisplayedTracks.Count);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var server = new LibraryServer();
             server.Likes.AddRange([

@@ -6,17 +6,18 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Native.Core.Features.Collections;
+using Native.Core.Shared;
 using Native.Shared.Components;
 
 namespace Native.Features.Collections
 {
     public partial class CollectionDetailPage : UserControl
     {
-        private CollectionDetailViewModel? _viewModel;
+        CollectionDetailViewModel? _viewModel;
 
-        private bool _suppressTitleBlur;
+        bool _suppressTitleBlur;
 
-        private bool _suppressDescriptionBlur;
+        bool _suppressDescriptionBlur;
 
         public CollectionDetailPage()
         {
@@ -34,9 +35,9 @@ namespace Native.Features.Collections
             DetachedFromVisualTree += (_, _) => UnbindViewModel();
         }
 
-        private bool CanEditMetadata => _viewModel?.CanEditMetadata == true;
+        bool CanEditMetadata => _viewModel?.CanEditMetadata == true;
 
-        private void BindViewModel()
+        void BindViewModel()
         {
             UnbindViewModel();
             _viewModel = DataContext as CollectionDetailViewModel;
@@ -48,7 +49,7 @@ namespace Native.Features.Collections
             _viewModel.Activate();
         }
 
-        private void UnbindViewModel()
+        void UnbindViewModel()
         {
             if (_viewModel is null)
                 return;
@@ -58,7 +59,7 @@ namespace Native.Features.Collections
             _viewModel = null;
         }
 
-        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName != nameof(CollectionDetailViewModel.ShowDescription))
                 return;
@@ -68,7 +69,7 @@ namespace Native.Features.Collections
             CollectionDescription.IsVisible = _viewModel?.ShowDescription == true && !TitleEditor.IsVisible;
         }
 
-        private void UpdateResponsiveLayout(double width)
+        void UpdateResponsiveLayout(double width)
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var isCompact = applicationWidth <= 1024;
@@ -138,7 +139,7 @@ namespace Native.Features.Collections
             UpdateTrackLayout();
         }
 
-        private void UpdateTrackLayout()
+        void UpdateTrackLayout()
         {
             var compact =
                 (this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024;
@@ -152,7 +153,7 @@ namespace Native.Features.Collections
                 row.IsCompact = compact;
         }
 
-        private void OnAddSongsRequested(object? sender, RoutedEventArgs eventArgs)
+        void OnAddSongsRequested(object? sender, RoutedEventArgs eventArgs)
         {
             if (_viewModel?.Library.CanManageSelectedCollection != true)
                 return;
@@ -162,15 +163,15 @@ namespace Native.Features.Collections
             AddSongsPanel.BringIntoView();
         }
 
-        private void SetTitleCompact(bool compact)
+        void SetTitleCompact(bool compact)
         {
             TitleDisplay.Classes.Set("collection-title", !compact);
             TitleDisplay.Classes.Set("collection-title-compact", compact);
         }
 
-        private void OnTitleDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginTitleEdit();
+        void OnTitleDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginTitleEdit();
 
-        private void OnTitleKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnTitleKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key is not (Key.Enter or Key.Space) || !CanEditMetadata)
                 return;
@@ -179,9 +180,9 @@ namespace Native.Features.Collections
             BeginTitleEdit();
         }
 
-        private void OnDescriptionDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginDescriptionEdit();
+        void OnDescriptionDoubleTapped(object? sender, TappedEventArgs eventArgs) => BeginDescriptionEdit();
 
-        private void OnDescriptionKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnDescriptionKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key is not (Key.Enter or Key.Space) || !CanEditMetadata)
                 return;
@@ -190,7 +191,7 @@ namespace Native.Features.Collections
             BeginDescriptionEdit();
         }
 
-        private void BeginTitleEdit()
+        void BeginTitleEdit()
         {
             var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Title);
             if (draft is null)
@@ -203,7 +204,7 @@ namespace Native.Features.Collections
             TitleEditor.SelectAll();
         }
 
-        private void BeginDescriptionEdit()
+        void BeginDescriptionEdit()
         {
             var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Description);
             if (draft is null)
@@ -215,7 +216,12 @@ namespace Native.Features.Collections
             DescriptionEditor.Focus();
         }
 
-        private async void OnTitleLostFocus(object? sender, RoutedEventArgs eventArgs)
+        void OnTitleLostFocus(object? sender, RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnTitleLostFocus), SaveTitleOnLostFocusAsync);
+        }
+
+        async Task SaveTitleOnLostFocusAsync()
         {
             if (_suppressTitleBlur)
             {
@@ -226,7 +232,12 @@ namespace Native.Features.Collections
             await SaveInlineMetadataAsync(CollectionMetadataField.Title);
         }
 
-        private async void OnDescriptionLostFocus(object? sender, RoutedEventArgs eventArgs)
+        void OnDescriptionLostFocus(object? sender, RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnDescriptionLostFocus), SaveDescriptionOnLostFocusAsync);
+        }
+
+        async Task SaveDescriptionOnLostFocusAsync()
         {
             if (_suppressDescriptionBlur)
             {
@@ -237,7 +248,12 @@ namespace Native.Features.Collections
             await SaveInlineMetadataAsync(CollectionMetadataField.Description);
         }
 
-        private async void OnTitleEditorKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnTitleEditorKeyDown(object? sender, KeyEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnTitleEditorKeyDown), () => HandleTitleEditorKeyAsync(eventArgs));
+        }
+
+        async Task HandleTitleEditorKeyAsync(KeyEventArgs eventArgs)
         {
             if (eventArgs.Key == Key.Enter)
             {
@@ -254,7 +270,7 @@ namespace Native.Features.Collections
             }
         }
 
-        private void OnDescriptionEditorKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnDescriptionEditorKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key != Key.Escape)
                 return;
@@ -266,7 +282,7 @@ namespace Native.Features.Collections
             CollectionDescription.Focus();
         }
 
-        private async Task SaveInlineMetadataAsync(CollectionMetadataField field)
+        async Task SaveInlineMetadataAsync(CollectionMetadataField field)
         {
             if (_viewModel is null)
                 return;
@@ -285,7 +301,7 @@ namespace Native.Features.Collections
             }
         }
 
-        private void CloseInlineEditor(bool isTitle)
+        void CloseInlineEditor(bool isTitle)
         {
             if (isTitle)
             {
@@ -300,7 +316,7 @@ namespace Native.Features.Collections
             }
         }
 
-        private void ReopenInlineEditor(bool isTitle)
+        void ReopenInlineEditor(bool isTitle)
         {
             if (isTitle)
             {
@@ -316,10 +332,15 @@ namespace Native.Features.Collections
             }
         }
 
-        private void OnDeletePlaylistClicked(object? sender, RoutedEventArgs eventArgs) =>
+        void OnDeletePlaylistClicked(object? sender, RoutedEventArgs eventArgs) =>
             _viewModel?.RequestDeletePlaylist();
 
-        private async void OnDeletePlaylistConfirmed(object? sender, EventArgs eventArgs)
+        void OnDeletePlaylistConfirmed(object? sender, EventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnDeletePlaylistConfirmed), ConfirmDeletePlaylistAsync);
+        }
+
+        async Task ConfirmDeletePlaylistAsync()
         {
             if (_viewModel is null)
                 return;

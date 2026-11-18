@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Native.Core.Models.Tracks;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 
 namespace Native.Shared.Components
@@ -20,18 +21,18 @@ namespace Native.Shared.Components
         public static readonly StyledProperty<Vector> ArtworkScaleProperty =
             AvaloniaProperty.Register<LikeIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
 
-        private readonly MusifyIcon _icon = new()
+        readonly MusifyIcon _icon = new()
         {
             Kind = "Heart",
             RenderTransform = new ScaleTransform(1, 1),
             RenderTransformOrigin = RelativePoint.Center
         };
 
-        private TrackViewModel? _observedTrack;
+        TrackViewModel? _observedTrack;
 
-        private CancellationTokenSource? _animation;
+        CancellationTokenSource? _animation;
 
-        private bool _attached;
+        bool _attached;
 
         public TrackViewModel? Track
         {
@@ -81,20 +82,20 @@ namespace Native.Shared.Components
                 UpdateSize();
         }
 
-        private void UpdateSize()
+        void UpdateSize()
         {
             Width = Height = _icon.Size = Size;
             _icon.ArtworkScale = ArtworkScale;
         }
 
-        private void StopObserving()
+        void StopObserving()
         {
             if (_observedTrack is not null)
                 _observedTrack.PropertyChanged -= OnTrackChanged;
             _observedTrack = null;
         }
 
-        private void ObserveTrack()
+        void ObserveTrack()
         {
             StopObserving();
             CancelAnimation();
@@ -108,7 +109,7 @@ namespace Native.Shared.Components
             UpdateState();
         }
 
-        private void UpdateState()
+        void UpdateState()
         {
             var liked = Track?.IsLiked == true;
             _icon.Kind = liked ? "LikeFilled" : "Heart";
@@ -117,7 +118,7 @@ namespace Native.Shared.Components
                 this.GetResourceObservable(liked ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary"));
         }
 
-        private void OnTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName != nameof(TrackViewModel.IsLiked))
                 return;
@@ -126,7 +127,7 @@ namespace Native.Shared.Components
             Animate(Track?.IsLiked == true);
         }
 
-        private void CancelAnimation()
+        void CancelAnimation()
         {
             _animation?.Cancel();
             _animation?.Dispose();
@@ -136,7 +137,12 @@ namespace Native.Shared.Components
                 transform.ScaleX = transform.ScaleY = 1;
         }
 
-        private async void Animate(bool liked)
+        void Animate(bool liked)
+        {
+            EventTask.RunTraced(nameof(Animate), () => AnimateAsync(liked));
+        }
+
+        async Task AnimateAsync(bool liked)
         {
             CancelAnimation();
 

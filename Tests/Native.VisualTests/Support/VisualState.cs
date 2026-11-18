@@ -1,6 +1,6 @@
 namespace Native.VisualTests.Support
 {
-    internal enum VisualState
+    enum VisualState
     {
         Anonymous,
         Empty,

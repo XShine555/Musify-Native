@@ -4,7 +4,7 @@ using Native.Core.Services.Authentication;
 namespace Native.Core.Auth
 {
     /// <summary>Loads and validates the OIDC discovery document for the configured issuer.</summary>
-    internal static class OidcDiscovery
+    static class OidcDiscovery
     {
         public static async Task<OidcMetadata> LoadAsync(
             HttpClient httpClient,
@@ -55,7 +55,7 @@ namespace Native.Core.Auth
             return endpoint;
         }
 
-        private static bool IsSameAuthority(Uri endpoint, Uri issuer) =>
+        static bool IsSameAuthority(Uri endpoint, Uri issuer) =>
             string.Equals(endpoint.Authority, issuer.Authority, StringComparison.OrdinalIgnoreCase);
     }
 }

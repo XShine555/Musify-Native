@@ -9,9 +9,9 @@ namespace Native.Shared.Components
     /// <summary>Loads catalog artwork without blocking layout or retaining unbounded image caches.</summary>
     public sealed class ArtworkImage : Control
     {
-        private const int MaximumArtworkBytes = 8 * 1024 * 1024;
+        const int MaximumArtworkBytes = 8 * 1024 * 1024;
 
-        private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(20) };
+        static readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(20) };
 
         public static readonly StyledProperty<string?> AddressProperty =
             AvaloniaProperty.Register<ArtworkImage, string?>(nameof(Address));
@@ -22,13 +22,13 @@ namespace Native.Shared.Components
         public static readonly StyledProperty<IBrush?> PlaceholderForegroundProperty =
             AvaloniaProperty.Register<ArtworkImage, IBrush?>(nameof(PlaceholderForeground), Brushes.White);
 
-        private CancellationTokenSource? _request;
+        CancellationTokenSource? _request;
 
-        private Bitmap? _bitmap;
+        Bitmap? _bitmap;
 
-        private Bitmap? _source;
+        Bitmap? _source;
 
-        private Bitmap? Source
+        Bitmap? Source
         {
             get => _source;
             set
@@ -115,7 +115,7 @@ namespace Native.Shared.Components
             _ = LoadArtworkAsync(Address);
         }
 
-        private async Task LoadArtworkAsync(string? address)
+        async Task LoadArtworkAsync(string? address)
         {
             _request?.Cancel();
             _request?.Dispose();
@@ -136,7 +136,7 @@ namespace Native.Shared.Components
 
             try
             {
-                using var response = await Client.GetAsync(
+                using var response = await _client.GetAsync(
                     uri,
                     HttpCompletionOption.ResponseHeadersRead,
                     cancellationToken);
@@ -153,7 +153,7 @@ namespace Native.Shared.Components
                 {
                     if (buffer.Length + read > MaximumArtworkBytes)
                         return;
-                    buffer.Write(bytes, 0, read);
+                    await buffer.WriteAsync(bytes.AsMemory(0, read), cancellationToken);
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();

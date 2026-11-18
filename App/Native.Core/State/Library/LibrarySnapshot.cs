@@ -7,7 +7,7 @@ namespace Native.Core.State.Library
 {
     public sealed class LibrarySnapshot
     {
-        private readonly HashSet<Guid> _likedTrackIdLookup;
+        readonly HashSet<Guid> _likedTrackIdLookup;
 
         internal LibrarySnapshot(
             long revision,
@@ -62,7 +62,7 @@ namespace Native.Core.State.Library
         internal static Album CloneAlbum(Album album) =>
             album with { CoverTrackIds = ReadOnly(album.CoverTrackIds?.ToArray() ?? []) };
 
-        private static ReadOnlyCollection<T> ReadOnly<T>(IEnumerable<T> values) =>
+        static ReadOnlyCollection<T> ReadOnly<T>(IEnumerable<T> values) =>
             Array.AsReadOnly(values.ToArray());
     }
 }

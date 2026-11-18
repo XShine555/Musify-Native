@@ -17,7 +17,7 @@ namespace Native.Core.Tests.Support
     {
         public const string OwnerId = "owner";
 
-        private const string EmptyPage = """{"items":[],"pageNumber":1,"pageSize":50,"pageCount":0,"totalItemCount":0,"hasPreviousPage":false,"hasNextPage":false}""";
+        const string EmptyPage = """{"items":[],"pageNumber":1,"pageSize":50,"pageCount":0,"totalItemCount":0,"hasPreviousPage":false,"hasNextPage":false}""";
 
         public List<ServerRequest> Requests { get; } = [];
 
@@ -110,7 +110,7 @@ namespace Native.Core.Tests.Support
         public IReadOnlyList<Album> AlbumsFor(string userId) =>
             userId == OwnerId ? OwnedAlbums : UserAlbums.GetValueOrDefault(userId) ?? [];
 
-        private async Task<HttpResponseMessage> StreamAsync(Guid trackId, CancellationToken cancellationToken)
+        async Task<HttpResponseMessage> StreamAsync(Guid trackId, CancellationToken cancellationToken)
         {
             if (StreamGates.TryGetValue(trackId, out var gate))
                 await gate.WaitAsync(cancellationToken);
@@ -125,7 +125,7 @@ namespace Native.Core.Tests.Support
                 statusCode: HttpStatusCode.OK);
         }
 
-        private HttpResponseMessage Read(HttpRequestMessage request, string[] route)
+        HttpResponseMessage Read(HttpRequestMessage request, string[] route)
         {
             var query = request.RequestUri!.Query;
             switch (route)
@@ -166,10 +166,14 @@ namespace Native.Core.Tests.Support
                         query);
                 case ["users"]:
                     return SearchPage(SearchUsers.ToArray(), SearchUsers.Count, query);
-                case ["genres"]: return TestResponses.Json(Genres, statusCode: HttpStatusCode.OK);
-                case ["genres", "available"]: return TestResponses.Json(AvailableGenres, statusCode: HttpStatusCode.OK);
-                case ["mixes"]: return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
-                case ["users", _, "listening-history"]: return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
+                case ["genres"]:
+                    return TestResponses.Json(Genres, statusCode: HttpStatusCode.OK);
+                case ["genres", "available"]:
+                    return TestResponses.Json(AvailableGenres, statusCode: HttpStatusCode.OK);
+                case ["mixes"]:
+                    return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
+                case ["users", _, "listening-history"]:
+                    return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
                 case ["users", _, "listening-stats"]:
                     return TestResponses.JsonText(
                         "{\"tracksThisWeek\":0,\"secondsThisWeek\":0,\"streakDays\":0}",
@@ -178,16 +182,18 @@ namespace Native.Core.Tests.Support
                     return Profiles.TryGetValue(user, out var profile)
                         ? TestResponses.Json(profile, statusCode: HttpStatusCode.OK)
                         : Status(HttpStatusCode.NotFound);
-                case ["users", _, "is-following"]: return TestResponses.Json(false, statusCode: HttpStatusCode.OK);
+                case ["users", _, "is-following"]:
+                    return TestResponses.Json(false, statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlist]:
                     return OwnedPlaylists.FirstOrDefault(item => item.Id.ToString("D") == playlist) is { } found
                         ? TestResponses.Json(found, statusCode: HttpStatusCode.OK)
                         : Status(HttpStatusCode.NotFound);
-                default: return TestResponses.JsonText(EmptyPage, statusCode: HttpStatusCode.OK);
+                default:
+                    return TestResponses.JsonText(EmptyPage, statusCode: HttpStatusCode.OK);
             }
         }
 
-        private HttpResponseMessage SearchPage(IReadOnlyList<object> items, int totalCount, string query)
+        HttpResponseMessage SearchPage(IReadOnlyList<object> items, int totalCount, string query)
         {
             var pageNumber = ReadPageNumber(query);
             var skip = (pageNumber - 1) * PageSize;
@@ -206,7 +212,7 @@ namespace Native.Core.Tests.Support
             }, new JsonSerializerOptions(JsonSerializerDefaults.Web)), statusCode: HttpStatusCode.OK);
         }
 
-        private static int ReadPageNumber(string query)
+        static int ReadPageNumber(string query)
         {
             foreach (var pair in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -221,7 +227,7 @@ namespace Native.Core.Tests.Support
             return 1;
         }
 
-        private Track? FindTrack(Guid id) =>
+        Track? FindTrack(Guid id) =>
             OwnedTracks
                 .Concat(Likes)
                 .Concat(SearchTracks)
@@ -230,6 +236,6 @@ namespace Native.Core.Tests.Support
                 .Concat(AlbumTracks.Values.SelectMany(tracks => tracks))
                 .FirstOrDefault(track => track.Id == id);
 
-        private static HttpResponseMessage Status(HttpStatusCode statusCode) => new(statusCode);
+        static HttpResponseMessage Status(HttpStatusCode statusCode) => new(statusCode);
     }
 }

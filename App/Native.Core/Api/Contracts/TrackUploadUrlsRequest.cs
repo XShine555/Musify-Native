@@ -1,6 +1,6 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record TrackUploadUrlsRequest(
+    sealed record TrackUploadUrlsRequest(
         string PictureFileType,
         string PictureContentType,
         string AudioFileType,

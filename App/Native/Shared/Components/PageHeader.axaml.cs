@@ -39,7 +39,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private void UpdateText()
+        void UpdateText()
         {
             if (TitleText is null || SubtitleText is null)
             {

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Native.Core.Api;
 using Native.Core.Models.PlayBack;
@@ -17,71 +18,71 @@ namespace Native.Core.PlayBack
     /// Owns playback for the signed-in and anonymous app: the local queue and stream loading, and the remote queue
     /// mirror (snapshots, operations, polling, checkpoints). The view model forwards state and commands here.
     /// </summary>
-    public sealed partial class PlaybackCoordinator : ObservableObject
+    public sealed partial class PlaybackCoordinator : ObservableObject, IAsyncDisposable
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly IMediaPlayback _playback;
+        readonly IMediaPlayback _playback;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly RemoteQueueClient? _remoteQueue;
+        readonly RemoteQueueClient? _remoteQueue;
 
-        private readonly IUiDispatcher _uiDispatcher;
+        readonly IUiDispatcher _uiDispatcher;
 
-        private readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoading;
+        readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoading;
 
-        private readonly Action<Exception> _setError;
+        readonly Action<Exception> _setError;
 
-        private readonly Action _clearError;
+        readonly Action _clearError;
 
-        private readonly Action<string> _setErrorMessage;
+        readonly Action<string> _setErrorMessage;
 
-        private readonly Func<IEnumerable<IEnumerable<TrackViewModel>>> _playbackSources;
+        readonly Func<IEnumerable<IEnumerable<TrackViewModel>>> _playbackSources;
 
-        private readonly Func<PlaybackQueueEntry, PlaybackTrack, TrackViewModel> _createQueueTrack;
+        readonly Func<PlaybackQueueEntry, PlaybackTrack, TrackViewModel> _createQueueTrack;
 
-        private readonly Action _remoteSessionReset;
+        readonly Action _remoteSessionReset;
 
-        private readonly ListenTracker? _listenTracker;
+        readonly ListenTracker? _listenTracker;
 
-        private readonly List<TrackViewModel> _queue = [];
+        readonly List<TrackViewModel> _queue = [];
 
-        private int _queueIndex = -1;
+        int _queueIndex = -1;
 
-        private TrackViewModel? _currentTrack;
+        TrackViewModel? _currentTrack;
 
-        private bool _isPlaying;
+        bool _isPlaying;
 
-        private bool _isShuffle;
+        bool _isShuffle;
 
-        private bool _isRepeat;
+        bool _isRepeat;
 
-        private double _volume = 1;
+        double _volume = 1;
 
-        private double _positionSeconds;
+        double _positionSeconds;
 
-        private double _seekPositionSeconds;
+        double _seekPositionSeconds;
 
-        private double _durationSeconds;
+        double _durationSeconds;
 
-        private int _playbackRequestId;
+        int _playbackRequestId;
 
-        private CancellationTokenSource? _playbackCancellation;
+        CancellationTokenSource? _playbackCancellation;
 
-        private CancellationTokenSource? _remotePollingCancellation;
+        CancellationTokenSource? _remotePollingCancellation;
 
-        private Task? _remotePollingTask;
+        Task? _remotePollingTask;
 
-        private DateTimeOffset _lastRemoteCheckpoint = DateTimeOffset.MinValue;
+        DateTimeOffset _lastRemoteCheckpoint = DateTimeOffset.MinValue;
 
-        private long _appliedRemoteVersion = -1;
+        long _appliedRemoteVersion = -1;
 
-        private long _lastRemotePositionRevision = -1;
+        long _lastRemotePositionRevision = -1;
 
-        private Guid? _lastRemoteEntryId;
+        Guid? _lastRemoteEntryId;
 
-        private Guid? _preparedPlaybackEntryId;
+        Guid? _preparedPlaybackEntryId;
 
         public PlaybackCoordinator(
             MusifyApiClient? api,
@@ -312,7 +313,7 @@ namespace Native.Core.PlayBack
             var position = Math.Clamp(positionSeconds, 0, DurationSeconds);
             if (_remoteQueue is not null && IsSignedIn)
             {
-                return RunLoading(async token =>
+                return RunLoadingAsync(async token =>
                 {
                     if (!_remoteQueue.OwnsPlayback || _remoteQueue.Snapshot?.State.CurrentEntryId is not { } entryId)
                         return;
@@ -339,7 +340,7 @@ namespace Native.Core.PlayBack
                     return;
 
                 var shouldPlay = !IsPlaying;
-                await RunLoading(async token =>
+                await RunLoadingAsync(async token =>
                 {
                     if (!await ExecuteRemoteOperationAsync(new SetPlayingPlaybackOperation(entryId, shouldPlay), token))
                         return;
@@ -385,7 +386,7 @@ namespace Native.Core.PlayBack
             if (!_remoteQueue.OwnsPlayback)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 var change = new ShufflePlaybackSetting(!IsShuffle);
                 await ExecuteRemoteOperationAsync(new SettingsPlaybackOperation([change]), token);
@@ -403,7 +404,7 @@ namespace Native.Core.PlayBack
             if (!_remoteQueue.OwnsPlayback)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 var change = new RepeatPlaybackSetting(IsRepeat ? PlaybackRepeatMode.Off : PlaybackRepeatMode.Track);
                 await ExecuteRemoteOperationAsync(new SettingsPlaybackOperation([change]), token);
@@ -420,12 +421,12 @@ namespace Native.Core.PlayBack
                 if (!_remoteQueue.OwnsPlayback)
                     return;
 
-                await RunLoading(async token =>
+                await RunLoadingAsync(async token =>
                 {
                     if (!await ExecuteRemoteOperationAsync(new PreviousPlaybackOperation(), token))
                         return;
 
-                    await StartRemoteSnapshotCurrentAsync(_remoteQueue.Snapshot, token, startAtBeginning: true);
+                    await StartRemoteSnapshotCurrentAsync(_remoteQueue.Snapshot, startAtBeginning: true, token);
                 }, CancellationToken.None);
                 return;
             }
@@ -448,7 +449,7 @@ namespace Native.Core.PlayBack
                 if (!_remoteQueue.OwnsPlayback || _remoteQueue.Snapshot?.State.CurrentEntryId is not { } currentEntryId)
                     return;
 
-                await RunLoading(async token =>
+                await RunLoadingAsync(async token =>
                 {
                     var previousEntryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
                     if (!await ExecuteRemoteOperationAsync(new NextPlaybackOperation(currentEntryId), token))
@@ -464,7 +465,7 @@ namespace Native.Core.PlayBack
                         return;
                     }
 
-                    await StartRemoteSnapshotCurrentAsync(snapshot, token, startAtBeginning: true);
+                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
                 }, CancellationToken.None);
                 return;
             }
@@ -524,7 +525,7 @@ namespace Native.Core.PlayBack
 
         public Task ResetListenTrackingAsync() => _listenTracker?.ResetAsync() ?? Task.CompletedTask;
 
-        public async Task DisposeAsync()
+        public async ValueTask DisposeAsync()
         {
             Interlocked.Increment(ref _playbackRequestId);
             CancelCurrentPlayback();
@@ -538,11 +539,12 @@ namespace Native.Core.PlayBack
             }
 
             _remotePollingCancellation?.Cancel();
-            if (_remotePollingTask is not null)
+            var pollingTask = _remotePollingTask;
+            if (pollingTask is not null)
             {
                 try
                 {
-                    await _remotePollingTask;
+                    await pollingTask;
                 }
                 catch (OperationCanceledException) { }
             }
@@ -555,13 +557,14 @@ namespace Native.Core.PlayBack
             }
             finally
             {
+                _listenTracker?.Dispose();
                 _playback.Dispose();
                 if (_remoteQueue is not null)
                     await _remoteQueue.DisposeAsync();
             }
         }
 
-        private async Task StartTrackAsync(
+        async Task StartTrackAsync(
             TrackViewModel track,
             double startPositionSeconds,
             bool shouldPlay,
@@ -573,7 +576,7 @@ namespace Native.Core.PlayBack
             if (_remoteQueue is not null && IsSignedIn && !_remoteQueue.OwnsPlayback)
                 return;
 
-            using var lease = _session.Capture(cancellationToken, requireSignedIn: false);
+            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
 
             _preparedPlaybackEntryId = null;
             var requestId = Interlocked.Increment(ref _playbackRequestId);
@@ -623,52 +626,55 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private async void OnPlaybackEnded()
+        void OnPlaybackEnded()
         {
             var generation = _session.Generation;
-            try
-            {
-                await FlushListenProgressAsync();
-                if (!IsSignedIn)
+            EventTask.Run(
+                HandlePlaybackEndedAsync,
+                exception =>
                 {
-                    _playback.Stop();
-                    _listenTracker?.Interrupt();
-                    return;
-                }
-
-                if (_remoteQueue is not null)
-                {
-                    if (!_remoteQueue.OwnsPlayback || _remoteQueue.Snapshot?.State.CurrentEntryId is not { } currentEntryId)
-                        return;
-
-                    var previousEntryId = currentEntryId;
-                    if (!await ExecuteRemoteOperationAsync(
-                            new EndedPlaybackOperation(currentEntryId),
-                            CancellationToken.None))
-                        return;
-
-                    var snapshot = _remoteQueue.Snapshot;
-                    if (snapshot?.State.CurrentEntryId == previousEntryId && !snapshot.State.IsPlaying)
-                    {
-                        _preparedPlaybackEntryId = null;
-                        _playback.Stop();
-                        return;
-                    }
-
-                    await StartRemoteSnapshotCurrentAsync(snapshot, CancellationToken.None, startAtBeginning: true);
-                    return;
-                }
-
-                await PlayNextAsync();
-            }
-            catch (Exception exception)
-            {
-                if (generation == _session.Generation)
-                    _setError(exception);
-            }
+                    if (generation == _session.Generation)
+                        _setError(exception);
+                });
         }
 
-        private void OnPlaybackStateChanged(MediaPlaybackState state)
+        async Task HandlePlaybackEndedAsync()
+        {
+            await FlushListenProgressAsync();
+            if (!IsSignedIn)
+            {
+                _playback.Stop();
+                _listenTracker?.Interrupt();
+                return;
+            }
+
+            if (_remoteQueue is not null)
+            {
+                if (!_remoteQueue.OwnsPlayback || _remoteQueue.Snapshot?.State.CurrentEntryId is not { } currentEntryId)
+                    return;
+
+                var previousEntryId = currentEntryId;
+                if (!await ExecuteRemoteOperationAsync(
+                        new EndedPlaybackOperation(currentEntryId),
+                        CancellationToken.None))
+                    return;
+
+                var snapshot = _remoteQueue.Snapshot;
+                if (snapshot?.State.CurrentEntryId == previousEntryId && !snapshot.State.IsPlaying)
+                {
+                    _preparedPlaybackEntryId = null;
+                    _playback.Stop();
+                    return;
+                }
+
+                await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, CancellationToken.None);
+                return;
+            }
+
+            await PlayNextAsync();
+        }
+
+        void OnPlaybackStateChanged(MediaPlaybackState state)
         {
             _listenTracker?.Observe(state);
             IsPlaying = state.IsPlaying;
@@ -688,18 +694,18 @@ namespace Native.Core.PlayBack
             }
         }
 
-        private Task RunLoading(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+        Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             _runLoading(action, cancellationToken);
 
-        private void ReplaceQueue()
+        void ReplaceQueue()
         {
             Native.Core.Shared.CollectionExtensions.Replace(Queue, _queue);
             CommandsChanged?.Invoke();
         }
 
-        private void CancelCurrentPlayback() => CancelPlaybackSource(Interlocked.Exchange(ref _playbackCancellation, null));
+        void CancelCurrentPlayback() => CancelPlaybackSource(Interlocked.Exchange(ref _playbackCancellation, null));
 
-        private static void CancelPlaybackSource(CancellationTokenSource? cancellation)
+        static void CancelPlaybackSource(CancellationTokenSource? cancellation)
         {
             if (cancellation is null)
                 return;
@@ -711,7 +717,7 @@ namespace Native.Core.PlayBack
             catch (ObjectDisposedException) { }
         }
 
-        private static Uri BuildStreamUri(TrackStream stream)
+        static Uri BuildStreamUri(TrackStream stream)
         {
             var builder = new UriBuilder(stream.ManifestUrl);
             var query = builder.Query.TrimStart('?');
@@ -721,6 +727,6 @@ namespace Native.Core.PlayBack
             return builder.Uri;
         }
 
-        private static string FormatTime(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss");
+        static string FormatTime(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss", CultureInfo.CurrentCulture);
     }
 }

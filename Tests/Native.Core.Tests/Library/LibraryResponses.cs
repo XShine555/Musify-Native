@@ -6,7 +6,7 @@ using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Library
 {
-    internal static class LibraryResponses
+    static class LibraryResponses
     {
         public static HttpResponseMessage Read(
             HttpRequestMessage request,

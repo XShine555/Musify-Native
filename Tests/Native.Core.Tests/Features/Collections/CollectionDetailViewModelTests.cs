@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Native.Core.Features.Collections;
-using Native.Core.Shared;
 using Native.Core.Services.Navigation;
+using Native.Core.Shared;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
 
@@ -11,7 +11,7 @@ namespace Native.Core.Tests.Features.Collections
     /// <summary>The playlist detail page: track filter, counts, inline metadata validation and saves, and deletion.</summary>
     public sealed class CollectionDetailViewModelTests
     {
-        private const string OriginalDescription = "Old text";
+        const string OriginalDescription = "Old text";
 
         [Fact]
         public async Task ActivatedPageShowsTheSelectedPlaylistCountsAndDescription()
@@ -236,7 +236,7 @@ namespace Native.Core.Tests.Features.Collections
 
             await host.Detail.ConfirmDeletePlaylistAsync();
 
-            Assert.Empty(host.Host.Server.Requests.Where(request => request.Method == HttpMethod.Delete));
+            Assert.DoesNotContain(host.Host.Server.Requests, request => request.Method == HttpMethod.Delete);
             Assert.Single(host.Host.Server.OwnedPlaylists);
         }
 
@@ -253,10 +253,10 @@ namespace Native.Core.Tests.Features.Collections
             Assert.Equal("Mix", host.Detail.Collection?.Title);
         }
 
-        private static IReadOnlyList<ServerRequest> PutRequests(ViewModelHost host) =>
+        static IReadOnlyList<ServerRequest> PutRequests(ViewModelHost host) =>
             host.Server.Requests.Where(request => request.Method == HttpMethod.Put).ToArray();
 
-        private static string? PlaylistUpdate(ViewModelHost host, string property)
+        static string? PlaylistUpdate(ViewModelHost host, string property)
         {
             var body = Assert.Single(PutRequests(host)).Body!;
             using var document = JsonDocument.Parse(body);
@@ -264,7 +264,7 @@ namespace Native.Core.Tests.Features.Collections
                 ? value.GetString() : null;
         }
 
-        private static async Task<OpenDetail> OpenOwnedPlaylistAsync(bool withTracks, string? description)
+        static async Task<OpenDetail> OpenOwnedPlaylistAsync(bool withTracks, string? description)
         {
             var server = new LibraryServer();
             var playlist = LibrarySeed.Playlist(1, "Mix", description);
@@ -284,7 +284,7 @@ namespace Native.Core.Tests.Features.Collections
             return new OpenDetail(host, detail);
         }
 
-        private sealed record OpenDetail(ViewModelHost Host, CollectionDetailViewModel Detail) : IAsyncDisposable
+        sealed record OpenDetail(ViewModelHost Host, CollectionDetailViewModel Detail) : IAsyncDisposable
         {
             public ValueTask DisposeAsync() => Host.DisposeAsync();
         }

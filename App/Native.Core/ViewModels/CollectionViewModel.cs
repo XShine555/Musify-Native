@@ -9,11 +9,11 @@ namespace Native.Core.ViewModels
 {
     public sealed class CollectionViewModel : ObservableObject
     {
-        private readonly Func<CollectionViewModel, Task> _open;
+        readonly Func<CollectionViewModel, Task> _open;
 
-        private readonly Func<CollectionViewModel, Task> _play;
+        readonly Func<CollectionViewModel, Task> _play;
 
-        private readonly string? _coverUrl;
+        readonly string? _coverUrl;
 
         public CollectionViewModel(
             string title,

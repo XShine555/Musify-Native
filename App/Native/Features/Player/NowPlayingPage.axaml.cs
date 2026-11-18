@@ -15,9 +15,9 @@ namespace Native.Features.Player
     /// </summary>
     public partial class NowPlayingPage : UserControl
     {
-        private const double CompactBreakpoint = 1024;
+        const double CompactBreakpoint = 1024;
 
-        private MusifyViewModel? _viewModel;
+        MusifyViewModel? _viewModel;
 
         public event Action? CloseRequested;
 
@@ -35,9 +35,9 @@ namespace Native.Features.Player
 
         public void FocusBackButton() => BackButton.Focus();
 
-        private void OnBackClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
+        void OnBackClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
 
-        private void OnPageKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnPageKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key != Key.Escape)
                 return;
@@ -46,7 +46,7 @@ namespace Native.Features.Player
             eventArgs.Handled = true;
         }
 
-        private void ApplyResponsiveLayout(Size size)
+        void ApplyResponsiveLayout(Size size)
         {
             var isCompact = size.Width <= CompactBreakpoint;
             ControlsPanel.IsVisible = isCompact && (_viewModel?.Player.HasCurrentTrack ?? false);
@@ -80,7 +80,7 @@ namespace Native.Features.Player
             }
         }
 
-        private void ObserveViewModel()
+        void ObserveViewModel()
         {
             StopObserving();
             _viewModel = DataContext as MusifyViewModel;
@@ -93,7 +93,7 @@ namespace Native.Features.Player
             ApplyResponsiveLayout(Bounds.Size);
         }
 
-        private void StopObserving()
+        void StopObserving()
         {
             if (_viewModel is null)
                 return;
@@ -101,7 +101,7 @@ namespace Native.Features.Player
             _viewModel = null;
         }
 
-        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName is nameof(PlayerViewModel.IsPlaying)
                 or nameof(PlayerViewModel.IsShuffle)
@@ -119,7 +119,7 @@ namespace Native.Features.Player
             }
         }
 
-        private void UpdateState()
+        void UpdateState()
         {
             if (_viewModel is null)
                 return;
@@ -129,7 +129,7 @@ namespace Native.Features.Player
             SetAccent(RepeatIcon, _viewModel.Player.IsRepeat);
         }
 
-        private static void SetAccent(MusifyIcon icon, bool accent)
+        static void SetAccent(MusifyIcon icon, bool accent)
         {
             var resource = accent ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary";
 

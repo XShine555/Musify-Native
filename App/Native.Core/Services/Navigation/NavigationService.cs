@@ -2,11 +2,11 @@ namespace Native.Core.Services.Navigation
 {
     public sealed class NavigationService : INavigationService
     {
-        private readonly Stack<NativeRoute> _history = new();
+        readonly Stack<NativeRoute> _history = new();
 
-        private Func<NativeRoute, bool>? _guard;
+        Func<NativeRoute, bool>? _guard;
 
-        private NativeRoute _baseRoute = NativeRoute.Home;
+        NativeRoute _baseRoute = NativeRoute.Home;
 
         public NativeRoute CurrentRoute { get; private set; } = NativeRoute.Home;
 
@@ -59,7 +59,7 @@ namespace Native.Core.Services.Navigation
             return true;
         }
 
-        private static bool IsTransient(NativeRoute route) =>
+        static bool IsTransient(NativeRoute route) =>
             route is NativeRoute.PlaylistEditor or NativeRoute.TrackEditor or NativeRoute.AlbumEditor;
     }
 }

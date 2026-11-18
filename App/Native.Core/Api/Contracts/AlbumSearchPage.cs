@@ -1,6 +1,6 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record AlbumSearchPage(
+    sealed record AlbumSearchPage(
         IReadOnlyList<AlbumSearchItem> Items,
         int PageNumber,
         int PageSize,

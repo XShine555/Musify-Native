@@ -4,16 +4,16 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Features.Albums;
 using Native.Features.Editors;
 using Native.Features.Explore;
 using Native.Features.Favorites;
 using Native.Features.Search;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Shell
 {
-    internal static class StateAuditChecks
+    static class StateAuditChecks
     {
         public static void Run(string directory)
         {
@@ -33,7 +33,7 @@ namespace Native.VisualTests.Shell
             Console.WriteLine("PASS: Empty routes, visible loading, search errors and recovery across desktop, narrow and short phone windows.");
         }
 
-        private static void CheckEmptyAlbumsWithPlayer(string directory)
+        static void CheckEmptyAlbumsWithPlayer(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -44,8 +44,7 @@ namespace Native.VisualTests.Shell
                 .First(track => track.CanPlay)
                 .PlayCommand
                 .ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             fixture.ViewModel.Library.Albums.Clear();
 
             PageInteractionChecks.Navigate(window, view, 390, "Albums");
@@ -70,10 +69,10 @@ namespace Native.VisualTests.Shell
                 "Cancelling album creation returns to the low window with its player");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void CheckFavoriteRemoval(int width, int height)
+        static void CheckFavoriteRemoval(int width, int height)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -93,10 +92,10 @@ namespace Native.VisualTests.Shell
             Require(!fixture.ViewModel.HasError, "Removing a fixture favorite succeeds through pointer input");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void CheckEmptyRoutes(int width, int height, string directory)
+        static void CheckEmptyRoutes(int width, int height, string directory)
         {
             using var fixture = new VisualFixture(VisualState.Empty);
             var view = new MainView(fixture.Composition);
@@ -173,10 +172,10 @@ namespace Native.VisualTests.Shell
             VisualHarness.Capture(window, directory, $"empty-recovery-{width}x{height}");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void CheckSearchRecovery(int width, int height, string directory)
+        static void CheckSearchRecovery(int width, int height, string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareSearch();
@@ -190,8 +189,7 @@ namespace Native.VisualTests.Shell
                 .First(track => track.CanPlay)
                 .PlayCommand
                 .ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             VisualHarness.Pump(window);
 
             var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
@@ -224,10 +222,10 @@ namespace Native.VisualTests.Shell
             VisualHarness.Capture(window, directory, $"search-recovered-player-{width}x{height}");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void Type(Window window, TextBox input, string value)
+        static void Type(Window window, TextBox input, string value)
         {
             PageInteractionChecks.Click(window, input);
             input.SelectAll();
@@ -235,7 +233,7 @@ namespace Native.VisualTests.Shell
             VisualHarness.Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> condition)
+        static void Wait(Window window, Func<bool> condition)
         {
             var started = Environment.TickCount64;
             do
@@ -249,7 +247,7 @@ namespace Native.VisualTests.Shell
             throw new InvalidOperationException("State audit operation timed out.");
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

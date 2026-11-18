@@ -7,7 +7,7 @@ namespace Native.Core.Tests.Features.Editors
     /// <summary>The per-file details panel: values reach the draft only on a successful save, and closing discards edits.</summary>
     public sealed class UploadDraftEditorViewModelTests
     {
-        private readonly UploadBatchViewModel _batch = new(_ => Task.FromResult<string?>(null));
+        readonly UploadBatchViewModel _batch = new(_ => Task.FromResult<string?>(null));
 
         [Fact]
         public void OpenLoadsTheDraftValuesAndItsPosition()

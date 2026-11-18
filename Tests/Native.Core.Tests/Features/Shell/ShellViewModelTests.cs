@@ -8,13 +8,13 @@ namespace Native.Core.Tests.Features.Shell
     /// <summary>The single busy indicator and error message shared by every feature.</summary>
     public sealed class ShellViewModelTests : IDisposable
     {
-        private readonly TestAuthentication _authentication = new(new AuthenticatedUser("owner", "Owner"));
+        readonly TestAuthentication _authentication = new(new AuthenticatedUser("owner", "Owner"));
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly List<string> _notifications = [];
+        readonly List<string> _notifications = [];
 
-        private readonly ShellViewModel _shell;
+        readonly ShellViewModel _shell;
 
         public ShellViewModelTests()
         {
@@ -60,7 +60,7 @@ namespace Native.Core.Tests.Features.Shell
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            var run = _shell.RunAsync(_ => gate.Task, cancellationToken: TestContext.Current.CancellationToken);
+            var run = _shell.RunAsync(_ => gate.Task.WaitAsync(TestContext.Current.CancellationToken), cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.True(_shell.IsLoading);
             Assert.True(_shell.IsBusy);
@@ -77,8 +77,8 @@ namespace Native.Core.Tests.Features.Shell
         {
             var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var firstRun = _shell.RunAsync(_ => first.Task, cancellationToken: TestContext.Current.CancellationToken);
-            var secondRun = _shell.RunAsync(_ => second.Task, cancellationToken: TestContext.Current.CancellationToken);
+            var firstRun = _shell.RunAsync(_ => first.Task.WaitAsync(TestContext.Current.CancellationToken), cancellationToken: TestContext.Current.CancellationToken);
+            var secondRun = _shell.RunAsync(_ => second.Task.WaitAsync(TestContext.Current.CancellationToken), cancellationToken: TestContext.Current.CancellationToken);
 
             first.SetResult();
             await firstRun;

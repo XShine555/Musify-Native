@@ -1,4 +1,4 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record ToggleLikeRequest(Guid TrackId);
+    sealed record ToggleLikeRequest(Guid TrackId);
 }

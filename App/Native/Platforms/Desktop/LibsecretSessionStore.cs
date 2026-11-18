@@ -12,25 +12,25 @@ namespace Native.Platforms.Desktop
     [SupportedOSPlatform("linux")]
     public sealed class LibsecretSessionStore : ISecureSessionStore
     {
-        private const string LibsecretName = "libsecret-1.so.0";
+        const string LibsecretName = "libsecret-1.so.0";
 
-        private const string GlibName = "libglib-2.0.so.0";
+        const string GlibName = "libglib-2.0.so.0";
 
-        private const string SchemaName = "com.musify.app.Session";
+        const string SchemaName = "com.musify.app.Session";
 
-        private const string AttributeName = "application";
+        const string AttributeName = "application";
 
-        private const string AttributeValue = "com.musify.app";
+        const string AttributeValue = "com.musify.app";
 
-        private const string CollectionDefault = "default";
+        const string CollectionDefault = "default";
 
-        private const string Label = "Musify session";
+        const string Label = "Musify session";
 
-        private static readonly SemaphoreSlim Gate = new(1, 1);
+        static readonly SemaphoreSlim _gate = new(1, 1);
 
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 return await Task.Run(() => WithSecret(context =>
@@ -63,13 +63,13 @@ namespace Native.Platforms.Desktop
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
         public async ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 return await Task.Run(() => WithSecret(context =>
@@ -105,13 +105,13 @@ namespace Native.Platforms.Desktop
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
         public async ValueTask ClearAsync(CancellationToken cancellationToken)
         {
-            await Gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(cancellationToken);
             try
             {
                 await Task.Run(() => WithSecret(context =>
@@ -127,12 +127,12 @@ namespace Native.Platforms.Desktop
             }
             finally
             {
-                Gate.Release();
+                _gate.Release();
             }
         }
 
         /// <summary>Builds the schema and attribute table, runs the operation, and frees everything. Returns default when libsecret is unavailable.</summary>
-        private static T? WithSecret<T>(Func<SecretContext, T?> operation)
+        static T? WithSecret<T>(Func<SecretContext, T?> operation)
         {
             var allocations = new List<IntPtr>();
             var hashTable = IntPtr.Zero;
@@ -172,7 +172,7 @@ namespace Native.Platforms.Desktop
         // SecretSchema: { const char *name; int flags; SecretSchemaAttribute attributes[32]; ... reserved fields }
         // where SecretSchemaAttribute is { const char *name; int type }. The struct is built by hand because
         // secret_schema_new is variadic, which cannot be called reliably through P/Invoke.
-        private static IntPtr CreateSchema(List<IntPtr> allocations)
+        static IntPtr CreateSchema(List<IntPtr> allocations)
         {
             const int schemaSize = 1024;
             var schema = Marshal.AllocCoTaskMem(schemaSize);
@@ -192,17 +192,17 @@ namespace Native.Platforms.Desktop
             return schema;
         }
 
-        private static IntPtr AllocateString(string value, List<IntPtr> allocations)
+        static IntPtr AllocateString(string value, List<IntPtr> allocations)
         {
             var pointer = Marshal.StringToCoTaskMemUTF8(value);
             allocations.Add(pointer);
             return pointer;
         }
 
-        private readonly record struct SecretContext(IntPtr Schema, IntPtr Attributes);
+        readonly record struct SecretContext(IntPtr Schema, IntPtr Attributes);
 
         [DllImport(LibsecretName)]
-        private static extern bool secret_password_storev_sync(
+        static extern bool secret_password_storev_sync(
             IntPtr schema,
             IntPtr attributes,
             IntPtr collection,
@@ -212,33 +212,33 @@ namespace Native.Platforms.Desktop
             out IntPtr error);
 
         [DllImport(LibsecretName)]
-        private static extern IntPtr secret_password_lookupv_sync(
+        static extern IntPtr secret_password_lookupv_sync(
             IntPtr schema,
             IntPtr attributes,
             IntPtr cancellable,
             out IntPtr error);
 
         [DllImport(LibsecretName)]
-        private static extern bool secret_password_clearv_sync(
+        static extern bool secret_password_clearv_sync(
             IntPtr schema,
             IntPtr attributes,
             IntPtr cancellable,
             out IntPtr error);
 
         [DllImport(LibsecretName)]
-        private static extern void secret_password_free(IntPtr password);
+        static extern void secret_password_free(IntPtr password);
 
         [DllImport(GlibName)]
-        private static extern IntPtr g_hash_table_new(IntPtr hashFunction, IntPtr equalFunction);
+        static extern IntPtr g_hash_table_new(IntPtr hashFunction, IntPtr equalFunction);
 
         [DllImport(GlibName)]
-        private static extern bool g_hash_table_insert(IntPtr hashTable, IntPtr key, IntPtr value);
+        static extern bool g_hash_table_insert(IntPtr hashTable, IntPtr key, IntPtr value);
 
         [DllImport(GlibName)]
-        private static extern void g_hash_table_unref(IntPtr hashTable);
+        static extern void g_hash_table_unref(IntPtr hashTable);
 
         [DllImport(GlibName)]
-        private static extern void g_error_free(IntPtr error);
+        static extern void g_error_free(IntPtr error);
     }
 #endif
 }

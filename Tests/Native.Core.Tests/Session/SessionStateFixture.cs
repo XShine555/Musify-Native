@@ -13,7 +13,7 @@ namespace Native.Core.Tests.Session
             await CheckAuthenticationTransitionsAndDisposalAsync();
         }
 
-        private void CheckEpochAndIdentityChanges()
+        void CheckEpochAndIdentityChanges()
         {
             var user = new AuthenticatedUser("account-1", "First Name");
             var authentication = new FakeAuthenticationSession(user);
@@ -36,7 +36,7 @@ namespace Native.Core.Tests.Session
             authentication.SetCurrentUser(renamedUser);
 
             Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange is
-                { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
+            { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
                 "Same-account event advances epoch and preserves identity");
             Check(oldLeaseInvalidatedBeforeNotification,
                 "Changed observes the previous lease already invalidated and canceled");
@@ -47,13 +47,13 @@ namespace Native.Core.Tests.Session
             authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
 
             Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange is
-                { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
+            { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
                 "Account switch advances epoch and reports identity change");
 
             authentication.SetCurrentUser(null);
 
             Check(state.Generation == 3 && state.AccountId is null && observedChange is
-                { IdentityChanged: true, PreviousAccountId: "account-2", AccountId: null, Generation: 3 },
+            { IdentityChanged: true, PreviousAccountId: "account-2", AccountId: null, Generation: 3 },
                 "Sign-out is an identity change");
 
             authentication.SetCurrentUser(null);
@@ -74,14 +74,14 @@ namespace Native.Core.Tests.Session
             Check(rejected, "Signed-in lease requirement is enforced");
         }
 
-        private async Task CheckLeaseCancellationAndStaleResponsesAsync()
+        async Task CheckLeaseCancellationAndStaleResponsesAsync()
         {
             var authentication = new FakeAuthenticationSession(new AuthenticatedUser("account-1", "First User"));
             using var state = new SessionState(authentication);
 
             using var callerCancellation = new CancellationTokenSource();
-            using var callerLease = state.Capture(callerCancellation.Token, requireSignedIn: true);
-            callerCancellation.Cancel();
+            using var callerLease = state.Capture(requireSignedIn: true, callerCancellation.Token);
+            await callerCancellation.CancelAsync();
 
             Check(callerLease.Token.IsCancellationRequested && !callerLease.IsCurrent,
                 "Caller cancellation invalidates its lease");
@@ -128,7 +128,7 @@ namespace Native.Core.Tests.Session
             Check(staleFailureWasSuppressed, "Ignored cancellation cannot surface a late stale failure");
         }
 
-        private async Task CheckAuthenticationTransitionsAndDisposalAsync()
+        async Task CheckAuthenticationTransitionsAndDisposalAsync()
         {
             var authentication = new FakeAuthenticationSession(null);
             var state = new SessionState(authentication);
@@ -199,7 +199,7 @@ namespace Native.Core.Tests.Session
             Check(state.Generation == generationAtDispose, "Dispose is idempotent and unsubscribes authentication events");
         }
 
-        private static bool ThrowsStale(SessionLease lease)
+        static bool ThrowsStale(SessionLease lease)
         {
             try
             {
@@ -213,13 +213,13 @@ namespace Native.Core.Tests.Session
             return false;
         }
 
-        private static Task<string> CompleteIgnoringCancellationAsync(CancellationToken cancellationToken)
+        static Task<string> CompleteIgnoringCancellationAsync(CancellationToken cancellationToken)
         {
             _ = cancellationToken;
             return Task.FromResult("late success");
         }
 
-        private static async Task FailIgnoringCancellationAsync(CancellationToken cancellationToken)
+        static async Task FailIgnoringCancellationAsync(CancellationToken cancellationToken)
         {
             _ = cancellationToken;
             await Task.Yield();

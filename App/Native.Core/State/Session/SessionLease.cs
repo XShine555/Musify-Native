@@ -4,22 +4,22 @@ namespace Native.Core.State.Session
 {
     public sealed class SessionLease : IDisposable
     {
-        private readonly SessionState _owner;
+        readonly SessionState _owner;
 
-        private readonly CancellationTokenSource _cancellation;
+        readonly CancellationTokenSource _cancellation;
 
-        private readonly CancellationToken _token;
+        readonly CancellationToken _token;
 
-        private readonly CancellationToken _callerToken;
+        readonly CancellationToken _callerToken;
 
-        private int _disposed;
+        int _disposed;
 
         internal SessionLease(
             SessionState owner,
             AuthenticatedUser? user,
             long generation,
-            CancellationToken callerToken,
-            CancellationTokenSource cancellation)
+            CancellationTokenSource cancellation,
+            CancellationToken callerToken)
         {
             _owner = owner;
             User = user;

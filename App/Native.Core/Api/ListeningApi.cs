@@ -1,3 +1,4 @@
+using System.Globalization;
 using Native.Core.Api.Contracts;
 using Native.Core.Models.Mixes;
 using Native.Core.Models.Shared;
@@ -9,7 +10,7 @@ namespace Native.Core.Api
     /// <summary>Listening history and progress, likes, and mixes.</summary>
     public sealed class ListeningApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal ListeningApi(MusifyApiHttp http) => _http = http;
 
@@ -44,7 +45,7 @@ namespace Native.Core.Api
 
         public Task<Page<Track>> GetLikedTracksAsync(int pageNumber, int pageSize, CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Track>>(
-                $"likes?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"likes?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: true,
                 cancellationToken);
 

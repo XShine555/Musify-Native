@@ -12,7 +12,7 @@ using Native.Shared.Components;
 
 namespace Native.VisualTests.Support
 {
-    internal static class VisualHarness
+    static class VisualHarness
     {
         internal static void Pump(Window window)
         {
@@ -70,7 +70,7 @@ namespace Native.VisualTests.Support
             Dispatcher.UIThread.RunJobs();
         }
 
-        private static void ClickTaggedButton(Control root, string tag)
+        static void ClickTaggedButton(Control root, string tag)
         {
             if (!Enum.TryParse<NativeRoute>(tag, out var route))
                 throw new InvalidOperationException($"'{tag}' is not a route fixture key.");
@@ -142,7 +142,7 @@ namespace Native.VisualTests.Support
         internal static void Close(Window window, MainView view)
         {
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
     }

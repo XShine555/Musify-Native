@@ -19,7 +19,7 @@ namespace Native.Core.Tests.Library
             await CheckAlbumCreateStopsAsync();
         }
 
-        private async Task CheckTrackUpdateStopsAsync()
+        async Task CheckTrackUpdateStopsAsync()
         {
             await using var upload = new TestUploadServer();
             var releaseUpload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -76,7 +76,7 @@ namespace Native.Core.Tests.Library
                 "An account change during cover upload prevents the follow-up track update");
         }
 
-        private async Task CheckAlbumCreateStopsAsync()
+        async Task CheckAlbumCreateStopsAsync()
         {
             await using var upload = new TestUploadServer();
             var releaseUpload = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

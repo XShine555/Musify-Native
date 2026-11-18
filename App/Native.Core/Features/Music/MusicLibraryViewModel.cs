@@ -12,29 +12,29 @@ namespace Native.Core.Features.Music
     /// </summary>
     public sealed class MusicLibraryViewModel : ObservableObject, IDisposable
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
-        private string _searchText = string.Empty;
+        string _searchText = string.Empty;
 
-        private string? _selectedGenre;
+        string? _selectedGenre;
 
-        private MusicStatusFilter _selectedStatus = MusicStatusFilter.All;
+        MusicStatusFilter _selectedStatus = MusicStatusFilter.All;
 
-        private IReadOnlyList<string?> _genreOptions = [];
+        IReadOnlyList<string?> _genreOptions = [];
 
-        private bool _hasTracks;
+        bool _hasTracks;
 
-        private bool _hasNoMatchingTracks;
+        bool _hasNoMatchingTracks;
 
-        private string _headingText = string.Empty;
+        string _headingText = string.Empty;
 
-        private string _subtitleText = string.Empty;
+        string _subtitleText = string.Empty;
 
-        private string _deleteConfirmationMessage = string.Empty;
+        string _deleteConfirmationMessage = string.Empty;
 
-        private bool _isDeleteConfirmationOpen;
+        bool _isDeleteConfirmationOpen;
 
-        private TrackViewModel? _pendingDeleteTrack;
+        TrackViewModel? _pendingDeleteTrack;
 
         public MusicLibraryViewModel(LibraryViewModel library)
         {
@@ -153,9 +153,9 @@ namespace Native.Core.Features.Music
             return _library.DeleteTrackAsync(track.Id, token: CancellationToken.None);
         }
 
-        private void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
+        void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
 
-        private void Refresh()
+        void Refresh()
         {
             var genres = _library.MyTracks
                 .SelectMany(track => track.Track.Tags)
@@ -187,12 +187,12 @@ namespace Native.Core.Features.Music
                 : "Manage your songs and their details.";
         }
 
-        private bool Matches(TrackViewModel track, string query) =>
+        bool Matches(TrackViewModel track, string query) =>
             (query.Length == 0 || $"{track.Title} {track.ArtistName}".Contains(query, StringComparison.OrdinalIgnoreCase))
             && (_selectedGenre is null || track.Track.Tags.Contains(_selectedGenre))
             && MatchesStatus(track);
 
-        private bool MatchesStatus(TrackViewModel track)
+        bool MatchesStatus(TrackViewModel track)
         {
             var status = track.Track.AudioStatus;
 

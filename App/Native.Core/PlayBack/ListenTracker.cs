@@ -6,9 +6,9 @@ namespace Native.Core.PlayBack
     public sealed class ListenTracker(
         Func<Guid, double, Task> submitProgress,
         Action<Exception>? reportError,
-        Func<double>? elapsedSeconds)
+        Func<double>? elapsedSeconds) : IDisposable
     {
-        private sealed class Session(Guid id)
+        sealed class Session(Guid id)
         {
             public Guid Id { get; } = id;
 
@@ -17,21 +17,21 @@ namespace Native.Core.PlayBack
             public double AcknowledgedSeconds { get; set; }
         }
 
-        private readonly List<Session> _sessions = [];
+        readonly List<Session> _sessions = [];
 
-        private readonly SemaphoreSlim _flushLock = new(1, 1);
+        readonly SemaphoreSlim _flushLock = new(1, 1);
 
-        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        readonly Stopwatch _clock = Stopwatch.StartNew();
 
-        private Session? _current;
+        Session? _current;
 
-        private double? _previousPosition;
+        double? _previousPosition;
 
-        private double _previousObservation;
+        double _previousObservation;
 
-        private double _lastFlush;
+        double _lastFlush;
 
-        private double ElapsedSeconds => elapsedSeconds?.Invoke() ?? _clock.Elapsed.TotalSeconds;
+        double ElapsedSeconds => elapsedSeconds?.Invoke() ?? _clock.Elapsed.TotalSeconds;
 
         public void Begin(Guid? listenId)
         {
@@ -122,5 +122,7 @@ namespace Native.Core.PlayBack
                 _flushLock.Release();
             }
         }
+
+        public void Dispose() => _flushLock.Dispose();
     }
 }

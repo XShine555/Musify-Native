@@ -2,7 +2,7 @@ using Native.Core.Models.Shared;
 
 namespace Native.Core.Tests.Workflows
 {
-    internal static class WorkflowResponses
+    static class WorkflowResponses
     {
         public const string TrackJson = """
             {"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","title":"Owned song","artist":"Artist","audioStatus":"Completed","duration":123,"listensCount":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","ownerUserId":"owner","tags":[],"isExplicit":false}

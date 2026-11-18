@@ -141,7 +141,7 @@ namespace Native.Core.Tests.PlayBack
             using var cancellation = new CancellationTokenSource();
 
             rig.Coordinator.StartRemotePolling(cancellation.Token);
-            cancellation.Cancel();
+            await cancellation.CancelAsync();
 
             Assert.Equal(0, requests);
         }

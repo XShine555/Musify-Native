@@ -6,17 +6,17 @@ namespace Native.Platforms.Android
 {
     public sealed class AndroidMediaPlayback : IMediaPlayback
     {
-        private MediaPlayer? _player;
+        MediaPlayer? _player;
 
-        private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+        readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
-        private double? _previewDurationSeconds;
+        double? _previewDurationSeconds;
 
-        private double _volume = 1;
+        double _volume = 1;
 
-        private bool _disposed;
+        bool _disposed;
 
-        private bool _isReady;
+        bool _isReady;
 
         public event Action<MediaPlaybackState>? StateChanged;
 
@@ -159,7 +159,7 @@ namespace Native.Platforms.Android
             }
         }
 
-        private void PublishState()
+        void PublishState()
         {
             if (_disposed || !_isReady || _player is null)
             {

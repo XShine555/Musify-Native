@@ -15,33 +15,33 @@ namespace Native.Core.Features.Profile
 {
     public sealed class ProfileViewModel : ObservableObject
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly INavigationService _navigation;
+        readonly INavigationService _navigation;
 
-        private readonly Func<Track, TrackViewModel> _createTrack;
+        readonly Func<Track, TrackViewModel> _createTrack;
 
-        private readonly Func<Album, CollectionViewModel> _createAlbum;
+        readonly Func<Album, CollectionViewModel> _createAlbum;
 
-        private readonly Func<Playlist, int, CollectionViewModel> _createPlaylist;
+        readonly Func<Playlist, int, CollectionViewModel> _createPlaylist;
 
-        private readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoadingAsync;
+        readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoadingAsync;
 
-        private readonly Action _clearError;
+        readonly Action _clearError;
 
-        private readonly Func<bool> _isApplicationLoading;
+        readonly Func<bool> _isApplicationLoading;
 
-        private readonly Action<string, bool> _updateSearchFollowState;
+        readonly Action<string, bool> _updateSearchFollowState;
 
-        private UserProfile? _profileUser;
+        UserProfile? _profileUser;
 
-        private bool _isFollowingProfile;
+        bool _isFollowingProfile;
 
-        private int _requestId;
+        int _requestId;
 
-        private int _loadingCount;
+        int _loadingCount;
 
         public ProfileViewModel(MusifyApiClient? api, SessionState session,
             INavigationService navigation, Func<Track, TrackViewModel> createTrack,
@@ -139,7 +139,7 @@ namespace Native.Core.Features.Profile
             ToggleFollowCommand.NotifyCanExecuteChanged();
         }
 
-        private async Task LoadProfileAsync(string userId, int requestId, SessionLease lease)
+        async Task LoadProfileAsync(string userId, int requestId, SessionLease lease)
         {
             try
             {
@@ -179,7 +179,7 @@ namespace Native.Core.Features.Profile
             }
         }
 
-        private async Task ToggleFollowAsync()
+        async Task ToggleFollowAsync()
         {
             if (_api is null || !CanToggleFollow() || ProfileUser is not { } profile)
                 return;
@@ -208,14 +208,14 @@ namespace Native.Core.Features.Profile
             }, requireSignedIn: true, CancellationToken.None);
         }
 
-        private bool CanToggleFollow() =>
+        bool CanToggleFollow() =>
             ProfileUser is { } profile
             && profile.Id != _session.AccountId
             && _session.CurrentUser is not null
             && !IsLoading
             && !_isApplicationLoading();
 
-        private async Task RunProfileOperationAsync(Func<SessionLease, Task> operation, bool requireSignedIn,
+        async Task RunProfileOperationAsync(Func<SessionLease, Task> operation, bool requireSignedIn,
             CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref _loadingCount) == 1)
@@ -226,7 +226,7 @@ namespace Native.Core.Features.Profile
             {
                 await _runLoadingAsync(async loadingToken =>
                 {
-                    using var lease = _session.Capture(loadingToken, requireSignedIn);
+                    using var lease = _session.Capture(requireSignedIn, loadingToken);
                     await operation(lease);
                 }, cancellationToken);
             }
@@ -238,10 +238,10 @@ namespace Native.Core.Features.Profile
             }
         }
 
-        private bool IsCurrentRequest(int requestId, SessionLease lease) =>
+        bool IsCurrentRequest(int requestId, SessionLease lease) =>
             requestId == Volatile.Read(ref _requestId) && lease.IsCurrent;
 
-        private async Task<IReadOnlyList<CollectionViewModel>> LoadPlaylistSummariesAsync(
+        async Task<IReadOnlyList<CollectionViewModel>> LoadPlaylistSummariesAsync(
             IReadOnlyList<Playlist> playlists, CancellationToken cancellationToken)
         {
             var summaries = new List<CollectionViewModel>(playlists.Count);
@@ -261,7 +261,7 @@ namespace Native.Core.Features.Profile
             return summaries;
         }
 
-        private static async Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(Func<int, Task<Page<T>>> fetch)
+        static async Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(Func<int, Task<Page<T>>> fetch)
         {
             var items = new List<T>();
             var pageNumber = 1;
@@ -285,7 +285,7 @@ namespace Native.Core.Features.Profile
             throw new InvalidDataException("The Musify API returned more than 1000 pages.");
         }
 
-        private static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
         {
             collection.Clear();
             foreach (var item in items)

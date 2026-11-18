@@ -114,3 +114,7 @@ dotnet build App/Native/Native.csproj -f net10.0-android -t:SignAndroidPackage -
 ```
 
 Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `App/Native/bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.
+
+## Verification
+
+Run `bash scripts/verify.sh` from the repository root before finishing a change. Gitea Actions runs the same script on every push to `master` and on pull requests (`.gitea/workflows/ci.yml`; the Standards sync check needs the `STANDARDS_TOKEN` secret). See `AGENTS.md` for the list of steps.

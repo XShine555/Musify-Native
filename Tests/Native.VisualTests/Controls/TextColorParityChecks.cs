@@ -10,15 +10,15 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Features.Explore;
 using Native.Features.Music;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Controls
 {
-    internal static class TextColorParityChecks
+    static class TextColorParityChecks
     {
-        private sealed record ColorSample(
+        sealed record ColorSample(
             string Element,
             string? Text,
             string? Foreground,
@@ -84,7 +84,7 @@ namespace Native.VisualTests.Controls
             VisualHarness.Pump(window);
             VisualHarness.Capture(window, directory, "text-color-parity-music-1360");
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
 
             var genrePicker = new GenrePicker();
             genrePicker.SetOptions([
@@ -170,7 +170,7 @@ namespace Native.VisualTests.Controls
             CheckSelectedComboItem(samples, "StatusFilter", "All statuses", "#DEDFD9", "#18181B", "hovered");
             CheckDisabledComboOpacity(samples, "Music disabled GenreFilter", 0.4);
             Check(samples
-                    .Where(sample => sample.Element.StartsWith("ComboBoxItem ") && sample.Element.EndsWith(" unselected"))
+                    .Where(sample => sample.Element.StartsWith("ComboBoxItem ", StringComparison.Ordinal) && sample.Element.EndsWith(" unselected", StringComparison.Ordinal))
                     .All(sample => sample.ContentPresenterForeground == "#DEDFD9"),
                 "Unselected dropdown options use primary text like WebApp Dropdown.option");
             CheckSample(samples, "Generic", "Upload songs", "#050506", requirePresenter: true);
@@ -186,7 +186,7 @@ namespace Native.VisualTests.Controls
             Console.WriteLine($"PASS: rendered text and button presenter colors recorded in {outputPath}");
         }
 
-        private static void CaptureTextBlocks(string scope, Control root, ICollection<ColorSample> samples)
+        static void CaptureTextBlocks(string scope, Control root, ICollection<ColorSample> samples)
         {
             foreach (var block in root.GetVisualDescendants().OfType<TextBlock>())
             {
@@ -203,7 +203,7 @@ namespace Native.VisualTests.Controls
             }
         }
 
-        private static void CaptureButtons(string scope, Control root, ICollection<ColorSample> samples,
+        static void CaptureButtons(string scope, Control root, ICollection<ColorSample> samples,
             Func<Button, bool>? predicate)
         {
             foreach (var button in root.GetVisualDescendants()
@@ -225,7 +225,7 @@ namespace Native.VisualTests.Controls
             }
         }
 
-        private static void CaptureComboBoxes(string scope, Control root, ICollection<ColorSample> samples)
+        static void CaptureComboBoxes(string scope, Control root, ICollection<ColorSample> samples)
         {
             foreach (var comboBox in root.GetVisualDescendants().OfType<ComboBox>())
             {
@@ -249,7 +249,7 @@ namespace Native.VisualTests.Controls
             }
         }
 
-        private static void CaptureComboTrigger(string scope, ComboBox comboBox, ICollection<ColorSample> samples)
+        static void CaptureComboTrigger(string scope, ComboBox comboBox, ICollection<ColorSample> samples)
         {
             var presenter = comboBox.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
             samples.Add(new ColorSample($"{scope} {comboBox.Name}",
@@ -259,7 +259,7 @@ namespace Native.VisualTests.Controls
                 presenter == null ? EffectiveOpacity(comboBox) : EffectiveOpacity(presenter), comboBox.IsEnabled));
         }
 
-        private static ComboBoxItem CaptureSelectedComboItem(Window window, ComboBox comboBox, string itemText,
+        static ComboBoxItem CaptureSelectedComboItem(Window window, ComboBox comboBox, string itemText,
             ICollection<ColorSample> samples)
         {
             PageInteractionChecks.Click(window, comboBox);
@@ -291,7 +291,7 @@ namespace Native.VisualTests.Controls
             return item;
         }
 
-        private static IEnumerable<ComboBoxItem> FindPopupItems(ComboBox comboBox)
+        static IEnumerable<ComboBoxItem> FindPopupItems(ComboBox comboBox)
         {
             var direct = comboBox.GetVisualDescendants().OfType<ComboBoxItem>().ToArray();
             if (direct.Length > 0)
@@ -303,7 +303,7 @@ namespace Native.VisualTests.Controls
                 : [];
         }
 
-        private static void CaptureComboItem(ComboBox comboBox, ComboBoxItem item, ContentPresenter presenter,
+        static void CaptureComboItem(ComboBox comboBox, ComboBoxItem item, ContentPresenter presenter,
             string state, ICollection<ColorSample> samples)
         {
             samples.Add(new ColorSample($"ComboBoxItem {comboBox.Name} {state}", item.Content?.ToString(),
@@ -311,13 +311,13 @@ namespace Native.VisualTests.Controls
                 EffectiveOpacity(presenter), item.IsEnabled));
         }
 
-        private static double EffectiveOpacity(Control control) =>
+        static double EffectiveOpacity(Control control) =>
             control.GetVisualAncestors()
                 .OfType<Control>()
                 .Append(control)
                 .Aggregate(1d, (value, ancestor) => value * ancestor.Opacity);
 
-        private static void CheckSample(
+        static void CheckSample(
             IReadOnlyCollection<ColorSample> samples,
             string scope,
             string text,
@@ -334,7 +334,7 @@ namespace Native.VisualTests.Controls
                 $"{scope} text '{text}' foreground is {actual ?? "unset"}; expected {expected}");
         }
 
-        private static void CheckSelectedComboItem(IReadOnlyCollection<ColorSample> samples, string comboName,
+        static void CheckSelectedComboItem(IReadOnlyCollection<ColorSample> samples, string comboName,
             string text, string expectedForeground, string expectedBackground, string state)
         {
             var sample = samples.FirstOrDefault(item =>
@@ -346,7 +346,7 @@ namespace Native.VisualTests.Controls
                 $"{comboName} item '{text}' {state} background is {sample.Background ?? "unset"}; expected {expectedBackground}");
         }
 
-        private static void CheckDisabledComboOpacity(
+        static void CheckDisabledComboOpacity(
             IReadOnlyCollection<ColorSample> samples,
             string scope,
             double expected)
@@ -357,18 +357,18 @@ namespace Native.VisualTests.Controls
                 $"{scope} effective opacity is {sample.EffectiveOpacity}; expected {expected:0.0}");
         }
 
-        private static string? ColorOf(IBrush? brush) => brush switch
+        static string? ColorOf(IBrush? brush) => brush switch
         {
             SolidColorBrush solid => FormatColor(solid.Color),
             null => null,
             _ => brush.ToString()
         };
 
-        private static string FormatColor(Color color) => color.A == byte.MaxValue
+        static string FormatColor(Color color) => color.A == byte.MaxValue
             ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
             : color.ToString();
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -383,7 +383,7 @@ namespace Native.VisualTests.Controls
             throw new InvalidOperationException("Text color audit did not reach a loaded page state.");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

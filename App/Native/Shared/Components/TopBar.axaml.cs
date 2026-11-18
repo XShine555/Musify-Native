@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Native.Core.Services.Navigation;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 using Native.Shared.Behaviors;
 
@@ -14,13 +15,13 @@ namespace Native.Shared.Components
 {
     public partial class TopBar : UserControl
     {
-        private NativeRoute _page = NativeRoute.Home;
+        NativeRoute _page = NativeRoute.Home;
 
-        private CancellationTokenSource? _searchDebounce;
+        CancellationTokenSource? _searchDebounce;
 
-        private bool _desktopHeaderIntegrated;
+        bool _desktopHeaderIntegrated;
 
-        private double _captionInset;
+        double _captionInset;
 
         public event Action<NativeRoute>? RouteRequested;
 
@@ -44,7 +45,7 @@ namespace Native.Shared.Components
             ApplyLayout();
         }
 
-        private bool IsCompact => TopBarGrid.Classes.Contains(ViewportClasses.CompactClass);
+        bool IsCompact => TopBarGrid.Classes.Contains(ViewportClasses.CompactClass);
 
         public void SetDesktopHeader(bool integrated, double captionInset)
         {
@@ -57,7 +58,7 @@ namespace Native.Shared.Components
         /// Applies what styles cannot express: grid column widths (ColumnDefinition sizes are not styleable), the right
         /// margin that depends on the runtime window caption inset, and the window decoration roles for an integrated header.
         /// </summary>
-        private void ApplyLayout()
+        void ApplyLayout()
         {
             var isCompact = IsCompact;
             var integrated = _desktopHeaderIntegrated && !isCompact;
@@ -80,7 +81,7 @@ namespace Native.Shared.Components
                 integrated ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
         }
 
-        private void FitDesktopSearch()
+        void FitDesktopSearch()
         {
             // Sizes the search field from the measured greeting and actions width. This is a measured-content rule
             // that no breakpoint style can express, so it stays in code and is skipped in the compact layout.
@@ -100,7 +101,7 @@ namespace Native.Shared.Components
                 TopBarGrid.ColumnDefinitions[2].Width = new GridLength(searchWidth);
         }
 
-        private static double MeasureNaturalTextWidth(TextBlock text) =>
+        static double MeasureNaturalTextWidth(TextBlock text) =>
             new FormattedText(
                 text.Text ?? string.Empty,
                 CultureInfo.CurrentCulture,
@@ -115,7 +116,7 @@ namespace Native.Shared.Components
             SubtitleText.Text = GetSubtitle(page, (DataContext as MusifyViewModel)?.IsSignedIn == true);
         }
 
-        private void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
+        void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key != Key.Enter)
             {
@@ -126,9 +127,14 @@ namespace Native.Shared.Components
             ScheduleSearch();
         }
 
-        private void OnSearchTextChanged(object? sender, TextChangedEventArgs eventArgs) => ScheduleSearch();
+        void OnSearchTextChanged(object? sender, TextChangedEventArgs eventArgs) => ScheduleSearch();
 
-        private async void ScheduleSearch()
+        void ScheduleSearch()
+        {
+            EventTask.RunTraced(nameof(ScheduleSearch), ScheduleSearchAsync);
+        }
+
+        async Task ScheduleSearchAsync()
         {
             _searchDebounce?.Cancel();
             _searchDebounce?.Dispose();
@@ -150,10 +156,10 @@ namespace Native.Shared.Components
             }
         }
 
-        private void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) =>
+        void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) =>
             RouteRequested?.Invoke(NativeRoute.Account);
 
-        private void OnDataContextChanged(object? sender, EventArgs eventArgs)
+        void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
             if (DataContext is MusifyViewModel viewModel)
             {
@@ -163,7 +169,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
             if (sender is MusifyViewModel viewModel
                 && eventArgs.PropertyName is nameof(MusifyViewModel.AccountName) or nameof(MusifyViewModel.IsSignedIn))
@@ -173,21 +179,21 @@ namespace Native.Shared.Components
             }
         }
 
-        private void UpdateAccountInitials(string accountName)
+        void UpdateAccountInitials(string accountName)
         {
             var initials = string.Join(string.Empty, accountName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Take(2).Select(part => char.ToUpperInvariant(part[0])));
             AccountInitials.Text = initials;
         }
 
-        private void UpdateGreeting(bool isSignedIn)
+        void UpdateGreeting(bool isSignedIn)
         {
             GreetingHeading.IsVisible = isSignedIn;
             HeadingPlaceholder.IsVisible = !isSignedIn;
             SubtitleText.Text = GetSubtitle(_page, isSignedIn);
         }
 
-        private static string GetSubtitle(NativeRoute page, bool isSignedIn) => page switch
+        static string GetSubtitle(NativeRoute page, bool isSignedIn) => page switch
         {
             NativeRoute.Home when !isSignedIn => "Explora música nueva y encuentra tus próximos favoritos.",
             NativeRoute.Home => "Your soundtrack starts here.",

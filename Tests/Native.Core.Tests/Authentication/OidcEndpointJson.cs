@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Native.Core.Tests.Authentication
 {
-    internal static class OidcEndpointJson
+    static class OidcEndpointJson
     {
         public static JsonDocument Create(string authorizationEndpoint)
         {

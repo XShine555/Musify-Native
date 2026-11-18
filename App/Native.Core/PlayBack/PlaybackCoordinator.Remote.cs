@@ -22,7 +22,7 @@ namespace Native.Core.PlayBack
                 return;
             }
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 if (!await ExecuteRemoteOperationAsync(new StartPlaybackOperation(context, start, IsShuffle), token))
                     return;
@@ -38,7 +38,7 @@ namespace Native.Core.PlayBack
                     return;
                 }
 
-                await StartRemoteSnapshotCurrentAsync(snapshot, token, startAtBeginning: true);
+                await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
             }, cancellationToken: CancellationToken.None);
         }
 
@@ -47,7 +47,7 @@ namespace Native.Core.PlayBack
             if (_remoteQueue is null)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 if (!await ExecuteRemoteOperationAsync(new TakeOverPlaybackOperation(), token))
                     return;
@@ -59,7 +59,7 @@ namespace Native.Core.PlayBack
                 ApplyRemoteSnapshot(snapshot);
 
                 if (_remoteQueue.OwnsPlayback)
-                    await StartRemoteSnapshotCurrentAsync(snapshot, token, startAtBeginning: false);
+                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: false, token);
             }, cancellationToken: CancellationToken.None);
         }
 
@@ -68,7 +68,7 @@ namespace Native.Core.PlayBack
             if (_remoteQueue is null || !_remoteQueue.OwnsPlayback)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 if (!await ExecuteRemoteOperationAsync(new SelectPlaybackOperation(entryId), token))
                     return;
@@ -79,7 +79,7 @@ namespace Native.Core.PlayBack
 
                 ApplyRemoteSnapshot(snapshot);
 
-                await StartRemoteSnapshotCurrentAsync(snapshot, token, startAtBeginning: true);
+                await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
             }, cancellationToken: CancellationToken.None);
         }
 
@@ -88,7 +88,7 @@ namespace Native.Core.PlayBack
             if (_remoteQueue is null || !_remoteQueue.OwnsPlayback || track.QueueEntryId is not { } entryId)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 var previousCurrent = _remoteQueue.Snapshot?.State.CurrentEntryId;
 
@@ -102,7 +102,7 @@ namespace Native.Core.PlayBack
                 ApplyRemoteSnapshot(snapshot);
 
                 if (snapshot.State.CurrentEntryId != previousCurrent)
-                    await StartRemoteSnapshotCurrentAsync(snapshot, token, startAtBeginning: true);
+                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
             }, cancellationToken: CancellationToken.None);
         }
 
@@ -111,7 +111,7 @@ namespace Native.Core.PlayBack
             if (_remoteQueue is null || !_remoteQueue.OwnsPlayback)
                 return;
 
-            await RunLoading(async token =>
+            await RunLoadingAsync(async token =>
             {
                 if (!await ExecuteRemoteOperationAsync(
                         new MovePlaybackOperation(request.EntryId, request.BeforeEntryId),
@@ -164,10 +164,10 @@ namespace Native.Core.PlayBack
             return collection.Tracks.Any(track => track.CanPlay);
         }
 
-        private async Task StartRemoteSnapshotCurrentAsync(
+        async Task StartRemoteSnapshotCurrentAsync(
             PlaybackSnapshot? snapshot,
-            CancellationToken cancellationToken,
-            bool startAtBeginning)
+            bool startAtBeginning,
+            CancellationToken cancellationToken)
         {
             if (snapshot?.State.CurrentEntryId is not { } entryId)
             {
@@ -197,7 +197,7 @@ namespace Native.Core.PlayBack
             await StartTrackAsync(track, position, shouldPlay: true, cancellationToken: cancellationToken);
         }
 
-        private async Task<bool> ExecuteRemoteOperationAsync(
+        async Task<bool> ExecuteRemoteOperationAsync(
             PlaybackOperation operation,
             CancellationToken cancellationToken)
         {

@@ -5,7 +5,7 @@ using Native.Core.Models.Users;
 namespace Native.Core.Auth
 {
     /// <summary>Reads the signed-in user's subject and display name from the OIDC userinfo endpoint.</summary>
-    internal sealed class UserInfoClient(HttpClient httpClient)
+    sealed class UserInfoClient(HttpClient httpClient)
     {
         public async Task<AuthenticatedUser> GetCurrentUserAsync(
             Uri userInfoEndpoint,

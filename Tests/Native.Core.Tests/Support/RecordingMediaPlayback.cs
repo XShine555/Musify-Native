@@ -8,11 +8,11 @@ namespace Native.Core.Tests.Support
     /// </summary>
     public sealed class RecordingMediaPlayback : IMediaPlayback
     {
-        private readonly List<Uri> _playedUris = [];
+        readonly List<Uri> _playedUris = [];
 
-        private readonly List<double?> _previewDurations = [];
+        readonly List<double?> _previewDurations = [];
 
-        private readonly List<(int Count, TaskCompletionSource Source)> _playWaiters = [];
+        readonly List<(int Count, TaskCompletionSource Source)> _playWaiters = [];
 
         public IReadOnlyList<Uri> PlayedUris => _playedUris;
 
@@ -69,7 +69,7 @@ namespace Native.Core.Tests.Support
             return source.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
-        private void ReleasePlayWaiters()
+        void ReleasePlayWaiters()
         {
             foreach (var (count, source) in _playWaiters.ToArray())
             {
@@ -126,7 +126,7 @@ namespace Native.Core.Tests.Support
 
         public void RaiseEnded() => Ended?.Invoke();
 
-        private void Report() =>
+        void Report() =>
             StateChanged?.Invoke(new MediaPlaybackState(IsPlaying, PositionSeconds, DurationSeconds, Error: null));
     }
 }

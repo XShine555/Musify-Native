@@ -152,7 +152,7 @@ namespace Native.Core.Tests.Features.Editors
             Assert.Equal("Create playlist", editor.DialogTitle);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var host = new ViewModelHost(
                 new LibraryServer(),
@@ -164,7 +164,7 @@ namespace Native.Core.Tests.Features.Editors
             return host;
         }
 
-        private static IReadOnlyList<ServerRequest> Requests(ViewModelHost host, HttpMethod method, string path) =>
+        static IReadOnlyList<ServerRequest> Requests(ViewModelHost host, HttpMethod method, string path) =>
             host.Server.Requests.Where(request => request.Method == method && request.Path == path).ToArray();
     }
 }

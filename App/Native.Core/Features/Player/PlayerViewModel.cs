@@ -8,7 +8,7 @@ namespace Native.Core.Features.Player
     /// <summary>Player bar and now-playing state and transport commands, backed by the playback coordinator.</summary>
     public sealed class PlayerViewModel : ObservableObject
     {
-        private readonly PlaybackCoordinator _playback;
+        readonly PlaybackCoordinator _playback;
 
         public PlayerViewModel(PlaybackCoordinator playback)
         {
@@ -109,7 +109,7 @@ namespace Native.Core.Features.Player
             NotifyCommands();
         }
 
-        private void NotifyCommands()
+        void NotifyCommands()
         {
             SeekCommand.NotifyCanExecuteChanged();
             PlayPauseCommand.NotifyCanExecuteChanged();

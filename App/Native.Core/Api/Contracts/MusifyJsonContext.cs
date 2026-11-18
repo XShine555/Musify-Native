@@ -50,7 +50,7 @@ namespace Native.Core.Api.Contracts
     [JsonSerializable(typeof(UserProfile))]
     [JsonSerializable(typeof(Page<UserSummary>))]
     [JsonSerializable(typeof(bool))]
-    internal partial class MusifyJsonContext : JsonSerializerContext
+    partial class MusifyJsonContext : JsonSerializerContext
     {
     }
 }

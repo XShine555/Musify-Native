@@ -7,7 +7,7 @@ namespace Native.Core.Api
     /// <summary>Picture and track upload reservations, storage transfers, and track creation.</summary>
     public sealed class UploadsApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal UploadsApi(MusifyApiHttp http) => _http = http;
 

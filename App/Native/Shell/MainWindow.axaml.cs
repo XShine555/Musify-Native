@@ -4,20 +4,21 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Native.App;
+using Native.Core.Shared;
 
 namespace Native.Shell
 {
     public partial class MainWindow : Window
     {
-        private const double CaptionControlsWidth = 138;
+        const double CaptionControlsWidth = 138;
 
-        private const double CaptionEdgeSpacing = 40;
+        const double CaptionEdgeSpacing = 40;
 
-        private const double CaptionButtonHeight = 32;
+        const double CaptionButtonHeight = 32;
 
-        private bool _hasCompletedShutdown;
+        bool _hasCompletedShutdown;
 
-        private readonly MainView _view;
+        readonly MainView _view;
 
         public MainWindow(AppComposition composition)
             : this(new MainView(composition))
@@ -39,14 +40,14 @@ namespace Native.Shell
             UpdateCaptionState();
         }
 
-        private void OnMinimizeClicked(object? sender, RoutedEventArgs eventArgs) => WindowState = WindowState.Minimized;
+        void OnMinimizeClicked(object? sender, RoutedEventArgs eventArgs) => WindowState = WindowState.Minimized;
 
-        private void OnMaximizeClicked(object? sender, RoutedEventArgs eventArgs) =>
+        void OnMaximizeClicked(object? sender, RoutedEventArgs eventArgs) =>
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
-        private void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => Close();
+        void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => Close();
 
-        private void UpdateCaptionState()
+        void UpdateCaptionState()
         {
             var maximized = WindowState == WindowState.Maximized;
 
@@ -76,7 +77,7 @@ namespace Native.Shell
                 TitleBar.IsVisible ? CaptionControlsWidth + (integrated ? CaptionEdgeSpacing : 0) : 0);
         }
 
-        private async void OnClosing(object? sender, WindowClosingEventArgs eventArgs)
+        void OnClosing(object? sender, WindowClosingEventArgs eventArgs)
         {
             if (_hasCompletedShutdown)
             {
@@ -86,14 +87,15 @@ namespace Native.Shell
             eventArgs.Cancel = true;
             IsEnabled = false;
 
+            EventTask.RunTraced("Native shutdown cleanup", CompleteShutdownAsync);
+        }
+
+        async Task CompleteShutdownAsync()
+        {
             try
             {
                 // Give listening progress a bounded opportunity to finish before the desktop lifetime ends.
                 await _view.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
-            }
-            catch (Exception error)
-            {
-                System.Diagnostics.Trace.WriteLine($"Native shutdown cleanup: {error.GetType().Name}.");
             }
             finally
             {

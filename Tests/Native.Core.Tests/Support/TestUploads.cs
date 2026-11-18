@@ -11,7 +11,7 @@ namespace Native.Core.Tests.Support
         public static UploadAsset Cover(long size, string name) =>
             new(name, "png", "image/png", size, Open(size));
 
-        private static Func<Task<Stream>> Open(long size) =>
+        static Func<Task<Stream>> Open(long size) =>
             () => Task.FromResult<Stream>(new MemoryStream(new byte[size]));
     }
 }

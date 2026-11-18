@@ -5,14 +5,14 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Core.Features.Collections;
 using Native.Features.Collections;
 using Native.Features.Library;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Features.Library
 {
-    internal static class CollectionAuditChecks
+    static class CollectionAuditChecks
     {
         public static void Run(string directory)
         {
@@ -21,7 +21,7 @@ namespace Native.VisualTests.Features.Library
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection != null);
 
             var page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -116,12 +116,12 @@ namespace Native.VisualTests.Features.Library
             Check(!dialog.IsVisible, "Pointer cancels playlist creation dialog");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Console.WriteLine(
                 "PASS: Collection metadata editing, failed-save recovery, track filtering, and playlist dialog confirmations.");
         }
 
-        private static void Wait(Window window, Func<bool> condition)
+        static void Wait(Window window, Func<bool> condition)
         {
             var started = Environment.TickCount64;
             while (!condition() && Environment.TickCount64 - started < 5000)
@@ -133,7 +133,7 @@ namespace Native.VisualTests.Features.Library
             Check(condition(), "Collection audit operation completes in time");
         }
 
-        private static void DoubleClick(Window window, Control control)
+        static void DoubleClick(Window window, Control control)
         {
             control.BringIntoView();
             VisualHarness.Pump(window);
@@ -149,7 +149,7 @@ namespace Native.VisualTests.Features.Library
             }
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

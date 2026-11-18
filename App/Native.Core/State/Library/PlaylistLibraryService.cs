@@ -133,7 +133,7 @@ namespace Native.Core.State.Library
             return addedCount;
         }
 
-        private async Task<PlaylistWriteResult> RefreshAfterChangeAsync(SessionLease lease, Playlist playlist)
+        async Task<PlaylistWriteResult> RefreshAfterChangeAsync(SessionLease lease, Playlist playlist)
         {
             var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
 

@@ -9,21 +9,21 @@ namespace Native.Core.Features.Editors
 {
     public sealed partial class TrackEditorViewModel : ObservableObject
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
-        private readonly Action _closeEditor;
+        readonly Action _closeEditor;
 
-        private string _title = string.Empty;
+        string _title = string.Empty;
 
-        private IReadOnlyList<string> _tags = [];
+        IReadOnlyList<string> _tags = [];
 
-        private bool _isSaving;
+        bool _isSaving;
 
-        private bool _isInlineLayout;
+        bool _isInlineLayout;
 
-        private UploadAsset? _coverAsset;
+        UploadAsset? _coverAsset;
 
-        private string _validationMessage = string.Empty;
+        string _validationMessage = string.Empty;
 
         public TrackEditorViewModel(LibraryViewModel library, Action closeEditor)
         {
@@ -146,14 +146,14 @@ namespace Native.Core.Features.Editors
 
         public void ClearValidation() => ValidationMessage = string.Empty;
 
-        private void NotifySaveStateChanged()
+        void NotifySaveStateChanged()
         {
             SaveCommand.NotifyCanExecuteChanged();
             OnPropertyChanged(nameof(CanSave));
             OnPropertyChanged(nameof(SaveLabel));
         }
 
-        private void NotifyTrackChanged()
+        void NotifyTrackChanged()
         {
             NotifySaveStateChanged();
             OnPropertyChanged(nameof(IsExplicit));
@@ -161,7 +161,7 @@ namespace Native.Core.Features.Editors
             OnPropertyChanged(nameof(ShowCoverPlaceholder));
         }
 
-        private async Task SaveAsync()
+        async Task SaveAsync()
         {
             if (Track is not { } track)
             {

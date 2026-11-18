@@ -20,11 +20,11 @@ namespace Native.Shared.Behaviors
 
         public const string NarrowClass = "viewport-narrow";
 
-        private const double CompactMaxWidth = 1024;
+        const double CompactMaxWidth = 1024;
 
-        private const double PhoneMaxWidth = 767;
+        const double PhoneMaxWidth = 767;
 
-        private const double NarrowMaxWidth = 600;
+        const double NarrowMaxWidth = 600;
 
         public static readonly AttachedProperty<bool> IsSourceProperty =
             AvaloniaProperty.RegisterAttached<ViewportClasses, AvaloniaObject, bool>("IsSource");
@@ -39,7 +39,7 @@ namespace Native.Shared.Behaviors
         public static readonly AttachedProperty<bool> ForceWideProperty =
             AvaloniaProperty.RegisterAttached<ViewportClasses, AvaloniaObject, bool>("ForceWide");
 
-        private static readonly AttachedProperty<IDisposable?> SubscriptionProperty =
+        static readonly AttachedProperty<IDisposable?> _subscriptionProperty =
             AvaloniaProperty.RegisterAttached<ViewportClasses, Control, IDisposable?>("Subscription");
 
         static ViewportClasses()
@@ -59,7 +59,7 @@ namespace Native.Shared.Behaviors
 
         public static void SetIsTracked(AvaloniaObject element, bool value) => element.SetValue(IsTrackedProperty, value);
 
-        private static void OnIsTrackedChanged(Control control, AvaloniaPropertyChangedEventArgs eventArgs)
+        static void OnIsTrackedChanged(Control control, AvaloniaPropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.NewValue is true)
             {
@@ -77,19 +77,19 @@ namespace Native.Shared.Behaviors
             }
         }
 
-        private static void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
+        static void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
             if (sender is Control control)
                 Subscribe(control);
         }
 
-        private static void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
+        static void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
             if (sender is Control control)
                 Unsubscribe(control);
         }
 
-        private static void Subscribe(Control control)
+        static void Subscribe(Control control)
         {
             Unsubscribe(control);
 
@@ -100,16 +100,16 @@ namespace Native.Shared.Behaviors
 
             var subscription = source.GetObservable(Visual.BoundsProperty).Subscribe(new AnonymousObserver<Rect>(bounds =>
                 Apply(control, forceWide ? double.PositiveInfinity : bounds.Width)));
-            control.SetValue(SubscriptionProperty, subscription);
+            control.SetValue(_subscriptionProperty, subscription);
         }
 
-        private static void Unsubscribe(Control control)
+        static void Unsubscribe(Control control)
         {
-            control.GetValue(SubscriptionProperty)?.Dispose();
-            control.SetValue(SubscriptionProperty, null);
+            control.GetValue(_subscriptionProperty)?.Dispose();
+            control.SetValue(_subscriptionProperty, null);
         }
 
-        private static void Apply(Control control, double width)
+        static void Apply(Control control, double width)
         {
             control.Classes.Set(WideClass, width > CompactMaxWidth);
             control.Classes.Set(CompactClass, width <= CompactMaxWidth);

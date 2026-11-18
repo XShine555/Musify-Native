@@ -9,7 +9,7 @@ namespace Native.Core.Tests.Authentication
 {
     public sealed class AuthRedirectFixture : ScenarioFixture
     {
-        private static readonly NativeAuthOptions Options = new(
+        static readonly NativeAuthOptions _options = new(
             new Uri("https://idp.test/"),
             "native-client",
             new Uri("http://127.0.0.1:17453/callback"),
@@ -22,7 +22,7 @@ namespace Native.Core.Tests.Authentication
             await CheckCancellationAsync();
         }
 
-        private async Task CheckValidCallbackAndPkceAsync()
+        async Task CheckValidCallbackAndPkceAsync()
         {
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
@@ -36,7 +36,7 @@ namespace Native.Core.Tests.Authentication
                 };
                 return Task.FromResult(callback.Uri);
             });
-            var service = new AuthenticationService(httpClient, Options, store, redirectFlow);
+            var service = new AuthenticationService(httpClient, _options, store, redirectFlow);
             var changeCount = 0;
             service.CurrentUserChanged += (_, _) => changeCount++;
 
@@ -51,7 +51,7 @@ namespace Native.Core.Tests.Authentication
             Check(tokenRequest.GetValueOrDefault("grant_type") == "authorization_code" &&
                   tokenRequest.GetValueOrDefault("code") == "authorization-code",
                 "Callback code is exchanged as an authorization-code grant");
-            Check(tokenRequest.GetValueOrDefault("redirect_uri") == Options.RedirectUri.AbsoluteUri,
+            Check(tokenRequest.GetValueOrDefault("redirect_uri") == _options.RedirectUri.AbsoluteUri,
                 "Token exchange keeps the registered redirect URI");
 
             var challengeQuery = ParseQuery(redirectFlow.AuthorizationUri!.Query);
@@ -61,11 +61,11 @@ namespace Native.Core.Tests.Authentication
                 "Authorization request and code exchange preserve PKCE S256");
             Check(
                 await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken)
-                    == $"{Options.Issuer.AbsoluteUri}\n{Options.ClientId}\nrefresh-1",
+                    == $"{_options.Issuer.AbsoluteUri}\n{_options.ClientId}\nrefresh-1",
                 "Successful sign-in persists the refresh token");
         }
 
-        private async Task CheckInvalidCallbacksAsync()
+        async Task CheckInvalidCallbacksAsync()
         {
             var wrongStateFlow = new FakeRedirectFlow((authorizationUri, redirectUri, _) =>
             {
@@ -90,11 +90,11 @@ namespace Native.Core.Tests.Authentication
                 "Callback with mismatched redirect is rejected before token exchange");
         }
 
-        private static async Task<bool> IsRejectedBeforeTokenExchangeAsync(FakeRedirectFlow redirectFlow)
+        static async Task<bool> IsRejectedBeforeTokenExchangeAsync(FakeRedirectFlow redirectFlow)
         {
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow, sessionStore: null);
+            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null);
             try
             {
                 await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -107,16 +107,16 @@ namespace Native.Core.Tests.Authentication
             return false;
         }
 
-        private async Task CheckCancellationAsync()
+        async Task CheckCancellationAsync()
         {
             var redirectFlow = new FakeRedirectFlow(async (_, _, cancellationToken) =>
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                return Options.RedirectUri;
+                return _options.RedirectUri;
             });
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow, sessionStore: null);
+            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null);
             using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
             var canceledWithoutExchange = false;
             try

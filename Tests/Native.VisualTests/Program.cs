@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
 using Native.VisualTests.Controls;
@@ -14,10 +15,10 @@ using NativeApplication = Native.App.App;
 
 namespace Native.VisualTests
 {
-    internal static class Program
+    static class Program
     {
         [STAThread]
-        private static int Main(string[] args)
+        static int Main(string[] args)
         {
             var workspaceRoot = FindNativeRoot();
             var outputDirectory = Path.GetFullPath(args.FirstOrDefault() ??
@@ -33,7 +34,7 @@ namespace Native.VisualTests
                 })
                 .SetupWithoutStarting();
 
-            Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).GetAwaiter().GetResult();
+            Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).CompleteSynchronously();
             CompositionDialogChecks.Run();
 
             if (args.Length >= 2 && args[1] == "text-colors")
@@ -172,7 +173,7 @@ namespace Native.VisualTests
 
             if (args.Length >= 3)
             {
-                var width = int.Parse(args[1]);
+                var width = int.Parse(args[1], CultureInfo.InvariantCulture);
                 var state = Enum.Parse<VisualState>(args[2], ignoreCase: true);
                 if (state == VisualState.Filled)
                     RouteCaptureChecks.CaptureFilledRoutes(width, outputDirectory);
@@ -192,7 +193,7 @@ namespace Native.VisualTests
             return 0;
         }
 
-        private static DirectoryInfo FindNativeRoot()
+        static DirectoryInfo FindNativeRoot()
         {
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
                  directory != null;

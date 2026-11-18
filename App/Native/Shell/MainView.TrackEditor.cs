@@ -1,5 +1,5 @@
-using Native.Shared.Components;
 using Native.Features.Music;
+using Native.Shared.Components;
 
 namespace Native.Shell
 {
@@ -10,7 +10,7 @@ namespace Native.Shell
     /// </summary>
     public partial class MainView
     {
-        private void ApplyTrackEditorLayout(bool isDesktop)
+        void ApplyTrackEditorLayout(bool isDesktop)
         {
             TrackEditorHost.Classes.Set("mobile", !isDesktop);
             TrackEditorHost.Width = isDesktop ? Math.Min(500, Workspace.Bounds.Width) : double.NaN;

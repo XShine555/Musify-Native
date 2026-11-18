@@ -13,9 +13,9 @@ namespace Native.Platforms.Desktop
     [SupportedOSPlatform("windows")]
     public sealed class WindowsDpapiSessionStore : ISecureSessionStore
     {
-        private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Musify.Native.Session.v1");
+        static readonly byte[] _entropy = Encoding.UTF8.GetBytes("Musify.Native.Session.v1");
 
-        private readonly string _path;
+        readonly string _path;
 
         public WindowsDpapiSessionStore(string? path)
         {
@@ -33,7 +33,7 @@ namespace Native.Platforms.Desktop
                 }
 
                 var protectedBytes = await File.ReadAllBytesAsync(_path, cancellationToken);
-                var plaintext = ProtectedData.Unprotect(protectedBytes, Entropy, DataProtectionScope.CurrentUser);
+                var plaintext = ProtectedData.Unprotect(protectedBytes, _entropy, DataProtectionScope.CurrentUser);
                 return Encoding.UTF8.GetString(plaintext);
             }
             catch (Exception exception)
@@ -56,7 +56,7 @@ namespace Native.Platforms.Desktop
                 Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
                 var protectedBytes = ProtectedData.Protect(
                     Encoding.UTF8.GetBytes(value),
-                    Entropy,
+                    _entropy,
                     DataProtectionScope.CurrentUser);
                 await File.WriteAllBytesAsync(temporaryPath, protectedBytes, cancellationToken);
                 File.Move(temporaryPath, _path, overwrite: true);
@@ -82,7 +82,7 @@ namespace Native.Platforms.Desktop
             return ValueTask.CompletedTask;
         }
 
-        private static void TryDelete(string path)
+        static void TryDelete(string path)
         {
             try
             {

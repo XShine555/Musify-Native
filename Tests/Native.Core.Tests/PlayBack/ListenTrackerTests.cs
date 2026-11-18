@@ -5,7 +5,7 @@ namespace Native.Core.Tests.PlayBack
     /// <summary>Listen progress rules with an injected clock, so every elapsed time is exact.</summary>
     public sealed class ListenTrackerTests
     {
-        private static readonly Guid ListenId = Guid.Parse("11000000-0000-0000-0000-000000000001");
+        static readonly Guid _listenId = Guid.Parse("11000000-0000-0000-0000-000000000001");
 
         [Fact]
         public async Task CountsContinuousAudibleTimeAndIgnoresPausedIntervals()
@@ -21,7 +21,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 2;
             tracker.Observe(new MediaPlaybackState(true, 2, 200, Error: null));
@@ -34,7 +34,7 @@ namespace Native.Core.Tests.PlayBack
 
             await tracker.FlushAsync();
 
-            Assert.Equal(new[] { (ListenId, 3d) }, submitted);
+            Assert.Equal(new[] { (_listenId, 3d) }, submitted);
         }
 
         [Fact]
@@ -51,7 +51,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 1;
             tracker.Observe(new MediaPlaybackState(true, 10, 200, Error: null));
@@ -75,7 +75,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 1;
             tracker.Observe(new MediaPlaybackState(true, 2.5, 200, Error: null));
@@ -99,7 +99,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 2;
             tracker.Observe(new MediaPlaybackState(true, 2, 200, Error: null));
@@ -132,7 +132,7 @@ namespace Native.Core.Tests.PlayBack
                 errors.Add,
                 () => clock);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 2;
             tracker.Observe(new MediaPlaybackState(true, 2, 200, Error: null));
@@ -184,7 +184,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 2;
             tracker.Observe(new MediaPlaybackState(true, 2, 200, Error: null));
@@ -209,7 +209,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 1;
             tracker.Observe(new MediaPlaybackState(true, 1, 200, Error: null));
@@ -235,7 +235,7 @@ namespace Native.Core.Tests.PlayBack
                 elapsedSeconds: () => clock,
                 reportError: null);
 
-            tracker.Begin(ListenId);
+            tracker.Begin(_listenId);
             tracker.Observe(new MediaPlaybackState(true, 0, 200, Error: null));
             clock = 1;
             tracker.Interrupt();

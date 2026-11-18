@@ -11,47 +11,47 @@ namespace Native.Core.ViewModels
 {
     public sealed class SearchViewModel : ObservableObject
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly Func<Track, TrackViewModel> _createTrack;
+        readonly Func<Track, TrackViewModel> _createTrack;
 
-        private readonly Func<Album, CollectionViewModel> _createAlbum;
+        readonly Func<Album, CollectionViewModel> _createAlbum;
 
-        private readonly Action<Exception> _reportError;
+        readonly Action<Exception> _reportError;
 
-        private readonly Action _clearError;
+        readonly Action _clearError;
 
-        private string _query = string.Empty;
+        string _query = string.Empty;
 
-        private string? _selectedGenre;
+        string? _selectedGenre;
 
-        private bool _isLoading;
+        bool _isLoading;
 
-        private int _trackPage;
+        int _trackPage;
 
-        private int _albumPage;
+        int _albumPage;
 
-        private int _userPage;
+        int _userPage;
 
-        private bool _hasMoreTracks;
+        bool _hasMoreTracks;
 
-        private bool _hasMoreAlbums;
+        bool _hasMoreAlbums;
 
-        private bool _hasMoreUsers;
+        bool _hasMoreUsers;
 
-        private int _searchGeneration;
+        int _searchGeneration;
 
-        private string? _committedQuery;
+        string? _committedQuery;
 
-        private string? _committedGenre;
+        string? _committedGenre;
 
-        private int _trackResultCount;
+        int _trackResultCount;
 
-        private int _albumResultCount;
+        int _albumResultCount;
 
-        private int _userResultCount;
+        int _userResultCount;
 
         public SearchViewModel(
             MusifyApiClient? api,
@@ -318,14 +318,14 @@ namespace Native.Core.ViewModels
             HasMoreUsers = page.HasNextPage;
         });
 
-        private async Task RunAsync(Func<CancellationToken, Task> action)
+        async Task RunAsync(Func<CancellationToken, Task> action)
         {
             if (!IsLoading)
                 _clearError();
 
             IsLoading = true;
 
-            using var lease = _session.Capture(cancellationToken: CancellationToken.None, requireSignedIn: false);
+            using var lease = _session.Capture(requireSignedIn: false, cancellationToken: CancellationToken.None);
             try
             {
                 await action(lease.Token);
@@ -346,20 +346,20 @@ namespace Native.Core.ViewModels
             }
         }
 
-        private static void Replace<T>(ObservableCollection<T> destination, IEnumerable<T> items)
+        static void Replace<T>(ObservableCollection<T> destination, IEnumerable<T> items)
         {
             destination.Clear();
             foreach (var item in items)
                 destination.Add(item);
         }
 
-        private static void Append<T>(ObservableCollection<T> destination, IEnumerable<T> items)
+        static void Append<T>(ObservableCollection<T> destination, IEnumerable<T> items)
         {
             foreach (var item in items)
                 destination.Add(item);
         }
 
-        private void NotifySearchContextChanged()
+        void NotifySearchContextChanged()
         {
             OnPropertyChanged(nameof(IsSearchContextCurrent));
             OnPropertyChanged(nameof(HasMoreTracks));
@@ -370,6 +370,6 @@ namespace Native.Core.ViewModels
             LoadMoreUsersCommand.NotifyCanExecuteChanged();
         }
 
-        private static string? NormalizeQuery(string query) => string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+        static string? NormalizeQuery(string query) => string.IsNullOrWhiteSpace(query) ? null : query.Trim();
     }
 }

@@ -8,15 +8,15 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models.Albums;
-using Native.Core.Models.Shared;
 using Native.Core.Models.Playlists;
-using Native.Features.Profile;
+using Native.Core.Models.Shared;
 using Native.Core.ViewModels;
 using Native.Features.Library;
+using Native.Features.Profile;
 
 namespace Native.VisualTests.Features.Library
 {
-    internal static class LibraryProfileParityChecks
+    static class LibraryProfileParityChecks
     {
         public static void Run(string directory)
         {
@@ -28,7 +28,7 @@ namespace Native.VisualTests.Features.Library
             Console.WriteLine("PASS: Desktop Library overflow, tablet Library/Profile grids and phone Profile layout.");
         }
 
-        private static void CheckDesktopLibraryScrolling(string directory)
+        static void CheckDesktopLibraryScrolling(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -62,7 +62,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckTabletLibraryGrid(string directory)
+        static void CheckTabletLibraryGrid(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -106,7 +106,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckTabletProfileGrid(string directory)
+        static void CheckTabletProfileGrid(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareProfile();
@@ -114,8 +114,7 @@ namespace Native.VisualTests.Features.Library
             var window = Show(view, 1024, 844);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Tablet profile playlist", longTitles: true);
@@ -157,7 +156,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckPhoneProfileLayout(string directory)
+        static void CheckPhoneProfileLayout(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareProfile();
@@ -165,8 +164,7 @@ namespace Native.VisualTests.Features.Library
             var window = Show(view, 390, 520);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Phone profile playlist", longTitles: true);
@@ -190,7 +188,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void CheckPhoneLibraryGrid(string directory)
+        static void CheckPhoneLibraryGrid(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -231,7 +229,7 @@ namespace Native.VisualTests.Features.Library
             Close(window, view);
         }
 
-        private static void ScrollHorizontallyToEnd(Window window, ScrollViewer scroll)
+        static void ScrollHorizontallyToEnd(Window window, ScrollViewer scroll)
         {
             var point = scroll.TranslatePoint(
                 new Point(scroll.Viewport.Width / 2, scroll.Viewport.Height / 2),
@@ -248,10 +246,10 @@ namespace Native.VisualTests.Features.Library
                 "Horizontal wheel reaches the end of the desktop playlist gallery");
         }
 
-        private static Button[] CollectionCards(ItemsControl gallery) => gallery.GetVisualDescendants().OfType<Button>()
+        static Button[] CollectionCards(ItemsControl gallery) => gallery.GetVisualDescendants().OfType<Button>()
             .Where(button => button.DataContext is CollectionViewModel).ToArray();
 
-        private static void AddPlaylists(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
+        static void AddPlaylists(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
             int count, string prefix, bool longTitles)
         {
             for (var index = 1; index <= count; index++)
@@ -274,7 +272,7 @@ namespace Native.VisualTests.Features.Library
             }
         }
 
-        private static void AddAlbums(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
+        static void AddAlbums(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
             int count, string prefix)
         {
             for (var index = 1; index <= count; index++)
@@ -297,7 +295,7 @@ namespace Native.VisualTests.Features.Library
             }
         }
 
-        private static void VerifyProfileTitleFits(Button card)
+        static void VerifyProfileTitleFits(Button card)
         {
             var details = card.GetVisualDescendants().OfType<StackPanel>()
                 .Single(panel => panel.Classes.Contains("profile-card-details"));
@@ -307,18 +305,18 @@ namespace Native.VisualTests.Features.Library
                 "Long profile collection titles remain clipped within their card details area");
         }
 
-        private static void StartPlayer(MusifyViewModel viewModel)
+        static void StartPlayer(MusifyViewModel viewModel)
         {
             var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
                 ?? throw new InvalidOperationException("The filled fixture has no playable track.");
-            track.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+            track.PlayCommand.ExecuteAsync().CompleteSynchronously();
         }
 
-        private static T Page<T>(MainView view) where T : Control =>
+        static T Page<T>(MainView view) where T : Control =>
             (view.FindControl<ContentControl>("PageHost")!.Content as T)
             ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
-        private static Window Show(MainView view, int width, int height)
+        static Window Show(MainView view, int width, int height)
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             var window = new Window { Width = width, Height = height, Content = view };
@@ -327,7 +325,7 @@ namespace Native.VisualTests.Features.Library
             return window;
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -340,14 +338,14 @@ namespace Native.VisualTests.Features.Library
             throw new TimeoutException("Library/Profile parity fixture did not become ready.");
         }
 
-        private static void Close(Window window, MainView view)
+        static void Close(Window window, MainView view)
         {
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

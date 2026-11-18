@@ -13,21 +13,21 @@ namespace Native.Core.Features.Library
 {
     public sealed class LibraryEditorViewModel : ObservableObject
     {
-        private readonly INavigationService _navigation;
+        readonly INavigationService _navigation;
 
-        private readonly Func<bool> _isLoading;
+        readonly Func<bool> _isLoading;
 
-        private readonly Func<IEnumerable<TrackViewModel>> _ownedTracks;
+        readonly Func<IEnumerable<TrackViewModel>> _ownedTracks;
 
-        private readonly Action<CollectionViewModel?> _selectCollection;
+        readonly Action<CollectionViewModel?> _selectCollection;
 
-        private readonly Func<CollectionViewModel, bool> _canEditPlaylist;
+        readonly Func<CollectionViewModel, bool> _canEditPlaylist;
 
-        private readonly Action _resetAlbumCreation;
+        readonly Action _resetAlbumCreation;
 
-        private readonly Action _albumCreationBlockChanged;
+        readonly Action _albumCreationBlockChanged;
 
-        private NativeRoute _returnRoute = NativeRoute.Library;
+        NativeRoute _returnRoute = NativeRoute.Library;
 
         public LibraryEditorViewModel(INavigationService navigation, Func<bool> isLoading,
             Func<IEnumerable<TrackViewModel>> ownedTracks, Action<CollectionViewModel?> selectCollection,
@@ -164,7 +164,7 @@ namespace Native.Core.Features.Library
 
         public void FinishAlbumCreation() => Album.ResetForCreation();
 
-        private Task OpenPlaylistEditorAsync(CollectionViewModel? collection)
+        Task OpenPlaylistEditorAsync(CollectionViewModel? collection)
         {
             if (collection is not null)
                 OpenPlaylistEditor(collection);
@@ -172,7 +172,7 @@ namespace Native.Core.Features.Library
             return Task.CompletedTask;
         }
 
-        private Task OpenTrackEditorAsync(TrackViewModel? track)
+        Task OpenTrackEditorAsync(TrackViewModel? track)
         {
             if (track is not null)
                 OpenTrackEditor(track);

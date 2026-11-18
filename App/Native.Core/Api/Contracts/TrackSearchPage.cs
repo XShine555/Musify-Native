@@ -1,6 +1,6 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record TrackSearchPage(
+    sealed record TrackSearchPage(
         IReadOnlyList<TrackSearchItem> Items,
         int PageNumber,
         int PageSize,

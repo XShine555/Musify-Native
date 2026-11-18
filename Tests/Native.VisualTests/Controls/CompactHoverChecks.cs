@@ -14,7 +14,7 @@ namespace Native.VisualTests.Controls
     /// The web's compact lists (max 1024 px) have no row hover. Hovering a row's title button must not paint a
     /// partial background in any compact table or list.
     /// </summary>
-    internal static class CompactHoverChecks
+    static class CompactHoverChecks
     {
         public static void Run()
         {
@@ -28,7 +28,7 @@ namespace Native.VisualTests.Controls
             Console.WriteLine("PASS: Compact lists show no partial hover background on title buttons.");
         }
 
-        private static void Check(int width, string page)
+        static void Check(int width, string page)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -37,7 +37,7 @@ namespace Native.VisualTests.Controls
             VisualHarness.Pump(window);
 
             if (page == "Collection")
-                fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+                fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
             else
                 VisualHarness.Navigate(view, width, page);
             VisualHarness.Pump(window);
@@ -65,7 +65,7 @@ namespace Native.VisualTests.Controls
                 throw new InvalidOperationException($"{page} at {width}px paints a hover background {brush.Color} on its title button.");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
     }
 }

@@ -51,7 +51,7 @@ namespace Native.Core.Tests.PlayBack
 
             var polling = remote.StartPollingAsync(TimeSpan.FromMilliseconds(5), cancellation.Token);
             await reachedFour.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            cancellation.Cancel();
+            await cancellation.CancelAsync();
             await polling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             Assert.Equal(2, errors.Count);

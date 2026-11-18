@@ -1,3 +1,4 @@
+using System.Globalization;
 using Native.Core.Models.Shared;
 using Native.Core.Models.Users;
 
@@ -6,7 +7,7 @@ namespace Native.Core.Api
     /// <summary>User search, profiles, and follow relationships.</summary>
     public sealed class UsersApi
     {
-        private readonly MusifyApiHttp _http;
+        readonly MusifyApiHttp _http;
 
         internal UsersApi(MusifyApiHttp http) => _http = http;
 
@@ -16,7 +17,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users?{MusifyApiHttp.BuildQuery(("usernameSearch", usernameSearch), ("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"users?{MusifyApiHttp.BuildQuery(("usernameSearch", usernameSearch), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 
@@ -35,7 +36,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users/{Uri.EscapeDataString(userId)}/followers?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"users/{Uri.EscapeDataString(userId)}/followers?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 
@@ -45,7 +46,7 @@ namespace Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users/{Uri.EscapeDataString(userId)}/following?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString()), ("pageSize", pageSize.ToString()))}",
+                $"users/{Uri.EscapeDataString(userId)}/following?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
                 authenticated: false,
                 cancellationToken);
 

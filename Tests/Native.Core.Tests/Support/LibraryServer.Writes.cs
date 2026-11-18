@@ -9,7 +9,7 @@ namespace Native.Core.Tests.Support
 {
     public sealed partial class LibraryServer
     {
-        private HttpResponseMessage Create(string[] route, string? body)
+        HttpResponseMessage Create(string[] route, string? body)
         {
             switch (route)
             {
@@ -100,7 +100,7 @@ namespace Native.Core.Tests.Support
             }
         }
 
-        private HttpResponseMessage Update(string[] route, string? body)
+        HttpResponseMessage Update(string[] route, string? body)
         {
             switch (route)
             {
@@ -163,7 +163,7 @@ namespace Native.Core.Tests.Support
             }
         }
 
-        private HttpResponseMessage ChangeImage(string[] route, string? body)
+        HttpResponseMessage ChangeImage(string[] route, string? body)
         {
             var imageKey = $"pictures/{JsonDocument.Parse(body!).RootElement.GetProperty("imageIntentId").GetGuid():N}";
 
@@ -193,7 +193,7 @@ namespace Native.Core.Tests.Support
             }
         }
 
-        private HttpResponseMessage Remove(string[] route)
+        HttpResponseMessage Remove(string[] route)
         {
             switch (route)
             {
@@ -217,11 +217,11 @@ namespace Native.Core.Tests.Support
             }
         }
 
-        private static DateTime Now => DateTime.UnixEpoch;
+        static DateTime Now => DateTime.UnixEpoch;
 
-        private Track? TrackById(Guid id) => FindTrack(id);
+        Track? TrackById(Guid id) => FindTrack(id);
 
-        private List<Track> PlaylistTracksFor(Guid playlistId)
+        List<Track> PlaylistTracksFor(Guid playlistId)
         {
             if (!PlaylistTracks.TryGetValue(playlistId, out var tracks))
                 PlaylistTracks[playlistId] = tracks = [];
@@ -229,17 +229,17 @@ namespace Native.Core.Tests.Support
             return tracks;
         }
 
-        private static string Text(JsonElement element, string property) =>
+        static string Text(JsonElement element, string property) =>
             element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
                 ? value.GetString()!
                 : string.Empty;
 
-        private static string? Optional(JsonElement element, string property) =>
+        static string? Optional(JsonElement element, string property) =>
             element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
                 ? value.GetString()
                 : null;
 
-        private static IEnumerable<string> StringArray(JsonElement element, string property)
+        static IEnumerable<string> StringArray(JsonElement element, string property)
         {
             if (!element.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.Array)
                 yield break;

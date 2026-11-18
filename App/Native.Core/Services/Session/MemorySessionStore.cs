@@ -3,7 +3,7 @@ namespace Native.Core.Services.Session
     /// <summary>Store that persists nothing. Used on platforms without a supported secure store and in tests.</summary>
     public sealed class MemorySessionStore : ISecureSessionStore
     {
-        private string? _value;
+        string? _value;
 
         public ValueTask<string?> LoadAsync(CancellationToken cancellationToken) => ValueTask.FromResult(_value);
 

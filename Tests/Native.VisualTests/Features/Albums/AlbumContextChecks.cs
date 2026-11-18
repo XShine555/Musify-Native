@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -7,26 +9,24 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using System.Collections;
-using System.Text.Json;
-using Native.Shared.Components;
 using Native;
 using Native.Core.Models.Albums;
 using Native.Core.ViewModels;
 using Native.Features.Albums;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Features.Albums
 {
-    internal static class AlbumContextChecks
+    static class AlbumContextChecks
     {
-        private sealed record MenuStyleSample(string Element, string? Text, string? ControlForeground,
+        sealed record MenuStyleSample(string Element, string? Text, string? ControlForeground,
             string? TextForeground, string? PresenterForeground, string? Background, double EffectiveOpacity,
             double FontSize, double Height, double Width, string? IconKind, double? IconSize, string? TextTrimming);
 
-        private sealed record MenuVisualSample(string ParentText, string Type, string? Name, string? Text,
+        sealed record MenuVisualSample(string ParentText, string Type, string? Name, string? Text,
             double X, double Y, double Width, double Height);
 
-        private sealed record SubmenuSurfaceSample(string? PopupType, string? ChildType, string? BorderName,
+        sealed record SubmenuSurfaceSample(string? PopupType, string? ChildType, string? BorderName,
             string? Background, string? Bounds);
 
         public static void Run(string directory)
@@ -191,12 +191,12 @@ namespace Native.VisualTests.Features.Albums
                 "Adding an album to a playlist leaves the album gallery open");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Console.WriteLine(
                 "PASS: Album actions open on click, dismiss on Escape, and use the fixture playlist endpoint.");
         }
 
-        private static IEnumerable<MenuItem> Flatten(IEnumerable items)
+        static IEnumerable<MenuItem> Flatten(IEnumerable items)
         {
             foreach (var item in items.OfType<MenuItem>())
             {
@@ -207,7 +207,7 @@ namespace Native.VisualTests.Features.Albums
             }
         }
 
-        private static string? MenuHeaderText(MenuItem item) => item.Header switch
+        static string? MenuHeaderText(MenuItem item) => item.Header switch
         {
             string text => text,
             TextBlock block => block.Text,
@@ -215,7 +215,7 @@ namespace Native.VisualTests.Features.Albums
             _ => null
         };
 
-        private static List<MenuStyleSample> CaptureMenuStyles(ContextMenu menu, IEnumerable<MenuItem> items)
+        static List<MenuStyleSample> CaptureMenuStyles(ContextMenu menu, IEnumerable<MenuItem> items)
         {
             var samples = new List<MenuStyleSample>();
             var rootBorder = menu.GetVisualDescendants().OfType<Border>().FirstOrDefault();
@@ -243,7 +243,7 @@ namespace Native.VisualTests.Features.Albums
             return samples;
         }
 
-        private static List<MenuVisualSample> CaptureMenuVisuals(IEnumerable<MenuItem> items)
+        static List<MenuVisualSample> CaptureMenuVisuals(IEnumerable<MenuItem> items)
         {
             var samples = new List<MenuVisualSample>();
             foreach (var item in items)
@@ -265,7 +265,7 @@ namespace Native.VisualTests.Features.Albums
             return samples;
         }
 
-        private static void WriteFocusDiagnostics(Window window, ContextMenu menu, IEnumerable<MenuItem> items,
+        static void WriteFocusDiagnostics(Window window, ContextMenu menu, IEnumerable<MenuItem> items,
             string directory, string name)
         {
             var focused = window.FocusManager?.GetFocusedElement();
@@ -294,7 +294,7 @@ namespace Native.VisualTests.Features.Albums
                 new JsonSerializerOptions { WriteIndented = true }));
         }
 
-        private static SubmenuSurfaceSample CaptureSubmenuSurface(MenuItem menuItem)
+        static SubmenuSurfaceSample CaptureSubmenuSurface(MenuItem menuItem)
         {
             var popup = menuItem.GetVisualDescendants().OfType<Popup>().FirstOrDefault(item => item.IsOpen);
             var child = popup?.Child as Control;
@@ -303,7 +303,7 @@ namespace Native.VisualTests.Features.Albums
                 border == null ? null : ColorOf(border.Background), border?.Bounds.Size.ToString());
         }
 
-        private static void CheckMenuStyle(IReadOnlyCollection<MenuStyleSample> samples, string element, string? text,
+        static void CheckMenuStyle(IReadOnlyCollection<MenuStyleSample> samples, string element, string? text,
             string? foreground, string? background, double? opacity,
             double? fontSize, double? height)
         {
@@ -327,13 +327,13 @@ namespace Native.VisualTests.Features.Albums
                     $"Menu '{text}' row height is {sample.Height:0.0}; expected {height:0.0}");
         }
 
-        private static double EffectiveOpacity(Control control) =>
+        static double EffectiveOpacity(Control control) =>
             control.GetVisualAncestors()
                 .OfType<Control>()
                 .Append(control)
                 .Aggregate(1d, (value, ancestor) => value * ancestor.Opacity);
 
-        private static string? ColorOf(IBrush? brush) => brush switch
+        static string? ColorOf(IBrush? brush) => brush switch
         {
             SolidColorBrush solid when solid.Color.A == byte.MaxValue =>
                 $"#{solid.Color.R:X2}{solid.Color.G:X2}{solid.Color.B:X2}",
@@ -342,7 +342,7 @@ namespace Native.VisualTests.Features.Albums
             _ => brush.ToString()
         };
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             var topLevel = TopLevel.GetTopLevel(control) ?? window;
             var point = control.TranslatePoint(
@@ -355,7 +355,7 @@ namespace Native.VisualTests.Features.Albums
             VisualHarness.Pump(window);
         }
 
-        private static void MovePointer(Window window, Control control)
+        static void MovePointer(Window window, Control control)
         {
             var topLevel = TopLevel.GetTopLevel(control) ?? window;
             var point = control.TranslatePoint(
@@ -365,7 +365,7 @@ namespace Native.VisualTests.Features.Albums
             VisualHarness.Pump(window);
         }
 
-        private static void CaptureTopLevel(TopLevel topLevel, string directory, string name)
+        static void CaptureTopLevel(TopLevel topLevel, string directory, string name)
         {
             topLevel.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
@@ -379,7 +379,7 @@ namespace Native.VisualTests.Features.Albums
             frame.Save(Path.Combine(directory, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -393,7 +393,7 @@ namespace Native.VisualTests.Features.Albums
             throw new InvalidOperationException("Album context fixture did not finish loading.");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

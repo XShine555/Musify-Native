@@ -122,8 +122,9 @@ namespace Native.Core.Tests.Features.Albums
 
             Assert.True(host.ViewModel.HasError);
             Assert.Contains("no longer in your library", host.ViewModel.ErrorMessage, StringComparison.Ordinal);
-            Assert.Empty(host.Server.Requests.Where(request =>
-                request.Method == HttpMethod.Post && request.Path.Contains("/albums/", StringComparison.Ordinal)));
+            Assert.DoesNotContain(
+                host.Server.Requests,
+                request => request.Method == HttpMethod.Post && request.Path.Contains("/albums/", StringComparison.Ordinal));
         }
     }
 }

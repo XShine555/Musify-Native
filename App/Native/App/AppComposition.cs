@@ -16,28 +16,31 @@ namespace Native.App
 {
     public sealed class AppComposition : IAsyncDisposable
     {
-        private readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-        private readonly MusifyViewModel _viewModel;
+        readonly MusifyViewModel _viewModel;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly LibraryStore _libraryStore;
+        readonly LibraryStore _libraryStore;
 
-        private readonly object _lifecycleLock = new();
+        readonly AuthenticationService? _ownedAuthentication;
 
-        private AvaloniaDialogService? _dialogService;
+        readonly object _lifecycleLock = new();
 
-        private IFilePickerService? _filePickerService;
+        AvaloniaDialogService? _dialogService;
 
-        private Task? _disposeTask;
+        IFilePickerService? _filePickerService;
 
-        private bool _disposed;
+        Task? _disposeTask;
 
-        private AppComposition(HttpClient httpClient, SessionState session, LibraryStore libraryStore,
-            MusifyViewModel viewModel, INavigationService navigationService,
+        bool _disposed;
+
+        AppComposition(HttpClient httpClient, AuthenticationService? ownedAuthentication, SessionState session,
+            LibraryStore libraryStore, MusifyViewModel viewModel, INavigationService navigationService,
             IUiDispatcher uiDispatcher)
         {
+            _ownedAuthentication = ownedAuthentication;
             _httpClient = httpClient;
             _session = session;
             _libraryStore = libraryStore;
@@ -64,8 +67,7 @@ namespace Native.App
             var navigation = new NavigationService();
             var dispatcher = new AvaloniaUiDispatcher();
             IMediaPlayback? playback = null;
-            MusifyViewModel? viewModel = null;
-            RemoteQueueClient? remoteQueue = null;
+            AuthenticationService? authentication = null;
             SessionState? session = null;
             LibraryStore? libraryStore = null;
             try
@@ -81,35 +83,44 @@ namespace Native.App
                 {
                     session = new SessionState(null);
                     libraryStore = new LibraryStore(null, session);
-                    viewModel = CreateViewModel(null, session, libraryStore, playback, null, dispatcher, navigation);
+                    var offlineViewModel = CreateViewModel(null, session, libraryStore, playback, null, dispatcher, navigation);
 
-                    return new AppComposition(httpClient, session, libraryStore, viewModel, navigation, dispatcher);
+                    return new AppComposition(
+                        httpClient,
+                        ownedAuthentication: null,
+                        session,
+                        libraryStore,
+                        offlineViewModel,
+                        navigation,
+                        dispatcher);
                 }
 
-                var authentication = new AuthenticationService(httpClient, null, SecureSessionStoreFactory.Create(),
+                authentication = new AuthenticationService(httpClient, null, SecureSessionStoreFactory.Create(),
                     AuthenticationRedirectFlowFactory.Create());
 
                 session = new SessionState(authentication);
                 var api = new MusifyApiClient(httpClient, options, authentication);
-                remoteQueue = new RemoteQueueClient(httpClient, options, authentication);
+                var remoteQueue = new RemoteQueueClient(httpClient, options, authentication);
                 libraryStore = new LibraryStore(api, session);
-                viewModel = CreateViewModel(api, session, libraryStore, playback, remoteQueue, dispatcher, navigation);
+                var viewModel = CreateViewModel(api, session, libraryStore, playback, remoteQueue, dispatcher, navigation);
 
-                return new AppComposition(httpClient, session, libraryStore, viewModel, navigation, dispatcher);
+                return new AppComposition(
+                    httpClient,
+                    authentication,
+                    session,
+                    libraryStore,
+                    viewModel,
+                    navigation,
+                    dispatcher);
             }
             catch
             {
-                if (viewModel is not null)
-                    viewModel.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                else
-                {
-                    if (remoteQueue is not null)
-                        remoteQueue.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                    playback?.Dispose();
-                }
-
+                // Startup failed before any work began, so only synchronous resources are released here. The remote
+                // queue client has started nothing and the failure ends startup, so its asynchronous disposal is skipped.
+                playback?.Dispose();
                 libraryStore?.Dispose();
                 session?.Dispose();
+                authentication?.Dispose();
                 httpClient.Dispose();
 
                 throw;
@@ -124,10 +135,17 @@ namespace Native.App
             var store = new LibraryStore(api, session);
             var viewModel = CreateViewModel(api, session, store, playback, remoteQueue, uiDispatcher, navigationService);
 
-            return new AppComposition(ownedHttpClient, session, store, viewModel, navigationService, uiDispatcher);
+            return new AppComposition(
+                ownedHttpClient,
+                ownedAuthentication: null,
+                session,
+                store,
+                viewModel,
+                navigationService,
+                uiDispatcher);
         }
 
-        private static MusifyViewModel CreateViewModel(MusifyApiClient? api, SessionState session, LibraryStore library,
+        static MusifyViewModel CreateViewModel(MusifyApiClient? api, SessionState session, LibraryStore library,
             IMediaPlayback playback, RemoteQueueClient? remoteQueue, IUiDispatcher dispatcher,
             INavigationService navigation) =>
             new(api, playback, session, library, new TrackLibraryService(api, session, library),
@@ -158,7 +176,7 @@ namespace Native.App
             }
         }
 
-        private async Task DisposeCoreAsync()
+        async Task DisposeCoreAsync()
         {
             _dialogService?.Dispose();
             try
@@ -169,6 +187,7 @@ namespace Native.App
             {
                 _libraryStore.Dispose();
                 _session.Dispose();
+                _ownedAuthentication?.Dispose();
                 _httpClient.Dispose();
             }
         }

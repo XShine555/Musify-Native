@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -6,16 +7,15 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using System.Text.Json;
 using Native;
-using Native.Shared.Components;
 using Native.Core.Models.Uploads;
 using Native.Core.ViewModels;
 using Native.Features.Editors;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Features.Editors
 {
-    internal static class UploadAuditChecks
+    static class UploadAuditChecks
     {
         public static void Run(string directory)
         {
@@ -157,7 +157,7 @@ namespace Native.VisualTests.Features.Editors
                 }
 
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
             }
 
             VerifyFailedDraftRemoval(390, 520);
@@ -166,7 +166,7 @@ namespace Native.VisualTests.Features.Editors
                 "PASS: Upload rows wrap dense genres, preserve title editing, and keep final inline actions reachable.");
         }
 
-        private static void VerifyGenreSelection(Window window, GenrePicker picker)
+        static void VerifyGenreSelection(Window window, GenrePicker picker)
         {
             var add = picker.GetVisualDescendants().OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == "Add genre");
@@ -191,7 +191,7 @@ namespace Native.VisualTests.Features.Editors
             Check(picker.SelectedGenres.Count == 0, "Pointer removal updates the genre selection");
         }
 
-        private static void VerifyFailedDraftRemoval(int width, int height)
+        static void VerifyFailedDraftRemoval(int width, int height)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -242,10 +242,10 @@ namespace Native.VisualTests.Features.Editors
             Check(!uploadPage.Batch.Drafts.Contains(draft), "Confirm removes the failed draft locally");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             control.BringIntoView();
             VisualHarness.Pump(window);
@@ -259,7 +259,7 @@ namespace Native.VisualTests.Features.Editors
             VisualHarness.Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> condition, string message)
+        static void Wait(Window window, Func<bool> condition, string message)
         {
             var started = Environment.TickCount64;
             while (!condition() && Environment.TickCount64 - started < 5000)
@@ -271,7 +271,7 @@ namespace Native.VisualTests.Features.Editors
             Check(condition(), message);
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

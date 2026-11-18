@@ -6,17 +6,17 @@ namespace Native.Shell.Services
 {
     public sealed class AvaloniaDialogService : IDialogService, IDisposable
     {
-        private readonly object _sync = new();
+        readonly object _sync = new();
 
-        private readonly ContentControl _host;
+        readonly ContentControl _host;
 
-        private readonly IUiDispatcher _dispatcher;
+        readonly IUiDispatcher _dispatcher;
 
-        private readonly Action<bool> _setBackgroundState;
+        readonly Action<bool> _setBackgroundState;
 
-        private ConfirmationRequest? _active;
+        ConfirmationRequest? _active;
 
-        private bool _disposed;
+        bool _disposed;
 
         public AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, Action<bool> setBackgroundState)
         {
@@ -85,7 +85,9 @@ namespace Native.Shell.Services
                 request.SetRegistration(registration);
             }
 
+#pragma warning disable VSTHRD003 // The request completes this task from its own panel and cancellation callbacks.
             return request.Result.Task;
+#pragma warning restore VSTHRD003
         }
 
         public void Dispose()
@@ -115,31 +117,31 @@ namespace Native.Shell.Services
             }
         }
 
-        private void Finish(ConfirmationRequest request, bool confirmed)
+        void Finish(ConfirmationRequest request, bool confirmed)
         {
             lock (_sync)
                 request.Resolve(confirmed && !_disposed);
             request.Cleanup();
         }
 
-        private void Forget(ConfirmationRequest request)
+        void Forget(ConfirmationRequest request)
         {
             lock (_sync)
                 if (ReferenceEquals(_active, request))
                     _active = null;
         }
 
-        private sealed class ConfirmationRequest(ConfirmationPanel panel)
+        sealed class ConfirmationRequest(ConfirmationPanel panel)
         {
-            private int _resolved;
+            int _resolved;
 
-            private int _cleaned;
+            int _cleaned;
 
-            private int _released;
+            int _released;
 
-            private CancellationTokenRegistration _registration;
+            CancellationTokenRegistration _registration;
 
-            private bool _hasRegistration;
+            bool _hasRegistration;
 
             public ConfirmationPanel Panel { get; } = panel;
 
@@ -185,7 +187,7 @@ namespace Native.Shell.Services
                 OnCleaned = null;
             }
 
-            private void ReleaseHandlersAndRegistration()
+            void ReleaseHandlersAndRegistration()
             {
                 if (Interlocked.Exchange(ref _released, 1) != 0)
                     return;

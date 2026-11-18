@@ -7,12 +7,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Core.Models.Tracks;
-using Native.Features.Profile;
 using Native.Core.ViewModels;
+using Native.Features.Profile;
 
 namespace Native.VisualTests.Features.Profile
 {
-    internal static class ProfileAuditChecks
+    static class ProfileAuditChecks
     {
         public static void Run(string directory)
         {
@@ -25,7 +25,7 @@ namespace Native.VisualTests.Features.Profile
             Console.WriteLine("PASS: Profile created songs preview, See all/back pointer flow, and full-list scrolling.");
         }
 
-        private static void CheckEmptyVisitorFollow(int width, int height, string directory)
+        static void CheckEmptyVisitorFollow(int width, int height, string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareVisitorProfile();
@@ -36,8 +36,7 @@ namespace Native.VisualTests.Features.Profile
             Pump(window);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("profile-visitor", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
 
             var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -74,11 +73,11 @@ namespace Native.VisualTests.Features.Profile
             Require((string?)followButton.Content == "Follow", "Unfollowing restores the header action label");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
 
-        private static void CheckSongsFlow(int width, int height, string directory)
+        static void CheckSongsFlow(int width, int height, string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             fixture.PrepareProfile();
@@ -89,13 +88,12 @@ namespace Native.VisualTests.Features.Profile
             Pump(window);
             Wait(window, () => !fixture.ViewModel.IsBusy);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
 
             var playableTrack = fixture.ViewModel.Library.MyTracks.FirstOrDefault(track => track.CanPlay)
                 ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
-            playableTrack.PlayCommand.ExecuteAsync().GetAwaiter().GetResult();
+            playableTrack.PlayCommand.ExecuteAsync().CompleteSynchronously();
             for (var index = 1; index <= 30; index++)
                 fixture.Profile.ProfileTracks.Add(CreateTrack($"Audit profile song {index}"));
             Pump(window);
@@ -170,11 +168,11 @@ namespace Native.VisualTests.Features.Profile
             }
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
 
-        private static TrackViewModel CreateTrack(string title)
+        static TrackViewModel CreateTrack(string title)
         {
             var now = DateTime.UtcNow;
             var track = new Track(Guid.NewGuid(), title, "Visual Audit", "Completed", 180, 0, now, now,
@@ -190,7 +188,7 @@ namespace Native.VisualTests.Features.Profile
                 canSelectQueueEntry: null);
         }
 
-        private static bool IsInside(ScrollViewer scroll, Control control)
+        static bool IsInside(ScrollViewer scroll, Control control)
         {
             var origin = control.TranslatePoint(default, scroll)!.Value;
             return origin.X >= 0 && origin.Y >= 0
@@ -198,7 +196,7 @@ namespace Native.VisualTests.Features.Profile
                    && origin.Y + control.Bounds.Height <= scroll.Viewport.Height + 1;
         }
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             control.BringIntoView();
             Pump(window);
@@ -212,7 +210,7 @@ namespace Native.VisualTests.Features.Profile
             Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -225,13 +223,13 @@ namespace Native.VisualTests.Features.Profile
             throw new TimeoutException("Profile audit fixture did not become ready.");
         }
 
-        private static void Pump(Window window)
+        static void Pump(Window window)
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

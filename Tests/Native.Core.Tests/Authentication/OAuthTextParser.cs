@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Native.Core.Tests.Authentication
 {
-    internal static class OAuthTextParser
+    static class OAuthTextParser
     {
         public static Dictionary<string, string> ParseQuery(string query) => ParsePairs(query.TrimStart('?'));
 
@@ -15,7 +15,7 @@ namespace Native.Core.Tests.Authentication
         public static string S256Challenge(string verifier) =>
             Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
 
-        private static Dictionary<string, string> ParsePairs(string text) =>
+        static Dictionary<string, string> ParsePairs(string text) =>
             text.Split('&', StringSplitOptions.RemoveEmptyEntries)
                 .Select(pair => pair.Split('=', 2))
                 .ToDictionary(

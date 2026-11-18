@@ -3,9 +3,9 @@ using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Profile
 {
-    internal sealed class ProfileHandler : HttpMessageHandler
+    sealed class ProfileHandler : HttpMessageHandler
     {
-        private const string EmptyPage =
+        const string EmptyPage =
             """{"items":[],"pageNumber":1,"pageSize":50,"pageCount":0,"totalItemCount":0,"hasPreviousPage":false,"hasNextPage":false}""";
 
         public TaskCompletionSource ProfileARequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

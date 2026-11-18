@@ -6,9 +6,9 @@ using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Home
 {
-    internal sealed class HomeHandler(IReadOnlyList<Track> history, IReadOnlyList<Mix> mixes) : HttpMessageHandler
+    sealed class HomeHandler(IReadOnlyList<Track> history, IReadOnlyList<Mix> mixes) : HttpMessageHandler
     {
-        private int _historyRequests;
+        int _historyRequests;
 
         public IReadOnlyList<Track>? FirstHistoryTracks { get; init; }
 
@@ -54,7 +54,7 @@ namespace Native.Core.Tests.Features.Home
             };
         }
 
-        private static string SerializeTracks(IEnumerable<Track> tracks) => "[" + string.Join(",", tracks.Select(track =>
+        static string SerializeTracks(IEnumerable<Track> tracks) => "[" + string.Join(",", tracks.Select(track =>
             $$"""{"id":"{{track.Id:D}}","title":"{{track.Title}}","artist":"{{track.Artist}}","audioStatus":"{{track.AudioStatus}}","duration":{{track.Duration}},"listensCount":{{track.ListensCount}},"createdAt":"{{track.CreatedAt:O}}","updatedAt":"{{track.UpdatedAt:O}}","ownerUserId":"{{track.OwnerUserId}}","tags":[],"isExplicit":{{track.IsExplicit.ToString().ToLowerInvariant()}}}""")) + "]";
     }
 }

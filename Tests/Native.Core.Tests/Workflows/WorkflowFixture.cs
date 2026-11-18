@@ -105,7 +105,7 @@ namespace Native.Core.Tests.Workflows
                     uploadAudio),
                 navigateToMusic: false,
                 token: TestContext.Current.CancellationToken);
-            await handler.UploadRequested.Task;
+            await handler.UploadRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
             await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             await uploading.WaitAsync(TimeSpan.FromSeconds(3));
 
@@ -118,7 +118,7 @@ namespace Native.Core.Tests.Workflows
             var delayedStream = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.StreamDelay = delayedStream.Task;
             var playTask = viewModel.ExploreTracks[0].PlayCommand.ExecuteAsync();
-            await handler.StreamRequested.Task;
+            await handler.StreamRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
             await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedStream.SetResult();
             await playTask;
@@ -132,7 +132,7 @@ namespace Native.Core.Tests.Workflows
             var delayedLibrary = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.LibraryDelay = delayedLibrary.Task;
             var refreshTask = viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
-            await handler.LibraryRequested.Task;
+            await handler.LibraryRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
             await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedLibrary.SetResult();
             await refreshTask;
@@ -157,7 +157,7 @@ namespace Native.Core.Tests.Workflows
             await RunAccountChangeCheckAsync();
         }
 
-        private async Task RunAccountChangeCheckAsync()
+        async Task RunAccountChangeCheckAsync()
         {
             var accountAuth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             var delayedHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -184,7 +184,7 @@ namespace Native.Core.Tests.Workflows
                 "Account change invalidates a successful Home response before its UI-dispatched handler runs");
         }
 
-        private static string StatusLabel(string status)
+        static string StatusLabel(string status)
         {
             var track = new Track(
                 Guid.NewGuid(),

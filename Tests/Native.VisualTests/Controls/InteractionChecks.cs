@@ -9,12 +9,12 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Shared.Components;
 using Native.Features.Editors;
+using Native.Shared.Components;
 
 namespace Native.VisualTests.Controls
 {
-    internal static class InteractionChecks
+    static class InteractionChecks
     {
         public static void Run(string outputDirectory)
         {
@@ -110,7 +110,7 @@ namespace Native.VisualTests.Controls
                 window.MouseMove(new Point(1, 1), RawInputModifiers.None);
                 window.MouseUp(new Point(1, 1), MouseButton.Left);
                 window.Close();
-                root.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                root.DisposeAsync().CompleteSynchronously();
             }
 
             VerifyButtonAndSelectStates();
@@ -118,7 +118,7 @@ namespace Native.VisualTests.Controls
             Console.WriteLine("PASS: Input focus, text selection, multilingual typing, multiline fields and button states in both themes.");
         }
 
-        private static void VerifyButtonAndSelectStates()
+        static void VerifyButtonAndSelectStates()
         {
             var panel = new StackPanel { Margin = new Thickness(32), Spacing = 16 };
             foreach (var kind in new[] { "primary-action", "secondary-action", "icon-button", "text-action" })
@@ -195,7 +195,7 @@ namespace Native.VisualTests.Controls
             window.Close();
         }
 
-        private static void VerifySearchDebounce()
+        static void VerifySearchDebounce()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var topBar = new TopBar { DataContext = fixture.ViewModel };
@@ -240,13 +240,13 @@ namespace Native.VisualTests.Controls
             window.Close();
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);
         }
 
-        private static void Save(Window window, string directory, string name)
+        static void Save(Window window, string directory, string name)
         {
             VisualHarness.Pump(window);
             using var bitmap = new RenderTargetBitmap(new PixelSize(1360, 844), new Vector(96, 96));

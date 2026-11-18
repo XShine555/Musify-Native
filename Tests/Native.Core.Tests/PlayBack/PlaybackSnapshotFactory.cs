@@ -12,7 +12,7 @@ namespace Native.Core.Tests.PlayBack
     /// Builds valid queue snapshots for scripted remote responses. Entry <c>n</c> plays track <c>n</c>, so tests can
     /// refer to both by one number. Every track is 123 seconds long.
     /// </summary>
-    internal static class PlaybackSnapshotFactory
+    static class PlaybackSnapshotFactory
     {
         public const double TrackDuration = 123;
 

@@ -10,7 +10,7 @@ namespace Native.Core.Features.Albums
     /// <summary>The albums page state: the album cards, and the playlists an album can be added to.</summary>
     public sealed class AlbumsViewModel : ObservableObject
     {
-        private readonly LibraryViewModel _library;
+        readonly LibraryViewModel _library;
 
         public AlbumsViewModel(LibraryViewModel library)
         {
@@ -33,7 +33,7 @@ namespace Native.Core.Features.Albums
         public Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId) =>
             _library.AddAlbumToPlaylistAsync(albumId, playlistId, token: CancellationToken.None);
 
-        private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName == nameof(LibraryViewModel.HasAlbums))
                 OnPropertyChanged(nameof(HasAlbums));

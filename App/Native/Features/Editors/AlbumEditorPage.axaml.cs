@@ -4,15 +4,16 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Native.Core.Features.Library;
 using Native.Core.Services.Ui;
+using Native.Core.Shared;
 using Native.Core.ViewModels;
 
 namespace Native.Features.Editors
 {
     public partial class AlbumEditorPage : UserControl
     {
-        private Bitmap? _preview;
+        Bitmap? _preview;
 
-        private CancellationTokenSource? _filePickerCancellation;
+        CancellationTokenSource? _filePickerCancellation;
 
         public IFilePickerService? FilePickerService { get; set; }
 
@@ -32,7 +33,7 @@ namespace Native.Features.Editors
 
         // Mirrors the web's wrapping flex row: the 190 px search sits to the right of the title when both fit,
         // and drops under it (left-aligned) when the panel is narrow.
-        private void UpdateSongHeading()
+        void UpdateSongHeading()
         {
             const double searchWidth = 190, gap = 16;
             var titleWidth = AvailableSongsTitle.DesiredSize.Width;
@@ -55,19 +56,24 @@ namespace Native.Features.Editors
             SongSearchSurface.Margin = new Thickness(0, fitsOnOneLine ? 0 : gap, 0, 0);
         }
 
-        private void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Album.AddSong(track);
         }
 
-        private void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Album.RemoveSong(track);
         }
 
-        private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnChooseCoverClicked), ChooseCoverAsync);
+        }
+
+        async Task ChooseCoverAsync()
         {
             if (FilePickerService is not { } filePicker)
                 return;

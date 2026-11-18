@@ -6,41 +6,41 @@ using Native.Core.Services.Session;
 namespace Native.Core.Auth
 {
     /// <summary>Signs the user in with OIDC and PKCE, keeps the access token current, and restores a saved session.</summary>
-    public sealed class AuthenticationService : IAuthenticationSession
+    public sealed class AuthenticationService : IAuthenticationSession, IDisposable
     {
-        private static readonly TimeSpan CallbackTimeout = TimeSpan.FromMinutes(5);
+        static readonly TimeSpan _callbackTimeout = TimeSpan.FromMinutes(5);
 
-        private static readonly TimeSpan TokenRefreshMargin = TimeSpan.FromMinutes(1);
+        static readonly TimeSpan _tokenRefreshMargin = TimeSpan.FromMinutes(1);
 
-        private const int MinimumTokenLifetimeSeconds = 30;
+        const int MinimumTokenLifetimeSeconds = 30;
 
-        private readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-        private readonly NativeAuthOptions? _options;
+        readonly NativeAuthOptions? _options;
 
-        private readonly string? _configurationError;
+        readonly string? _configurationError;
 
-        private readonly IAuthenticationRedirectFlow? _redirectFlow;
+        readonly IAuthenticationRedirectFlow? _redirectFlow;
 
-        private readonly RefreshTokenStore _refreshTokenStore;
+        readonly RefreshTokenStore _refreshTokenStore;
 
-        private readonly TokenEndpointClient _tokenEndpoint;
+        readonly TokenEndpointClient _tokenEndpoint;
 
-        private readonly UserInfoClient _userInfo;
+        readonly UserInfoClient _userInfo;
 
-        private readonly SemaphoreSlim _tokenLock = new(1, 1);
+        readonly SemaphoreSlim _tokenLock = new(1, 1);
 
-        private bool _restoreAttempted;
+        bool _restoreAttempted;
 
-        private OidcMetadata? _metadata;
+        OidcMetadata? _metadata;
 
-        private string? _accessToken;
+        string? _accessToken;
 
-        private string? _refreshToken;
+        string? _refreshToken;
 
-        private DateTimeOffset _accessTokenExpiresAt;
+        DateTimeOffset _accessTokenExpiresAt;
 
-        private PkceRequest? _pendingRequest;
+        PkceRequest? _pendingRequest;
 
         public AuthenticationService(
             HttpClient httpClient,
@@ -70,6 +70,8 @@ namespace Native.Core.Auth
                 }
             }
         }
+
+        public void Dispose() => _tokenLock.Dispose();
 
         public AuthenticatedUser? CurrentUser { get; private set; }
 
@@ -123,7 +125,7 @@ namespace Native.Core.Auth
                 return null;
             }
 
-            if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(TokenRefreshMargin))
+            if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(_tokenRefreshMargin))
             {
                 return _accessToken;
             }
@@ -131,7 +133,7 @@ namespace Native.Core.Auth
             await _tokenLock.WaitAsync(cancellationToken);
             try
             {
-                if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(TokenRefreshMargin))
+                if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(_tokenRefreshMargin))
                 {
                     return _accessToken;
                 }
@@ -246,7 +248,7 @@ namespace Native.Core.Auth
             CurrentUserChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        private async Task LaunchBrowserAndWaitForCallbackAsync(Uri authorizeUri, CancellationToken cancellationToken)
+        async Task LaunchBrowserAndWaitForCallbackAsync(Uri authorizeUri, CancellationToken cancellationToken)
         {
             var redirectFlow = _redirectFlow
                 ?? throw new InvalidOperationException("An authentication redirect flow is not configured.");
@@ -254,12 +256,12 @@ namespace Native.Core.Auth
             var callbackUri = await redirectFlow.WaitForCallbackAsync(
                 authorizeUri,
                 _options!.RedirectUri,
-                CallbackTimeout,
+                _callbackTimeout,
                 cancellationToken);
             await CompleteSignInAsync(callbackUri, cancellationToken);
         }
 
-        private async Task CompleteSignInAsync(Uri callbackUri, CancellationToken cancellationToken)
+        async Task CompleteSignInAsync(Uri callbackUri, CancellationToken cancellationToken)
         {
             var pending = _pendingRequest;
 
@@ -299,7 +301,7 @@ namespace Native.Core.Auth
             CurrentUserChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        private void ApplyTokens(TokenResponse tokens)
+        void ApplyTokens(TokenResponse tokens)
         {
             _accessToken = tokens.AccessToken;
             _refreshToken = tokens.RefreshToken ?? _refreshToken;
@@ -307,7 +309,7 @@ namespace Native.Core.Auth
                 Math.Max(tokens.ExpiresInSeconds, MinimumTokenLifetimeSeconds));
         }
 
-        private async Task ClearSessionAsync()
+        async Task ClearSessionAsync()
         {
             ResetTokens();
             await _refreshTokenStore.ClearAsync();
@@ -315,7 +317,7 @@ namespace Native.Core.Auth
             CurrentUserChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        private void ResetTokens()
+        void ResetTokens()
         {
             _accessToken = null;
             _refreshToken = null;
@@ -323,7 +325,7 @@ namespace Native.Core.Auth
             CurrentUser = null;
         }
 
-        private async Task PersistRefreshTokenAsync()
+        async Task PersistRefreshTokenAsync()
         {
             if (string.IsNullOrWhiteSpace(_refreshToken) || _options == null)
             {
@@ -333,7 +335,7 @@ namespace Native.Core.Auth
             await _refreshTokenStore.SaveAsync(_refreshToken, _options);
         }
 
-        private void EnsureConfigured()
+        void EnsureConfigured()
         {
             if (_options == null)
             {

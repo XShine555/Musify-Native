@@ -149,7 +149,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private void UpdateVisualProperties()
+        void UpdateVisualProperties()
         {
             if (IconBadge is null || ActionButton is null)
                 return;

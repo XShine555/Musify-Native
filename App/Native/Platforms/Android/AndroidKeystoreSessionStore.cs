@@ -16,21 +16,21 @@ namespace Native.Platforms.Android
     /// </summary>
     public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
     {
-        private const string KeystoreProvider = "AndroidKeyStore";
+        const string KeystoreProvider = "AndroidKeyStore";
 
-        private const string KeyAlias = "com.musify.app.session";
+        const string KeyAlias = "com.musify.app.session";
 
-        private const string PreferencesName = "musify_session";
+        const string PreferencesName = "musify_session";
 
-        private const string CiphertextKey = "ciphertext";
+        const string CiphertextKey = "ciphertext";
 
-        private const string IvKey = "iv";
+        const string IvKey = "iv";
 
-        private const string Transformation = "AES/GCM/NoPadding";
+        const string Transformation = "AES/GCM/NoPadding";
 
-        private const int TagLengthBits = 128;
+        const int TagLengthBits = 128;
 
-        private static readonly object Gate = new();
+        static readonly object Gate = new();
 
         public ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
@@ -111,7 +111,7 @@ namespace Native.Platforms.Android
             return ValueTask.CompletedTask;
         }
 
-        private static void Remove()
+        static void Remove()
         {
             try
             {
@@ -129,12 +129,12 @@ namespace Native.Platforms.Android
             }
         }
 
-        private static void ClearPreferences() => GetPreferences().Edit()!.Clear()!.Commit();
+        static void ClearPreferences() => GetPreferences().Edit()!.Clear()!.Commit();
 
-        private static ISharedPreferences GetPreferences() =>
+        static ISharedPreferences GetPreferences() =>
             Application.Context.GetSharedPreferences(PreferencesName, FileCreationMode.Private)!;
 
-        private static IKey? GetKey(bool createIfMissing)
+        static IKey? GetKey(bool createIfMissing)
         {
             var keyStore = KeyStore.GetInstance(KeystoreProvider)!;
             keyStore.Load(null);

@@ -1,6 +1,6 @@
 namespace Native.Core.Api.Contracts
 {
-    internal sealed record TrackUploadUrls(
+    sealed record TrackUploadUrls(
         Guid PictureIntentId,
         Guid AudioIntentId,
         string PictureUploadUrl,

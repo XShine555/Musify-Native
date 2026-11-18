@@ -10,19 +10,19 @@ namespace Native.Core.Features.Library
 {
     public sealed class LibraryProjection
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly Func<TrackViewModel, Task> _playTrack;
+        readonly Func<TrackViewModel, Task> _playTrack;
 
-        private readonly Func<TrackViewModel, Task> _toggleLike;
+        readonly Func<TrackViewModel, Task> _toggleLike;
 
-        private readonly Func<CollectionViewModel, Task> _openCollection;
+        readonly Func<CollectionViewModel, Task> _openCollection;
 
-        private readonly Func<CollectionViewModel, Task> _playCollection;
+        readonly Func<CollectionViewModel, Task> _playCollection;
 
-        private readonly Func<string, string?> _artistForOwner;
+        readonly Func<string, string?> _artistForOwner;
 
-        private readonly List<WeakReference<TrackViewModel>> _trackRows = [];
+        readonly List<WeakReference<TrackViewModel>> _trackRows = [];
 
         public LibraryProjection(MusifyApiClient? api, Func<TrackViewModel, Task> playTrack,
             Func<TrackViewModel, Task> toggleLike, Func<CollectionViewModel, Task> openCollection,
@@ -182,7 +182,7 @@ namespace Native.Core.Features.Library
                 target.RemoveAt(target.Count - 1);
         }
 
-        private static bool SameTrack(Track left, Track right) =>
+        static bool SameTrack(Track left, Track right) =>
             left.Id == right.Id
             && left.Title == right.Title
             && left.Artist == right.Artist
@@ -195,7 +195,7 @@ namespace Native.Core.Features.Library
             && left.IsExplicit == right.IsExplicit
             && left.Tags.SequenceEqual(right.Tags);
 
-        private static bool SamePlaylist(Playlist left, Playlist right) =>
+        static bool SamePlaylist(Playlist left, Playlist right) =>
             left.Id == right.Id
             && left.Name == right.Name
             && left.Description == right.Description
@@ -207,7 +207,7 @@ namespace Native.Core.Features.Library
             && left.UpdatedAt == right.UpdatedAt
             && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds);
 
-        private static bool SameAlbum(Album left, Album right) =>
+        static bool SameAlbum(Album left, Album right) =>
             left.Id == right.Id
             && left.Title == right.Title
             && left.Description == right.Description

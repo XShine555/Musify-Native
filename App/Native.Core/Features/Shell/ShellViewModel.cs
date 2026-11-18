@@ -9,17 +9,17 @@ namespace Native.Core.Features.Shell
     /// </summary>
     public sealed class ShellViewModel : ObservableObject
     {
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly Action _errorChanged;
+        readonly Action _errorChanged;
 
-        private readonly Action _loadingChanged;
+        readonly Action _loadingChanged;
 
-        private int _loadingCount;
+        int _loadingCount;
 
-        private string _errorMessage = string.Empty;
+        string _errorMessage = string.Empty;
 
-        private bool _isLoading;
+        bool _isLoading;
 
         public ShellViewModel(SessionState session, Action errorChanged, Action loadingChanged)
         {

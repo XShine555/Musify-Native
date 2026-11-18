@@ -10,17 +10,17 @@ namespace Native.Core.Api
     /// Shared transport for the Musify resource clients: base address, bearer token, source-generated JSON contracts,
     /// and status-code errors. Each request method is generic over its contract, so no reflection is involved.
     /// </summary>
-    internal sealed class MusifyApiHttp
+    sealed class MusifyApiHttp
     {
         public const int DefaultPageSize = 50;
 
-        private const string EmptyBodyMessage = "The Musify API returned an empty response body.";
+        const string EmptyBodyMessage = "The Musify API returned an empty response body.";
 
-        private static readonly HttpClient StorageHttpClient = new();
+        static readonly HttpClient _storageHttpClient = new();
 
-        private readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-        private readonly IAccessTokenProvider? _tokenProvider;
+        readonly IAccessTokenProvider? _tokenProvider;
 
         public MusifyApiHttp(HttpClient httpClient, MusifyApiOptions options, IAccessTokenProvider? tokenProvider)
         {
@@ -108,7 +108,7 @@ namespace Native.Core.Api
             request.Content = new StreamContent(content);
             request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
 
-            using var response = await StorageHttpClient.SendAsync(
+            using var response = await _storageHttpClient.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);
@@ -121,7 +121,7 @@ namespace Native.Core.Api
                 values.Where(value => value.Value != null)
                     .Select(value => $"{Uri.EscapeDataString(value.Key)}={Uri.EscapeDataString(value.Value!)}"));
 
-        private async Task<T> SendJsonForResultAsync<T>(
+        async Task<T> SendJsonForResultAsync<T>(
             HttpMethod method,
             string path,
             object body,
@@ -135,7 +135,7 @@ namespace Native.Core.Api
                 ?? throw new InvalidDataException(EmptyBodyMessage);
         }
 
-        private async Task<HttpResponseMessage> SendJsonAsync(
+        async Task<HttpResponseMessage> SendJsonAsync(
             HttpMethod method,
             string path,
             object body,
@@ -152,7 +152,7 @@ namespace Native.Core.Api
             return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         }
 
-        private async Task<HttpRequestMessage> CreateRequestAsync(
+        async Task<HttpRequestMessage> CreateRequestAsync(
             HttpMethod method,
             string path,
             bool authenticated,
@@ -187,7 +187,7 @@ namespace Native.Core.Api
             }
         }
 
-        private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             if (response.IsSuccessStatusCode)
             {
@@ -199,7 +199,7 @@ namespace Native.Core.Api
                 $"Musify request failed with HTTP {(int)response.StatusCode}.");
         }
 
-        private static string ToSizeValue(CoverSize size) => size switch
+        static string ToSizeValue(CoverSize size) => size switch
         {
             CoverSize.Small => "small",
             CoverSize.Medium => "medium",
@@ -207,6 +207,6 @@ namespace Native.Core.Api
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
         };
 
-        private static JsonTypeInfo<T> TypeInfo<T>() => (JsonTypeInfo<T>)MusifyJsonContext.Default.GetTypeInfo(typeof(T))!;
+        static JsonTypeInfo<T> TypeInfo<T>() => (JsonTypeInfo<T>)MusifyJsonContext.Default.GetTypeInfo(typeof(T))!;
     }
 }

@@ -16,27 +16,27 @@ namespace Native.Core.Features.Collections
     /// </summary>
     public sealed class CollectionDetailViewModel : ObservableObject
     {
-        private const string DescriptionPlaceholder = "Add a description";
+        const string DescriptionPlaceholder = "Add a description";
 
-        private CollectionViewModel? _collection;
+        CollectionViewModel? _collection;
 
-        private Guid? _playlistPendingDelete;
+        Guid? _playlistPendingDelete;
 
-        private bool _isActive;
+        bool _isActive;
 
-        private string _searchText = string.Empty;
+        string _searchText = string.Empty;
 
-        private string _trackCountText = string.Empty;
+        string _trackCountText = string.Empty;
 
-        private string _durationText = string.Empty;
+        string _durationText = string.Empty;
 
-        private string _descriptionText = string.Empty;
+        string _descriptionText = string.Empty;
 
-        private string _metadataValidationMessage = string.Empty;
+        string _metadataValidationMessage = string.Empty;
 
-        private string _deleteConfirmationMessage = string.Empty;
+        string _deleteConfirmationMessage = string.Empty;
 
-        private bool _isDeleteConfirmationOpen;
+        bool _isDeleteConfirmationOpen;
 
         public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks,
             ICommand exploreCommand)
@@ -227,16 +227,16 @@ namespace Native.Core.Features.Collections
             return Library.DeletePlaylistAsync(playlistId, CancellationToken.None);
         }
 
-        private static string ToDescriptionText(string value) =>
+        static string ToDescriptionText(string value) =>
             string.IsNullOrWhiteSpace(value) ? DescriptionPlaceholder : value;
 
-        private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName == nameof(LibraryViewModel.SelectedCollection))
                 SetCollection(Library.SelectedCollection);
         }
 
-        private void SetCollection(CollectionViewModel? collection)
+        void SetCollection(CollectionViewModel? collection)
         {
             if (_collection is not null)
                 _collection.Tracks.CollectionChanged -= OnTracksChanged;
@@ -250,13 +250,13 @@ namespace Native.Core.Features.Collections
             OnPropertyChanged(nameof(Collection));
         }
 
-        private void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+        void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
         {
             RefreshCollectionMetadata();
             RefreshTracks();
         }
 
-        private void RefreshCollectionMetadata()
+        void RefreshCollectionMetadata()
         {
             if (_collection is null)
             {
@@ -280,7 +280,7 @@ namespace Native.Core.Features.Collections
             OnPropertyChanged(nameof(ShowDescriptionAfterEdit));
         }
 
-        private void RefreshTracks()
+        void RefreshTracks()
         {
             DisplayedTracks.Clear();
 

@@ -92,7 +92,7 @@ namespace Native.Core.Tests.Features.Queue
             Assert.True(host.ViewModel.Queue.IsEmpty);
         }
 
-        private static async Task<ViewModelHost> CreateSignedInHostAsync()
+        static async Task<ViewModelHost> CreateSignedInHostAsync()
         {
             var server = new LibraryServer();
             server.SearchTracks.AddRange([

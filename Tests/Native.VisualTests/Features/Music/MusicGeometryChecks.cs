@@ -13,7 +13,7 @@ using Native.Features.Music;
 
 namespace Native.VisualTests.Features.Music
 {
-    internal static class MusicGeometryChecks
+    static class MusicGeometryChecks
     {
         public static void Run(string directory)
         {
@@ -116,11 +116,11 @@ namespace Native.VisualTests.Features.Music
 
                 VisualHarness.Capture(window, directory, $"native-music-geometry-{width}x844");
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
             }
         }
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -133,13 +133,13 @@ namespace Native.VisualTests.Features.Music
             throw new TimeoutException("Music geometry fixture did not become ready.");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);
         }
 
-        private static void CheckCellsDoNotOverlap(Grid summary, string message)
+        static void CheckCellsDoNotOverlap(Grid summary, string message)
         {
             var cells = summary.Children.OfType<Control>()
                 .Where(control => control.IsVisible && control.Bounds.Width > 0 && !control.Classes.Contains("row-hover"))
@@ -153,7 +153,7 @@ namespace Native.VisualTests.Features.Music
             }
         }
 
-        private static void CheckWideRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
+        static void CheckWideRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
             ScrollViewer scroll)
         {
             var wheelPoint = scroll.TranslatePoint(
@@ -194,11 +194,11 @@ namespace Native.VisualTests.Features.Music
             Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id, "Wide song row Space playback uses keyboard input");
         }
 
-        private static Grid FindWideSummary(MusicPage page, Guid trackId) => page.GetVisualDescendants().OfType<Grid>()
+        static Grid FindWideSummary(MusicPage page, Guid trackId) => page.GetVisualDescendants().OfType<Grid>()
             .Single(grid => grid.Name == "MusicTrackWideSummary"
                             && grid.DataContext is TrackViewModel item && item.Id == trackId);
 
-        private static void CheckCompactRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
+        static void CheckCompactRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
             ScrollViewer scroll)
         {
             var wheelPoint = scroll.TranslatePoint(

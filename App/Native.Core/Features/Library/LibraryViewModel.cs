@@ -19,41 +19,41 @@ namespace Native.Core.Features.Library
 {
     public sealed class LibraryViewModel : ObservableObject, IDisposable
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
-        private readonly LibraryStore _store;
+        readonly LibraryStore _store;
 
-        private readonly TrackLibraryService _tracks;
+        readonly TrackLibraryService _tracks;
 
-        private readonly PlaylistLibraryService _playlists;
+        readonly PlaylistLibraryService _playlists;
 
-        private readonly AlbumLibraryService _albums;
+        readonly AlbumLibraryService _albums;
 
-        private readonly IUiDispatcher _dispatcher;
+        readonly IUiDispatcher _dispatcher;
 
-        private readonly INavigationService _navigation;
+        readonly INavigationService _navigation;
 
-        private readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoading;
+        readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoading;
 
-        private readonly Action<Exception> _setError;
+        readonly Action<Exception> _setError;
 
-        private readonly Action _clearError;
+        readonly Action _clearError;
 
-        private readonly Func<string> _getErrorMessage;
+        readonly Func<string> _getErrorMessage;
 
-        private readonly Func<bool> _isApplicationLoading;
+        readonly Func<bool> _isApplicationLoading;
 
-        private readonly LibraryProjection _projection;
+        readonly LibraryProjection _projection;
 
-        private LibrarySnapshot _snapshot;
+        LibrarySnapshot _snapshot;
 
-        private CollectionViewModel? _selectedCollection;
+        CollectionViewModel? _selectedCollection;
 
-        private string _albumActionMessage = string.Empty;
+        string _albumActionMessage = string.Empty;
 
-        private bool _disposed;
+        bool _disposed;
 
         public LibraryViewModel(
             MusifyApiClient? api,
@@ -98,7 +98,7 @@ namespace Native.Core.Features.Library
 
             var playlistEditor = new PlaylistEditorViewModel(this);
             var albumEditor = new AlbumEditorViewModel(this);
-            var trackEditor = new TrackEditorViewModel(this, () => Editor.CancelEditorCommand.Execute(null));
+            var trackEditor = new TrackEditorViewModel(this, CancelEditor);
             Editor = new LibraryEditorViewModel(
                 navigation,
                 isApplicationLoading,
@@ -214,7 +214,7 @@ namespace Native.Core.Features.Library
 
         public bool IsLiked(Guid trackId) => _snapshot.IsLiked(trackId);
 
-        public SessionLease CaptureWriteLease(CancellationToken token) => _session.Capture(token, requireSignedIn: true);
+        public SessionLease CaptureWriteLease(CancellationToken token) => _session.Capture(requireSignedIn: true, token);
 
         public void ApplyCurrentSnapshot() => ApplySnapshot(_store.Snapshot);
 
@@ -225,11 +225,16 @@ namespace Native.Core.Features.Library
 
             await _runLoading(async token =>
             {
-                using var lease = _session.Capture(token, requireSignedIn: false);
+                using var lease = _session.Capture(requireSignedIn: false, token);
                 var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
                 lease.ThrowIfStale();
                 Replace(AvailableGenres, genres);
             }, CancellationToken.None);
+        }
+
+        void CancelEditor()
+        {
+            Editor.CancelEditorCommand.Execute(null);
         }
 
         public void NotifyApplicationLoadingChanged()
@@ -267,18 +272,18 @@ namespace Native.Core.Features.Library
 
             return _runLoading(async token =>
             {
-                using var lease = _session.Capture(token, requireSignedIn: false);
+                using var lease = _session.Capture(requireSignedIn: false, token);
                 await OpenCollectionAsync(collection, lease);
             }, CancellationToken.None);
         }
 
-        public Task CreatePlaylistAsync(PlaylistWriteRequest request, CancellationToken token) => RunWrite(async lease =>
+        public Task CreatePlaylistAsync(PlaylistWriteRequest request, CancellationToken token) => RunWriteAsync(async lease =>
         {
             var result = await _playlists.CreateAsync(lease, request);
             FinishPlaylistEdit();
             if (result.RefreshError is not null)
                 _setError(result.RefreshError);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task CreatePlaylistWithCoverAsync(
             string name,
@@ -286,18 +291,18 @@ namespace Native.Core.Features.Library
             string visibility,
             PictureUploadRequest picture,
             Stream content,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             var result = await _playlists.CreateWithCoverAsync(lease, name, description, visibility, picture, content);
             FinishPlaylistEdit();
             if (result.RefreshError is not null)
                 _setError(result.RefreshError);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task ChangePlaylistAsync(
             Guid id,
             ChangePlaylistRequest request,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (!HasPlaylist(lease, id))
                 return;
@@ -315,14 +320,14 @@ namespace Native.Core.Features.Library
             await OpenCollectionAsync(item, lease);
             if (result.RefreshError is not null)
                 _setError(result.RefreshError);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task ChangePlaylistWithCoverAsync(
             Guid id,
             ChangePlaylistRequest request,
             PictureUploadRequest picture,
             Stream content,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (!HasPlaylist(lease, id))
                 return;
@@ -340,7 +345,7 @@ namespace Native.Core.Features.Library
             await OpenCollectionAsync(item, lease);
             if (result.RefreshError is not null)
                 _setError(result.RefreshError);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public async Task DeletePlaylistAsync(Guid id, CancellationToken token)
         {
@@ -348,7 +353,7 @@ namespace Native.Core.Features.Library
             await DeletePlaylistAsync(id, lease);
         }
 
-        public Task DeletePlaylistAsync(Guid id, SessionLease lease) => RunWrite(async _ =>
+        public Task DeletePlaylistAsync(Guid id, SessionLease lease) => RunWriteAsync(async _ =>
         {
             if (!HasPlaylist(lease, id))
                 return;
@@ -359,36 +364,36 @@ namespace Native.Core.Features.Library
 
             SelectedCollection = null;
             _navigation.Navigate(NativeRoute.Library, recordHistory: true);
-        }, lease.Token, lease);
+        }, lease, lease.Token);
 
         public Task AddTrackToPlaylistAsync(
             Guid playlistId,
             Guid trackId,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (!HasPlaylist(lease, playlistId))
                 return;
 
             await _playlists.AddTrackAsync(lease, playlistId, trackId);
             await OpenCollectionAsync(Playlists.FirstOrDefault(p => p.Playlist?.Id == playlistId), lease);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task RemoveTrackFromPlaylistAsync(
             Guid playlistId,
             Guid trackId,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (!HasPlaylist(lease, playlistId))
                 return;
 
             await _playlists.RemoveTrackAsync(lease, playlistId, trackId);
             await OpenCollectionAsync(Playlists.FirstOrDefault(p => p.Playlist?.Id == playlistId), lease);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task AddAlbumToPlaylistAsync(
             Guid albumId,
             Guid playlistId,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             AlbumActionMessage = string.Empty;
 
@@ -401,23 +406,23 @@ namespace Native.Core.Features.Library
             AlbumActionMessage = count == 0
                 ? $"«{album.Title}» ya estaba en «{playlist.Name}»."
                 : $"Se añadió «{album.Title}» a «{playlist.Name}».";
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task UploadTrackAsync(
             TrackUploadRequest request,
-            CancellationToken token,
-            bool navigateToMusic) => RunWrite(async lease =>
+            bool navigateToMusic,
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             await _tracks.UploadAsync(lease, request);
             if (navigateToMusic)
                 _navigation.Navigate(NativeRoute.Music, recordHistory: true);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task SubmitUploadAsync(TrackUploadRequest request, CancellationToken token) =>
-            UploadTrackAsync(request, token, navigateToMusic: true);
+            UploadTrackAsync(request, navigateToMusic: true, token);
 
         public Task ChangeTrackAsync(Guid id, ChangeTrackRequest request, CancellationToken token) =>
-            RunWrite(async lease => await _tracks.ChangeAsync(lease, id, request), token, suppliedLease: null);
+            RunWriteAsync(async lease => await _tracks.ChangeAsync(lease, id, request), suppliedLease: null, token);
 
         public Task ChangeTrackWithCoverAsync(
             Guid id,
@@ -425,16 +430,16 @@ namespace Native.Core.Features.Library
             PictureUploadRequest picture,
             Stream content,
             CancellationToken token) =>
-            RunWrite(
+            RunWriteAsync(
                 async lease => await _tracks.ChangeWithCoverAsync(lease, id, request, picture, content),
-                token,
-                suppliedLease: null);
+                suppliedLease: null,
+                token);
 
-        public Task DeleteTrackAsync(Guid id, CancellationToken token) => RunWrite(async lease =>
+        public Task DeleteTrackAsync(Guid id, CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (HasOwnedTrack(lease, id))
                 await _tracks.DeleteAsync(lease, id);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task CreateAlbumWithCoverAsync(
             string title,
@@ -443,7 +448,7 @@ namespace Native.Core.Features.Library
             PictureUploadRequest picture,
             Stream content,
             IReadOnlyCollection<Guid>? selected,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             var trackIds = selected
                 ?? MyTracks
@@ -484,39 +489,39 @@ namespace Native.Core.Features.Library
             _navigation.Navigate(NativeRoute.Albums, recordHistory: true);
             if (result.RefreshError is not null)
                 _setError(result.RefreshError);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task ChangeAlbumAsync(
             Guid id,
             ChangeAlbumRequest request,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (HasAlbum(lease, id))
                 await _albums.ChangeAsync(lease, id, request);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task ChangeAlbumWithCoverAsync(
             Guid id,
             ChangeAlbumRequest request,
             PictureUploadRequest picture,
             Stream content,
-            CancellationToken token) => RunWrite(async lease =>
+            CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (HasAlbum(lease, id))
                 await _albums.ChangeWithCoverAsync(lease, id, request, picture, content);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
-        public Task DeleteAlbumAsync(Guid id, CancellationToken token) => RunWrite(async lease =>
+        public Task DeleteAlbumAsync(Guid id, CancellationToken token) => RunWriteAsync(async lease =>
         {
             if (HasAlbum(lease, id))
                 await _albums.DeleteAsync(lease, id);
-        }, token, suppliedLease: null);
+        }, suppliedLease: null, token);
 
         public Task AddTrackToAlbumAsync(Guid albumId, Guid trackId, CancellationToken token) =>
-            RunWrite(async lease => await _albums.AddTrackAsync(lease, albumId, trackId), token, suppliedLease: null);
+            RunWriteAsync(async lease => await _albums.AddTrackAsync(lease, albumId, trackId), suppliedLease: null, token);
 
         public Task RemoveTrackFromAlbumAsync(Guid albumId, Guid trackId, CancellationToken token) =>
-            RunWrite(async lease => await _albums.RemoveTrackAsync(lease, albumId, trackId), token, suppliedLease: null);
+            RunWriteAsync(async lease => await _albums.RemoveTrackAsync(lease, albumId, trackId), suppliedLease: null, token);
 
         public void Dispose()
         {
@@ -527,12 +532,12 @@ namespace Native.Core.Features.Library
             _store.SnapshotChanged -= OnSnapshotChanged;
         }
 
-        private Task RunWrite(
+        Task RunWriteAsync(
             Func<SessionLease, Task> action,
-            CancellationToken token,
-            SessionLease? suppliedLease) => _runLoading(async loadingToken =>
+            SessionLease? suppliedLease,
+            CancellationToken token) => _runLoading(async loadingToken =>
         {
-            var lease = suppliedLease ?? _session.Capture(loadingToken, requireSignedIn: true);
+            var lease = suppliedLease ?? _session.Capture(requireSignedIn: true, loadingToken);
             try
             {
                 lease.ThrowIfStale();
@@ -550,14 +555,14 @@ namespace Native.Core.Features.Library
             }
         }, token);
 
-        private async Task ToggleLikeAsync(TrackViewModel row) => await RunWrite(async lease =>
+        async Task ToggleLikeAsync(TrackViewModel row) => await RunWriteAsync(async lease =>
         {
             var liked = await _store.ToggleLikeAsync(lease, row.Track);
             lease.ThrowIfStale();
             _projection.SetLikeState(row.Id, liked);
-        }, CancellationToken.None, suppliedLease: null);
+        }, suppliedLease: null, CancellationToken.None);
 
-        private void OnSnapshotChanged(LibrarySnapshot snapshot)
+        void OnSnapshotChanged(LibrarySnapshot snapshot)
         {
             if (!_store.IsCurrentSnapshot(snapshot))
                 return;
@@ -569,7 +574,7 @@ namespace Native.Core.Features.Library
             });
         }
 
-        private void ApplySnapshot(LibrarySnapshot snapshot)
+        void ApplySnapshot(LibrarySnapshot snapshot)
         {
             if (!_store.IsCurrentSnapshot(snapshot))
                 return;
@@ -619,14 +624,14 @@ namespace Native.Core.Features.Library
             RemoveTrackFromSelectedPlaylistCommand.NotifyCanExecuteChanged();
         }
 
-        private async Task<IReadOnlyList<Track>> LoadMixTracksAsync(Guid id, CancellationToken token)
+        async Task<IReadOnlyList<Track>> LoadMixTracksAsync(Guid id, CancellationToken token)
         {
             var mix = await _api!.Listening.GetMixAsync(id, token);
 
             return await Task.WhenAll(mix.Items.Select(item => _api.Tracks.GetTrackAsync(item.TrackId, token)));
         }
 
-        private async Task LoadCollectionTracksAsync(CollectionViewModel? collection, SessionLease lease)
+        async Task LoadCollectionTracksAsync(CollectionViewModel? collection, SessionLease lease)
         {
             if (collection is null || _api is null)
                 return;
@@ -634,9 +639,9 @@ namespace Native.Core.Features.Library
             lease.ThrowIfStale();
 
             IReadOnlyList<Track> loaded = collection.Playlist is { } playlist
-                ? await FetchPages(page => _api.Playlists.GetPlaylistTracksAsync(playlist.Id, page, 50, lease.Token))
+                ? await FetchPagesAsync(page => _api.Playlists.GetPlaylistTracksAsync(playlist.Id, page, 50, lease.Token))
                 : collection.Album is { } album
-                    ? await FetchPages(page => _api.Albums.GetAlbumTracksAsync(album.Id, page, 50, lease.Token))
+                    ? await FetchPagesAsync(page => _api.Albums.GetAlbumTracksAsync(album.Id, page, 50, lease.Token))
                     : collection.Mix is { } mix
                         ? await LoadMixTracksAsync(mix.Id, lease.Token)
                         : [];
@@ -645,7 +650,7 @@ namespace Native.Core.Features.Library
             LibraryProjection.Reconcile(collection.Tracks, _projection.ProjectTracks(collection.Tracks, loaded, _snapshot));
         }
 
-        private async Task OpenCollectionAsync(CollectionViewModel? collection, SessionLease lease)
+        async Task OpenCollectionAsync(CollectionViewModel? collection, SessionLease lease)
         {
             if (collection is null)
                 return;
@@ -658,12 +663,12 @@ namespace Native.Core.Features.Library
             await LoadCollectionTracksAsync(collection, lease);
         }
 
-        private void FinishPlaylistEdit()
+        void FinishPlaylistEdit()
         {
             Editor.FinishPlaylistEdit();
         }
 
-        private bool IsCurrentLibrary(SessionLease lease)
+        bool IsCurrentLibrary(SessionLease lease)
         {
             var snapshot = _store.Snapshot;
             return _store.IsCurrentSnapshot(snapshot)
@@ -671,23 +676,23 @@ namespace Native.Core.Features.Library
                 && snapshot.SessionGeneration == lease.Generation;
         }
 
-        private bool HasPlaylist(SessionLease lease, Guid id) =>
+        bool HasPlaylist(SessionLease lease, Guid id) =>
             IsCurrentLibrary(lease) && _store.Snapshot.Playlists.Any(item => item.Playlist.Id == id);
 
-        private bool HasAlbum(SessionLease lease, Guid id) =>
+        bool HasAlbum(SessionLease lease, Guid id) =>
             IsCurrentLibrary(lease) && _store.Snapshot.Albums.Any(item => item.Id == id);
 
-        private bool HasOwnedTrack(SessionLease lease, Guid id) =>
+        bool HasOwnedTrack(SessionLease lease, Guid id) =>
             IsCurrentLibrary(lease)
             && _store.Snapshot.OwnedTracks.Any(item => item.Id == id && item.OwnerUserId == lease.UserId);
 
-        private static string FormatDuration(IEnumerable<TrackViewModel> tracks)
+        static string FormatDuration(IEnumerable<TrackViewModel> tracks)
         {
             var seconds = (int)tracks.Sum(t => Math.Max(0, t.Track.Duration));
             return $"{seconds / 60} min {seconds % 60:00} s";
         }
 
-        private static async Task<IReadOnlyList<T>> FetchPages<T>(Func<int, Task<Page<T>>> fetch)
+        static async Task<IReadOnlyList<T>> FetchPagesAsync<T>(Func<int, Task<Page<T>>> fetch)
         {
             var items = new List<T>();
             for (var pageNumber = 1; pageNumber <= 1000; pageNumber++)
@@ -704,7 +709,7 @@ namespace Native.Core.Features.Library
             throw new InvalidDataException("The Musify API returned more than 1000 pages.");
         }
 
-        private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
+        static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
         {
             target.Clear();
             foreach (var item in items)

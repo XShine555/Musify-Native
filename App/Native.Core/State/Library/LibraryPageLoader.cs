@@ -5,11 +5,11 @@ using Native.Core.State.Session;
 
 namespace Native.Core.State.Library
 {
-    internal sealed class LibraryPageLoader(MusifyApiClient api)
+    sealed class LibraryPageLoader(MusifyApiClient api)
     {
         public const int PageSize = 50;
 
-        private const int MaximumPages = 1000;
+        const int MaximumPages = 1000;
 
         public async Task<LibraryReadResult> LoadLibraryAsync(SessionLease lease)
         {
@@ -174,7 +174,7 @@ namespace Native.Core.State.Library
         public static Task<LibraryLoadSection<T>> TryLoadAsync<T>(SessionLease lease, Func<Task<T>> operation) =>
             TryLoadCoreAsync(lease, operation);
 
-        private static async Task<LibraryLoadSection<T>> TryLoadCoreAsync<T>(SessionLease lease, Func<Task<T>> operation)
+        static async Task<LibraryLoadSection<T>> TryLoadCoreAsync<T>(SessionLease lease, Func<Task<T>> operation)
         {
             try
             {
@@ -195,6 +195,6 @@ namespace Native.Core.State.Library
             }
         }
 
-        private sealed record PlaylistSummaryItem(PlaylistSummary? Summary, Exception? Error);
+        sealed record PlaylistSummaryItem(PlaylistSummary? Summary, Exception? Error);
     }
 }

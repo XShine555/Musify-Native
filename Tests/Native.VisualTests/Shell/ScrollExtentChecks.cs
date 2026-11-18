@@ -7,7 +7,7 @@ using Native;
 namespace Native.VisualTests.Shell
 {
     /// <summary>Reports, per page, whether a ScrollViewer has more content than its viewport.</summary>
-    internal static class ScrollExtentChecks
+    static class ScrollExtentChecks
     {
         public static void Run(VisualState state)
         {
@@ -33,7 +33,7 @@ namespace Native.VisualTests.Shell
                             Console.WriteLine($"    child {child.GetType().Name} {(child as Control)?.Name} visible={child.IsVisible} h={child.Bounds.Height:0.#}");
 
                     window.Close();
-                    view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    view.DisposeAsync().CompleteSynchronously();
                 }
         }
     }

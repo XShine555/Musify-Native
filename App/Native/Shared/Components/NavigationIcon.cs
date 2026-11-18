@@ -14,9 +14,9 @@ namespace Native.Shared.Components
         public static readonly StyledProperty<bool> IsActiveProperty =
             AvaloniaProperty.Register<NavigationIcon, bool>(nameof(IsActive));
 
-        private readonly MusifyIcon _outline = new() { Size = 24 };
+        readonly MusifyIcon _outline = new() { Size = 24 };
 
-        private readonly MusifyIcon _filled = new() { Size = 24, Opacity = 0 };
+        readonly MusifyIcon _filled = new() { Size = 24, Opacity = 0 };
 
         public string Kind
         {
@@ -61,7 +61,7 @@ namespace Native.Shared.Components
                 UpdateIcons();
         }
 
-        private void UpdateIcons()
+        void UpdateIcons()
         {
             _outline.Kind = Kind;
             _filled.Kind = Kind + "Active";

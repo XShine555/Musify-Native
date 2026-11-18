@@ -9,7 +9,7 @@ namespace Native.Features.Profile
 {
     public partial class UserProfilePage : UserControl
     {
-        private UserProfilePageViewModel? _viewModel;
+        UserProfilePageViewModel? _viewModel;
 
         public UserProfilePage()
         {
@@ -29,9 +29,9 @@ namespace Native.Features.Profile
             DetachedFromVisualTree += (_, _) => UnbindViewModel();
         }
 
-        private bool ShowingAllSongs => _viewModel?.ShowAllSongs == true;
+        bool ShowingAllSongs => _viewModel?.ShowAllSongs == true;
 
-        private void BindViewModel()
+        void BindViewModel()
         {
             UnbindViewModel();
             _viewModel = DataContext as UserProfilePageViewModel;
@@ -43,7 +43,7 @@ namespace Native.Features.Profile
             _viewModel.Activate();
         }
 
-        private void UnbindViewModel()
+        void UnbindViewModel()
         {
             if (_viewModel is null)
                 return;
@@ -53,9 +53,9 @@ namespace Native.Features.Profile
             _viewModel = null;
         }
 
-        private void OnPresentationChanged() => UpdateResponsiveLayout(Bounds.Width);
+        void OnPresentationChanged() => UpdateResponsiveLayout(Bounds.Width);
 
-        private void OnSeeAllSongsClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnSeeAllSongsClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
             if (_viewModel is null)
                 return;
@@ -64,7 +64,7 @@ namespace Native.Features.Profile
             ProfileScroll.Offset = new Vector(0, 0);
         }
 
-        private void OnBackToProfileClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnBackToProfileClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
             if (_viewModel is null)
                 return;
@@ -73,7 +73,7 @@ namespace Native.Features.Profile
             ProfileScroll.Offset = new Vector(0, 0);
         }
 
-        private void UpdateResponsiveLayout(double width)
+        void UpdateResponsiveLayout(double width)
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var isCompact = applicationWidth <= 1024;
@@ -131,7 +131,7 @@ namespace Native.Features.Profile
             ApplyCreatedSongSizing(width);
         }
 
-        private void ApplyCreatedSongSizing(double width)
+        void ApplyCreatedSongSizing(double width)
         {
             if (CreatedSongsList.ItemsPanelRoot is null)
                 return;
@@ -206,7 +206,7 @@ namespace Native.Features.Profile
             }
         }
 
-        private void ApplyGallerySizing(ItemsControl gallery, double width)
+        void ApplyGallerySizing(ItemsControl gallery, double width)
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var isTablet = applicationWidth is > 767 and <= 1024;

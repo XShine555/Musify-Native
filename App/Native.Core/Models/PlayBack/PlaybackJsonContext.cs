@@ -43,7 +43,7 @@ namespace Native.Core.Models.PlayBack
     [JsonSerializable(typeof(SourceItemPlaybackStart))]
     [JsonSerializable(typeof(ShufflePlaybackSetting))]
     [JsonSerializable(typeof(RepeatPlaybackSetting))]
-    internal partial class PlaybackJsonContext : JsonSerializerContext
+    partial class PlaybackJsonContext : JsonSerializerContext
     {
     }
 }

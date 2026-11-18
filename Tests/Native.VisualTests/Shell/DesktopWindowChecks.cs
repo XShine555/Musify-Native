@@ -13,7 +13,7 @@ using Native.Shared.Components;
 
 namespace Native.VisualTests.Shell
 {
-    internal static class DesktopWindowChecks
+    static class DesktopWindowChecks
     {
         public static void Run(string directory)
         {
@@ -160,13 +160,13 @@ namespace Native.VisualTests.Shell
             Console.WriteLine("PASS: Desktop caption layout, native drag roles, minimize/maximize/restore and clean shutdown in both themes.");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);
         }
 
-        private static void Save(Window window, string directory, string name)
+        static void Save(Window window, string directory, string name)
         {
             VisualHarness.Pump(window);
             using var bitmap = new RenderTargetBitmap(

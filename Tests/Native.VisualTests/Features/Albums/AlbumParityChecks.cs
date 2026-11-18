@@ -13,7 +13,7 @@ using Native.Features.Editors;
 
 namespace Native.VisualTests.Features.Albums
 {
-    internal static class AlbumParityChecks
+    static class AlbumParityChecks
     {
         public static void Run(string directory)
         {
@@ -55,11 +55,11 @@ namespace Native.VisualTests.Features.Albums
 
                 VisualHarness.Capture(window, directory, $"native-album-parity-{width}x844");
                 window.Close();
-                view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                view.DisposeAsync().CompleteSynchronously();
             }
         }
 
-        private static void CheckDesktopGallery(Window window, AlbumsPage page, ScrollViewer scroll)
+        static void CheckDesktopGallery(Window window, AlbumsPage page, ScrollViewer scroll)
         {
             Require(page.FindControl<Button>("DesktopCreateCard") is { Bounds.Width: 205, Bounds.Height: >= 282 },
                 "Desktop create tile is 205 by at least 282 pixels");
@@ -99,7 +99,7 @@ namespace Native.VisualTests.Features.Albums
                 "Last desktop album card is fully reachable after horizontal scrolling");
         }
 
-        private static void CheckMobileGallery(Window window, AlbumsPage page, ScrollViewer scroll)
+        static void CheckMobileGallery(Window window, AlbumsPage page, ScrollViewer scroll)
         {
             var cards = page.FindControl<ItemsControl>("MobileAlbumGallery")!.GetVisualDescendants().OfType<Button>()
                 .Where(button => button.DataContext is CollectionViewModel).ToArray();
@@ -133,7 +133,7 @@ namespace Native.VisualTests.Features.Albums
                 "Last mobile album row is fully reachable after vertical scrolling");
         }
 
-        private static CollectionViewModel CreateAlbumCollection(string title, string artist)
+        static CollectionViewModel CreateAlbumCollection(string title, string artist)
         {
             var now = DateTime.UtcNow;
             var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
@@ -142,11 +142,11 @@ namespace Native.VisualTests.Features.Albums
                 album: album, artistName: artist, playlist: null, mix: null, coverUrl: null);
         }
 
-        private static T Page<T>(MainView view) where T : Control =>
+        static T Page<T>(MainView view) where T : Control =>
             (view.FindControl<ContentControl>("PageHost")!.Content as T)
             ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
-        private static void Wait(Window window, Func<bool> ready)
+        static void Wait(Window window, Func<bool> ready)
         {
             var started = Environment.TickCount64;
             do
@@ -159,7 +159,7 @@ namespace Native.VisualTests.Features.Albums
             throw new TimeoutException("Album parity fixture did not become ready.");
         }
 
-        private static void Require(bool condition, string message)
+        static void Require(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

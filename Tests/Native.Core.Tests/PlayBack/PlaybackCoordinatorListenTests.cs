@@ -9,12 +9,12 @@ namespace Native.Core.Tests.PlayBack
     /// </summary>
     public sealed class PlaybackCoordinatorListenTests
     {
-        private static readonly Guid ListenId = Guid.Parse("11000000-0000-0000-0000-00000000000a");
+        static readonly Guid _listenId = Guid.Parse("11000000-0000-0000-0000-00000000000a");
 
         [Fact]
         public async Task ObservedAudioIsReportedAgainstTheStreamsListenId()
         {
-            var server = new LibraryServer { ListenId = ListenId };
+            var server = new LibraryServer { ListenId = _listenId };
             await using var rig = CoordinatorRig.Create(
                 server: server,
                 signedIn: true,
@@ -26,7 +26,7 @@ namespace Native.Core.Tests.PlayBack
             await rig.Coordinator.FlushListenProgressAsync();
 
             var (listenId, seconds) = Assert.Single(server.ListenProgress);
-            Assert.Equal(ListenId, listenId);
+            Assert.Equal(_listenId, listenId);
             Assert.True(seconds > 0 && seconds <= 2, $"Expected a positive value up to 2 seconds, got {seconds}.");
         }
 
@@ -50,7 +50,7 @@ namespace Native.Core.Tests.PlayBack
         [Fact]
         public async Task PausedTimeIsNotReported()
         {
-            var server = new LibraryServer { ListenId = ListenId };
+            var server = new LibraryServer { ListenId = _listenId };
             await using var rig = CoordinatorRig.Create(
                 server: server,
                 signedIn: true,
@@ -68,7 +68,7 @@ namespace Native.Core.Tests.PlayBack
         [Fact]
         public async Task SeekingRestartsContinuityWithoutCountingTheJump()
         {
-            var server = new LibraryServer { ListenId = ListenId };
+            var server = new LibraryServer { ListenId = _listenId };
             await using var rig = CoordinatorRig.Create(
                 server: server,
                 signedIn: true,
@@ -85,7 +85,7 @@ namespace Native.Core.Tests.PlayBack
         [Fact]
         public async Task ResettingPrivateStateDropsTheListenSession()
         {
-            var server = new LibraryServer { ListenId = ListenId };
+            var server = new LibraryServer { ListenId = _listenId };
             await using var rig = CoordinatorRig.Create(
                 server: server,
                 signedIn: true,

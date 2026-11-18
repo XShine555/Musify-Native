@@ -15,7 +15,7 @@ using Native.Features.Music;
 
 namespace Native.VisualTests.Features.Editors
 {
-    internal static class EditorAuditChecks
+    static class EditorAuditChecks
     {
         public static void Run(string directory)
         {
@@ -28,7 +28,7 @@ namespace Native.VisualTests.Features.Editors
             Console.WriteLine("PASS: Editor responsive layouts, typed edits, mode changes, and cancellation.");
         }
 
-        private static void VerifyPlaylistCreation()
+        static void VerifyPlaylistCreation()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -62,10 +62,10 @@ namespace Native.VisualTests.Features.Editors
                 "Successful fixture playlist creation closes the dialog and refreshes the library");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void VerifyPlaylistAtShortDesktopHeight()
+        static void VerifyPlaylistAtShortDesktopHeight()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -92,10 +92,10 @@ namespace Native.VisualTests.Features.Editors
                 "Escape closes the playlist editor at a short window height");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void VerifyAlbumFitsNarrowDesktop()
+        static void VerifyAlbumFitsNarrowDesktop()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -112,10 +112,10 @@ namespace Native.VisualTests.Features.Editors
                 "Narrow desktop album panels fit the available viewport");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void VerifyTrackEditorStateAcrossResponsiveModes(string directory)
+        static void VerifyTrackEditorStateAcrossResponsiveModes(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -205,10 +205,10 @@ namespace Native.VisualTests.Features.Editors
                 "A successful fixture save refreshes the song row and closes its inline editor");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void VerifyUploadDraftEditorCanBeCancelled()
+        static void VerifyUploadDraftEditorCanBeCancelled()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -291,10 +291,10 @@ namespace Native.VisualTests.Features.Editors
                 "Upload review back returns to Music");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void VerifyMobileAlbumSongSelectionNavigation()
+        static void VerifyMobileAlbumSongSelectionNavigation()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
@@ -332,10 +332,10 @@ namespace Native.VisualTests.Features.Editors
                 "Cancelling the album flow clears temporary song selection");
 
             window.Close();
-            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            view.DisposeAsync().CompleteSynchronously();
         }
 
-        private static void Click(Window window, Control control)
+        static void Click(Window window, Control control)
         {
             var point = control.TranslatePoint(
                 new Point(control.Bounds.Width / 2, control.Bounds.Height / 2),
@@ -347,7 +347,7 @@ namespace Native.VisualTests.Features.Editors
             VisualHarness.Pump(window);
         }
 
-        private static void Wait(Window window, Func<bool> condition)
+        static void Wait(Window window, Func<bool> condition)
         {
             var started = Environment.TickCount64;
             while (!condition() && Environment.TickCount64 - started < 5000)
@@ -359,7 +359,7 @@ namespace Native.VisualTests.Features.Editors
             Check(condition(), "Editor fixture loaded in time");
         }
 
-        private static void Check(bool condition, string message)
+        static void Check(bool condition, string message)
         {
             if (!condition)
                 throw new InvalidOperationException(message);

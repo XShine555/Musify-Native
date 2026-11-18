@@ -32,15 +32,15 @@ namespace Native.Shell
     /// </summary>
     public partial class MainView
     {
-        private bool CanNavigate(NativeRoute route) =>
+        bool CanNavigate(NativeRoute route) =>
             DialogHost.Content is not ConfirmationPanel
             && !(_viewModel.IsSignedIn
                 && _navigation.CurrentRoute == NativeRoute.Upload
                 && PageHost.Content is UploadPage { Batch.IsBusy: true });
 
-        private void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
+        void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
 
-        private void OnNavigationRequested(NativeRoute route)
+        void OnNavigationRequested(NativeRoute route)
         {
             if (route == NativeRoute.Account)
             {
@@ -54,7 +54,7 @@ namespace Native.Shell
             RenderRoute(route);
         }
 
-        private void RenderRoute(NativeRoute pageRoute)
+        void RenderRoute(NativeRoute pageRoute)
         {
             CloseNowPlaying();
 
@@ -67,6 +67,7 @@ namespace Native.Shell
                     TrackEditorHost.IsVisible = false;
                     TrackEditorHost.Content = null;
                 }
+
                 _activeTrackEditor = null;
                 previousTrackEditor.Dispose();
             }

@@ -3,9 +3,9 @@ using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Authentication
 {
-    internal sealed class FakeIdentityProvider : HttpMessageHandler
+    sealed class FakeIdentityProvider : HttpMessageHandler
     {
-        private const string DiscoveryJson =
+        const string DiscoveryJson =
             """{"issuer":"https://idp.test/","authorization_endpoint":"https://idp.test/authorize","token_endpoint":"https://idp.test/token","userinfo_endpoint":"https://idp.test/userinfo"}""";
 
         public (HttpStatusCode Status, string? Error)? TokenError { get; init; }

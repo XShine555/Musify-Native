@@ -8,7 +8,7 @@ namespace Native.Shared.Components
 {
     public partial class BottomNavigation : UserControl
     {
-        private NativeRoute _activePage = NativeRoute.Home;
+        NativeRoute _activePage = NativeRoute.Home;
 
         public event Action<NativeRoute>? PageRequested;
 
@@ -32,7 +32,7 @@ namespace Native.Shared.Components
             SetActive(ProfileNavigation, page is NativeRoute.Account or NativeRoute.UserProfile, "User", "User");
         }
 
-        private void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is not Button button || button.Tag is not NativeRoute page)
             {
@@ -42,14 +42,14 @@ namespace Native.Shared.Components
             PageRequested?.Invoke(page);
         }
 
-        private void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
+        void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
         {
             NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
                 ? new Avalonia.Thickness(0, 8, 0, 8)
                 : new Avalonia.Thickness(0, 8, 0, 16);
         }
 
-        private static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
+        static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
         {
             button.Classes.Set("active", isActive);
             if (button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault() is { } icon)

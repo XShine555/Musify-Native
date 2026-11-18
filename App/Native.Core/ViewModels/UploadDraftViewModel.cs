@@ -5,18 +5,18 @@ namespace Native.Core.ViewModels
 {
     public sealed partial class UploadDraftViewModel(UploadAsset audio) : ObservableObject
     {
-        private string _title = Path.GetFileNameWithoutExtension(audio.Name);
+        string _title = Path.GetFileNameWithoutExtension(audio.Name);
 
-        private UploadAsset? _cover;
+        UploadAsset? _cover;
 
-        private IReadOnlyList<string> _tags = [];
+        IReadOnlyList<string> _tags = [];
 
         [ObservableProperty]
-        private bool _isExplicit;
+        bool _isExplicit;
 
-        private string _stage = "Draft";
+        string _stage = "Draft";
 
-        private string? _error;
+        string? _error;
 
         public UploadAsset Audio { get; } = audio;
 
@@ -86,7 +86,7 @@ namespace Native.Core.ViewModels
                             ? "Missing genres"
                             : "Ready";
 
-        private void NotifyStatus()
+        void NotifyStatus()
         {
             OnPropertyChanged(nameof(IsReady));
             OnPropertyChanged(nameof(Status));

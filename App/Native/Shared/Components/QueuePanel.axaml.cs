@@ -12,6 +12,6 @@ namespace Native.Shared.Components
             InitializeComponent();
         }
 
-        private void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
+        void OnCloseClicked(object? sender, RoutedEventArgs eventArgs) => CloseRequested?.Invoke();
     }
 }

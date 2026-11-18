@@ -9,7 +9,7 @@ namespace Native.Core.Features.Queue
     /// <summary>The playback queue and its reorder and remove commands, backed by the playback coordinator.</summary>
     public sealed class QueueViewModel : ObservableObject
     {
-        private readonly PlaybackCoordinator _playback;
+        readonly PlaybackCoordinator _playback;
 
         public QueueViewModel(PlaybackCoordinator playback)
         {

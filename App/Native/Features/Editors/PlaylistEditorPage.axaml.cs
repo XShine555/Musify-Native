@@ -4,14 +4,15 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Native.Core.Features.Library;
 using Native.Core.Services.Ui;
+using Native.Core.Shared;
 
 namespace Native.Features.Editors
 {
     public partial class PlaylistEditorPage : UserControl
     {
-        private Bitmap? _preview;
+        Bitmap? _preview;
 
-        private CancellationTokenSource? _filePickerCancellation;
+        CancellationTokenSource? _filePickerCancellation;
 
         public IFilePickerService? FilePickerService { get; set; }
 
@@ -44,7 +45,7 @@ namespace Native.Features.Editors
             };
         }
 
-        private void UpdateResponsiveLayout()
+        void UpdateResponsiveLayout()
         {
             if (Bounds.Width <= 0 || Bounds.Height <= 0)
                 return;
@@ -71,7 +72,12 @@ namespace Native.Features.Editors
             DescriptionInput.Height = compact ? 84 : 124;
         }
 
-        private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnChooseCoverClicked), ChooseCoverAsync);
+        }
+
+        async Task ChooseCoverAsync()
         {
             if (FilePickerService is not { } filePicker)
                 return;

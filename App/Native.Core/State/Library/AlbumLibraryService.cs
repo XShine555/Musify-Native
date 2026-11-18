@@ -8,7 +8,7 @@ namespace Native.Core.State.Library
     public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState session, LibraryStore library)
         : LibraryWriteService(api, session, library)
     {
-        private int _creationBlocked;
+        int _creationBlocked;
 
         public bool IsCreationBlocked => Volatile.Read(ref _creationBlocked) != 0;
 
@@ -160,7 +160,7 @@ namespace Native.Core.State.Library
             lease.ThrowIfStale();
         }
 
-        private IReadOnlyList<Guid> ValidateSelectedTracks(SessionLease lease, IReadOnlyCollection<Guid>? selectedTrackIds)
+        IReadOnlyList<Guid> ValidateSelectedTracks(SessionLease lease, IReadOnlyCollection<Guid>? selectedTrackIds)
         {
             var snapshot = Library.Snapshot;
             if (!Library.IsCurrentSnapshot(snapshot)
@@ -179,7 +179,7 @@ namespace Native.Core.State.Library
             return trackIds;
         }
 
-        private async Task<Exception?> RefreshAfterAlbumWriteAsync(SessionLease lease)
+        async Task<Exception?> RefreshAfterAlbumWriteAsync(SessionLease lease)
         {
             try
             {

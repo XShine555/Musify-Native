@@ -2,11 +2,11 @@ using Native.Core.PlayBack;
 
 namespace Native.VisualTests.Support
 {
-    internal sealed class FixturePlayback : IMediaPlayback
+    sealed class FixturePlayback : IMediaPlayback
     {
-        private double _position;
+        double _position;
 
-        private bool _isPlaying;
+        bool _isPlaying;
 
         public int DisposeCount { get; private set; }
 
@@ -65,7 +65,7 @@ namespace Native.VisualTests.Support
 
         public void Dispose() => DisposeCount++;
 
-        private void Publish(double duration) =>
+        void Publish(double duration) =>
             StateChanged?.Invoke(new MediaPlaybackState(_isPlaying, _position, duration, Error: null));
     }
 }

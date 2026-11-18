@@ -11,7 +11,7 @@ using Native.Shared.Components;
 
 namespace Native.VisualTests.Controls
 {
-    internal static class IconRenderChecks
+    static class IconRenderChecks
     {
         public static void Run(string directory, string nativeRoot)
         {
@@ -66,7 +66,7 @@ namespace Native.VisualTests.Controls
             Console.WriteLine($"Rendered {entries.Count} icon variants and fill-box transformations.");
         }
 
-        private static void VerifyPlayerStates()
+        static void VerifyPlayerStates()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var root = new MainView(fixture.Composition);
@@ -79,8 +79,7 @@ namespace Native.VisualTests.Controls
                 .First(track => track.Title == "Raging Wolf")
                 .PlayCommand
                 .ExecuteAsync()
-                .GetAwaiter()
-                .GetResult();
+                .CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -99,17 +98,17 @@ namespace Native.VisualTests.Controls
             if (like.GetVisualDescendants().OfType<MusifyIcon>().Single().Kind != "LikeFilled")
                 throw new InvalidOperationException("Liking the current track does not select the filled heart.");
 
-            fixture.ViewModel.Player.ToggleShuffleCommand.ExecuteAsync().GetAwaiter().GetResult();
-            fixture.ViewModel.Player.ToggleRepeatCommand.ExecuteAsync().GetAwaiter().GetResult();
+            fixture.ViewModel.Player.ToggleShuffleCommand.ExecuteAsync().CompleteSynchronously();
+            fixture.ViewModel.Player.ToggleRepeatCommand.ExecuteAsync().CompleteSynchronously();
             if (player.FindControl<MusifyIcon>("ShuffleActionIcon")!.Tag as string != "Musify.Brush.Icon.Accent"
                 || player.FindControl<MusifyIcon>("RepeatActionIcon")!.Tag as string != "Musify.Brush.Icon.Accent")
                 throw new InvalidOperationException("Active transport icons do not use the accent color.");
 
             window.Close();
-            root.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            root.DisposeAsync().CompleteSynchronously();
             Console.WriteLine("PASS: Player icons follow volume, favorites, shuffle and repeat states.");
         }
 
-        private sealed record IconEntry(string Name, string Kind, double ScaleX, double ScaleY);
+        sealed record IconEntry(string Name, string Kind, double ScaleX, double ScaleY);
     }
 }

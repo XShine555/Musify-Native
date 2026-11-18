@@ -169,7 +169,7 @@ namespace Native.Core.Tests.Features.Music
             Assert.Equal(before, host.Server.Requests.Count);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync()
+        static async Task<ViewModelHost> CreateHostAsync()
         {
             var server = new LibraryServer();
             server.OwnedTracks.AddRange([

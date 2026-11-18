@@ -41,13 +41,13 @@ namespace Native.Shared.Components
 
         public event EventHandler? Cancelled;
 
-        private void OnConfirmClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnConfirmClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
             IsOpen = false;
             Confirmed?.Invoke(this, EventArgs.Empty);
         }
 
-        private void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
             IsOpen = false;
             Cancelled?.Invoke(this, EventArgs.Empty);

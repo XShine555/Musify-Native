@@ -127,7 +127,7 @@ namespace Native.Core.Tests.Features.Search
             Assert.Equal("Results for “fresh”", results.HeaderSubtitle);
         }
 
-        private static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)
+        static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)
         {
             var server = new LibraryServer();
             for (var index = 1; index <= songs; index++)

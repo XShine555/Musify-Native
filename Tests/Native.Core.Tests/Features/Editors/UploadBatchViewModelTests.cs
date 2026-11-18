@@ -132,7 +132,7 @@ namespace Native.Core.Tests.Features.Editors
             batch = new UploadBatchViewModel(async _ =>
             {
                 Assert.True(batch!.IsBusy);
-                await gate.Task;
+                await gate.Task.WaitAsync(TestContext.Current.CancellationToken);
                 return null;
             });
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
@@ -208,7 +208,7 @@ namespace Native.Core.Tests.Features.Editors
             Assert.NotEqual("Ready", draft.Status);
         }
 
-        private static void MakeReady(UploadDraftViewModel draft)
+        static void MakeReady(UploadDraftViewModel draft)
         {
             draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
             draft.Tags = ["Pop"];

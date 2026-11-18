@@ -2,7 +2,7 @@ using Native.Core.PlayBack;
 
 namespace Native.Core.Tests.PlayBack
 {
-    internal sealed class RemotePlaybackAudio : IMediaPlayback
+    sealed class RemotePlaybackAudio : IMediaPlayback
     {
         public int PlayCalls { get; private set; }
 

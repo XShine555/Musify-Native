@@ -8,7 +8,7 @@ namespace Native.Core.Auth
     /// Persists the refresh token through the secure session store. The stored value carries the issuer and client ID,
     /// so a changed configuration never redeems another registration's token.
     /// </summary>
-    internal sealed class RefreshTokenStore(ISecureSessionStore sessionStore)
+    sealed class RefreshTokenStore(ISecureSessionStore sessionStore)
     {
         public ValueTask<string?> LoadAsync(CancellationToken cancellationToken) =>
             sessionStore.LoadAsync(cancellationToken);
@@ -55,7 +55,7 @@ namespace Native.Core.Auth
                     : null;
         }
 
-        private static string Format(string refreshToken, NativeAuthOptions options) =>
+        static string Format(string refreshToken, NativeAuthOptions options) =>
             string.Join('\n', options.Issuer.AbsoluteUri, options.ClientId, refreshToken);
     }
 }

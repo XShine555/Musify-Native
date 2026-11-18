@@ -78,7 +78,7 @@ namespace Native.Core.Tests.Library
             await partial.DisposeAsync();
         }
 
-        private static async Task<AlbumCreateCase> RunAlbumCreateAsync(
+        static async Task<AlbumCreateCase> RunAlbumCreateAsync(
             HttpStatusCode status,
             bool failFirstAdd,
             IReadOnlyList<Track> selectedTracks,

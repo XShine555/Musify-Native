@@ -4,9 +4,9 @@ namespace Native.Core.Tests.Scenarios
     // and one [Theory] case per check asserts that the recorded result passed.
     public abstract class ScenarioFixture : IAsyncLifetime
     {
-        private readonly List<ScenarioResult> _results = [];
+        readonly List<ScenarioResult> _results = [];
 
-        private string? _error;
+        string? _error;
 
         public async ValueTask InitializeAsync()
         {

@@ -1,6 +1,6 @@
+using Native.Core.Api;
 using Native.Core.Models.Users;
 using Native.Core.Services.Navigation;
-using Native.Core.Api;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;

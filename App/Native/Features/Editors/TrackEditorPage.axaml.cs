@@ -2,23 +2,24 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Native.Core.Features.Library;
 using Native.Core.Services.Ui;
+using Native.Core.Shared;
 using Native.Shared.Components;
 
 namespace Native.Features.Editors
 {
     public partial class TrackEditorPage : UserControl, IDisposable
     {
-        private bool _isCompact;
+        bool _isCompact;
 
-        private bool _isInlineDesktop;
+        bool _isInlineDesktop;
 
-        private bool? _inlineWideLayout;
+        bool? _inlineWideLayout;
 
-        private bool? _inlineWideModeOverride;
+        bool? _inlineWideModeOverride;
 
-        private Bitmap? _preview;
+        Bitmap? _preview;
 
-        private CancellationTokenSource? _filePickerCancellation;
+        CancellationTokenSource? _filePickerCancellation;
 
         public IFilePickerService? FilePickerService { get; set; }
 
@@ -28,16 +29,7 @@ namespace Native.Features.Editors
             SetResponsiveMode(false);
             DataContextChanged += (_, _) => InitializeFields();
 
-            AttachedToVisualTree += async (_, _) =>
-            {
-                if (DataContext is LibraryViewModel root)
-                {
-                    await root.LoadAvailableGenresAsync();
-                    MobileTagsInput.SetOptions(root.AvailableGenres);
-                    DesktopTagsInput.SetOptions(root.AvailableGenres);
-                    InlineTagsInput.SetOptions(root.AvailableGenres);
-                }
-            };
+            AttachedToVisualTree += (_, _) => EventTask.RunTraced("Load track editor genres", LoadGenreOptionsAsync);
 
             DetachedFromVisualTree += (_, _) => _filePickerCancellation?.Cancel();
             MobileCoverButton.SizeChanged += (_, _) => UpdateCoverSize();
@@ -47,6 +39,17 @@ namespace Native.Features.Editors
                 ApplyInlineGridLayout();
                 UpdateCoverSize();
             };
+        }
+
+        async Task LoadGenreOptionsAsync()
+        {
+            if (DataContext is not LibraryViewModel root)
+                return;
+
+            await root.LoadAvailableGenresAsync();
+            MobileTagsInput.SetOptions(root.AvailableGenres);
+            DesktopTagsInput.SetOptions(root.AvailableGenres);
+            InlineTagsInput.SetOptions(root.AvailableGenres);
         }
 
         public void Dispose()
@@ -81,7 +84,7 @@ namespace Native.Features.Editors
             ApplyInlineGridLayout();
         }
 
-        private void ApplyEditorMode()
+        void ApplyEditorMode()
         {
             ApplyInlineGridLayout();
 
@@ -93,7 +96,7 @@ namespace Native.Features.Editors
                 viewModel.Editor.Track.IsInlineLayout = _isInlineDesktop && !_isCompact;
         }
 
-        private void ApplyInlineGridLayout()
+        void ApplyInlineGridLayout()
         {
             if (InlineEditorGrid is null)
                 return;
@@ -136,7 +139,12 @@ namespace Native.Features.Editors
             InlineAddedText.IsVisible = wide;
         }
 
-        private async void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        {
+            EventTask.RunTraced(nameof(OnChooseCoverClicked), ChooseCoverAsync);
+        }
+
+        async Task ChooseCoverAsync()
         {
             if (FilePickerService is not { } filePicker)
                 return;
@@ -182,7 +190,7 @@ namespace Native.Features.Editors
             }
         }
 
-        private void InitializeFields()
+        void InitializeFields()
         {
             if (DataContext is not LibraryViewModel { Editor.SelectedTrack: not null } viewModel)
                 return;
@@ -201,13 +209,13 @@ namespace Native.Features.Editors
         }
 
         // The genre pickers are imperative controls; each one's selection is mirrored into the shared editor state.
-        private void OnGenresChanged(object? sender, EventArgs eventArgs)
+        void OnGenresChanged(object? sender, EventArgs eventArgs)
         {
             if (sender is GenrePicker picker && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Track.Tags = picker.SelectedGenres;
         }
 
-        private void UpdateCoverSize()
+        void UpdateCoverSize()
         {
             if (!_isCompact || MobileEditor.Bounds.Width <= 0)
                 return;

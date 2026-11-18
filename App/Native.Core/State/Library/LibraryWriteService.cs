@@ -6,9 +6,9 @@ namespace Native.Core.State.Library
 {
     public abstract class LibraryWriteService
     {
-        private readonly MusifyApiClient? _api;
+        readonly MusifyApiClient? _api;
 
-        private readonly SessionState _session;
+        readonly SessionState _session;
 
         protected LibraryWriteService(MusifyApiClient? api, SessionState session, LibraryStore library)
         {

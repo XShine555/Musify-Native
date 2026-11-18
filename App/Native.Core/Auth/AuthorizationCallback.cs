@@ -4,7 +4,7 @@ using System.Text;
 namespace Native.Core.Auth
 {
     /// <summary>Validates the redirect that the identity provider sends back after sign-in.</summary>
-    internal static class AuthorizationCallback
+    static class AuthorizationCallback
     {
         public static bool IsRedirect(Uri callbackUri, Uri redirectUri) =>
             string.Equals(callbackUri.Scheme, redirectUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
@@ -41,7 +41,7 @@ namespace Native.Core.Auth
             return code;
         }
 
-        private static Dictionary<string, string> ParseQuery(string query) =>
+        static Dictionary<string, string> ParseQuery(string query) =>
             query.TrimStart('?')
                 .Split('&', StringSplitOptions.RemoveEmptyEntries)
                 .Select(segment => segment.Split('=', 2))

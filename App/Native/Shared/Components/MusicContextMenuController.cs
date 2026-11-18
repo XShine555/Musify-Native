@@ -20,15 +20,15 @@ namespace Native.Shared.Components
     /// </summary>
     public sealed class MusicContextMenuController : IDisposable
     {
-        private readonly Control _host;
+        readonly Control _host;
 
-        private readonly MusifyViewModel _viewModel;
+        readonly MusifyViewModel _viewModel;
 
-        private readonly IDialogService _dialogService;
+        readonly IDialogService _dialogService;
 
-        private ContextMenu? _activeMenu;
+        ContextMenu? _activeMenu;
 
-        private bool _disposed;
+        bool _disposed;
 
         public MusicContextMenuController(Control host, MusifyViewModel viewModel, IDialogService dialogService)
         {
@@ -38,7 +38,7 @@ namespace Native.Shared.Components
             host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
         }
 
-        private void OnContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
+        void OnContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
         {
             if (_disposed)
                 return;
@@ -83,7 +83,7 @@ namespace Native.Shared.Components
             _activeMenu = null;
         }
 
-        private static bool TryResolveTarget(
+        static bool TryResolveTarget(
             Visual source,
             out Control anchor,
             out TrackViewModel? track,
@@ -110,7 +110,7 @@ namespace Native.Shared.Components
             return false;
         }
 
-        private List<MenuItem> BuildTrackItems(TrackViewModel track)
+        List<MenuItem> BuildTrackItems(TrackViewModel track)
         {
             var items = new List<MenuItem>
             {
@@ -150,7 +150,7 @@ namespace Native.Shared.Components
             return items;
         }
 
-        private MenuItem BuildPlaylistPicker(TrackViewModel track)
+        MenuItem BuildPlaylistPicker(TrackViewModel track)
         {
             var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist is not null).ToArray();
             var parent = new MenuItem
@@ -180,7 +180,7 @@ namespace Native.Shared.Components
             return parent;
         }
 
-        private List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
+        List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
         {
             var hasTracks = collection.TrackCount is null or > 0;
             var noun = collection.IsMix ? "mix" : "playlist";
@@ -205,7 +205,7 @@ namespace Native.Shared.Components
             return items;
         }
 
-        private async Task ConfirmPlaylistDeletionAsync(Playlist playlist)
+        async Task ConfirmPlaylistDeletionAsync(Playlist playlist)
         {
             SessionLease? lease = null;
             try
@@ -227,7 +227,7 @@ namespace Native.Shared.Components
             }
         }
 
-        private MenuItem Action(string header, string icon, bool enabled, Action invoke)
+        MenuItem Action(string header, string icon, bool enabled, Action invoke)
         {
             var item = new MenuItem
             {
@@ -242,19 +242,19 @@ namespace Native.Shared.Components
             return item;
         }
 
-        private MenuItem Unavailable(string header, string icon) =>
+        MenuItem Unavailable(string header, string icon) =>
             Action(header, icon, false, () =>
             {
             });
 
-        private MusifyIcon Icon(string kind)
+        MusifyIcon Icon(string kind)
         {
             var icon = new MusifyIcon { Kind = kind, Size = 18 };
             icon.Bind(TemplatedControl.ForegroundProperty, _host.GetResourceObservable("Musify.Brush.Icon.Secondary"));
             return icon;
         }
 
-        private TextBlock Header(string text, string foregroundResource)
+        TextBlock Header(string text, string foregroundResource)
         {
             var header = new TextBlock
             {

@@ -1,14 +1,14 @@
 namespace Native.Core.State.Library
 {
-    internal sealed class LibraryRefreshVersions
+    sealed class LibraryRefreshVersions
     {
-        private long _ownedTracks;
+        long _ownedTracks;
 
-        private long _favorites;
+        long _favorites;
 
-        private long _playlists;
+        long _playlists;
 
-        private long _albums;
+        long _albums;
 
         public LibraryRefreshRequest BeginFull() =>
             new(++_ownedTracks, ++_favorites, ++_playlists, ++_albums);

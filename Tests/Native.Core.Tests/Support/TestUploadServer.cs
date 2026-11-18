@@ -6,11 +6,11 @@ namespace Native.Core.Tests.Support
 {
     public sealed class TestUploadServer : IAsyncDisposable
     {
-        private readonly TcpListener _listener;
+        readonly TcpListener _listener;
 
-        private readonly Task _serveTask;
+        readonly Task _serveTask;
 
-        private readonly CancellationTokenSource _disposeCancellation = new();
+        readonly CancellationTokenSource _disposeCancellation = new();
 
         public TestUploadServer()
         {
@@ -31,12 +31,13 @@ namespace Native.Core.Tests.Support
 
         public async ValueTask DisposeAsync()
         {
-            _disposeCancellation.Cancel();
+            await _disposeCancellation.CancelAsync().ConfigureAwait(false);
             _listener.Stop();
 
+            var serveTask = _serveTask;
             try
             {
-                await _serveTask.ConfigureAwait(false);
+                await serveTask.ConfigureAwait(false);
             }
             catch (SocketException)
             {
@@ -48,7 +49,7 @@ namespace Native.Core.Tests.Support
             _disposeCancellation.Dispose();
         }
 
-        private async Task ServeAsync()
+        async Task ServeAsync()
         {
             while (true)
             {
@@ -119,7 +120,7 @@ namespace Native.Core.Tests.Support
             }
         }
 
-        private static async Task<int> ReadHeadersAsync(StreamReader reader)
+        static async Task<int> ReadHeadersAsync(StreamReader reader)
         {
             var contentLength = 0;
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line && line.Length > 0)
@@ -132,7 +133,7 @@ namespace Native.Core.Tests.Support
             return contentLength;
         }
 
-        private static async Task ReadBodyAsync(StreamReader reader, int contentLength)
+        static async Task ReadBodyAsync(StreamReader reader, int contentLength)
         {
             var buffer = new char[Math.Min(contentLength, 4096)];
             var remaining = contentLength;

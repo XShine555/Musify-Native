@@ -7,7 +7,7 @@ namespace Native.Core.Tests.Features.Profile
     /// <summary>The profile page state: section visibility, counts, follow text, and the all-songs mode.</summary>
     public sealed class UserProfilePageViewModelTests
     {
-        private const string VisitorId = "visitor";
+        const string VisitorId = "visitor";
 
         [Fact]
         public async Task ActivePageDescribesAPopulatedVisitorProfile()
@@ -122,7 +122,7 @@ namespace Native.Core.Tests.Features.Profile
             Assert.Equal(1, presentations);
         }
 
-        private static async Task<ViewModelHost> LoadProfileAsync(string userId, bool populated)
+        static async Task<ViewModelHost> LoadProfileAsync(string userId, bool populated)
         {
             var server = new LibraryServer();
             server.Profiles[userId] = populated

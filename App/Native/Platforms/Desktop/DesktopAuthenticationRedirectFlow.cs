@@ -30,7 +30,7 @@ namespace Native.Platforms.Desktop
             return await callbackTask;
         }
 
-        private static async Task<Uri> WaitForLoopbackCallbackAsync(HttpListener listener, Uri redirectUri,
+        static async Task<Uri> WaitForLoopbackCallbackAsync(HttpListener listener, Uri redirectUri,
             CancellationToken cancellationToken)
         {
             while (true)
@@ -55,7 +55,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        private static bool SameRedirect(Uri callbackUri, Uri redirectUri) =>
+        static bool SameRedirect(Uri callbackUri, Uri redirectUri) =>
             string.Equals(callbackUri.Scheme, redirectUri.Scheme, StringComparison.OrdinalIgnoreCase)
             && string.Equals(callbackUri.Host, redirectUri.Host, StringComparison.OrdinalIgnoreCase)
             && callbackUri.Port == redirectUri.Port

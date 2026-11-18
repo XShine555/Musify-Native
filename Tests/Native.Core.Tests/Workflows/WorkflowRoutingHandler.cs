@@ -6,9 +6,9 @@ using static Native.Core.Tests.Workflows.WorkflowResponses;
 
 namespace Native.Core.Tests.Workflows
 {
-    internal sealed class WorkflowRoutingHandler : HttpMessageHandler
+    sealed class WorkflowRoutingHandler : HttpMessageHandler
     {
-        private const string PlaylistJson = "{\"id\":\"11111111-1111-1111-1111-111111111111\",\"name\":\"My playlist\",\"visibility\":\"Private\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"coverTrackIds\":[]}";
+        const string PlaylistJson = "{\"id\":\"11111111-1111-1111-1111-111111111111\",\"name\":\"My playlist\",\"visibility\":\"Private\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"coverTrackIds\":[]}";
 
         public Task? StreamDelay { get; set; }
 
@@ -113,7 +113,7 @@ namespace Native.Core.Tests.Workflows
             };
         }
 
-        private async Task<string> GetPlaylistTracksAsync(CancellationToken cancellationToken)
+        async Task<string> GetPlaylistTracksAsync(CancellationToken cancellationToken)
         {
             if (PlaylistDetailDelay is { } delay)
             {

@@ -19,7 +19,7 @@ namespace Native.Features.Library
         }
 
         /// <summary>Sizes the shortcut grid from the measured content width. Visibility and margins are styled by viewport class.</summary>
-        private void UpdateMeasuredLayout(double width)
+        void UpdateMeasuredLayout(double width)
         {
             var applicationWidth = ApplicationWidth(width);
             var contentWidth = PageContent.Bounds.Width > 0 ? PageContent.Bounds.Width : width;
@@ -33,17 +33,17 @@ namespace Native.Features.Library
             ApplyGallerySizing(width);
         }
 
-        private double ApplicationWidth(double fallback) =>
+        double ApplicationWidth(double fallback) =>
             this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? fallback;
 
-        private void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button { Tag: NativeRoute page })
                 PageRequested?.Invoke(page);
         }
 
         /// <summary>Card widths, margins and cover sizes depend on the measured content width and the column count it implies.</summary>
-        private void ApplyGallerySizing(double width)
+        void ApplyGallerySizing(double width)
         {
             var applicationWidth = ApplicationWidth(width);
             var isDesktop = applicationWidth > 1024;

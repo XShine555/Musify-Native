@@ -11,19 +11,19 @@ namespace Native.Core.Features.Editors
     /// </summary>
     public sealed partial class UploadDraftEditorViewModel : ObservableObject
     {
-        private UploadDraftViewModel? _draft;
+        UploadDraftViewModel? _draft;
 
-        private string _title = string.Empty;
+        string _title = string.Empty;
 
-        private IReadOnlyList<string> _tags = [];
+        IReadOnlyList<string> _tags = [];
 
-        private bool _isExplicit;
+        bool _isExplicit;
 
-        private UploadAsset? _coverAsset;
+        UploadAsset? _coverAsset;
 
-        private string _fileCountText = string.Empty;
+        string _fileCountText = string.Empty;
 
-        private string _validationMessage = string.Empty;
+        string _validationMessage = string.Empty;
 
         public UploadDraftEditorViewModel()
         {

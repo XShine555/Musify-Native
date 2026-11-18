@@ -5,7 +5,7 @@ namespace Native.Core.PlayBack
 {
     public sealed partial class PlaybackCoordinator
     {
-        private void OnRemoteSnapshotChanged(PlaybackSnapshot snapshot)
+        void OnRemoteSnapshotChanged(PlaybackSnapshot snapshot)
         {
             var generation = _session.Generation;
 
@@ -18,7 +18,7 @@ namespace Native.Core.PlayBack
             });
         }
 
-        private void OnRemoteQueueError(Exception exception)
+        void OnRemoteQueueError(Exception exception)
         {
             var generation = _session.Generation;
 
@@ -29,7 +29,7 @@ namespace Native.Core.PlayBack
             });
         }
 
-        private void OnRemoteSessionReset()
+        void OnRemoteSessionReset()
         {
             _remoteSessionReset();
 
@@ -56,7 +56,7 @@ namespace Native.Core.PlayBack
             });
         }
 
-        private async Task CheckpointRemotePlaybackAsync(
+        async Task CheckpointRemotePlaybackAsync(
             RemoteQueueClient remoteQueue,
             Guid entryId,
             MediaPlaybackState state)

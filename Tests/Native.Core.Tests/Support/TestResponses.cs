@@ -7,10 +7,10 @@ namespace Native.Core.Tests.Support
 {
     public static class TestResponses
     {
-        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+        static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
         public static HttpResponseMessage Json<T>(T value, HttpStatusCode statusCode) =>
-            JsonText(JsonSerializer.Serialize(value, JsonOptions), statusCode);
+            JsonText(JsonSerializer.Serialize(value, _jsonOptions), statusCode);
 
         public static HttpResponseMessage JsonText(string value, HttpStatusCode statusCode) =>
             new(statusCode) { Content = new StringContent(value, Encoding.UTF8, "application/json") };
