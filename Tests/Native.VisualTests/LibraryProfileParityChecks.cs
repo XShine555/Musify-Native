@@ -7,10 +7,12 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Shared;
+using Native.Core.Models.Playlists;
 using Native.Features.Profile;
 using Native.Core.ViewModels;
+using Native.Features.Library;
 
 namespace Native.Tests.Visual;
 
@@ -33,7 +35,7 @@ internal static class LibraryProfileParityChecks
         var window = Show(view, 1360, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Library.Playlists, 20, "Desktop parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 20, "Desktop parity playlist", longTitles: false);
         Program.Navigate(view, 1360, "Library");
         Pump(window);
 
@@ -65,7 +67,7 @@ internal static class LibraryProfileParityChecks
         var window = Show(view, 1024, 700);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Tablet parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Tablet parity playlist", longTitles: false);
         Program.Navigate(view, 1024, "Library");
         Pump(window);
 
@@ -107,7 +109,7 @@ internal static class LibraryProfileParityChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1024, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
         AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Tablet profile playlist", longTitles: true);
@@ -153,7 +155,7 @@ internal static class LibraryProfileParityChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
         AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Phone profile playlist", longTitles: true);
@@ -183,7 +185,7 @@ internal static class LibraryProfileParityChecks
         var window = Show(view, 390, 520);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
         StartPlayer(fixture.ViewModel);
-        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Phone parity playlist");
+        AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Phone parity playlist", longTitles: false);
         Program.Navigate(view, 390, "Library");
         Pump(window);
 
@@ -229,14 +231,14 @@ internal static class LibraryProfileParityChecks
         .Where(button => button.DataContext is CollectionViewModel).ToArray();
 
     private static void AddPlaylists(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
-        int count, string prefix, bool longTitles = false)
+        int count, string prefix, bool longTitles)
     {
         for (var index = 1; index <= count; index++)
         {
             var title = $"{prefix} {index}" + (longTitles ? " " + new string('W', 200) : string.Empty);
             var now = DateTime.UtcNow;
             var playlist = new Playlist(Guid.NewGuid(), title, null, null, null, null, "Public", now, now, Array.Empty<Guid>());
-            target.Add(new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, playlist: playlist));
+            target.Add(new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, playlist: playlist, album: null, mix: null, coverUrl: null, artistName: null));
         }
     }
 
@@ -249,7 +251,7 @@ internal static class LibraryProfileParityChecks
             var now = DateTime.UtcNow;
             var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
                 null, null, null, now, now, Array.Empty<Guid>());
-            target.Add(new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, album: album));
+            target.Add(new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, album: album, playlist: null, mix: null, coverUrl: null, artistName: null));
         }
     }
 
@@ -289,7 +291,8 @@ internal static class LibraryProfileParityChecks
         do
         {
             Pump(window);
-            if (ready()) return;
+            if (ready())
+                return;
             Thread.Sleep(10);
         } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("Library/Profile parity fixture did not become ready.");
@@ -311,6 +314,7 @@ internal static class LibraryProfileParityChecks
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

@@ -5,6 +5,7 @@ namespace Native.Core.Tests.Scenarios;
 public abstract class ScenarioFixture : IAsyncLifetime
 {
     private readonly List<ScenarioResult> _results = [];
+
     private string? _error;
 
     public async ValueTask InitializeAsync()

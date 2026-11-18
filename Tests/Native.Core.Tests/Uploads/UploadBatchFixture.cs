@@ -1,4 +1,4 @@
-using Native.Core.Models;
+using Native.Core.Models.Uploads;
 using Native.Core.Tests.Scenarios;
 using Native.Core.ViewModels;
 

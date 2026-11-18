@@ -6,8 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Tracks;
 using Native.Features.Profile;
 using Native.Core.ViewModels;
 
@@ -34,7 +33,7 @@ internal static class ProfileAuditChecks
         window.Show();
         Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("profile-visitor").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("profile-visitor", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var followButton = page.FindControl<Button>("FollowButton")!;
@@ -75,7 +74,7 @@ internal static class ProfileAuditChecks
         window.Show();
         Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         var playableTrack = fixture.ViewModel.Library.MyTracks.FirstOrDefault(track => track.CanPlay)
             ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
@@ -149,7 +148,7 @@ internal static class ProfileAuditChecks
         var now = DateTime.UtcNow;
         var track = new Track(Guid.NewGuid(), title, "Visual Audit", "Completed", 180, 0, now, now,
             "layout-sample", ["Pop"], false);
-        return new TrackViewModel(track, _ => Task.CompletedTask, _ => Task.CompletedTask);
+        return new TrackViewModel(track, _ => Task.CompletedTask, _ => Task.CompletedTask, isLiked: false, coverUrl: null, queueEntryId: null, selectQueueEntry: null, canSelectQueueEntry: null);
     }
 
     private static bool IsInside(ScrollViewer scroll, Control control)
@@ -176,7 +175,8 @@ internal static class ProfileAuditChecks
         do
         {
             Pump(window);
-            if (ready()) return;
+            if (ready())
+                return;
             Thread.Sleep(10);
         } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("Profile audit fixture did not become ready.");
@@ -190,6 +190,7 @@ internal static class ProfileAuditChecks
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

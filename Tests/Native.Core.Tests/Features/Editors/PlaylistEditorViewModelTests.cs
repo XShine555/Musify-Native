@@ -1,8 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Native.Core.Features.Editors;
-using Native.Core.Models;
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Editors;
@@ -65,7 +64,7 @@ public sealed class PlaylistEditorViewModelTests
     {
         var server = new LibraryServer();
         server.OwnedPlaylists.Add(LibrarySeed.Playlist(1, "Mix", "Old"));
-        await using var host = new ViewModelHost(server);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var library = host.ViewModel.Library;
         library.Editor.OpenPlaylistEditor(library.Playlists[0]);
@@ -96,7 +95,7 @@ public sealed class PlaylistEditorViewModelTests
         await using var host = await CreateHostAsync();
         var editor = host.ViewModel.Library.Editor.Playlist;
         editor.Name = "Cover test";
-        editor.SetCover(TestUploads.Cover(size: 0));
+        editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -113,7 +112,7 @@ public sealed class PlaylistEditorViewModelTests
         host.Server.StorageUploadUrl = storage.UploadUrl;
         var editor = host.ViewModel.Library.Editor.Playlist;
         editor.Name = "Covered";
-        editor.SetCover(TestUploads.Cover(size: 3));
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -143,7 +142,7 @@ public sealed class PlaylistEditorViewModelTests
 
     private static async Task<ViewModelHost> CreateHostAsync()
     {
-        var host = new ViewModelHost(new LibraryServer());
+        var host = new ViewModelHost(new LibraryServer(), signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

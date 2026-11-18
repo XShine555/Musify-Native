@@ -6,7 +6,7 @@ const nativeRoot = path.resolve(__dirname, '../..');
 const repositoryRoot = path.resolve(nativeRoot, '..');
 const webRoot = path.join(repositoryRoot, 'WebApp');
 const webRequire = createRequire(path.join(webRoot, 'package.json'));
-const iconsPath = path.join(nativeRoot, 'Assets', 'Icons', 'icons.json');
+const iconsPath = path.join(nativeRoot, 'App', 'Native', 'Assets', 'Icons', 'icons.json');
 
 // Keep each Native key tied to the exact Iconify module used by the WebApp.
 // Keys whose function has no WebApp counterpart are called out separately below.

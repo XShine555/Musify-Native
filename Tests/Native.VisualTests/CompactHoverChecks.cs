@@ -34,8 +34,10 @@ internal static class CompactHoverChecks
         var window = new Window { Width = width, Height = 844, Content = view };
         window.Show();
         Pump(window);
-        if (page == "Collection") fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
-        else Program.Navigate(view, width, page);
+        if (page == "Collection")
+            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
+        else
+            Program.Navigate(view, width, page);
         Pump(window);
 
         var host = view.FindControl<ContentControl>("PageHost")!;
@@ -44,14 +46,16 @@ internal static class CompactHoverChecks
                              (button.Classes.Contains("mobile-track-main") || button.Classes.Contains("music-track") ||
                               (button.Classes.Contains("track-table-row") && button.Classes.Contains("in-row"))))
             .ToArray();
-        if (buttons.Length == 0) throw new InvalidOperationException($"No compact row button found on {page} at {width}px.");
+        if (buttons.Length == 0)
+            throw new InvalidOperationException($"No compact row button found on {page} at {width}px.");
 
         var target = buttons[0];
         var center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
         window.MouseMove(center);
         Pump(window);
 
-        if (!target.IsPointerOver) throw new InvalidOperationException($"The headless pointer did not hover the {page} row at {width}px.");
+        if (!target.IsPointerOver)
+            throw new InvalidOperationException($"The headless pointer did not hover the {page} row at {width}px.");
         var presenter = target.GetVisualDescendants().OfType<ContentPresenter>().First();
         var brush = presenter.Background as ISolidColorBrush;
         if (brush is not null && brush.Color.A != 0)

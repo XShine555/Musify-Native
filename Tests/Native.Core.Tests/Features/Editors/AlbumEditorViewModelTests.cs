@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Native.Core.Features.Editors;
-using Native.Core.Models;
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Editors;
@@ -15,7 +14,7 @@ public sealed class AlbumEditorViewModelTests
         await using var host = await CreateHostAsync();
         var editor = host.ViewModel.Library.Editor.Album;
         editor.Title = "   ";
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -46,7 +45,7 @@ public sealed class AlbumEditorViewModelTests
         await using var host = await CreateHostAsync();
         var editor = host.ViewModel.Library.Editor.Album;
         editor.Title = "Night";
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
         editor.ReleaseYearText = year;
 
         await editor.SaveCommand.ExecuteAsync(null);
@@ -65,7 +64,7 @@ public sealed class AlbumEditorViewModelTests
         editor.Title = "  My album  ";
         editor.Description = "   ";
         editor.ReleaseYearText = "  ";
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -86,7 +85,7 @@ public sealed class AlbumEditorViewModelTests
         await using var host = await CreateHostAsync();
         var editor = host.ViewModel.Library.Editor.Album;
         editor.Title = "Silent";
-        editor.SetCover(TestUploads.Cover(size: 0));
+        editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -160,7 +159,7 @@ public sealed class AlbumEditorViewModelTests
         editor.Title = "Old";
         editor.ReleaseYearText = "2001";
         editor.SongSearchText = "x";
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
         editor.ShowValidation("Check the form.");
         await editor.MobileSubmitCommand.ExecuteAsync(null);
 
@@ -177,8 +176,8 @@ public sealed class AlbumEditorViewModelTests
     private static async Task<ViewModelHost> CreateHostAsync()
     {
         var server = new LibraryServer();
-        server.OwnedTracks.AddRange([LibrarySeed.Track(1, "Alpha"), LibrarySeed.Track(2, "Beta")]);
-        var host = new ViewModelHost(server);
+        server.OwnedTracks.AddRange([LibrarySeed.Track(1, "Alpha", status: "Completed"), LibrarySeed.Track(2, "Beta", status: "Completed")]);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

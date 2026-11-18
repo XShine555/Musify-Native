@@ -1,7 +1,8 @@
 using Native.Core.Api;
-using Native.Core.Models;
+using Native.Core.Models.Users;
+using Native.Core.Services.Navigation;
+using Native.Core.Services.Ui;
 using Native.Core.PlayBack;
-using Native.Core.Services;
 using Native.Core.ViewModels;
 
 namespace Native.Core.Tests.Support;
@@ -12,8 +13,8 @@ namespace Native.Core.Tests.Support;
 /// </summary>
 public sealed class ViewModelHost : IAsyncDisposable
 {
-    public ViewModelHost(LibraryServer server, bool signedIn = true, RemoteQueueClient? remoteQueue = null,
-        RecordingMediaPlayback? playback = null, IUiDispatcher? dispatcher = null)
+    public ViewModelHost(LibraryServer server, bool signedIn, RemoteQueueClient? remoteQueue,
+        RecordingMediaPlayback? playback, IUiDispatcher? dispatcher)
     {
         Server = server;
         Authentication = new TestAuthentication(signedIn ? new AuthenticatedUser(LibraryServer.OwnerId, "Owner") : null);
@@ -25,15 +26,22 @@ public sealed class ViewModelHost : IAsyncDisposable
     }
 
     public LibraryServer Server { get; }
+
     public TestAuthentication Authentication { get; }
+
     public HttpClient Http { get; }
+
     public MusifyApiClient Api { get; }
+
     public RecordingMediaPlayback Playback { get; }
+
     public NavigationService Navigation { get; }
+
     public MusifyTestComposition Composition { get; }
+
     public MusifyViewModel ViewModel => Composition.ViewModel;
 
-    public Task InitializeAsync() => ViewModel.InitializeAsync();
+    public Task InitializeAsync() => ViewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
     public async ValueTask DisposeAsync()
     {

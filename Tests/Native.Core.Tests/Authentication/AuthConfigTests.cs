@@ -1,11 +1,13 @@
 using Native.Core.Auth;
-using Native.Core.Services;
+using Native.Core.Services.Authentication;
+using Native.Core.Services.Configuration;
 
 namespace Native.Core.Tests.Authentication;
 
 public sealed class AuthConfigTests
 {
     private const string DockerIssuer = "http://host.docker.internal:8088/realms/musify/";
+
     private const string LoopbackRedirect = "http://127.0.0.1:56618/callback";
 
     [Fact(DisplayName = "Core reads the embedded settings fallback")]

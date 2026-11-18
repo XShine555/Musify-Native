@@ -5,9 +5,11 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Shared;
 using Native.Core.ViewModels;
+using Native.Features.Albums;
+using Native.Features.Editors;
 
 namespace Native.Tests.Visual;
 
@@ -129,7 +131,7 @@ internal static class AlbumParityChecks
         var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
             null, null, null, now, now, Array.Empty<Guid>());
         return new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask,
-            album: album, artistName: artist);
+            album: album, artistName: artist, playlist: null, mix: null, coverUrl: null);
     }
 
     private static T Page<T>(MainView view) where T : Control =>
@@ -142,7 +144,8 @@ internal static class AlbumParityChecks
         do
         {
             Pump(window);
-            if (ready()) return;
+            if (ready())
+                return;
             Thread.Sleep(10);
         } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("Album parity fixture did not become ready.");
@@ -157,6 +160,7 @@ internal static class AlbumParityChecks
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

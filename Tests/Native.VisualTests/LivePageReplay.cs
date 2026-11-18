@@ -5,8 +5,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Native;
-using Native.Core.Models;
-using Native.Core.Services;
+using Native.Core.Models.Users;
+using Native.Core.Services.Navigation;
+using Native.Core.Services.Session;
 using Native.Core.Api;
 using Native.Core.ViewModels;
 using Native.App;
@@ -45,30 +46,35 @@ internal static class LivePageReplay
                 Check(model);
                 Program.Capture(window, directory, $"live-{destination.ToLowerInvariant()}-{width}");
             }
-            model.Profile.LoadUserProfileAsync(authentication.CurrentUser.Id).GetAwaiter().GetResult();
-            Wait(window, model); Check(model);
+            model.Profile.LoadUserProfileAsync(authentication.CurrentUser.Id, cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
+            Wait(window, model);
+            Check(model);
             Program.Capture(window, directory, $"live-profile-{width}");
             if (model.Library.Playlists.Count > 0)
             {
                 model.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
-                Wait(window, model); Check(model);
+                Wait(window, model);
+                Check(model);
                 Program.Capture(window, directory, $"live-collection-{width}");
             }
             Program.Navigate(view, width, "Music");
             if (model.Library.MyTracks.Count > 0)
             {
                 model.Library.Editor.EditTrackCommand.Execute(model.Library.MyTracks[0]);
-                Wait(window, model); Check(model);
+                Wait(window, model);
+                Check(model);
                 Program.Capture(window, directory, $"live-track-editor-{width}");
                 model.Library.Editor.CancelEditorCommand.Execute(null);
             }
             model.Library.Editor.CreateAlbumCommand.Execute(null);
-            Wait(window, model); Check(model);
+            Wait(window, model);
+            Check(model);
             Program.Capture(window, directory, $"live-album-editor-{width}");
             model.Library.Editor.CancelEditorCommand.Execute(null);
             Program.Navigate(view, width, "Music");
             model.Library.Editor.UploadCommand.Execute(null);
-            Wait(window, model); Check(model);
+            Wait(window, model);
+            Check(model);
             Program.Capture(window, directory, $"live-upload-{width}");
             window.Close();
             view.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -81,33 +87,51 @@ internal static class LivePageReplay
         var parts = path.Split('?', 2);
         return parts[0] + (parts.Length == 2 ? "?" + string.Join('&', parts[1].Split('&').Order(StringComparer.Ordinal)) : string.Empty);
     }
+
     private static void Wait(Window window, MusifyViewModel model)
     {
         var started = Environment.TickCount64;
-        do { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); if (!model.IsBusy) return; Thread.Sleep(10); } while (Environment.TickCount64 - started < 5000);
+        do
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            if (!model.IsBusy)
+                return;
+            Thread.Sleep(10);
+        } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("Live payload replay did not become idle.");
     }
+
     private static void Check(MusifyViewModel model)
     {
-        if (model.HasError) throw new InvalidOperationException("Live payload replay: " + model.ErrorMessage);
+        if (model.HasError)
+            throw new InvalidOperationException("Live payload replay: " + model.ErrorMessage);
     }
+
     private sealed class SnapshotHandler(IReadOnlyDictionary<string, (int Status, string Body)> responses) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.Method != HttpMethod.Get) throw new InvalidOperationException("Live snapshot replay does not permit mutations.");
+            if (request.Method != HttpMethod.Get)
+                throw new InvalidOperationException("Live snapshot replay does not permit mutations.");
             if (!responses.TryGetValue(Canonical(request.RequestUri!.PathAndQuery), out var response))
                 throw new InvalidOperationException("Missing live snapshot route: " + request.RequestUri.PathAndQuery);
             return Task.FromResult(new HttpResponseMessage((HttpStatusCode)response.Status) { Content = new StringContent(response.Body, Encoding.UTF8, "application/json") });
         }
     }
+
     private sealed class SnapshotAuthentication(AuthenticatedUser currentUser) : IAuthenticationSession
     {
         public AuthenticatedUser CurrentUser => currentUser;
+
         public bool IsConfigured => true;
+
         public event EventHandler? CurrentUserChanged { add { } remove { } }
-        public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<string?>("offline-snapshot");
-        public Task SignInAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>("offline-snapshot");
+
+        public Task SignInAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

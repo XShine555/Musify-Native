@@ -12,7 +12,11 @@ public sealed class QueueViewModelTests
         await using var host = await CreateSignedInHostAsync();
         var queue = host.ViewModel.Queue;
         var emptyChanges = 0;
-        queue.PropertyChanged += (_, eventArgs) => { if (eventArgs.PropertyName == nameof(queue.IsEmpty)) emptyChanges++; };
+        queue.PropertyChanged += (_, eventArgs) =>
+        {
+            if (eventArgs.PropertyName == nameof(queue.IsEmpty))
+                emptyChanges++;
+        };
         Assert.True(queue.IsEmpty);
 
         await host.ViewModel.Playback.PlayTracksAsync([host.ViewModel.ExploreTracks[0], host.ViewModel.ExploreTracks[1]]);
@@ -69,8 +73,8 @@ public sealed class QueueViewModelTests
     public async Task AnonymousQueueReportsNotSignedIn()
     {
         var server = new LibraryServer();
-        server.SearchTracks.Add(TestData.Track(1));
-        await using var host = new ViewModelHost(server, signedIn: false);
+        server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
+        await using var host = new ViewModelHost(server, signedIn: false, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         Assert.False(host.ViewModel.Queue.IsSignedIn);
@@ -80,8 +84,8 @@ public sealed class QueueViewModelTests
     private static async Task<ViewModelHost> CreateSignedInHostAsync()
     {
         var server = new LibraryServer();
-        server.SearchTracks.AddRange([TestData.Track(1), TestData.Track(2)]);
-        var host = new ViewModelHost(server);
+        server.SearchTracks.AddRange([TestData.Track(1, owner: "owner", title: null), TestData.Track(2, owner: "owner", title: null)]);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

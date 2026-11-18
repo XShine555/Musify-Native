@@ -1,9 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Native.Core.Features.Collections;
-using Native.Core.Mvvm;
-using Native.Core.Models;
-using Native.Core.Services;
+using Native.Core.Shared;
+using Native.Core.Services.Navigation;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
 
@@ -17,7 +16,7 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task ActivatedPageShowsTheSelectedPlaylistCountsAndDescription()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
         var detail = host.Detail;
 
         Assert.True(detail.HasCollection);
@@ -34,7 +33,7 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task SearchMatchesTitleOrArtistAndRenumbersTheRows()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
         host.Detail.SearchText = "  BETA ";
         Assert.Equal(new[] { "Beta" }, host.Detail.DisplayedTracks.Select(track => track.Title).ToArray());
@@ -59,10 +58,10 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task OwnerEditsTheDescriptionAndTheSaveReachesTheServer()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
         Assert.Equal(OriginalDescription, host.Detail.BeginMetadataEdit(CollectionMetadataField.Description));
-        var outcome = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "New text");
+        var outcome = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "New text", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(MetadataSaveOutcome.Saved, outcome);
         Assert.Equal("New text", host.Detail.DescriptionText);
@@ -74,9 +73,9 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task TitleEditSendsTheCurrentDescriptionAndVisibilityToo()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
-        Assert.Equal(MetadataSaveOutcome.Saved, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Renamed"));
+        Assert.Equal(MetadataSaveOutcome.Saved, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Renamed", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("Renamed", PlaylistUpdate(host.Host, "name"));
         Assert.Equal(OriginalDescription, PlaylistUpdate(host.Host, "description"));
@@ -86,14 +85,14 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task TitleEditRejectsBlankAndOverlongNamesWithoutARequest()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
-        var blank = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "   ");
+        var blank = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "   ", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(MetadataSaveOutcome.ValidationFailed, blank);
         Assert.Equal("Enter a playlist name of up to 50 characters.", host.Detail.MetadataValidationMessage);
         Assert.True(host.Detail.HasMetadataValidation);
 
-        var tooLong = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, new string('x', 51));
+        var tooLong = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, new string('x', 51), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(MetadataSaveOutcome.ValidationFailed, tooLong);
         Assert.Empty(PutRequests(host.Host));
     }
@@ -101,9 +100,9 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task DescriptionRejectsOverlongText()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
-        var overlong = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, new string('d', 257));
+        var overlong = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, new string('d', 257), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(MetadataSaveOutcome.ValidationFailed, overlong);
         Assert.Equal("Keep the description within 256 characters.", host.Detail.MetadataValidationMessage);
 
@@ -113,9 +112,9 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task BlankDescriptionClearsAnExistingDescriptionOnTheServer()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
-        var cleared = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "   ");
+        var cleared = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, "   ", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(MetadataSaveOutcome.Saved, cleared);
         var body = JsonDocument.Parse(Assert.Single(PutRequests(host.Host)).Body!).RootElement;
@@ -128,21 +127,21 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task UnchangedValueClosesWithoutSendingARequest()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
-        Assert.Equal(MetadataSaveOutcome.Unchanged, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Mix"));
-        Assert.Equal(MetadataSaveOutcome.Unchanged, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, OriginalDescription));
+        Assert.Equal(MetadataSaveOutcome.Unchanged, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Mix", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(MetadataSaveOutcome.Unchanged, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Description, OriginalDescription, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Empty(PutRequests(host.Host));
     }
 
     [Fact]
     public async Task ServerFailureReturnsFailedAndLeavesTheSavedTitleUnchanged()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
         host.Host.Server.Intercept = request => request.Method == HttpMethod.Put
             ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
 
-        var outcome = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Renamed");
+        var outcome = await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Renamed", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(MetadataSaveOutcome.Failed, outcome);
         Assert.True(host.Host.ViewModel.Library.HasError);
@@ -152,14 +151,14 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task ForeignPlaylistCannotBeEditedOrDeleted()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
         var foreign = new CollectionViewModel("Foreign", null, null, _ => Task.CompletedTask, _ => Task.CompletedTask,
-            playlist: LibrarySeed.Playlist(9, "Foreign"));
+            playlist: LibrarySeed.Playlist(9, "Foreign", description: null), album: null, mix: null, coverUrl: null, artistName: null);
         await host.Host.ViewModel.Library.OpenCollectionAsync(foreign);
 
         Assert.False(host.Detail.CanEditMetadata);
         Assert.Null(host.Detail.BeginMetadataEdit(CollectionMetadataField.Title));
-        Assert.Equal(MetadataSaveOutcome.NotEditable, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Changed"));
+        Assert.Equal(MetadataSaveOutcome.NotEditable, await host.Detail.SaveMetadataAsync(CollectionMetadataField.Title, "Changed", cancellationToken: TestContext.Current.CancellationToken));
         host.Detail.RequestDeletePlaylist();
         Assert.False(host.Detail.IsDeleteConfirmationOpen);
     }
@@ -167,7 +166,7 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task DeletingAPlaylistNeedsConfirmationThenReturnsToTheLibrary()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
         host.Detail.RequestDeletePlaylist();
         Assert.True(host.Detail.IsDeleteConfirmationOpen);
@@ -183,7 +182,7 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task ConfirmWithoutARequestedDeleteSendsNothing()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
         await host.Detail.ConfirmDeletePlaylistAsync();
 
@@ -194,7 +193,7 @@ public sealed class CollectionDetailViewModelTests
     [Fact]
     public async Task DeactivatedPageStopsShowingTheSelectedCollection()
     {
-        await using var host = await OpenOwnedPlaylistAsync();
+        await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
         host.Detail.Deactivate();
         Assert.False(host.Detail.HasCollection);
@@ -215,18 +214,18 @@ public sealed class CollectionDetailViewModelTests
             ? value.GetString() : null;
     }
 
-    private static async Task<OpenDetail> OpenOwnedPlaylistAsync(bool withTracks = true, string? description = OriginalDescription)
+    private static async Task<OpenDetail> OpenOwnedPlaylistAsync(bool withTracks, string? description)
     {
         var server = new LibraryServer();
         var playlist = LibrarySeed.Playlist(1, "Mix", description);
         server.OwnedPlaylists.Add(playlist);
         if (withTracks)
-            server.PlaylistTracks[playlist.Id] = [TestData.Track(1, title: "Alpha"), TestData.Track(2, title: "Beta")];
-        var host = new ViewModelHost(server);
+            server.PlaylistTracks[playlist.Id] = [TestData.Track(1, title: "Alpha", owner: "owner"), TestData.Track(2, title: "Beta", owner: "owner")];
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         await host.ViewModel.Library.OpenCollectionAsync(host.ViewModel.Library.Playlists[0]);
         var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.ExploreTracks,
-            new AsyncRelayCommand(() => Task.CompletedTask));
+            new AsyncRelayCommand(() => Task.CompletedTask, canExecute: null));
         detail.Activate();
         return new OpenDetail(host, detail);
     }

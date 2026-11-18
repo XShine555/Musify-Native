@@ -6,9 +6,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Avalonia.Automation;
 using Native;
-using Native.Core.Services;
-using Native.Pages;
+using Native.Core.Services.Navigation;
 using Native.Shared.Components;
+using Native.Features.Explore;
 
 namespace Native.Tests.Visual;
 
@@ -24,11 +24,11 @@ internal static class CompositionDialogChecks
 
         var host = view.FindControl<ContentControl>("DialogHost")!;
         host.Content = new Border();
-        Check(!fixture.Composition.DialogService.ConfirmAsync("Occupied").GetAwaiter().GetResult(),
+        Check(!fixture.Composition.DialogService.ConfirmAsync("Occupied", cancellationToken: CancellationToken.None).GetAwaiter().GetResult(),
             "An occupied modal prevents a second global confirmation");
         host.Content = null;
 
-        var cancelled = fixture.Composition.DialogService.ConfirmAsync("Cancel this action");
+        var cancelled = fixture.Composition.DialogService.ConfirmAsync("Cancel this action", cancellationToken: CancellationToken.None);
         Pump(window);
         var panel = (ConfirmationPanel)host.Content!;
         Click(panel, "Cancel");
@@ -37,7 +37,7 @@ internal static class CompositionDialogChecks
         Check(host.Content is null && workspace.Effect is null && workspace.IsHitTestVisible,
             "Closing a confirmation clears its host, blur and input block");
 
-        var confirmed = fixture.Composition.DialogService.ConfirmAsync("Confirm this action");
+        var confirmed = fixture.Composition.DialogService.ConfirmAsync("Confirm this action", cancellationToken: CancellationToken.None);
         Pump(window);
         panel = (ConfirmationPanel)host.Content!;
         Click(panel, "Delete");
@@ -49,8 +49,8 @@ internal static class CompositionDialogChecks
         Pump(window);
         Check(!cancelledByToken.GetAwaiter().GetResult(), "Cancellation resolves an active confirmation as false");
 
-        fixture.Composition.NavigationService.Navigate(NativeRoute.Explore);
-        fixture.Composition.NavigationService.Navigate(NativeRoute.Queue);
+        fixture.Composition.NavigationService.Navigate(NativeRoute.Explore, recordHistory: true);
+        fixture.Composition.NavigationService.Navigate(NativeRoute.Queue, recordHistory: true);
         Pump(window);
         var fullscreenQueue = view.FindControl<QueuePanel>("FullscreenQueue")!;
         var back = fullscreenQueue.GetVisualDescendants().OfType<Button>()
@@ -61,7 +61,7 @@ internal static class CompositionDialogChecks
               view.FindControl<ContentControl>("PageHost")!.Content is ExplorePage && !fullscreenQueue.IsVisible,
             "Closing the compact queue restores the previous typed route");
 
-        var disposedRequest = fixture.Composition.DialogService.ConfirmAsync("Close while pending");
+        var disposedRequest = fixture.Composition.DialogService.ConfirmAsync("Close while pending", cancellationToken: CancellationToken.None);
         fixture.Composition.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Check(!disposedRequest.GetAwaiter().GetResult(), "Disposing composition resolves a pending confirmation as false");
         view.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -91,6 +91,7 @@ internal static class CompositionDialogChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

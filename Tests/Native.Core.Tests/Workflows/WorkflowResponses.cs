@@ -1,3 +1,5 @@
+using Native.Core.Models.Shared;
+
 namespace Native.Core.Tests.Workflows;
 
 internal static class WorkflowResponses

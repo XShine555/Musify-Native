@@ -6,9 +6,10 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
 using Native.Features.Profile;
 using Native.Features.Home;
+using Native.Features.Explore;
+using Native.Features.Search;
 
 namespace Native.Tests.Visual;
 
@@ -25,7 +26,7 @@ internal static class CatalogAuditChecks
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Search.Genres.Count > 0);
 
             Control navigation = width > 1024 ? view.FindControl<SideBar>("DesktopNavigation")! : view.FindControl<BottomNavigation>("NavigationBar")!;
-            var exploreButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.NativeRoute.Explore);
+            var exploreButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.Navigation.NativeRoute.Explore);
             Check(exploreButton.Cursor?.ToString() == "Hand", "Enabled navigation uses the hand cursor");
             Click(window, exploreButton);
             var explorePage = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -38,7 +39,8 @@ internal static class CatalogAuditChecks
             var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
             Click(window, search);
             search.SelectAll();
-            window.KeyTextInput("Midnight"); Pump(window);
+            window.KeyTextInput("Midnight");
+            Pump(window);
             Wait(window, () => fixture.ViewModel.Search.Query == "Midnight" && fixture.ViewModel.Search.IsSearchContextCurrent && !fixture.ViewModel.IsBusy);
             var page = (SearchPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Check(!page.FindControl<Button>("AlbumsCategory")!.IsEnabled, "Album filters remain visible but disabled like the WebApp");
@@ -60,7 +62,8 @@ internal static class CatalogAuditChecks
 
             Click(window, search);
             search.SelectAll();
-            window.KeyTextInput("After Midnight"); Pump(window);
+            window.KeyTextInput("After Midnight");
+            Pump(window);
             Wait(window, () => fixture.ViewModel.Search.Query == "After Midnight" && fixture.ViewModel.Search.IsSearchContextCurrent && !fixture.ViewModel.IsBusy);
             Check(fixture.ViewModel.Search.Tracks.Single().Title == "After Midnight", "Typing a replacement query refreshes results");
 
@@ -69,14 +72,14 @@ internal static class CatalogAuditChecks
             Wait(window, () => fixture.ViewModel.Search.Users.Count > 0);
             var userCard = page.FindControl<ItemsControl>("UserResults")!.GetVisualDescendants().OfType<Button>()
                 .First(button => button.Classes.Contains("search-user"));
-            var selectedUser = (Native.Core.Models.UserSummary)userCard.DataContext!;
+            var selectedUser = (Native.Core.Models.Users.UserSummary)userCard.DataContext!;
             Click(window, userCard);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is UserProfilePage &&
                                fixture.Profile.ProfileUser?.Id == selectedUser.Id && !fixture.ViewModel.IsBusy);
             var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Check(profile.DataContext == fixture.Profile && fixture.Profile.ProfileUser?.Id == selectedUser.Id,
                 "Clicking a user result opens that user's profile");
-            var homeButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.NativeRoute.Home);
+            var homeButton = navigation.GetVisualDescendants().OfType<Button>().First(button => button.Tag is Native.Core.Services.Navigation.NativeRoute.Home);
             Click(window, homeButton);
             Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is HomePage);
             Check(view.FindControl<ContentControl>("PageHost")!.Content is HomePage,
@@ -101,7 +104,8 @@ internal static class CatalogAuditChecks
 
     private static void Click(Window window, Control control)
     {
-        control.BringIntoView(); Pump(window);
+        control.BringIntoView();
+        Pump(window);
         var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
         window.MouseMove(point, RawInputModifiers.None);
         window.MouseDown(point, MouseButton.Left);
@@ -112,17 +116,24 @@ internal static class CatalogAuditChecks
     private static void Wait(Window window, Func<bool> condition)
     {
         var started = Environment.TickCount64;
-        while (!condition() && Environment.TickCount64 - started < 5000) { Pump(window); Thread.Sleep(5); }
+        while (!condition() && Environment.TickCount64 - started < 5000)
+        {
+            Pump(window);
+            Thread.Sleep(5);
+        }
         Check(condition(), "Catalog operation completes in time");
     }
 
     private static void Pump(Window window)
     {
-        Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

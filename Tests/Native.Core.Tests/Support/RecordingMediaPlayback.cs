@@ -9,33 +9,47 @@ namespace Native.Core.Tests.Support;
 public sealed class RecordingMediaPlayback : IMediaPlayback
 {
     private readonly List<Uri> _playedUris = [];
+
     private readonly List<double?> _previewDurations = [];
+
     private readonly List<(int Count, TaskCompletionSource Source)> _playWaiters = [];
 
     public IReadOnlyList<Uri> PlayedUris => _playedUris;
+
     public IReadOnlyList<double?> PreviewDurations => _previewDurations;
+
     public List<double> Seeks { get; } = [];
+
     public List<double> Volumes { get; } = [];
+
     public int PauseCalls { get; private set; }
+
     public int ResumeCalls { get; private set; }
+
     public int StopCalls { get; private set; }
+
     public int DisposeCalls { get; private set; }
+
     public double DurationSeconds { get; set; } = 200;
+
     public double PositionSeconds { get; private set; }
+
     public bool IsPlaying { get; private set; }
 
     /// <summary>When set, <see cref="PlayAsync"/> waits for this task before reporting playback started.</summary>
     public Task? PlayGate { get; set; }
 
     public event Action<MediaPlaybackState>? StateChanged;
+
     public event Action? Ended;
 
-    public async Task PlayAsync(Uri streamUri, double? previewDurationSeconds = null, CancellationToken cancellationToken = default)
+    public async Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
     {
         _playedUris.Add(streamUri);
         _previewDurations.Add(previewDurationSeconds);
         ReleasePlayWaiters();
-        if (PlayGate is { } gate) await gate.WaitAsync(cancellationToken);
+        if (PlayGate is { } gate)
+            await gate.WaitAsync(cancellationToken);
         PositionSeconds = 0;
         IsPlaying = true;
         Report();
@@ -45,8 +59,10 @@ public sealed class RecordingMediaPlayback : IMediaPlayback
     public Task WaitForPlayCountAsync(int count)
     {
         var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (_playedUris.Count >= count) source.SetResult();
-        else _playWaiters.Add((count, source));
+        if (_playedUris.Count >= count)
+            source.SetResult();
+        else
+            _playWaiters.Add((count, source));
         return source.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
@@ -54,7 +70,8 @@ public sealed class RecordingMediaPlayback : IMediaPlayback
     {
         foreach (var (count, source) in _playWaiters.ToArray())
         {
-            if (_playedUris.Count < count) continue;
+            if (_playedUris.Count < count)
+                continue;
             _playWaiters.Remove((count, source));
             source.TrySetResult();
         }
@@ -106,5 +123,5 @@ public sealed class RecordingMediaPlayback : IMediaPlayback
 
     public void RaiseEnded() => Ended?.Invoke();
 
-    private void Report() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying, PositionSeconds, DurationSeconds));
+    private void Report() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying, PositionSeconds, DurationSeconds, Error: null));
 }

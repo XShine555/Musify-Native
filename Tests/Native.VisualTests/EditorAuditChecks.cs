@@ -6,9 +6,12 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Uploads;
 using Native.Core.ViewModels;
+using Native.Features.Albums;
+using Native.Features.Editors;
+using Native.Features.Library;
+using Native.Features.Music;
 
 namespace Native.Tests.Visual;
 
@@ -40,7 +43,9 @@ internal static class EditorAuditChecks
         Click(window, editor.FindControl<Button>("SaveButton")!);
         Check(editor.FindControl<TextBlock>("ValidationMessage")!.IsVisible && dialog.IsVisible, "Blank playlist validation keeps the dialog open");
         var name = editor.FindControl<TextBox>("NameInput")!;
-        Click(window, name); window.KeyTextInput("Created fixture playlist"); Pump(window);
+        Click(window, name);
+        window.KeyTextInput("Created fixture playlist");
+        Pump(window);
         Click(window, editor.FindControl<Button>("SaveButton")!);
         Wait(window, () => fixture.ViewModel.HasError && !fixture.ViewModel.IsBusy);
         Check(dialog.IsVisible && name.Text == "Created fixture playlist", "A failed playlist creation keeps the typed draft");
@@ -49,7 +54,8 @@ internal static class EditorAuditChecks
         Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.IsBusy);
         Check(fixture.ViewModel.Library.Playlists.Any(playlist => playlist.Title == "Created fixture playlist") && !fixture.ViewModel.HasError,
             "Successful fixture playlist creation closes the dialog and refreshes the library");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void VerifyPlaylistAtShortDesktopHeight()
@@ -57,17 +63,23 @@ internal static class EditorAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1025, Height = 560, Content = view };
-        window.Show(); Pump(window);
-        fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null); Pump(window);
+        window.Show();
+        Pump(window);
+        fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
+        Pump(window);
         var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
         Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 120,
             "The playlist editor stacks its cover and fields at short desktop heights");
         var name = editor.FindControl<TextBox>("NameInput")!;
-        Click(window, name); window.KeyTextInput("A long playlist title that remains editable"); Pump(window);
+        Click(window, name);
+        window.KeyTextInput("A long playlist title that remains editable");
+        Pump(window);
         Check(name.Text == "A long playlist title that remains editable", "The compact playlist name accepts pointer-focused typing");
-        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null); Pump(window);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Pump(window);
         Check(!view.FindControl<ContentControl>("DialogHost")!.IsVisible, "Escape closes the playlist editor at a short window height");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void VerifyAlbumFitsNarrowDesktop()
@@ -75,14 +87,17 @@ internal static class EditorAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1100, Height = 560, Content = view };
-        window.Show(); Pump(window);
-        fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null); Pump(window);
+        window.Show();
+        Pump(window);
+        fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null);
+        Pump(window);
         var page = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var panels = page.FindControl<Grid>("AlbumPanelGrid")!;
         Check(panels.MinWidth <= 0, "Narrow desktop album panels do not impose a 900px minimum width");
         Check(panels.Bounds.Width <= page.FindControl<ScrollViewer>("AlbumPanelsScroll")!.Viewport.Width + 1,
             "Narrow desktop album panels fit the available viewport");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void VerifyTrackEditorStateAcrossResponsiveModes(string directory)
@@ -90,7 +105,8 @@ internal static class EditorAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 1360, Height = 844, Content = view };
-        window.Show(); Pump(window);
+        window.Show();
+        Pump(window);
         Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 1360, "Music");
         var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -102,7 +118,10 @@ internal static class EditorAuditChecks
         var editor = (TrackEditorPage)host.Content!;
         var title = new string('T', 200);
         var inlineTitle = editor.FindControl<TextBox>("InlineTitleInput")!;
-        Click(window, inlineTitle); inlineTitle.SelectAll(); window.KeyTextInput(title); Pump(window);
+        Click(window, inlineTitle);
+        inlineTitle.SelectAll();
+        window.KeyTextInput(title);
+        Pump(window);
         Check(inlineTitle.Text == title, "The inline title accepts pointer-focused typing up to 200 characters");
         Program.Capture(window, directory, "inline-editor-1360");
 
@@ -113,11 +132,13 @@ internal static class EditorAuditChecks
         Check(host.IsVisible && editor.FindControl<TextBlock>("InlineValidationMessage")!.IsVisible,
             "A failed save keeps the inline editor open and displays its error");
 
-        window.Width = 390; Pump(window);
+        window.Width = 390;
+        Pump(window);
         var mobileEditor = (TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!.Content!;
         var mobileTitle = mobileEditor.FindControl<TextBox>("MobileTitleInput")!;
         Check(mobileTitle.Text == title, "Resizing to phone width preserves the unsaved title");
-        window.Width = 1360; Pump(window);
+        window.Width = 1360;
+        Pump(window);
         var restoredHost = music.GetVisualDescendants().OfType<ContentControl>()
             .First(control => control.Name == "InlineEditorHost" && control.IsVisible);
         Check(((TrackEditorPage)restoredHost.Content!).FindControl<TextBox>("InlineTitleInput")!.Text == title,
@@ -134,18 +155,28 @@ internal static class EditorAuditChecks
         Click(window, reopenedEdit);
         var successEditor = view.GetVisualDescendants().OfType<TrackEditorPage>().Single(control => control.IsEffectivelyVisible);
         var successTitle = successEditor.FindControl<TextBox>("InlineTitleInput")!;
-        Click(window, successTitle); successTitle.SelectAll(); window.KeyTextInput("Saved fixture song"); Pump(window);
+        Click(window, successTitle);
+        successTitle.SelectAll();
+        window.KeyTextInput("Saved fixture song");
+        Pump(window);
         music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var filter = music.FindControl<TextBox>("SongSearch")!;
-        Click(window, filter); window.KeyTextInput("Space"); Pump(window);
-        Click(window, filter); filter.SelectAll(); window.KeyTextInput(string.Empty); window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null); Pump(window);
+        Click(window, filter);
+        window.KeyTextInput("Space");
+        Pump(window);
+        Click(window, filter);
+        filter.SelectAll();
+        window.KeyTextInput(string.Empty);
+        window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+        Pump(window);
         Check(ReferenceEquals(music.InlineEditor, successEditor) && successTitle.Text == "Saved fixture song",
             "Filtering away and restoring an edited row preserves its draft");
         Click(window, successEditor.FindControl<Button>("InlineSaveButton")!);
         Wait(window, () => !fixture.ViewModel.IsBusy && !view.GetVisualDescendants().OfType<TrackEditorPage>().Any(control => control.IsEffectivelyVisible));
         Check(fixture.ViewModel.Library.MyTracks.Any(track => track.Title == "Saved fixture song") && !fixture.ViewModel.HasError,
             "A successful fixture save refreshes the song row and closes its inline editor");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void VerifyUploadDraftEditorCanBeCancelled()
@@ -153,8 +184,10 @@ internal static class EditorAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 560, Content = view };
-        window.Show(); Pump(window);
-        fixture.ViewModel.Library.Editor.UploadCommand.Execute(null); Pump(window);
+        window.Show();
+        Pump(window);
+        fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
+        Pump(window);
         var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var drafts = Enumerable.Range(1, 12).Select(index => page.Batch!.Add(new UploadAsset(
             index == 1 ? "A very long unreleased song title.mp3" : $"Unreleased song {index}.mp3", "mp3", "audio/mpeg", 3,
@@ -162,26 +195,37 @@ internal static class EditorAuditChecks
         Pump(window);
         Check(drafts.Length == 12 && page.Batch!.Drafts.Count == 12, "The upload review keeps a large set of drafts");
         var open = page.GetVisualDescendants().OfType<Button>().First(button => button.Tag == drafts[0] && button.Classes.Contains("draft-mobile-main"));
-        Click(window, open); Pump(window);
+        Click(window, open);
+        Pump(window);
         Check(page.IsEditorOpen, "Pointer opens upload details for the selected draft");
         var title = page.FindControl<TextBox>("EditorTitle")!;
-        Click(window, title); title.SelectAll(); window.KeyTextInput("Long revised song title"); Pump(window);
+        Click(window, title);
+        title.SelectAll();
+        window.KeyTextInput("Long revised song title");
+        Pump(window);
         Check(title.Text == "Long revised song title", "The upload editor accepts typed title changes");
-        Click(window, page.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == "Save changes")); Pump(window);
+        Click(window, page.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == "Save changes"));
+        Pump(window);
         Check(!page.IsEditorOpen && drafts[0].Title == "Long revised song title",
             "Saving upload details keeps metadata as a local draft change");
         var secondOpen = page.GetVisualDescendants().OfType<Button>().First(button => button.Tag == drafts[1] && button.Classes.Contains("draft-mobile-main"));
-        Click(window, secondOpen); Pump(window);
+        Click(window, secondOpen);
+        Pump(window);
         var secondTitle = page.FindControl<TextBox>("EditorTitle")!;
-        Click(window, secondTitle); secondTitle.SelectAll(); window.KeyTextInput("Discard this title"); Pump(window);
-        Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First()); Pump(window);
+        Click(window, secondTitle);
+        secondTitle.SelectAll();
+        window.KeyTextInput("Discard this title");
+        Pump(window);
+        Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First());
+        Pump(window);
         Check(!page.IsEditorOpen && drafts[1].Title == "Unreleased song 2",
             "Cancelling upload details discards unsaved title edits");
         var scroll = page.FindControl<ScrollViewer>("ReviewScroll")!;
         var pointer = scroll.TranslatePoint(new Point(scroll.Viewport.Width / 2, scroll.Viewport.Height / 2), window)!.Value;
         for (var attempt = 0; attempt < 20 && scroll.Offset.Y < scroll.Extent.Height - scroll.Viewport.Height - 1; attempt++)
         {
-            window.MouseWheel(pointer, new Vector(0, -480), RawInputModifiers.None); Pump(window);
+            window.MouseWheel(pointer, new Vector(0, -480), RawInputModifiers.None);
+            Pump(window);
         }
         var finalOpen = page.GetVisualDescendants().OfType<Button>().First(button => button.Tag == drafts[^1] && button.Classes.Contains("draft-mobile-main"));
         var finalPoint = finalOpen.TranslatePoint(new Point(finalOpen.Bounds.Width / 2, finalOpen.Bounds.Height / 2), scroll)!.Value;
@@ -191,7 +235,8 @@ internal static class EditorAuditChecks
         Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First());
         Click(window, page.FindControl<Grid>("MobileReviewHeading")!.GetVisualDescendants().OfType<Button>().Single());
         Check(view.FindControl<ContentControl>("PageHost")!.Content is MusicPage, "Upload review back returns to Music");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void VerifyMobileAlbumSongSelectionNavigation()
@@ -199,7 +244,8 @@ internal static class EditorAuditChecks
         using var fixture = new VisualFixture(VisualState.Filled);
         var view = new MainView(fixture.Composition);
         var window = new Window { Width = 390, Height = 844, Content = view };
-        window.Show(); Pump(window);
+        window.Show();
+        Pump(window);
         Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
         PageInteractionChecks.Navigate(window, view, 390, "Albums");
         var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -223,7 +269,8 @@ internal static class EditorAuditChecks
         Click(window, editor.FindControl<Button>("MobileCancelButton")!);
         Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage && !track.IsAlbumTrackSelected,
             "Cancelling the album flow clears temporary song selection");
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
     private static void Click(Window window, Control control)
@@ -238,17 +285,24 @@ internal static class EditorAuditChecks
     private static void Wait(Window window, Func<bool> condition)
     {
         var started = Environment.TickCount64;
-        while (!condition() && Environment.TickCount64 - started < 5000) { Pump(window); Thread.Sleep(5); }
+        while (!condition() && Environment.TickCount64 - started < 5000)
+        {
+            Pump(window);
+            Thread.Sleep(5);
+        }
         Check(condition(), "Editor fixture loaded in time");
     }
 
     private static void Pump(Window window)
     {
-        Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

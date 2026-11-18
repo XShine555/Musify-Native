@@ -1,6 +1,6 @@
 using System.Net;
 using Native.Core.Features.Editors;
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Editors;
@@ -13,7 +13,7 @@ public sealed class UploadViewModelTests
     {
         await using var host = await CreateHostAsync();
         var upload = new UploadViewModel(host.ViewModel.Library);
-        var draft = upload.Batch.Add(TestUploads.Audio());
+        var draft = upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
         draft.Stage = "Error";
 
         Assert.False(upload.OpenEditor(draft));
@@ -25,8 +25,8 @@ public sealed class UploadViewModelTests
     {
         await using var host = await CreateHostAsync();
         var upload = new UploadViewModel(host.ViewModel.Library);
-        upload.Batch.Add(TestUploads.Audio("first.mp3"));
-        var second = upload.Batch.Add(TestUploads.Audio("second.mp3"));
+        upload.Batch.Add(TestUploads.Audio("first.mp3", size: 3));
+        var second = upload.Batch.Add(TestUploads.Audio("second.mp3", size: 3));
 
         Assert.True(upload.OpenEditor(second));
 
@@ -39,7 +39,7 @@ public sealed class UploadViewModelTests
     {
         await using var host = await CreateHostAsync();
         var upload = new UploadViewModel(host.ViewModel.Library);
-        var draft = upload.Batch.Add(TestUploads.Audio("song.mp3"));
+        var draft = upload.Batch.Add(TestUploads.Audio("song.mp3", size: 3));
         upload.OpenEditor(draft);
 
         upload.RequestRemoval(draft);
@@ -57,7 +57,7 @@ public sealed class UploadViewModelTests
     {
         await using var host = await CreateHostAsync();
         var upload = new UploadViewModel(host.ViewModel.Library);
-        upload.Batch.Add(TestUploads.Audio());
+        upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
         Assert.Null(upload.ConfirmRemoval());
         Assert.Single(upload.Batch.Drafts);
@@ -70,8 +70,8 @@ public sealed class UploadViewModelTests
         await using var host = await CreateHostAsync();
         host.Server.StorageUploadUrl = storage.UploadUrl;
         var upload = new UploadViewModel(host.ViewModel.Library);
-        var draft = upload.Batch.Add(TestUploads.Audio("track.mp3"));
-        draft.Cover = TestUploads.Cover();
+        var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
+        draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
         draft.Tags = ["Pop"];
 
         await upload.UploadCommand.ExecuteAsync(null);
@@ -91,8 +91,8 @@ public sealed class UploadViewModelTests
         host.Server.Intercept = request => request.RequestUri!.AbsolutePath == "/api/tracks/upload-urls"
             ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
         var upload = new UploadViewModel(host.ViewModel.Library);
-        var draft = upload.Batch.Add(TestUploads.Audio("track.mp3"));
-        draft.Cover = TestUploads.Cover();
+        var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
+        draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
         draft.Tags = ["Pop"];
 
         await upload.UploadCommand.ExecuteAsync(null);
@@ -109,7 +109,7 @@ public sealed class UploadViewModelTests
     {
         await using var host = await CreateHostAsync();
         var upload = new UploadViewModel(host.ViewModel.Library);
-        upload.Batch.Add(TestUploads.Audio());
+        upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
         await upload.UploadCommand.ExecuteAsync(null);
 
@@ -128,7 +128,7 @@ public sealed class UploadViewModelTests
 
     private static async Task<ViewModelHost> CreateHostAsync()
     {
-        var host = new ViewModelHost(new LibraryServer());
+        var host = new ViewModelHost(new LibraryServer(), signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

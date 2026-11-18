@@ -1,4 +1,4 @@
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 
 namespace Native.Core.Tests.Navigation;
 
@@ -26,9 +26,9 @@ public sealed class NavigationServiceTests
         var requests = new List<NativeRoute>();
         navigation.NavigationRequested += requests.Add;
 
-        navigation.Navigate(NativeRoute.Collection);
+        navigation.Navigate(NativeRoute.Collection, recordHistory: true);
         var previous = navigation.PreviousRoute;
-        navigation.Navigate(NativeRoute.Collection);
+        navigation.Navigate(NativeRoute.Collection, recordHistory: true);
 
         Assert.True(requests.SequenceEqual([NativeRoute.Collection, NativeRoute.Collection]) &&
             navigation.CurrentRoute == NativeRoute.Collection && navigation.PreviousRoute == previous);
@@ -41,10 +41,10 @@ public sealed class NavigationServiceTests
         var requests = new List<NativeRoute>();
         navigation.NavigationRequested += requests.Add;
 
-        navigation.Navigate(NativeRoute.UserProfile);
+        navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
         var previous = navigation.PreviousRoute;
         var requestCount = requests.Count;
-        navigation.Navigate(NativeRoute.UserProfile);
+        navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
 
         Assert.True(requests.Count == requestCount + 1 && requests[^1] == NativeRoute.UserProfile &&
             navigation.CurrentRoute == NativeRoute.UserProfile && navigation.PreviousRoute == previous);
@@ -56,10 +56,10 @@ public sealed class NavigationServiceTests
         var navigation = new NavigationService();
         var requests = new List<NativeRoute>();
         navigation.NavigationRequested += requests.Add;
-        navigation.Navigate(NativeRoute.Music);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
         var previous = navigation.PreviousRoute;
 
-        Assert.True(navigation.Navigate(NativeRoute.Account) && requests[^1] == NativeRoute.Account &&
+        Assert.True(navigation.Navigate(NativeRoute.Account, recordHistory: true) && requests[^1] == NativeRoute.Account &&
             navigation.CurrentRoute == NativeRoute.Music && navigation.PreviousRoute == previous);
     }
 
@@ -68,9 +68,9 @@ public sealed class NavigationServiceTests
     public void CompactQueueRemembersMusicRoute(NativeRoute editor)
     {
         var navigation = new NavigationService();
-        navigation.Navigate(NativeRoute.Music);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
 
-        navigation.Navigate(NativeRoute.Queue);
+        navigation.Navigate(NativeRoute.Queue, recordHistory: true);
 
         Assert.True(navigation.PreviousRoute == NativeRoute.Music, $"Queue before {editor} must remember Music.");
     }
@@ -80,10 +80,10 @@ public sealed class NavigationServiceTests
     public void EditorRouteLeavesQueueBaseHistoryIntact(NativeRoute editor)
     {
         var navigation = new NavigationService();
-        navigation.Navigate(NativeRoute.Music);
-        navigation.Navigate(NativeRoute.Queue);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
+        navigation.Navigate(NativeRoute.Queue, recordHistory: true);
 
-        navigation.Navigate(editor);
+        navigation.Navigate(editor, recordHistory: true);
 
         Assert.True(navigation.CurrentRoute == editor && navigation.PreviousRoute == NativeRoute.Music,
             $"The {editor} route leaves the compact queue's base history intact");
@@ -94,9 +94,9 @@ public sealed class NavigationServiceTests
     public void ClosingQueueAfterEditorReturnsToBaseRoute(NativeRoute editor)
     {
         var navigation = new NavigationService();
-        navigation.Navigate(NativeRoute.Music);
-        navigation.Navigate(NativeRoute.Queue);
-        navigation.Navigate(editor);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
+        navigation.Navigate(NativeRoute.Queue, recordHistory: true);
+        navigation.Navigate(editor, recordHistory: true);
 
         // Editor dismissal is an explicit route request; return to the queue before testing its back action.
         navigation.Navigate(NativeRoute.Queue, recordHistory: false);
@@ -111,15 +111,15 @@ public sealed class NavigationServiceTests
         var navigation = new NavigationService();
         var requests = new List<NativeRoute>();
         navigation.NavigationRequested += requests.Add;
-        navigation.Navigate(NativeRoute.Music);
-        navigation.Navigate(NativeRoute.Queue);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
+        navigation.Navigate(NativeRoute.Queue, recordHistory: true);
         var current = navigation.CurrentRoute;
         var previous = navigation.PreviousRoute;
         var requestCount = requests.Count;
 
         navigation.SetGuard(_ => false);
 
-        Assert.True(!navigation.Navigate(NativeRoute.Library) && !navigation.GoBack() &&
+        Assert.True(!navigation.Navigate(NativeRoute.Library, recordHistory: true) && !navigation.GoBack() &&
             navigation.CurrentRoute == current && navigation.PreviousRoute == previous && requests.Count == requestCount);
     }
 
@@ -127,12 +127,12 @@ public sealed class NavigationServiceTests
     public void ClearingGuardRestoresNavigation()
     {
         var navigation = new NavigationService();
-        navigation.Navigate(NativeRoute.Music);
-        navigation.Navigate(NativeRoute.Queue);
+        navigation.Navigate(NativeRoute.Music, recordHistory: true);
+        navigation.Navigate(NativeRoute.Queue, recordHistory: true);
         navigation.SetGuard(_ => false);
         navigation.SetGuard(null);
 
-        Assert.True(navigation.Navigate(NativeRoute.Library) && navigation.CurrentRoute == NativeRoute.Library &&
+        Assert.True(navigation.Navigate(NativeRoute.Library, recordHistory: true) && navigation.CurrentRoute == NativeRoute.Library &&
             navigation.GoBack() && navigation.CurrentRoute == NativeRoute.Music);
     }
 }

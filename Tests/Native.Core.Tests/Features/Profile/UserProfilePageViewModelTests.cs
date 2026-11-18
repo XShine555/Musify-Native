@@ -1,5 +1,5 @@
 using Native.Core.Features.Profile;
-using Native.Core.Models;
+using Native.Core.Models.Users;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Profile;
@@ -130,14 +130,14 @@ public sealed class UserProfilePageViewModelTests
             : new UserProfile(userId, "Quiet Person", null, null, null, DateTime.UnixEpoch, 0, 0, false, true);
         if (populated)
         {
-            server.UserTracks[userId] = [TestData.Track(5, owner: userId)];
+            server.UserTracks[userId] = [TestData.Track(5, owner: userId, title: null)];
             server.UserAlbums[userId] = [TestData.Album(5, owner: userId)];
             server.UserPlaylists[userId] = [TestData.Playlist(5, "Public mix")];
         }
 
-        var host = new ViewModelHost(server);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
-        await host.ViewModel.Profile.LoadUserProfileAsync(userId);
+        await host.ViewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: TestContext.Current.CancellationToken);
         return host;
     }
 }

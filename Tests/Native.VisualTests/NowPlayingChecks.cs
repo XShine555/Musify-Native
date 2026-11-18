@@ -6,7 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
+using Native.Features.Player;
 
 namespace Native.Tests.Visual;
 
@@ -32,7 +32,8 @@ internal static class NowPlayingChecks
     public static void Run(string directory)
     {
         CaptureDisabledPlayer(directory);
-        foreach (var width in new[] { 390, 768, 1360 }) RunWidth(width, directory);
+        foreach (var width in new[] { 390, 768, 1360 })
+            RunWidth(width, directory);
     }
 
     private static void RunWidth(int width, string directory)

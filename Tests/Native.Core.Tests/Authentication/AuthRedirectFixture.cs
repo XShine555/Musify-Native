@@ -1,5 +1,6 @@
 using Native.Core.Auth;
-using Native.Core.Services;
+using Native.Core.Services.Authentication;
+using Native.Core.Services.Session;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using static Native.Core.Tests.Authentication.OAuthTextParser;
@@ -12,7 +13,7 @@ public sealed class AuthRedirectFixture : ScenarioFixture
         new Uri("https://idp.test/"),
         "native-client",
         new Uri("http://127.0.0.1:17453/callback"),
-        "openid profile email offline_access");
+        "openid profile email offline_access", AllowInsecureHttp: false);
 
     protected override async Task RunAsync()
     {
@@ -39,7 +40,7 @@ public sealed class AuthRedirectFixture : ScenarioFixture
         var changeCount = 0;
         service.CurrentUserChanged += (_, _) => changeCount++;
 
-        await service.SignInAsync();
+        await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Check(service.CurrentUser is { Id: "user-1" } && changeCount == 1, "Valid redirect completes sign-in");
         Check(redirectFlow.Timeout == TimeSpan.FromMinutes(5), "Redirect flow receives the existing five-minute timeout");
@@ -56,7 +57,7 @@ public sealed class AuthRedirectFixture : ScenarioFixture
         Check(challengeQuery.GetValueOrDefault("code_challenge_method") == "S256" &&
               challengeQuery.GetValueOrDefault("code_challenge") == S256Challenge(verifier),
             "Authorization request and code exchange preserve PKCE S256");
-        Check(await store.LoadAsync() == $"{Options.Issuer.AbsoluteUri}\n{Options.ClientId}\nrefresh-1",
+        Check(await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) == $"{Options.Issuer.AbsoluteUri}\n{Options.ClientId}\nrefresh-1",
             "Successful sign-in persists the refresh token");
     }
 
@@ -86,10 +87,10 @@ public sealed class AuthRedirectFixture : ScenarioFixture
     {
         var handler = new FakeIdentityProvider();
         using var httpClient = new HttpClient(handler);
-        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow);
+        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow, sessionStore: null);
         try
         {
-            await service.SignInAsync();
+            await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
         }
         catch (InvalidOperationException)
         {
@@ -108,7 +109,7 @@ public sealed class AuthRedirectFixture : ScenarioFixture
         });
         var handler = new FakeIdentityProvider();
         using var httpClient = new HttpClient(handler);
-        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow);
+        var service = new AuthenticationService(httpClient, Options, redirectFlow: redirectFlow, sessionStore: null);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
         var canceledWithoutExchange = false;
         try

@@ -11,14 +11,15 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
+using Native.Features.Explore;
+using Native.Features.Music;
 
 namespace Native.Tests.Visual;
 
 internal static class TextColorParityChecks
 {
     private sealed record ColorSample(string Element, string? Text, string? Foreground, string? ContentPresenterForeground,
-        string? Background = null, double? EffectiveOpacity = null, bool? IsEnabled = null);
+        string? Background, double? EffectiveOpacity, bool? IsEnabled);
 
     public static void Run(string directory)
     {
@@ -35,7 +36,7 @@ internal static class TextColorParityChecks
         var placeholder = search.GetVisualDescendants().OfType<TextBlock>()
             .Single(block => block.IsEffectivelyVisible && EffectiveOpacity(block) > 0 && block.Text == "What do you want to listen to?");
         samples.Add(new ColorSample("TopBar search placeholder", placeholder.Text, ColorOf(placeholder.Foreground), null,
-            EffectiveOpacity: EffectiveOpacity(placeholder)));
+            EffectiveOpacity: EffectiveOpacity(placeholder), Background: null, IsEnabled: null));
         foreach (var ancestor in placeholder.GetVisualAncestors().OfType<Control>().Prepend(placeholder).Where(control => control.Opacity != 1))
             Console.WriteLine($"Placeholder opacity: {ancestor.GetType().Name} #{ancestor.Name} = {ancestor.Opacity}");
         PageInteractionChecks.Navigate(window, view, 1360, "Explore");
@@ -43,14 +44,14 @@ internal static class TextColorParityChecks
         CaptureTextBlocks("Navigation", navigation, samples);
         var explore = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
         CaptureTextBlocks("Explore", explore, samples);
-        CaptureButtons("Explore", explore, samples);
+        CaptureButtons("Explore", explore, samples, predicate: null);
 
         PageInteractionChecks.Navigate(window, view, 1360, "Music");
         var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         Wait(window, () => fixture.ViewModel.Library.MyTracks.Count > 0 &&
                            music.FindControl<ComboBox>("GenreFilter")!.Items.Count > 0);
         CaptureTextBlocks("Music", music, samples);
-        CaptureButtons("Music", music, samples);
+        CaptureButtons("Music", music, samples, predicate: null);
         CaptureComboBoxes("Music", music, samples);
         var genreFilter = music.FindControl<ComboBox>("GenreFilter")!;
         CaptureSelectedComboItem(window, genreFilter, "All genres", samples);
@@ -67,8 +68,8 @@ internal static class TextColorParityChecks
         view.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
         var genrePicker = new GenrePicker();
-        genrePicker.SetOptions([new Native.Core.Models.AvailableGenre("Pop", Array.Empty<string>()),
-            new Native.Core.Models.AvailableGenre("Rock", Array.Empty<string>())]);
+        genrePicker.SetOptions([new Native.Core.Models.Tracks.AvailableGenre("Pop", Array.Empty<string>()),
+            new Native.Core.Models.Tracks.AvailableGenre("Rock", Array.Empty<string>())]);
         genrePicker.SetSelected(["Pop"]);
         var primaryButton = new Button { Content = "Upload songs", Classes = { "primary-action" } };
         var secondaryButton = new Button { Content = "Add genre", Classes = { "text-action" } };
@@ -77,7 +78,7 @@ internal static class TextColorParityChecks
         genericWindow.Show();
         Pump(genericWindow);
         CaptureTextBlocks("GenrePicker", genrePicker, samples);
-        CaptureButtons("GenrePicker", genrePicker, samples);
+        CaptureButtons("GenrePicker", genrePicker, samples, predicate: null);
         var addGenre = genrePicker.GetVisualDescendants().OfType<Button>()
             .Single(button => AutomationProperties.GetName(button) == "Add genre");
         PageInteractionChecks.Click(genericWindow, addGenre);
@@ -88,7 +89,7 @@ internal static class TextColorParityChecks
         {
             var header = item.GetVisualDescendants().OfType<ContentPresenter>().First();
             samples.Add(new ColorSample("GenrePicker menu option", item.Header as string, null,
-                ColorOf(header.Foreground), EffectiveOpacity: EffectiveOpacity(header), IsEnabled: item.IsEnabled));
+                ColorOf(header.Foreground), EffectiveOpacity: EffectiveOpacity(header), IsEnabled: item.IsEnabled, Background: null));
         }
         var genreRoot = TopLevel.GetTopLevel(rock)!;
         var rockPoint = rock.TranslatePoint(new Point(rock.Bounds.Width / 2, rock.Bounds.Height / 2), genreRoot)!.Value;
@@ -150,13 +151,14 @@ internal static class TextColorParityChecks
     {
         foreach (var block in root.GetVisualDescendants().OfType<TextBlock>())
         {
-            if (string.IsNullOrWhiteSpace(block.Text)) continue;
-            samples.Add(new ColorSample($"{scope} TextBlock", block.Text, ColorOf(block.Foreground), null));
+            if (string.IsNullOrWhiteSpace(block.Text))
+                continue;
+            samples.Add(new ColorSample($"{scope} TextBlock", block.Text, ColorOf(block.Foreground), null, Background: null, EffectiveOpacity: null, IsEnabled: null));
         }
     }
 
     private static void CaptureButtons(string scope, Control root, ICollection<ColorSample> samples,
-        Func<Button, bool>? predicate = null)
+        Func<Button, bool>? predicate)
     {
         foreach (var button in root.GetVisualDescendants().OfType<Button>().Where(button => predicate?.Invoke(button) ?? true))
         {
@@ -169,7 +171,7 @@ internal static class TextColorParityChecks
             foreach (var presenter in button.GetVisualDescendants().OfType<ContentPresenter>())
             {
                 samples.Add(new ColorSample($"{scope} Button {string.Join(" ", button.Classes)} {content}", content,
-                    ColorOf(button.Foreground), ColorOf(presenter.Foreground)));
+                    ColorOf(button.Foreground), ColorOf(presenter.Foreground), Background: null, EffectiveOpacity: null, IsEnabled: null));
             }
         }
     }
@@ -182,7 +184,7 @@ internal static class TextColorParityChecks
             var presenters = comboBox.GetVisualDescendants().OfType<ContentPresenter>().ToArray();
             if (presenters.Length == 0)
                 samples.Add(new ColorSample($"{scope} ComboBox {comboBox.Name}", text, ColorOf(comboBox.Foreground), null,
-                    IsEnabled: comboBox.IsEnabled));
+                    IsEnabled: comboBox.IsEnabled, Background: null, EffectiveOpacity: null));
             else
                 foreach (var presenter in presenters)
                     samples.Add(new ColorSample($"{scope} ComboBox {comboBox.Name}", text,
@@ -236,7 +238,8 @@ internal static class TextColorParityChecks
     private static IEnumerable<ComboBoxItem> FindPopupItems(ComboBox comboBox)
     {
         var direct = comboBox.GetVisualDescendants().OfType<ComboBoxItem>().ToArray();
-        if (direct.Length > 0) return direct;
+        if (direct.Length > 0)
+            return direct;
         var popup = comboBox.GetVisualDescendants().OfType<Popup>().FirstOrDefault();
         return popup?.Child is Control child
             ? child.GetVisualDescendants().OfType<ComboBoxItem>()
@@ -299,7 +302,13 @@ internal static class TextColorParityChecks
     private static void Wait(Window window, Func<bool> ready)
     {
         var started = Environment.TickCount64;
-        do { Pump(window); if (ready()) return; Thread.Sleep(5); }
+        do
+        {
+            Pump(window);
+            if (ready())
+                return;
+            Thread.Sleep(5);
+        }
         while (Environment.TickCount64 - started < 5000);
         throw new InvalidOperationException("Text color audit did not reach a loaded page state.");
     }
@@ -313,6 +322,7 @@ internal static class TextColorParityChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

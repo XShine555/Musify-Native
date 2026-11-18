@@ -4,7 +4,7 @@ These instructions apply to the Native project. Keep the application clear, acce
 
 ## Project scope
 
-- Native is the cross-platform Musify client built with Avalonia 12 and .NET 10. Check `Native.csproj` and `Native.Core/Native.Core.csproj` before changing target frameworks or package versions.
+- Native is the cross-platform Musify client built with Avalonia 12 and .NET 10. Check `App/Native/Native.csproj` and `App/Native.Core/Native.Core.csproj` before changing target frameworks or package versions.
 - Keep shared screens platform-independent where possible. Put platform startup and integration in the existing platform-specific files instead of spreading platform checks through views.
 - Treat `WebApp` as a visual and product reference only. Native owns its XAML, resources, assets, and release configuration; do not add a project or runtime dependency on WebApp.
 - Implement only product behavior and visual states supported by an existing design or an explicit user request. Do not invent API behavior, placeholder data presented as real data, or unsupported actions.
@@ -26,10 +26,12 @@ The solution (`Native.slnx`) has four projects:
 
 | Project | Target | Role |
 | --- | --- | --- |
-| `Native.csproj` | `net10.0` (desktop) and `net10.0-android` | Avalonia application: views, shell, platform startup. |
-| `Native.Core/Native.Core.csproj` | `net10.0` | Library without Avalonia: API client, authentication, playback, state, and view models. |
+| `App/Native/Native.csproj` | `net10.0` (desktop) and `net10.0-android` | Avalonia application: views, shell, platform startup. |
+| `App/Native.Core/Native.Core.csproj` | `net10.0` | Library without Avalonia: API client, authentication, playback, state, and view models. |
 | `Tests/Native.Core.Tests` | `net10.0` | xUnit v3 tests for `Native.Core`, with no Avalonia dependency. |
 | `Tests/Native.VisualTests` | `net10.0` | Headless Avalonia harness that renders real views and writes review captures. |
+
+The solution groups the projects into solution folders: `/App/` holds the app and `Native.Core`, and `/Tests/` holds both test projects.
 
 Dependencies point toward `Native.Core`. The app references it; the tests reference it; `Native.Core` references neither the app nor Avalonia.
 
@@ -37,24 +39,28 @@ Dependencies point toward `Native.Core`. The app references it; the tests refere
 
 | Location | Responsibility |
 | --- | --- |
-| `Native.Core/Api` | Musify HTTP client. `MusifyApiHttp` is the shared core; `TracksApi`, `PlaylistsApi`, `AlbumsApi`, `UsersApi`, `ListeningApi`, and `UploadsApi` hold one resource each; `Contracts/` holds wire types. `MusifyApiClient` aggregates them. |
-| `Native.Core/Auth` | OIDC discovery, PKCE, authorization callbacks, the token endpoint, user info, and the refresh-token store. `AuthenticationService` composes them. |
-| `Native.Core/PlayBack` | `PlaybackCoordinator` (local and remote playback, snapshots, polling, checkpoints; split across `.Remote.cs` and `.Snapshot.cs`), `RemoteQueueClient` (versioned queue API), `ListenTracker`, and `IMediaPlayback`. |
-| `Native.Core/State` | `SessionState` (account generation, leases, cancellation on account change), `LibraryStore`, and the library read and write services. |
-| `Native.Core/Features/<Feature>` | View models for one screen or feature each: `Albums`, `Collections`, `Editors`, `Favorites`, `Home`, `Library`, `Music`, `Player`, `Profile`, `Queue`, `Search`, `Shell`. |
-| `Native.Core/ViewModels` | Shared row and collection view models (`TrackViewModel`, `CollectionViewModel`, `SearchViewModel`, upload batch and draft) and `MusifyViewModel`, the composition root that creates the feature view models. |
-| `Native.Core/Mvvm`, `Models`, `Services`, `Localization` | Command primitives, domain records and enums, service interfaces (navigation, dialogs, file picker, dispatcher, session store), `NativeRoute`, and `UiText` for user-facing copy. |
-| `App/` | `App.axaml` and `App.axaml.cs` for application resources and theme setup; `AppComposition.cs` builds the single `HttpClient` and the service graph. |
-| `Shell/` | `MainView` (shared, platform-neutral composition and minimal initialization, with partials for navigation and the track editor), `MainWindow` (desktop window behavior), and the Avalonia implementations of the UI services in `Shell/Services`. |
-| `Features/` | Feature views that already follow the feature layout (`Home`, `Profile`). |
-| `Pages/` | Screen views not yet moved into `Features/`: Music, Library, Albums, Explore, Search, Favorites, Collection detail, Now playing, the playlist, album and track editors, and Upload. Each moves to `Features/<Feature>` when migrated. |
-| `Shared/` | Reusable presentation: `Components/` (player bar, queue panel, top, side and bottom navigation, song row, artwork, icons, empty state, confirmation, account panel) and `Behaviors/` (viewport classes). |
-| `Platforms/Desktop`, `Platforms/Android` | Platform-only code. Desktop: `Program.cs`, LibVLC playback, and the DPAPI, Keychain and libsecret session stores. Android: `MainActivity`, `MainApplication`, the platform media player, the Keystore session store, and the redirect flow. |
-| `Services/`, `PlayBack/` (root) | Factories that choose the platform implementation with `#if ANDROID`. Views and view models never make that choice. |
-| `Styles/` | Reusable Avalonia styles, one file per control family. |
-| `Resources/` | Design tokens: `PrimitiveColors`, `Colors` with `Colors.Light` and `Colors.Dark`, `Brushes`, `Dimensions`, and `Typography`. |
-| `Assets/` | Packaged fonts, icons, and their licenses, included as Avalonia resources. |
-| `Properties/` | `AndroidManifest.xml` and `launchSettings.example.json`. The local `launchSettings.json` is ignored. |
+| `App/Native.Core/Api` | Musify HTTP client. `MusifyApiHttp` is the shared core; `TracksApi`, `PlaylistsApi`, `AlbumsApi`, `UsersApi`, `ListeningApi`, and `UploadsApi` hold one resource each; `Contracts/` holds wire types. `MusifyApiClient` aggregates them. |
+| `App/Native.Core/Auth` | OIDC discovery, PKCE, authorization callbacks, the token endpoint, user info, and the refresh-token store. `AuthenticationService` composes them. |
+| `App/Native.Core/PlayBack` | `PlaybackCoordinator` (local and remote playback, snapshots, polling, checkpoints; split across `.Remote.cs` and `.Snapshot.cs`), `RemoteQueueClient` (versioned queue API), `ListenTracker`, and `IMediaPlayback`. |
+| `App/Native.Core/State/Library` | `LibraryStore`, the library read and write services, and the album, playlist and track library services with their result types. |
+| `App/Native.Core/State/Session` | `SessionState` (account generation, leases, cancellation on account change), `SessionLease`, and `SessionChange`. |
+| `App/Native.Core/Features/<Feature>` | View models for one screen or feature each: `Albums`, `Collections`, `Editors`, `Favorites`, `Home`, `Library`, `Music`, `Player`, `Profile`, `Queue`, `Search`, `Shell`. |
+| `App/Native.Core/ViewModels` | Shared row and collection view models (`TrackViewModel`, `CollectionViewModel`, `SearchViewModel`, upload batch and draft) and `MusifyViewModel`, the composition root that creates the feature view models. |
+| `App/Native.Core/Shared` | Command primitives (`AsyncRelayCommand`, `AsyncParameterCommand`) and `CollectionOps`. |
+| `App/Native.Core/Models/<Category>` | Domain records and enums, one folder per category: `PlayBack/` (with `Operations/`, `Contexts/`, `Starts/` and `Settings/`), `Albums/`, `Playlists/`, `Tracks/`, `Uploads/`, `Users/`, `Mixes/`, and `Shared/` (`Page`). |
+| `App/Native.Core/Services/<Area>` | Service interfaces and their implementations, one folder per area: `Navigation/` (`INavigationService`, `NavigationService`, `NativeRoute`), `Session/` (session stores and session abstractions), `Authentication/` (redirect flow, `NativeAuthOptions`), `Configuration/` (`NativeConfiguration`), and `Ui/` (dialogs, file picker, dispatcher). |
+| `App/Native.Core/Localization`, `GlobalUsings.cs` | `UiText` for user-facing copy, and the project-wide global usings. |
+| `App/Native/` | `Native.csproj`, `app.manifest`, `GlobalUsings.cs`, and `musify.settings.json`, which `Native.Core` embeds as its settings resource. |
+| `App/Native/App/` | `App.axaml` and `App.axaml.cs` for application resources and theme setup; `AppComposition.cs` builds the single `HttpClient` and the service graph. |
+| `App/Native/Shell/` | `MainView` (shared, platform-neutral composition and minimal initialization, with partials for navigation and the track editor), `MainWindow` (desktop window behavior), and the Avalonia implementations of the UI services in `Shell/Services`. |
+| `App/Native/Features/<Feature>` | Feature views, mirroring `Native.Core/Features`: `Albums`, `Collections`, `Editors` (album, playlist, track editors and upload), `Explore`, `Favorites`, `Home`, `Library`, `Music`, `Player` (now playing), `Profile`, and `Search`. |
+| `App/Native/Shared/` | Reusable presentation: `Components/` (player bar, queue panel, top, side and bottom navigation, song row, artwork, icons, empty state, confirmation, account panel) and `Behaviors/` (viewport classes). |
+| `App/Native/Platforms/Desktop`, `App/Native/Platforms/Android` | Platform-only code. Desktop: `Program.cs`, LibVLC playback, and the DPAPI, Keychain and libsecret session stores. Android: `MainActivity`, `MainApplication`, the platform media player, the Keystore session store, and the redirect flow. |
+| `App/Native/Services/`, `App/Native/PlayBack/` (root) | Factories that choose the platform implementation with `#if ANDROID`. Views and view models never make that choice. |
+| `App/Native/Styles/` | Reusable Avalonia styles, one file per control family. |
+| `App/Native/Resources/` | Design tokens: `PrimitiveColors`, `Colors` with `Colors.Light` and `Colors.Dark`, `Brushes`, `Dimensions`, and `Typography`. |
+| `App/Native/Assets/` | Packaged fonts, icons, and their licenses, included as Avalonia resources. |
+| `App/Native/Properties/` | `AndroidManifest.xml` and `launchSettings.example.json`. The local `launchSettings.json` is ignored. |
 | `Tests/Native.Core.Tests` | xUnit tests (see Test conventions). |
 | `Tests/Native.VisualTests` | Headless visual and interaction harness (see README). |
 | `Docs/` | `RefactoringProgress.md`, the phase log including documented exceptions. |
@@ -69,14 +75,14 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 | Rule | Limit or convention |
 | --- | --- |
-| Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `Native.Core/Features/Albums`; `Native.Shell` for `Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`. |
+| Namespaces | File-scoped. The namespace equals the folder path under the project root namespace (`Native.Core.Features.Albums` for `App/Native.Core/Features/Albums`; `Native.Shell` for `App/Native/Shell/`). Test namespaces follow the same pattern under `Native.Core.Tests`. |
 | Types per file | One top-level type per file, and the file name is the type name. A private nested helper that only serves its file's type is allowed. |
 | Code-behind | View initialization and purely visual behavior only. Filtering, validation, saving, and state belong in view models. |
 | Navigation | Typed routes: `INavigationService.Navigate(NativeRoute.X)`. Never pass route names as strings. |
 | Closed values | Enums, not strings (`PlaylistVisibility`, `MusicStatusFilter`, `CollectionMetadataField`, `MetadataSaveOutcome`, `PlaybackRepeatMode`). Convert API wire strings at the boundary. |
 | `async void` | Only in event handlers and `ICommand.Execute` implementations. Event handlers must capture and report their errors. |
 | XAML values | Colors, margins, and sizes come from `Musify.*` tokens in `Resources/`. A new literal in a view or style needs a review note. |
-| Platform boundary | Android-only types live in `Platforms/Android`; desktop-only types live in `Platforms/Desktop`. `Native.csproj` excludes the other platform's sources. Shared XAML must not depend on a platform-only control. |
+| Platform boundary | Android-only types live in `Platforms/Android`; desktop-only types live in `Platforms/Desktop`. `App/Native/Native.csproj` excludes the other platform's sources. Shared XAML must not depend on a platform-only control. |
 
 ## Code rules
 
@@ -101,7 +107,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 - Put filtering, sorting, validation, form state, derived text, and save flows in view models. Code-behind handles view initialization and purely visual behavior only.
 - Keep view models and services in `Native.Core` free of Avalonia types.
 - Avoid `async void`: an exception thrown from it cannot be awaited or caught by the caller and can crash the process. Return `Task` or `ValueTask` instead. Use `async void` only when the signature leaves no choice, such as a framework event handler, and then catch and report every exception inside it. Asynchronous commands must capture their exceptions.
-- Accept and propagate a `CancellationToken` through every asynchronous call.
+- Accept and propagate a `CancellationToken` through every asynchronous call. The token is always a required parameter: never declare `CancellationToken cancellationToken = default`, so every caller has to pass one on purpose.
 - Compose child view models from their parent instead of creating them in views.
 
 ### User-visible text and styling
@@ -122,6 +128,43 @@ These rules keep new code from drifting back toward the previous monolithic layo
 - Compare values and `null` explicitly with `==` and `!=`. Name boolean parameters descriptively and pass booleans as named arguments.
 - Use `_camelCase` for private fields and `OnXClicked` for event handlers.
 - Write comments only for decisions and constraints that the code does not make clear.
+- Leave one blank line between the members of a type: fields, events, properties, constructors, and methods, including the members of an interface. Do not stack member declarations on consecutive lines:
+
+  ```csharp
+  // Wrong
+  public interface IMediaPlayback : IDisposable
+  {
+      event Action? Ended;
+      void Pause();
+      void Resume();
+  }
+
+  // Right
+  public interface IMediaPlayback : IDisposable
+  {
+      event Action? Ended;
+
+      void Pause();
+
+      void Resume();
+  }
+  ```
+
+- Do not use optional parameters (`= default`, `= null`, `= 0`, and so on). Every parameter is required and every caller passes it explicitly.
+- Do not make a parameter nullable when a plain value already expresses "none". For example, take `double previewDurationSeconds` and pass `0` when there is no preview, rather than `double? previewDurationSeconds = null`. Use a nullable type only when `null` and every possible value mean different things.
+- Never put a statement body on the same line as its header. This applies to `if`, `else`, `for`, `foreach`, `while`, `using`, `lock`, methods (including `void` methods), and lambdas with block bodies. Put the body on the next line, indented, even when it is a single statement:
+
+  ```csharp
+  // Wrong
+  foreach (var item in items) collection.Add(item);
+  if (track is null) return;
+
+  // Right
+  foreach (var item in items)
+      collection.Add(item);
+  if (track is null)
+      return;
+  ```
 
 ### Platform code
 
@@ -150,7 +193,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 ## Platform boundaries
 
 - The desktop target is `net10.0`; the Android target is `net10.0-android`. Keep target-specific package references and compile items conditioned on the matching target framework.
-- Android types belong in Android-specific sources. Keep those sources excluded from the desktop target, and keep `Program.cs` excluded from Android as configured in `Native.csproj`.
+- Android types belong in Android-specific sources. Keep those sources excluded from the desktop target, and keep `Program.cs` excluded from Android as configured in `App/Native/Native.csproj`.
 - Shared XAML must not depend on an Android-only or desktop-only control unless the difference is isolated behind a deliberate platform-specific view or service.
 - A successful desktop build does not verify the Android target. Android builds require an installed and configured Android SDK.
 
@@ -167,7 +210,7 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
   - `RecordingMediaPlayback` records engine commands and reports state; `TestUploadServer` is a loopback storage target for picture and audio uploads.
   - `TestAuthentication`, `TestData`, `LibrarySeed` (library rows with a status and genres), and `TestUploads` (picker results, including zero-byte files) build the inputs.
 - The phase 8A `ScenarioFixture` pattern (one ordered multi-step scenario per class, one `[Theory]` case per recorded check) remains in the older tests. New tests use plain `[Fact]`s.
-- Mirror the source layout: view-model tests go in `Features/<Feature>/`, playback tests in `Playback/`, and existing areas keep their folder names.
+- Mirror the source layout: view-model tests go in `Features/<Feature>/` (`Home` and `Profile` included), playback tests in `PlayBack/`, and existing areas keep their folder names.
 - A known product gap is documented in code as `[Fact(Skip = "Known gap: ...")]` and must also appear in the progress document. Do not encode a known bug as expected behavior.
 - Keep test files with CRLF line endings, file-scoped namespaces, and one top-level type per file.
 
@@ -175,11 +218,11 @@ Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platfor
 
 Run these from the repository root (`Native/`).
 
-- Desktop build: `dotnet build Native.csproj -f net10.0`
-- Android build: `dotnet build Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21`. Add `-p:RuntimeIdentifier=android-arm64` when no device is attached, so the build does not query ADB.
+- Desktop build: `dotnet build App/Native/Native.csproj -f net10.0`
+- Android build: `dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21`. Add `-p:RuntimeIdentifier=android-arm64` when no device is attached, so the build does not query ADB.
 - Core tests: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`
 - Visual harness: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- <absolute output directory>` (modes are listed in the README).
-- Formatting: run `dotnet format whitespace` and `dotnet format style` with `--verify-no-changes` against the project that owns each touched file (`Native.csproj`, `Native.Core/Native.Core.csproj`, or the test project), limited with `--include`. The repository is not yet clean repo-wide; see Phase 8B.
+- Formatting: run `dotnet format whitespace` and `dotnet format style` with `--verify-no-changes` against the project that owns each touched file (`App/Native/Native.csproj`, `App/Native.Core/Native.Core.csproj`, or the test project), limited with `--include`. The repository is not yet clean repo-wide; see Phase 8B.
 
 Acceptance criteria for a change:
 

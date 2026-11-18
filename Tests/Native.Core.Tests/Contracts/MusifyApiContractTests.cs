@@ -10,7 +10,9 @@ namespace Native.Core.Tests.Contracts;
 public sealed class MusifyApiContractTests
 {
     private static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
+
     private static readonly Guid PlaylistId = Guid.Parse("10000000-0000-0000-0000-000000000002");
+
     private const string TrackSearchJson = """
         {"items":[{"track":{"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","title":"Test song","artist":"Artist","audioStatus":"Completed","duration":123,"listensCount":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","ownerUserId":"owner","tags":[],"isExplicit":false}}],"pageNumber":2,"pageSize":50,"pageCount":2,"totalItemCount":51,"hasPreviousPage":true,"hasNextPage":false}
         """;
@@ -27,7 +29,7 @@ public sealed class MusifyApiContractTests
     {
         var (_, api) = CreateAuthenticatedClient();
 
-        var page = await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken);
+        var page = await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken, genre: null, pageSize: MusifyApiHttp.DefaultPageSize);
 
         Assert.True(page.Items.Single().Id == TrackId && page.PageNumber == 2);
     }
@@ -37,7 +39,7 @@ public sealed class MusifyApiContractTests
     {
         var (handler, api) = CreateAuthenticatedClient();
 
-        await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken);
+        await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken, genre: null, pageSize: MusifyApiHttp.DefaultPageSize);
 
         Assert.True(handler.Address!.AbsolutePath == "/api/tracks" && handler.Address.Query.Contains("name=a%20%26%20b"));
     }
@@ -47,7 +49,7 @@ public sealed class MusifyApiContractTests
     {
         var (handler, api) = CreateAuthenticatedClient();
 
-        await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken);
+        await api.Tracks.SearchTracksAsync("a & b", pageNumber: 2, cancellationToken: TestContext.Current.CancellationToken, genre: null, pageSize: MusifyApiHttp.DefaultPageSize);
 
         Assert.Equal("Bearer test-token", handler.Authorization);
     }
@@ -109,7 +111,7 @@ public sealed class MusifyApiContractTests
     public async Task AnonymousMutationIsRejectedBeforeHttp()
     {
         var handler = new RecordingHandler { Response = "true" };
-        var anonymous = new MusifyApiClient(new HttpClient(handler), new(new Uri("https://musify.test/api/")));
+        var anonymous = new MusifyApiClient(new HttpClient(handler), new(new Uri("https://musify.test/api/")), tokenProvider: null);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => anonymous.Listening.ToggleLikeAsync(TrackId, TestContext.Current.CancellationToken));
 
@@ -122,7 +124,7 @@ public sealed class MusifyApiContractTests
         var handler = new RecordingHandler { Status = HttpStatusCode.Forbidden, Response = "private upstream diagnostic" };
         var api = new MusifyApiClient(new HttpClient(handler), new(new Uri("https://musify.test/api/")), new TokenProvider());
 
-        var error = await Assert.ThrowsAsync<MusifyApiException>(() => api.Tracks.SearchTracksAsync(null, cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<MusifyApiException>(() => api.Tracks.SearchTracksAsync(null, cancellationToken: TestContext.Current.CancellationToken, genre: null, pageNumber: 1, pageSize: MusifyApiHttp.DefaultPageSize));
 
         Assert.DoesNotContain("private upstream diagnostic", error.Message);
     }
@@ -136,21 +138,21 @@ public sealed class MusifyApiContractTests
         {
             reportedSeconds = seconds;
             return Task.CompletedTask;
-        }, elapsedSeconds: () => clockSeconds);
+        }, elapsedSeconds: () => clockSeconds, reportError: null);
 
         tracker.Begin(TrackId);
-        tracker.Observe(new(true, 0, 300));
+        tracker.Observe(new(true, 0, 300, Error: null));
         clockSeconds = 1;
-        tracker.Observe(new(true, 1, 300));
+        tracker.Observe(new(true, 1, 300, Error: null));
         tracker.Interrupt();
         clockSeconds = 2;
-        tracker.Observe(new(true, 200, 300));
+        tracker.Observe(new(true, 200, 300, Error: null));
         clockSeconds = 3;
-        tracker.Observe(new(false, 201, 300));
+        tracker.Observe(new(false, 201, 300, Error: null));
         clockSeconds = 4;
-        tracker.Observe(new(true, 201, 300));
+        tracker.Observe(new(true, 201, 300, Error: null));
         clockSeconds = 5;
-        tracker.Observe(new(true, 202, 300));
+        tracker.Observe(new(true, 202, 300, Error: null));
         await tracker.FlushAsync();
 
         Assert.Equal(2d, reportedSeconds);

@@ -7,8 +7,15 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
-using Native.Core.Services;
+using Native.Core.Models.Shared;
+using Native.Core.Services.Navigation;
+using Native.Features.Albums;
+using Native.Features.Collections;
+using Native.Features.Editors;
+using Native.Features.Favorites;
+using Native.Features.Library;
+using Native.Features.Music;
+using Native.Features.Search;
 
 namespace Native.Tests.Visual;
 
@@ -29,7 +36,8 @@ internal static class PageInteractionChecks
             var edit = Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song");
             Click(window, edit);
             Require(view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible), "Pointer opens the song editor");
-            if (height == 560) Program.Capture(window, directory, "native-editor-low-desktop");
+            if (height == 560)
+                Program.Capture(window, directory, "native-editor-low-desktop");
             var songEditor = view.GetVisualDescendants().OfType<TrackEditorPage>().Single(editor => editor.IsEffectivelyVisible);
             Click(window, Buttons(songEditor).First(button => button.Content as string == "Cancel"));
             Require(!view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible) && Page(view) is MusicPage, "Pointer closes the song editor");
@@ -45,7 +53,8 @@ internal static class PageInteractionChecks
             Require(dialog.IsVisible, "Pointer opens the playlist dialog");
             var name = ((PlaylistEditorPage)dialog.Content!).FindControl<TextBox>("NameInput")!;
             Click(window, name);
-            window.KeyTextInput("Unsaved playlist"); Pump(window);
+            window.KeyTextInput("Unsaved playlist");
+            Pump(window);
             Require(name.Text == "Unsaved playlist", "Playlist dialog accepts typed input");
             Click(window, Buttons(dialog).First(button => button.Content as string == "Cancel"));
             Require(!dialog.IsVisible && Page(view) is LibraryPage, "Cancel returns to the library");
@@ -75,13 +84,16 @@ internal static class PageInteractionChecks
             Wait(window, () => Page(view) is SearchPage && !fixture.ViewModel.IsBusy);
             Click(window, Buttons(Page(view)).First(button => button.Name == "SongsCategory"));
             Require(Page(view) is SearchPage && fixture.ViewModel.Search.Tracks.Count > 0, "Search categories remain clickable");
-            window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            window.Close();
+            view.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Console.WriteLine($"PASS: Page navigation, pointer actions, editor cancellation and search at {width}x{height}.");
         }
     }
 
     private static Control Page(MainView view) => (Control)view.FindControl<ContentControl>("PageHost")!.Content!;
+
     private static IEnumerable<Button> Buttons(Control root) => root.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
+
     internal static void Navigate(Window window, MainView view, int width, string destination)
     {
         if (width <= 1024 && destination is "Music" or "Favorites" or "Albums")
@@ -96,6 +108,7 @@ internal static class PageInteractionChecks
         }
         Pump(window);
     }
+
     internal static void Click(Window window, Control control)
     {
         control.BringIntoView();
@@ -106,12 +119,30 @@ internal static class PageInteractionChecks
         window.MouseUp(point, MouseButton.Left);
         Pump(window);
     }
+
     private static void Wait(Window window, Func<bool> ready)
     {
         var start = Environment.TickCount64;
-        do { Pump(window); if (ready()) return; Thread.Sleep(10); } while (Environment.TickCount64 - start < 5000);
+        do
+        {
+            Pump(window);
+            if (ready())
+                return;
+            Thread.Sleep(10);
+        } while (Environment.TickCount64 - start < 5000);
         throw new InvalidOperationException("Page interaction did not finish.");
     }
-    private static void Pump(Window window) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-    private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
 }

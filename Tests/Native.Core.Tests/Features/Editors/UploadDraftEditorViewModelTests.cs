@@ -12,7 +12,7 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void OpenLoadsTheDraftValuesAndItsPosition()
     {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3"));
+        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
         draft.Tags = ["Rock"];
         draft.IsExplicit = true;
         var editor = new UploadDraftEditorViewModel();
@@ -31,7 +31,7 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void BlankTitleIsRefusedAndTheDraftKeepsItsValues()
     {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3"));
+        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
         var editor = new UploadDraftEditorViewModel();
         editor.Open(draft, 1, 1);
         editor.Title = "   ";
@@ -47,10 +47,10 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void SaveCopiesTrimmedValuesOntoTheDraft()
     {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3"));
+        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
         var editor = new UploadDraftEditorViewModel();
         editor.Open(draft, 1, 1);
-        var cover = TestUploads.Cover();
+        var cover = TestUploads.Cover(size: 3, name: "cover.png");
         editor.Title = "  New name  ";
         editor.Tags = ["Pop"];
         editor.IsExplicit = true;
@@ -69,8 +69,8 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void SaveWithoutANewCoverKeepsTheDraftsExistingCover()
     {
-        var existing = TestUploads.Cover(size: 7);
-        var draft = _batch.Add(TestUploads.Audio());
+        var existing = TestUploads.Cover(size: 7, name: "cover.png");
+        var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
         draft.Cover = existing;
         var editor = new UploadDraftEditorViewModel();
         editor.Open(draft, 1, 1);
@@ -83,7 +83,7 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void CloseDiscardsUnsavedEditsAndRaisesClosed()
     {
-        var draft = _batch.Add(TestUploads.Audio("Song.mp3"));
+        var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
         var editor = new UploadDraftEditorViewModel();
         var closed = 0;
         editor.Closed += () => closed++;
@@ -103,7 +103,7 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void CloseCommandClosesThePanel()
     {
-        var draft = _batch.Add(TestUploads.Audio());
+        var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
         var editor = new UploadDraftEditorViewModel();
         editor.Open(draft, 1, 1);
 
@@ -115,11 +115,11 @@ public sealed class UploadDraftEditorViewModelTests
     [Fact]
     public void OpeningAnotherDraftStartsWithoutAPendingCover()
     {
-        var first = _batch.Add(TestUploads.Audio("first.mp3"));
-        var second = _batch.Add(TestUploads.Audio("second.mp3"));
+        var first = _batch.Add(TestUploads.Audio("first.mp3", size: 3));
+        var second = _batch.Add(TestUploads.Audio("second.mp3", size: 3));
         var editor = new UploadDraftEditorViewModel();
         editor.Open(first, 1, 2);
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         editor.Open(second, 2, 2);
 

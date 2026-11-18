@@ -1,7 +1,10 @@
 using System.Net;
-using Native.Core.Models;
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Users;
+using Native.Core.State.Library;
+using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using static Native.Core.Tests.Support.TestApi;
@@ -24,7 +27,7 @@ public sealed class LibraryStoreFixture : ScenarioFixture
         var authentication = new TestAuthentication(null);
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(null, session);
-        using var lease = session.Capture();
+        using var lease = session.Capture(cancellationToken: TestContext.Current.CancellationToken, requireSignedIn: false);
         var error = await store.RefreshAsync(lease);
         Check(error is null && store.Snapshot.IsLoaded && store.Snapshot.AccountId is null &&
               store.Snapshot.OwnedTracks.Count == 0 && store.Snapshot.FavoriteTracks.Count == 0,
@@ -46,47 +49,48 @@ public sealed class LibraryStoreFixture : ScenarioFixture
 
     private async Task CheckSectionsAndLikesAsync()
     {
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var failAlbums = false;
         var failPlaylistEndpoint = false;
         Guid? failPlaylistDetails = null;
         var likeResult = false;
-        var owned = Track(1);
-        var coOwned = Track(2, "another-owner");
-        var firstFavorite = Track(3);
-        var secondFavorite = Track(4);
+        var owned = Track(1, owner: "owner", title: null);
+        var coOwned = Track(2, "another-owner", title: null);
+        var firstFavorite = Track(3, owner: "owner", title: null);
+        var secondFavorite = Track(4, owner: "owner", title: null);
         var playlist = Playlist(1, "Owner playlist");
         var secondPlaylist = Playlist(2, "Second playlist");
         IReadOnlyList<Playlist> playlists = [playlist];
-        var album = Album(1);
+        var album = Album(1, owner: "owner");
         var handler = new DelegatingTestHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path == "/api/likes/toggle") return Task.FromResult(TestResponses.Json(likeResult));
+            if (path == "/api/likes/toggle")
+                return Task.FromResult(TestResponses.Json(likeResult, statusCode: HttpStatusCode.OK));
             if (path == "/api/likes")
-                return Task.FromResult(TestResponses.Page<Track>([firstFavorite, secondFavorite]));
+                return Task.FromResult(TestResponses.Page<Track>([firstFavorite, secondFavorite], totalCount: null, pageNumber: 1, hasNextPage: false));
             if (path == "/api/tracks/users/owner")
-                return Task.FromResult(TestResponses.Page<Track>([owned, coOwned]));
+                return Task.FromResult(TestResponses.Page<Track>([owned, coOwned], totalCount: null, pageNumber: 1, hasNextPage: false));
             if (path == "/api/playlists/users/owner")
                 return Task.FromResult(failPlaylistEndpoint
                     ? TestResponses.Empty(HttpStatusCode.ServiceUnavailable)
-                    : TestResponses.Page(playlists));
+                    : TestResponses.Page(playlists, totalCount: null, pageNumber: 1, hasNextPage: false));
             if (path == "/api/albums/users/owner")
                 return Task.FromResult(failAlbums
                     ? TestResponses.Empty(HttpStatusCode.ServiceUnavailable)
-                    : TestResponses.Page<Album>([album]));
+                    : TestResponses.Page<Album>([album], totalCount: null, pageNumber: 1, hasNextPage: false));
             if (path.EndsWith("/tracks", StringComparison.Ordinal) && failPlaylistDetails is { } failedId &&
                 path.Contains(failedId.ToString("D"), StringComparison.Ordinal))
                 return Task.FromResult(TestResponses.Empty(HttpStatusCode.ServiceUnavailable));
             if (path.EndsWith("/tracks", StringComparison.Ordinal))
-                return Task.FromResult(TestResponses.Page<Track>([], totalCount: 7));
+                return Task.FromResult(TestResponses.Page<Track>([], totalCount: 7, pageNumber: 1, hasNextPage: false));
             return Task.FromResult(TestResponses.Empty(HttpStatusCode.NotFound));
         });
 
         using var http = new HttpClient(handler);
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         var error = await store.RefreshAsync(lease);
         var snapshot = store.Snapshot;
         Check(error is null, "Complete library refresh has no section error");
@@ -121,7 +125,7 @@ public sealed class LibraryStoreFixture : ScenarioFixture
         Check(!liked && store.Snapshot.FavoriteTracks.All(track => track.Id != firstFavorite.Id),
             "ToggleLike uses the server's false result and removes the favorite");
         likeResult = true;
-        var addedTrack = Track(5);
+        var addedTrack = Track(5, owner: "owner", title: null);
         Check(await store.ToggleLikeAsync(lease, addedTrack), "ToggleLike returns the server's true result");
         Check(store.Snapshot.FavoriteTracks.Select(track => track.Id).SequenceEqual([secondFavorite.Id, addedTrack.Id]),
             "A newly liked track appends after the remaining favorite order");
@@ -136,36 +140,41 @@ public sealed class LibraryStoreFixture : ScenarioFixture
 
     private async Task CheckLikeDuringFullRefreshAsync()
     {
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var holdFavorites = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var favoritesRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var owned = Track(10);
-        var firstFavorite = Track(11);
-        var secondFavorite = Track(12);
-        var album = Album(10);
-        var playlist = Playlist(10);
-        var newlyLiked = Track(13);
+        var owned = Track(10, owner: "owner", title: null);
+        var firstFavorite = Track(11, owner: "owner", title: null);
+        var secondFavorite = Track(12, owner: "owner", title: null);
+        var album = Album(10, owner: "owner");
+        var playlist = Playlist(10, name: "Playlist");
+        var newlyLiked = Track(13, owner: "owner", title: null);
         var handler = new DelegatingTestHandler(async (request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path == "/api/likes/toggle") return TestResponses.Json(true);
+            if (path == "/api/likes/toggle")
+                return TestResponses.Json(true, statusCode: HttpStatusCode.OK);
             if (path == "/api/likes")
             {
                 favoritesRequested.TrySetResult();
                 await holdFavorites.Task;
-                return TestResponses.Page<Track>([firstFavorite, secondFavorite]);
+                return TestResponses.Page<Track>([firstFavorite, secondFavorite], totalCount: null, pageNumber: 1, hasNextPage: false);
             }
-            if (path == "/api/tracks/users/owner") return TestResponses.Page<Track>([owned]);
-            if (path == "/api/playlists/users/owner") return TestResponses.Page<Playlist>([playlist]);
-            if (path == "/api/albums/users/owner") return TestResponses.Page<Album>([album]);
-            if (path.EndsWith("/tracks", StringComparison.Ordinal)) return TestResponses.Page<Track>([], totalCount: 2);
+            if (path == "/api/tracks/users/owner")
+                return TestResponses.Page<Track>([owned], totalCount: null, pageNumber: 1, hasNextPage: false);
+            if (path == "/api/playlists/users/owner")
+                return TestResponses.Page<Playlist>([playlist], totalCount: null, pageNumber: 1, hasNextPage: false);
+            if (path == "/api/albums/users/owner")
+                return TestResponses.Page<Album>([album], totalCount: null, pageNumber: 1, hasNextPage: false);
+            if (path.EndsWith("/tracks", StringComparison.Ordinal))
+                return TestResponses.Page<Track>([], totalCount: 2, pageNumber: 1, hasNextPage: false);
             return TestResponses.Empty(HttpStatusCode.NotFound);
         });
 
         using var http = new HttpClient(handler);
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         var refresh = store.RefreshAsync(lease);
         await favoritesRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
         Check(await store.ToggleLikeAsync(lease, newlyLiked), "Concurrent like request returns its authoritative result");
@@ -181,33 +190,39 @@ public sealed class LibraryStoreFixture : ScenarioFixture
 
     private async Task CheckDelayedResponseAfterAccountChangeAsync()
     {
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var releaseTracks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tracksRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var staleTrack = Track(20);
+        var staleTrack = Track(20, owner: "owner", title: null);
         var handler = new DelegatingTestHandler(async (request, _) =>
         {
             if (request.RequestUri!.AbsolutePath == "/api/tracks/users/owner")
             {
                 tracksRequested.TrySetResult();
                 await releaseTracks.Task;
-                return TestResponses.Page<Track>([staleTrack]);
+                return TestResponses.Page<Track>([staleTrack], totalCount: null, pageNumber: 1, hasNextPage: false);
             }
-            if (request.RequestUri.AbsolutePath == "/api/likes") return TestResponses.Page<Track>([]);
-            if (request.RequestUri.AbsolutePath == "/api/playlists/users/owner") return TestResponses.Page<Playlist>([]);
-            if (request.RequestUri.AbsolutePath == "/api/albums/users/owner") return TestResponses.Page<Album>([]);
-            return TestResponses.Empty();
+            if (request.RequestUri.AbsolutePath == "/api/likes")
+                return TestResponses.Page<Track>([], totalCount: null, pageNumber: 1, hasNextPage: false);
+            if (request.RequestUri.AbsolutePath == "/api/playlists/users/owner")
+                return TestResponses.Page<Playlist>([], totalCount: null, pageNumber: 1, hasNextPage: false);
+            if (request.RequestUri.AbsolutePath == "/api/albums/users/owner")
+                return TestResponses.Page<Album>([], totalCount: null, pageNumber: 1, hasNextPage: false);
+            return TestResponses.Empty(statusCode: HttpStatusCode.NoContent);
         });
 
         using var http = new HttpClient(handler);
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         var refresh = store.RefreshAsync(lease);
         await tracksRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
         authentication.SetUser(new AuthenticatedUser("next-owner", "Next owner"));
         releaseTracks.SetResult();
-        try { await refresh; }
+        try
+        {
+            await refresh;
+        }
         catch (OperationCanceledException) { }
 
         Check(store.Snapshot.AccountId == "next-owner" && store.Snapshot.OwnedTracks.Count == 0,

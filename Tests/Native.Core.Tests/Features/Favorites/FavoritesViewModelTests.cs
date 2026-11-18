@@ -62,7 +62,7 @@ public sealed class FavoritesViewModelTests
     {
         await using var host = await CreateHostAsync();
         var favorites = host.ViewModel.Favorites;
-        host.Server.Likes.Add(LibrarySeed.Track(9, "Delta Newly Liked"));
+        host.Server.Likes.Add(LibrarySeed.Track(9, "Delta Newly Liked", status: "Completed"));
 
         await host.InitializeAsync();
 
@@ -76,7 +76,7 @@ public sealed class FavoritesViewModelTests
         await using var host = await CreateHostAsync();
         var favorites = host.ViewModel.Favorites;
         favorites.Dispose();
-        host.Server.Likes.Add(LibrarySeed.Track(9, "Delta Newly Liked"));
+        host.Server.Likes.Add(LibrarySeed.Track(9, "Delta Newly Liked", status: "Completed"));
 
         await host.InitializeAsync();
 
@@ -87,11 +87,11 @@ public sealed class FavoritesViewModelTests
     {
         var server = new LibraryServer();
         server.Likes.AddRange([
-            LibrarySeed.Track(1, "Alpha Song"),
-            LibrarySeed.Track(2, "Beta Song"),
-            LibrarySeed.Track(3, "Gamma Tune"),
+            LibrarySeed.Track(1, "Alpha Song", status: "Completed"),
+            LibrarySeed.Track(2, "Beta Song", status: "Completed"),
+            LibrarySeed.Track(3, "Gamma Tune", status: "Completed"),
         ]);
-        var host = new ViewModelHost(server);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
-using Native.Core.Models;
+using Native.Core.Models.Albums;
+using Native.Core.Models.PlayBack;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Users;
 
 namespace Native.Core.Tests.Support;
 
@@ -12,6 +16,7 @@ namespace Native.Core.Tests.Support;
 public sealed partial class LibraryServer : HttpMessageHandler
 {
     public const string OwnerId = "owner";
+
     private const string EmptyPage = """{"items":[],"pageNumber":1,"pageSize":50,"pageCount":0,"totalItemCount":0,"hasPreviousPage":false,"hasNextPage":false}""";
 
     public List<ServerRequest> Requests { get; } = [];
@@ -23,6 +28,7 @@ public sealed partial class LibraryServer : HttpMessageHandler
     public Dictionary<Guid, Task> StreamGates { get; } = [];
 
     public Guid? ListenId { get; set; }
+
     public double? PreviewDurationSeconds { get; set; }
 
     /// <summary>Absolute URL that picture and audio reservations point at. Tests set it to a local upload listener.</summary>
@@ -38,20 +44,35 @@ public sealed partial class LibraryServer : HttpMessageHandler
     public int PageSize { get; set; } = 50;
 
     public List<Track> Likes { get; } = [];
+
     public List<Track> OwnedTracks { get; } = [];
+
     public List<Playlist> OwnedPlaylists { get; } = [];
+
     public List<Album> OwnedAlbums { get; } = [];
+
     public Dictionary<string, List<Track>> UserTracks { get; } = [];
+
     public Dictionary<string, List<Playlist>> UserPlaylists { get; } = [];
+
     public Dictionary<string, List<Album>> UserAlbums { get; } = [];
+
     public Dictionary<string, UserProfile> Profiles { get; } = [];
+
     public Dictionary<Guid, List<Track>> PlaylistTracks { get; } = [];
+
     public Dictionary<Guid, List<Track>> AlbumTracks { get; } = [];
+
     public List<Track> SearchTracks { get; } = [];
+
     public List<Album> SearchAlbums { get; } = [];
+
     public List<UserSummary> SearchUsers { get; } = [];
+
     public List<PopulatedGenre> Genres { get; } = [];
+
     public List<AvailableGenre> AvailableGenres { get; } = [];
+
     public List<(Guid ListenId, double PlayedSeconds)> ListenProgress { get; } = [];
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -59,16 +80,22 @@ public sealed partial class LibraryServer : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         Requests.Add(new ServerRequest(request.Method, path, body));
-        if (Intercept?.Invoke(request) is { } intercepted) return intercepted;
+        if (Intercept?.Invoke(request) is { } intercepted)
+            return intercepted;
 
         var segments = path.Trim('/').Split('/');
         if (segments.Length == 4 && segments[0] == "api" && segments[1] == "tracks" && segments[3] == "stream")
             return await StreamAsync(Guid.Parse(segments[2]), cancellationToken);
-        if (request.Method == HttpMethod.Get) return Read(request, segments.Skip(1).ToArray());
-        if (request.Method == HttpMethod.Post) return Create(segments.Skip(1).ToArray(), body);
-        if (request.Method == HttpMethod.Put) return Update(segments.Skip(1).ToArray(), body);
-        if (request.Method == HttpMethod.Patch) return ChangeImage(segments.Skip(1).ToArray(), body);
-        if (request.Method == HttpMethod.Delete) return Remove(segments.Skip(1).ToArray());
+        if (request.Method == HttpMethod.Get)
+            return Read(request, segments.Skip(1).ToArray());
+        if (request.Method == HttpMethod.Post)
+            return Create(segments.Skip(1).ToArray(), body);
+        if (request.Method == HttpMethod.Put)
+            return Update(segments.Skip(1).ToArray(), body);
+        if (request.Method == HttpMethod.Patch)
+            return ChangeImage(segments.Skip(1).ToArray(), body);
+        if (request.Method == HttpMethod.Delete)
+            return Remove(segments.Skip(1).ToArray());
         return Status(HttpStatusCode.MethodNotAllowed);
     }
 
@@ -83,9 +110,10 @@ public sealed partial class LibraryServer : HttpMessageHandler
 
     private async Task<HttpResponseMessage> StreamAsync(Guid trackId, CancellationToken cancellationToken)
     {
-        if (StreamGates.TryGetValue(trackId, out var gate)) await gate.WaitAsync(cancellationToken);
+        if (StreamGates.TryGetValue(trackId, out var gate))
+            await gate.WaitAsync(cancellationToken);
         return TestResponses.Json(new TrackStream(new Uri("https://media.test/manifest.m3u8"), "ticket-" + trackId.ToString("N"),
-            60, ListenId, PreviewDurationSeconds is { } preview ? (int)preview : null));
+            60, ListenId, PreviewDurationSeconds is { } preview ? (int)preview : null), statusCode: HttpStatusCode.OK);
     }
 
     private HttpResponseMessage Read(HttpRequestMessage request, string[] route)
@@ -93,36 +121,36 @@ public sealed partial class LibraryServer : HttpMessageHandler
         var query = request.RequestUri!.Query;
         switch (route)
         {
-            case ["likes"]: return TestResponses.Page<Track>(Likes);
-            case ["tracks", "users", var user]: return TestResponses.Page(TracksFor(user));
-            case ["albums", "users", var user]: return TestResponses.Page(AlbumsFor(user));
-            case ["playlists", "users", var user]: return TestResponses.Page(PlaylistsFor(user));
+            case ["likes"]: return TestResponses.Page<Track>(Likes, totalCount: null, pageNumber: 1, hasNextPage: false);
+            case ["tracks", "users", var user]: return TestResponses.Page(TracksFor(user), totalCount: null, pageNumber: 1, hasNextPage: false);
+            case ["albums", "users", var user]: return TestResponses.Page(AlbumsFor(user), totalCount: null, pageNumber: 1, hasNextPage: false);
+            case ["playlists", "users", var user]: return TestResponses.Page(PlaylistsFor(user), totalCount: null, pageNumber: 1, hasNextPage: false);
             case ["playlists", var playlist, "tracks"]:
-                return TestResponses.Page(PlaylistTracks.GetValueOrDefault(Guid.Parse(playlist)) ?? []);
+                return TestResponses.Page(PlaylistTracks.GetValueOrDefault(Guid.Parse(playlist)) ?? [], totalCount: null, pageNumber: 1, hasNextPage: false);
             case ["albums", var album, "tracks"]:
-                return TestResponses.Page(AlbumTracks.GetValueOrDefault(Guid.Parse(album)) ?? []);
+                return TestResponses.Page(AlbumTracks.GetValueOrDefault(Guid.Parse(album)) ?? [], totalCount: null, pageNumber: 1, hasNextPage: false);
             case ["tracks", var id]:
-                return FindTrack(Guid.Parse(id)) is { } track ? TestResponses.Json(track) : Status(HttpStatusCode.NotFound);
+                return FindTrack(Guid.Parse(id)) is { } track ? TestResponses.Json(track, statusCode: HttpStatusCode.OK) : Status(HttpStatusCode.NotFound);
             case ["tracks"]:
                 return SearchPage(SearchTracks.Select(track => (object)new { track }).ToArray(), SearchTracks.Count, query);
             case ["albums"]:
                 return SearchPage(SearchAlbums.Select(album => (object)new { album }).ToArray(), SearchAlbums.Count, query);
             case ["users"]:
                 return SearchPage(SearchUsers.ToArray(), SearchUsers.Count, query);
-            case ["genres"]: return TestResponses.Json(Genres);
-            case ["genres", "available"]: return TestResponses.Json(AvailableGenres);
-            case ["mixes"]: return TestResponses.JsonText("[]");
-            case ["users", _, "listening-history"]: return TestResponses.JsonText("[]");
+            case ["genres"]: return TestResponses.Json(Genres, statusCode: HttpStatusCode.OK);
+            case ["genres", "available"]: return TestResponses.Json(AvailableGenres, statusCode: HttpStatusCode.OK);
+            case ["mixes"]: return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
+            case ["users", _, "listening-history"]: return TestResponses.JsonText("[]", statusCode: HttpStatusCode.OK);
             case ["users", _, "listening-stats"]:
-                return TestResponses.JsonText("{\"tracksThisWeek\":0,\"secondsThisWeek\":0,\"streakDays\":0}");
+                return TestResponses.JsonText("{\"tracksThisWeek\":0,\"secondsThisWeek\":0,\"streakDays\":0}", statusCode: HttpStatusCode.OK);
             case ["users", var user, "profile"]:
-                return Profiles.TryGetValue(user, out var profile) ? TestResponses.Json(profile) : Status(HttpStatusCode.NotFound);
-            case ["users", _, "is-following"]: return TestResponses.Json(false);
+                return Profiles.TryGetValue(user, out var profile) ? TestResponses.Json(profile, statusCode: HttpStatusCode.OK) : Status(HttpStatusCode.NotFound);
+            case ["users", _, "is-following"]: return TestResponses.Json(false, statusCode: HttpStatusCode.OK);
             case ["playlists", var playlist]:
                 return OwnedPlaylists.FirstOrDefault(item => item.Id.ToString("D") == playlist) is { } found
-                    ? TestResponses.Json(found)
+                    ? TestResponses.Json(found, statusCode: HttpStatusCode.OK)
                     : Status(HttpStatusCode.NotFound);
-            default: return TestResponses.JsonText(EmptyPage);
+            default: return TestResponses.JsonText(EmptyPage, statusCode: HttpStatusCode.OK);
         }
     }
 
@@ -141,7 +169,7 @@ public sealed partial class LibraryServer : HttpMessageHandler
             totalItemCount = totalCount,
             hasPreviousPage = pageNumber > 1,
             hasNextPage = hasNext,
-        }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        }, new JsonSerializerOptions(JsonSerializerDefaults.Web)), statusCode: HttpStatusCode.OK);
     }
 
     private static int ReadPageNumber(string query)

@@ -11,7 +11,7 @@ public sealed class AlbumsViewModelTests
     public async Task ItemsAreTheLibraryAlbumsAndHasAlbumsFollowsThem()
     {
         var server = new LibraryServer();
-        await using var host = new ViewModelHost(server);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var albums = host.ViewModel.Albums;
         var notified = new List<string?>();
@@ -30,16 +30,16 @@ public sealed class AlbumsViewModelTests
     public async Task PlaylistTargetsListLibraryPlaylistsInLibraryOrder()
     {
         var server = new LibraryServer();
-        server.OwnedPlaylists.AddRange([LibrarySeed.Playlist(1, "Road trip"), LibrarySeed.Playlist(2, "Focus")]);
-        await using var host = new ViewModelHost(server);
+        server.OwnedPlaylists.AddRange([LibrarySeed.Playlist(1, "Road trip", description: null), LibrarySeed.Playlist(2, "Focus", description: null)]);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         var targets = host.ViewModel.Albums.PlaylistTargets();
 
         Assert.Equal(new[]
         {
-            new AlbumPlaylistTarget(LibrarySeed.Playlist(1, "Road trip").Id, "Road trip"),
-            new AlbumPlaylistTarget(LibrarySeed.Playlist(2, "Focus").Id, "Focus"),
+            new AlbumPlaylistTarget(LibrarySeed.Playlist(1, "Road trip", description: null).Id, "Road trip"),
+            new AlbumPlaylistTarget(LibrarySeed.Playlist(2, "Focus", description: null).Id, "Focus"),
         }, targets);
     }
 
@@ -47,11 +47,11 @@ public sealed class AlbumsViewModelTests
     public async Task AddingAnAlbumReportsTheNumberOfTracksAdded()
     {
         var album = LibrarySeed.Album(1, "Night Sessions");
-        var playlist = LibrarySeed.Playlist(2, "Late");
+        var playlist = LibrarySeed.Playlist(2, "Late", description: null);
         var server = new LibraryServer { AlbumAddCount = 3 };
         server.OwnedAlbums.Add(album);
         server.OwnedPlaylists.Add(playlist);
-        await using var host = new ViewModelHost(server);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
@@ -66,11 +66,11 @@ public sealed class AlbumsViewModelTests
     public async Task AddingAnAlbumAlreadyInThePlaylistSaysSo()
     {
         var album = LibrarySeed.Album(1, "Night Sessions");
-        var playlist = LibrarySeed.Playlist(2, "Late");
+        var playlist = LibrarySeed.Playlist(2, "Late", description: null);
         var server = new LibraryServer { AlbumAddCount = 0 };
         server.OwnedAlbums.Add(album);
         server.OwnedPlaylists.Add(playlist);
-        await using var host = new ViewModelHost(server);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id);
@@ -82,10 +82,10 @@ public sealed class AlbumsViewModelTests
     [Fact]
     public async Task AddingAnAlbumThatLeftTheLibraryReportsAnError()
     {
-        var playlist = LibrarySeed.Playlist(2, "Late");
+        var playlist = LibrarySeed.Playlist(2, "Late", description: null);
         var server = new LibraryServer();
         server.OwnedPlaylists.Add(playlist);
-        await using var host = new ViewModelHost(server);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         await host.ViewModel.Albums.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id);

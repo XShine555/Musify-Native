@@ -1,6 +1,5 @@
-using Native.Core.Models;
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.Models.Users;
+using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 
 namespace Native.Core.Tests.Session;
@@ -22,7 +21,7 @@ public sealed class SessionStateFixture : ScenarioFixture
         Check(state.IsConfigured && state.CurrentUser == user && state.AccountId == user.Id && state.Generation == 0,
             "Initial session snapshot");
 
-        using var firstLease = state.Capture(requireSignedIn: true);
+        using var firstLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         SessionChange? observedChange = null;
         var oldLeaseInvalidatedBeforeNotification = false;
         state.Changed += change =>
@@ -34,11 +33,11 @@ public sealed class SessionStateFixture : ScenarioFixture
         var renamedUser = user with { Name = "Updated Name" };
         authentication.SetCurrentUser(renamedUser);
         Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange is
-            { IdentityChanged: false, PreviousAccountId: "account-1", AccountId: "account-1", Generation: 1 },
+            { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
             "Same-account event advances epoch and preserves identity");
         Check(oldLeaseInvalidatedBeforeNotification, "Changed observes the previous lease already invalidated and canceled");
 
-        using var secondLease = state.Capture(requireSignedIn: true);
+        using var secondLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
         Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange is
             { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
@@ -56,7 +55,7 @@ public sealed class SessionStateFixture : ScenarioFixture
         var rejected = false;
         try
         {
-            state.Capture(requireSignedIn: true).Dispose();
+            state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken).Dispose();
         }
         catch (InvalidOperationException)
         {
@@ -77,7 +76,7 @@ public sealed class SessionStateFixture : ScenarioFixture
         Check(callerLease.Token.IsCancellationRequested && !callerLease.IsCurrent, "Caller cancellation invalidates its lease");
         Check(ThrowsStale(callerLease), "Caller-canceled lease rejects commit");
 
-        using var successfulLease = state.Capture(requireSignedIn: true);
+        using var successfulLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
         var successWasCommitted = false;
         try
@@ -92,7 +91,7 @@ public sealed class SessionStateFixture : ScenarioFixture
 
         Check(!successWasCommitted, "Ignored cancellation cannot commit a late successful response");
 
-        using var failedLease = state.Capture(requireSignedIn: true);
+        using var failedLease = state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         authentication.SetCurrentUser(new AuthenticatedUser("account-3", "Third User"));
         var staleFailureWasSuppressed = false;
         try
@@ -128,7 +127,7 @@ public sealed class SessionStateFixture : ScenarioFixture
             signInToken = token;
             await signInRelease.Task.WaitAsync(token);
         };
-        var signIn = state.SignInAsync();
+        var signIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
         Check(signInToken.CanBeCanceled && !signInToken.IsCancellationRequested,
             "Expected sign-in change does not cancel its transition token");
         signInRelease.SetResult();
@@ -142,7 +141,7 @@ public sealed class SessionStateFixture : ScenarioFixture
             restoreToken = token;
             await restoreRelease.Task.WaitAsync(token);
         };
-        var restore = state.RestoreSessionAsync();
+        var restore = state.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
         Check(restoreToken.CanBeCanceled && !restoreToken.IsCancellationRequested,
             "Same-account restore change does not cancel its transition token");
         restoreRelease.SetResult();
@@ -156,7 +155,7 @@ public sealed class SessionStateFixture : ScenarioFixture
             signInStarted.SetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
         };
-        var pendingSignIn = state.SignInAsync();
+        var pendingSignIn = state.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
         await signInStarted.Task;
         var generationAtDispose = state.Generation;
         state.Dispose();

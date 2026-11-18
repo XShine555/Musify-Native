@@ -23,7 +23,8 @@ internal static class DesktopWindowChecks
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = new MainWindow(view);
-            window.Show(); Pump(window);
+            window.Show();
+            Pump(window);
             var titleBar = window.FindControl<Grid>("TitleBar")!;
             var maximize = window.FindControl<Button>("MaximizeButton")!;
             var minimize = window.FindControl<Button>("MinimizeButton")!;
@@ -53,49 +54,79 @@ internal static class DesktopWindowChecks
             Check(search.Text == "header input", "The integrated search accepts pointer focus and typing");
             search.Text = string.Empty;
             Save(window, directory, "native-desktop-window-" + theme);
-            window.MouseMove(maximize.TranslatePoint(new Point(20, 16), window)!.Value, RawInputModifiers.None); Pump(window);
+            window.MouseMove(maximize.TranslatePoint(new Point(20, 16), window)!.Value, RawInputModifiers.None);
+            Pump(window);
             Save(window, directory, "native-desktop-caption-hover-" + theme);
-            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(window);
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
             Check(window.WindowState == WindowState.Maximized && AutomationProperties.GetName(maximize) == "Restore window", "Maximize updates the restore action");
-            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(window);
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
             Check(window.WindowState == WindowState.Normal, "Restore returns to the normal window");
-            minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(window);
+            minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
             Check(window.WindowState == WindowState.Minimized, "Minimize changes the window state");
-            window.WindowState = WindowState.Normal; Pump(window);
-            window.WindowState = WindowState.FullScreen; Pump(window);
+            window.WindowState = WindowState.Normal;
+            Pump(window);
+            window.WindowState = WindowState.FullScreen;
+            Pump(window);
             Check(!titleBar.IsVisible, "Fullscreen hides the desktop caption without reserving space");
-            window.WindowState = WindowState.Normal; Pump(window);
+            window.WindowState = WindowState.Normal;
+            Pump(window);
             Check(titleBar.IsVisible, "Leaving fullscreen restores the caption");
-            window.Width = 800; Pump(window);
+            window.Width = 800;
+            Pump(window);
             Check(titleBar.Bounds.Height == 32 && searchSurface.TranslatePoint(default, window)!.Value.Y >= 32, "Narrow windows keep the compact header below the caption");
-            window.Width = 1360; Pump(window);
+            window.Width = 1360;
+            Pump(window);
             Check(titleBar.Bounds.Height == 94, "Widening the window restores the integrated web header");
             var closed = false;
             window.Closed += (_, _) => closed = true;
             close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var started = Environment.TickCount64;
-            while (!closed && Environment.TickCount64 - started < 4000) { Pump(window); Thread.Sleep(5); }
+            while (!closed && Environment.TickCount64 - started < 4000)
+            {
+                Pump(window);
+                Thread.Sleep(5);
+            }
             Check(closed, "The custom close control preserves application shutdown cleanup");
             using var anonymousFixture = new VisualFixture(VisualState.Anonymous);
             var anonymousView = new MainView(anonymousFixture.Composition);
             var anonymousWindow = new MainWindow(anonymousView);
-            anonymousWindow.Show(); Pump(anonymousWindow);
+            anonymousWindow.Show();
+            Pump(anonymousWindow);
             var guest = anonymousView.FindControl<TopBar>("TopBar")!.FindControl<Button>("GuestAccountButton")!;
             Check(guest.IsEffectivelyVisible, "Signed-out users retain the sign-in action in the integrated header");
             Save(anonymousWindow, directory, "native-desktop-window-guest-" + theme);
             var accountRequested = false;
-            anonymousView.FindControl<TopBar>("TopBar")!.RouteRequested += destination => accountRequested = destination == Native.Core.Services.NativeRoute.Account;
-            guest.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(anonymousWindow);
+            anonymousView.FindControl<TopBar>("TopBar")!.RouteRequested += destination => accountRequested = destination == Native.Core.Services.Navigation.NativeRoute.Account;
+            guest.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(anonymousWindow);
             Check(accountRequested, "The integrated sign-in action retains the existing account workflow");
             anonymousWindow.Close();
             var closeStarted = Environment.TickCount64;
-            while (anonymousWindow.IsVisible && Environment.TickCount64 - closeStarted < 4000) { Pump(anonymousWindow); Thread.Sleep(5); }
+            while (anonymousWindow.IsVisible && Environment.TickCount64 - closeStarted < 4000)
+            {
+                Pump(anonymousWindow);
+                Thread.Sleep(5);
+            }
         }
         Console.WriteLine("PASS: Desktop caption layout, native drag roles, minimize/maximize/restore and clean shutdown in both themes.");
     }
 
-    private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
-    private static void Pump(Window window) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    private static void Check(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
     private static void Save(Window window, string directory, string name)
     {
         Pump(window);

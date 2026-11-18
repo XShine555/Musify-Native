@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
-using Native.Core.Models;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Uploads;
 
 namespace Native.Core.Tests.Support;
 
@@ -11,26 +14,26 @@ public sealed partial class LibraryServer
         switch (route)
         {
             case ["likes", "toggle"]:
-                return TestResponses.Json(LikeResult);
+                return TestResponses.Json(LikeResult, statusCode: HttpStatusCode.OK);
             case ["playlists"]:
                 var playlistJson = JsonDocument.Parse(body!).RootElement;
                 var playlist = new Playlist(Guid.NewGuid(), Text(playlistJson, "name"), Optional(playlistJson, "description"), null, null, null,
                     Text(playlistJson, "visibility"), Now, Now, []);
                 OwnedPlaylists.Add(playlist);
-                return TestResponses.Json(playlist);
+                return TestResponses.Json(playlist, statusCode: HttpStatusCode.OK);
             case ["albums"]:
                 var albumJson = JsonDocument.Parse(body!).RootElement;
                 var album = new Album(Guid.NewGuid(), Text(albumJson, "title"), Optional(albumJson, "description"),
                     albumJson.TryGetProperty("releaseYear", out var year) && year.ValueKind == JsonValueKind.Number ? year.GetInt32() : null,
                     OwnerId, 0, null, null, null, Now, Now, []);
                 OwnedAlbums.Add(album);
-                return TestResponses.Json(album);
+                return TestResponses.Json(album, statusCode: HttpStatusCode.OK);
             case ["tracks"]:
                 var trackJson = JsonDocument.Parse(body!).RootElement;
                 var track = new Track(Guid.NewGuid(), Text(trackJson, "title"), "Artist", "Completed", 120, 0, Now, Now, OwnerId,
                     [.. StringArray(trackJson, "tags")], trackJson.TryGetProperty("isExplicit", out var explicitFlag) && explicitFlag.GetBoolean());
                 OwnedTracks.Add(track);
-                return TestResponses.Json(track);
+                return TestResponses.Json(track, statusCode: HttpStatusCode.OK);
             case ["tracks", "upload-urls"]:
                 return TestResponses.JsonText(JsonSerializer.Serialize(new
                 {
@@ -38,17 +41,18 @@ public sealed partial class LibraryServer
                     audioIntentId = Guid.NewGuid(),
                     pictureUploadUrl = StorageUploadUrl,
                     audioUploadUrl = StorageUploadUrl,
-                }));
+                }), statusCode: HttpStatusCode.OK);
             case ["tracks", "upload-picture"]:
             case ["albums", "upload-picture"]:
             case ["playlists", "upload-picture"]:
-                return TestResponses.Json(new UploadReservation(Guid.NewGuid(), StorageUploadUrl, "image/png", 60));
+                return TestResponses.Json(new UploadReservation(Guid.NewGuid(), StorageUploadUrl, "image/png", 60), statusCode: HttpStatusCode.OK);
             case ["playlists", var playlistId, "tracks"]:
                 var added = TrackById(JsonDocument.Parse(body!).RootElement.GetProperty("trackId").GetGuid());
-                if (added is not null) PlaylistTracksFor(Guid.Parse(playlistId)).Add(added);
+                if (added is not null)
+                    PlaylistTracksFor(Guid.Parse(playlistId)).Add(added);
                 return Status(HttpStatusCode.NoContent);
             case ["playlists", _, "albums", _]:
-                return TestResponses.JsonText(JsonSerializer.Serialize(new { addedCount = AlbumAddCount }));
+                return TestResponses.JsonText(JsonSerializer.Serialize(new { addedCount = AlbumAddCount }), statusCode: HttpStatusCode.OK);
             case ["albums", _, "tracks", _]:
             case ["users", _, "follow"]:
                 return Status(HttpStatusCode.NoContent);
@@ -63,7 +67,8 @@ public sealed partial class LibraryServer
         {
             case ["playlists", var playlistId]:
                 var playlistIndex = OwnedPlaylists.FindIndex(item => item.Id.ToString("D") == playlistId);
-                if (playlistIndex < 0) return Status(HttpStatusCode.NotFound);
+                if (playlistIndex < 0)
+                    return Status(HttpStatusCode.NotFound);
                 var playlistUpdate = JsonDocument.Parse(body!).RootElement;
                 var current = OwnedPlaylists[playlistIndex];
                 var updated = current with
@@ -73,10 +78,11 @@ public sealed partial class LibraryServer
                     Visibility = Text(playlistUpdate, "visibility"),
                 };
                 OwnedPlaylists[playlistIndex] = updated;
-                return TestResponses.Json(updated);
+                return TestResponses.Json(updated, statusCode: HttpStatusCode.OK);
             case ["tracks", var trackId]:
                 var trackIndex = OwnedTracks.FindIndex(item => item.Id.ToString("D") == trackId);
-                if (trackIndex < 0) return Status(HttpStatusCode.NotFound);
+                if (trackIndex < 0)
+                    return Status(HttpStatusCode.NotFound);
                 var trackUpdate = JsonDocument.Parse(body!).RootElement;
                 var currentTrack = OwnedTracks[trackIndex];
                 var updatedTrack = currentTrack with
@@ -85,10 +91,11 @@ public sealed partial class LibraryServer
                     Tags = [.. StringArray(trackUpdate, "tags")],
                 };
                 OwnedTracks[trackIndex] = updatedTrack;
-                return TestResponses.Json(updatedTrack);
+                return TestResponses.Json(updatedTrack, statusCode: HttpStatusCode.OK);
             case ["albums", var albumId]:
                 var albumIndex = OwnedAlbums.FindIndex(item => item.Id.ToString("D") == albumId);
-                if (albumIndex < 0) return Status(HttpStatusCode.NotFound);
+                if (albumIndex < 0)
+                    return Status(HttpStatusCode.NotFound);
                 var albumUpdate = JsonDocument.Parse(body!).RootElement;
                 var currentAlbum = OwnedAlbums[albumIndex];
                 var updatedAlbum = currentAlbum with
@@ -99,7 +106,7 @@ public sealed partial class LibraryServer
                         ? releaseYear.GetInt32() : null,
                 };
                 OwnedAlbums[albumIndex] = updatedAlbum;
-                return TestResponses.Json(updatedAlbum);
+                return TestResponses.Json(updatedAlbum, statusCode: HttpStatusCode.OK);
             case ["tracks", "listens", var listenId, "progress"]:
                 var progress = JsonDocument.Parse(body!).RootElement.GetProperty("playedSeconds").GetDouble();
                 ListenProgress.Add((Guid.Parse(listenId), progress));
@@ -116,17 +123,19 @@ public sealed partial class LibraryServer
         {
             case ["playlists", var playlistId, "image"]:
                 var playlistIndex = OwnedPlaylists.FindIndex(item => item.Id.ToString("D") == playlistId);
-                if (playlistIndex < 0) return Status(HttpStatusCode.NotFound);
+                if (playlistIndex < 0)
+                    return Status(HttpStatusCode.NotFound);
                 OwnedPlaylists[playlistIndex] = OwnedPlaylists[playlistIndex] with { MediumImageKeyName = imageKey };
-                return TestResponses.Json(OwnedPlaylists[playlistIndex]);
+                return TestResponses.Json(OwnedPlaylists[playlistIndex], statusCode: HttpStatusCode.OK);
             case ["albums", var albumId, "image"]:
                 var albumIndex = OwnedAlbums.FindIndex(item => item.Id.ToString("D") == albumId);
-                if (albumIndex < 0) return Status(HttpStatusCode.NotFound);
+                if (albumIndex < 0)
+                    return Status(HttpStatusCode.NotFound);
                 OwnedAlbums[albumIndex] = OwnedAlbums[albumIndex] with { MediumImageKeyName = imageKey };
-                return TestResponses.Json(OwnedAlbums[albumIndex]);
+                return TestResponses.Json(OwnedAlbums[albumIndex], statusCode: HttpStatusCode.OK);
             case ["tracks", var trackId, "image"]:
                 var track = OwnedTracks.Find(item => item.Id.ToString("D") == trackId);
-                return track is null ? Status(HttpStatusCode.NotFound) : TestResponses.Json(track);
+                return track is null ? Status(HttpStatusCode.NotFound) : TestResponses.Json(track, statusCode: HttpStatusCode.OK);
             default:
                 return Status(HttpStatusCode.NotFound);
         }
@@ -161,7 +170,8 @@ public sealed partial class LibraryServer
 
     private List<Track> PlaylistTracksFor(Guid playlistId)
     {
-        if (!PlaylistTracks.TryGetValue(playlistId, out var tracks)) PlaylistTracks[playlistId] = tracks = [];
+        if (!PlaylistTracks.TryGetValue(playlistId, out var tracks))
+            PlaylistTracks[playlistId] = tracks = [];
         return tracks;
     }
 
@@ -173,7 +183,9 @@ public sealed partial class LibraryServer
 
     private static IEnumerable<string> StringArray(JsonElement element, string property)
     {
-        if (!element.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.Array) yield break;
-        foreach (var item in value.EnumerateArray()) yield return item.GetString()!;
+        if (!element.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.Array)
+            yield break;
+        foreach (var item in value.EnumerateArray())
+            yield return item.GetString()!;
     }
 }

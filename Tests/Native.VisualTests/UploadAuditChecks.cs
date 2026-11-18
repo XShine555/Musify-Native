@@ -9,9 +9,9 @@ using Avalonia.VisualTree;
 using System.Text.Json;
 using Native;
 using Native.Shared.Components;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Uploads;
 using Native.Core.ViewModels;
+using Native.Features.Editors;
 
 namespace Native.Tests.Visual;
 
@@ -226,6 +226,7 @@ internal static class UploadAuditChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

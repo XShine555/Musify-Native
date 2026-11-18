@@ -1,6 +1,6 @@
 using Native.Core.Features.Shell;
-using Native.Core.Models;
-using Native.Core.State;
+using Native.Core.Models.Users;
+using Native.Core.State.Session;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Shell;
@@ -9,8 +9,11 @@ namespace Native.Core.Tests.Features.Shell;
 public sealed class ShellViewModelTests : IDisposable
 {
     private readonly TestAuthentication _authentication = new(new AuthenticatedUser("owner", "Owner"));
+
     private readonly SessionState _session;
+
     private readonly List<string> _notifications = [];
+
     private readonly ShellViewModel _shell;
 
     public ShellViewModelTests()
@@ -57,7 +60,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var run = _shell.RunAsync(_ => gate.Task);
+        var run = _shell.RunAsync(_ => gate.Task, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(_shell.IsLoading);
         Assert.True(_shell.IsBusy);
@@ -72,8 +75,8 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var firstRun = _shell.RunAsync(_ => first.Task);
-        var secondRun = _shell.RunAsync(_ => second.Task);
+        var firstRun = _shell.RunAsync(_ => first.Task, cancellationToken: TestContext.Current.CancellationToken);
+        var secondRun = _shell.RunAsync(_ => second.Task, cancellationToken: TestContext.Current.CancellationToken);
 
         first.SetResult();
         await firstRun;
@@ -87,11 +90,11 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public async Task FailureIsShownAndClearedByTheNextOperation()
     {
-        await _shell.RunAsync(_ => throw new InvalidOperationException("The library could not be loaded."));
+        await _shell.RunAsync(_ => throw new InvalidOperationException("The library could not be loaded."), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("The library could not be loaded.", _shell.ErrorMessage);
         Assert.False(_shell.IsBusy);
 
-        await _shell.RunAsync(_ => Task.CompletedTask);
+        await _shell.RunAsync(_ => Task.CompletedTask, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(_shell.HasError);
     }
@@ -115,7 +118,7 @@ public sealed class ShellViewModelTests : IDisposable
         {
             _authentication.SetUser(new AuthenticatedUser("next-owner", "Next"));
             throw new InvalidOperationException("Stale account failure.");
-        });
+        }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(_shell.HasError);
         Assert.Equal(string.Empty, _shell.ErrorMessage);

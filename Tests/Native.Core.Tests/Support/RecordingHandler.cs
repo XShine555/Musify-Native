@@ -6,11 +6,17 @@ namespace Native.Core.Tests.Support;
 public sealed class RecordingHandler : HttpMessageHandler
 {
     public string Response { get; set; } = "{}";
+
     public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
     public Uri? Address { get; private set; }
+
     public HttpMethod? Method { get; private set; }
+
     public string? Body { get; private set; }
+
     public string? Authorization { get; private set; }
+
     public int RequestCount { get; private set; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

@@ -1,14 +1,14 @@
-using Native.Core.Models;
+using Native.Core.Models.Uploads;
 
 namespace Native.Core.Tests.Support;
 
 /// <summary>Picker results with readable in-memory content. A size of zero models a file with no readable bytes.</summary>
 public static class TestUploads
 {
-    public static UploadAsset Audio(string name = "song.mp3", long size = 3) =>
+    public static UploadAsset Audio(string name, long size) =>
         new(name, "mp3", "audio/mpeg", size, Open(size));
 
-    public static UploadAsset Cover(long size = 3, string name = "cover.png") =>
+    public static UploadAsset Cover(long size, string name) =>
         new(name, "png", "image/png", size, Open(size));
 
     private static Func<Task<Stream>> Open(long size) =>

@@ -63,7 +63,7 @@ public sealed class MusicLibraryViewModelTests
     [Fact]
     public async Task EmptyLibraryShowsTheMusicHeadingWithoutTheNoMatchState()
     {
-        await using var host = new ViewModelHost(new LibraryServer());
+        await using var host = new ViewModelHost(new LibraryServer(), signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         var music = host.ViewModel.Music;
@@ -173,7 +173,7 @@ public sealed class MusicLibraryViewModelTests
             LibrarySeed.Track(3, "Gamma", "Processing", "Rock", "Pop"),
             LibrarySeed.Track(4, "Delta", "Failed"),
         ]);
-        var host = new ViewModelHost(server);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

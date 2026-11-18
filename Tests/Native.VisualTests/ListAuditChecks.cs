@@ -7,10 +7,18 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Shared;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
 using Native.Features.Profile;
 using Native.Core.ViewModels;
+using Native.Features.Albums;
+using Native.Features.Collections;
+using Native.Features.Editors;
+using Native.Features.Favorites;
+using Native.Features.Library;
+using Native.Features.Music;
 
 namespace Native.Tests.Visual;
 
@@ -40,13 +48,18 @@ internal static class ListAuditChecks
         PageInteractionChecks.Navigate(window, view, 1025, "Music");
         var page = Page<MusicPage>(view);
         var search = page.FindControl<TextBox>("SongSearch")!;
-        Click(window, search); window.KeyTextInput("No fixture match"); Pump(window);
+        Click(window, search);
+        window.KeyTextInput("No fixture match");
+        Pump(window);
         Require(page.FindControl<TextBlock>("NoMatchingTracks")!.IsVisible, "Music text filter visibly reports no matching songs");
-        search.SelectAll(); window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null); Pump(window);
+        search.SelectAll();
+        window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+        Pump(window);
         var status = page.FindControl<ComboBox>("StatusFilter")!;
         Click(window, status);
         window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null); Pump(window);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Pump(window);
         var results = page.FindControl<ItemsControl>("DesktopTracks")!.Items.Cast<TrackViewModel>().ToArray();
         Require(results.Length == 1 && results[0].Title == "Something for You", "The error status filter selects only the failed song through keyboard interaction");
         Close(window, view);
@@ -220,7 +233,7 @@ internal static class ListAuditChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, width, height);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
         for (var index = 1; index <= 30; index++)
@@ -250,7 +263,7 @@ internal static class ListAuditChecks
         var view = new MainView(fixture.Composition);
         var window = Show(view, 1360, 844);
         Wait(window, () => !fixture.ViewModel.IsBusy);
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser is not null);
         StartPlayer(fixture.ViewModel);
         fixture.Profile.ProfileTracks.Clear();
@@ -273,7 +286,7 @@ internal static class ListAuditChecks
         var now = DateTime.UtcNow;
         var track = new Track(Guid.NewGuid(), title, "Visual Audit", "Completed", 180, 0, now, now,
             "layout-sample", tags, false);
-        return new TrackViewModel(track, _ => Task.CompletedTask, _ => Task.CompletedTask);
+        return new TrackViewModel(track, _ => Task.CompletedTask, _ => Task.CompletedTask, isLiked: false, coverUrl: null, queueEntryId: null, selectQueueEntry: null, canSelectQueueEntry: null);
     }
 
     private static void StartPlayer(MusifyViewModel viewModel)
@@ -287,7 +300,7 @@ internal static class ListAuditChecks
     {
         var now = DateTime.UtcNow;
         var playlist = new Playlist(Guid.NewGuid(), title, null, null, null, null, "Public", now, now, Array.Empty<Guid>());
-        return new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, playlist: playlist);
+        return new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, playlist: playlist, album: null, mix: null, coverUrl: null, artistName: null);
     }
 
     private static CollectionViewModel CreateAlbumCollection(string title)
@@ -295,12 +308,13 @@ internal static class ListAuditChecks
         var now = DateTime.UtcNow;
         var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
             null, null, null, now, now, Array.Empty<Guid>());
-        return new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, album: album);
+        return new CollectionViewModel(title, null, 0, _ => Task.CompletedTask, _ => Task.CompletedTask, album: album, playlist: null, mix: null, coverUrl: null, artistName: null);
     }
 
     private static void AddTracks(System.Collections.ObjectModel.ObservableCollection<TrackViewModel> target, int count, string prefix)
     {
-        for (var index = 0; index < count; index++) target.Add(CreateTrack($"{prefix} {index + 1}", ["Pop"]));
+        for (var index = 0; index < count; index++)
+            target.Add(CreateTrack($"{prefix} {index + 1}", ["Pop"]));
     }
 
     private static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow)
@@ -373,7 +387,8 @@ internal static class ListAuditChecks
         do
         {
             Pump(window);
-            if (ready()) return;
+            if (ready())
+                return;
             Thread.Sleep(10);
         } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("List audit fixture did not become ready.");
@@ -394,6 +409,7 @@ internal static class ListAuditChecks
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

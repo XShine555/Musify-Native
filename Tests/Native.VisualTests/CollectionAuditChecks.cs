@@ -7,7 +7,8 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
 using Native.Core.Features.Collections;
-using Native.Pages;
+using Native.Features.Collections;
+using Native.Features.Library;
 
 namespace Native.Tests.Visual;
 
@@ -28,7 +29,10 @@ internal static class CollectionAuditChecks
         DoubleClick(window, title);
         var titleEditor = page.FindControl<TextBox>("TitleEditor")!;
         Check(titleEditor.IsVisible, "Pointer double-click opens the owned playlist title editor");
-        PageInteractionChecks.Click(window, titleEditor); titleEditor.SelectAll(); window.KeyTextInput("Unsaved title"); Pump(window);
+        PageInteractionChecks.Click(window, titleEditor);
+        titleEditor.SelectAll();
+        window.KeyTextInput("Unsaved title");
+        Pump(window);
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         Pump(window);
         Check(!titleEditor.IsVisible && title.Text == "Hola", "Escape cancels the title draft");
@@ -37,14 +41,22 @@ internal static class CollectionAuditChecks
         window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         Pump(window);
         Check(titleEditor.IsVisible, "Space opens the owned playlist title editor");
-        PageInteractionChecks.Click(window, titleEditor); titleEditor.SelectAll(); window.KeyTextInput("Rejected title"); Pump(window);
-        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(window);
+        PageInteractionChecks.Click(window, titleEditor);
+        titleEditor.SelectAll();
+        window.KeyTextInput("Rejected title");
+        Pump(window);
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Pump(window);
         Wait(window, () => fixture.ViewModel.HasError && titleEditor.IsVisible);
         Check(titleEditor.Text == "Rejected title", "A failed metadata request keeps its draft in the editor");
 
         fixture.AllowPlaylistWrites();
-        PageInteractionChecks.Click(window, titleEditor); titleEditor.SelectAll(); window.KeyTextInput("Saved audit title"); Pump(window);
-        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(window);
+        PageInteractionChecks.Click(window, titleEditor);
+        titleEditor.SelectAll();
+        window.KeyTextInput("Saved audit title");
+        Pump(window);
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection?.Title == "Saved audit title");
         Check(!fixture.ViewModel.HasError, "A successful retry saves and closes the title editor");
 
@@ -55,15 +67,20 @@ internal static class CollectionAuditChecks
         Pump(window);
         var descriptionEditor = page.FindControl<TextBox>("DescriptionEditor")!;
         Check(descriptionEditor.IsVisible, "Enter opens the owned playlist description editor");
-        PageInteractionChecks.Click(window, descriptionEditor); descriptionEditor.SelectAll(); window.KeyTextInput("Saved audit description"); Pump(window);
-        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null); Pump(window);
+        PageInteractionChecks.Click(window, descriptionEditor);
+        descriptionEditor.SelectAll();
+        window.KeyTextInput("Saved audit description");
+        Pump(window);
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Pump(window);
         Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection?.Subtitle == "Saved audit description");
 
         page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         Program.Capture(window, directory, "playlist-inline-saved");
         var search = page.FindControl<TextBox>("TrackSearch")!;
         PageInteractionChecks.Click(window, search);
-        window.KeyTextInput("Hello"); Pump(window);
+        window.KeyTextInput("Hello");
+        Pump(window);
         var detail = (CollectionDetailViewModel)page.DataContext!;
         Wait(window, () => detail.DisplayedTracks.Count == 1);
         Check(detail.DisplayedTracks[0].Title == "Hello", "Playlist search filters tracks from typed input");
@@ -89,25 +106,33 @@ internal static class CollectionAuditChecks
         PageInteractionChecks.Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
         Check(!dialog.IsVisible, "Pointer cancels playlist creation dialog");
 
-        window.Close(); view.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        window.Close();
+        view.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Console.WriteLine("PASS: Collection metadata editing, failed-save recovery, track filtering, and playlist dialog confirmations.");
     }
 
     private static void Wait(Window window, Func<bool> condition)
     {
         var started = Environment.TickCount64;
-        while (!condition() && Environment.TickCount64 - started < 5000) { Pump(window); Thread.Sleep(5); }
+        while (!condition() && Environment.TickCount64 - started < 5000)
+        {
+            Pump(window);
+            Thread.Sleep(5);
+        }
         Check(condition(), "Collection audit operation completes in time");
     }
 
     private static void Pump(Window window)
     {
-        Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 
     private static void DoubleClick(Window window, Control control)
     {
-        control.BringIntoView(); Pump(window);
+        control.BringIntoView();
+        Pump(window);
         var point = control.TranslatePoint(new Point(Math.Min(20, control.Bounds.Width / 2), control.Bounds.Height / 2), window)!.Value;
         for (var click = 0; click < 2; click++)
         {
@@ -120,6 +145,7 @@ internal static class CollectionAuditChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

@@ -28,7 +28,7 @@ The redirect URI must be registered with the identity provider. Desktop sign-in 
 
 Register a public native OIDC client with PKCE; do not embed the WebApp client secret or session secret. Android's registered redirect must be exactly `com.musify.app://oauth/callback`, matching the activity intent filter. Use an HTTPS API and issuer on devices. The default Android network policy does not enable cleartext traffic. Include any deployment-specific API audience in `oidcScope`.
 
-For Windows development with Docker in WSL, copy `Properties/launchSettings.example.json` to the ignored `Properties/launchSettings.json` and fill in the public Native client ID and API project ID from the local ZITADEL registration. `dotnet run -f net10.0 --launch-profile Musify.Local` loads these process environment variables; no client secret is required. The desktop callback is `http://127.0.0.1:17453/callback`. Keep WSL running while using the app.
+For Windows development with Docker in WSL, copy `App/Native/Properties/launchSettings.example.json` to the ignored `App/Native/Properties/launchSettings.json` and fill in the public Native client ID and API project ID from the local ZITADEL registration. `dotnet run -f net10.0 --launch-profile Musify.Local` loads these process environment variables; no client secret is required. The desktop callback is `http://127.0.0.1:17453/callback`. Keep WSL running while using the app.
 
 `MUSIFY_OIDC_ALLOW_INSECURE_HTTP=true` explicitly permits the local Docker HTTP issuer. This setting is off by default; when enabled, HTTP discovery endpoints must use that issuer's authority. It does not bypass certificate validation or relax callback validation. Use HTTPS and omit this opt-in for deployed environments. To include the backend audience, append `urn:zitadel:iam:org:project:id:<api-project-id>:aud` to `MUSIFY_OIDC_SCOPE`. A Windows user environment setting applies to newly launched processes; the local launch profile also works from an existing terminal. Device builds need their own reachable HTTPS configuration and the Android callback, rather than the desktop profile.
 
@@ -38,25 +38,25 @@ Signed-in playback uses the authoritative, versioned `/PlayBack/Queue` API. Nati
 
 ## Project structure
 
-Native has four projects, listed in `Native.slnx`:
+Native has four projects, listed in `Native.slnx` under the `App` and `Tests` solution folders:
 
-- `Native.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
-- `Native.Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
+- `App/Native/Native.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
+- `App/Native.Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
 - `Tests/Native.Core.Tests/`: xUnit v3 tests for `Native.Core`.
 - `Tests/Native.VisualTests/`: a headless harness that renders the real views and writes review captures.
 
-Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders are `App/`, `Shell/`, `Features/`, `Pages/` (screens not yet migrated), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
+Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders under `App/Native/` are `App/`, `Shell/`, `Features/` (one folder per feature, holding the screens and their views), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
 
 ## Run and verify
 
-Run the following commands from this directory with the .NET 10 SDK installed:
+Run the following commands from the repository root with the .NET 10 SDK installed:
 
 ```powershell
-dotnet run --project Native.csproj -f net10.0
-dotnet build Native.csproj -f net10.0
-dotnet build Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21
+dotnet run --project App/Native/Native.csproj -f net10.0
+dotnet build App/Native/Native.csproj -f net10.0
+dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
 dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj
-dotnet format whitespace Native.csproj --verify-no-changes --include <touched files>
+dotnet format whitespace App/Native/Native.csproj --verify-no-changes --include <touched files>
 dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review
 ```
 
@@ -87,7 +87,7 @@ Example: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.cspro
 
 The contract harness checks API payloads, optional authentication, mutation authorization, listening progress, and asynchronous account/playback isolation using in-process test doubles. The visual harness renders the real views at 390, 768, 1200, and 1360 pixels wide with Avalonia's headless renderer; it neither opens a window nor controls the desktop. It also exercises dialog navigation and pointer input on playback ranges. Its PNGs and layout JSON files are review artifacts, not a production data mode.
 
-Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
+Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Native/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
 
 `node Tests/Native.VisualTests/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
 
@@ -110,7 +110,7 @@ Uploads support multiple selected audio files, per-file covers, genres and expli
 For Android, configure the installed Android SDK and JDK 21, then run:
 
 ```powershell
-dotnet build Native.csproj -f net10.0-android -t:SignAndroidPackage -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21
+dotnet build App/Native/Native.csproj -f net10.0-android -t:SignAndroidPackage -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
 ```
 
-Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.
+Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `App/Native/bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.

@@ -6,9 +6,10 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Tracks;
 using Native.Core.ViewModels;
+using Native.Features.Editors;
+using Native.Features.Music;
 
 namespace Native.Tests.Visual;
 
@@ -30,8 +31,9 @@ internal static class MusicGeometryChecks
                 index == 12 ? new string('L', 200) : $"Geometry fixture song {index}",
                 "A Fixture Artist", "Completed", 241, 0, DateTime.UtcNow, DateTime.UtcNow, "layout-sample",
                 ["Alternative rock", "Dream pop", "Electronic", "Indie", "Latin urban", "Synthpop"], false),
-                _ => Task.CompletedTask, _ => Task.CompletedTask)).ToArray();
-            foreach (var track in customTracks) fixture.ViewModel.Library.MyTracks.Add(track);
+                _ => Task.CompletedTask, _ => Task.CompletedTask, isLiked: false, coverUrl: null, queueEntryId: null, selectQueueEntry: null, canSelectQueueEntry: null)).ToArray();
+            foreach (var track in customTracks)
+                fixture.ViewModel.Library.MyTracks.Add(track);
             Pump(window);
 
             var page = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -82,8 +84,10 @@ internal static class MusicGeometryChecks
             Check(!view.GetVisualDescendants().OfType<TrackEditorPage>().Any(control => control.IsEffectivelyVisible) &&
                   page.InlineEditor is null && row.IsEffectivelyVisible && custom.Title == new string('L', 200),
                 $"{width}px cancellation discards the unsaved title and restores its row");
-            if (wide) CheckWideRowPlayback(window, page, fixture.ViewModel, scroll);
-            else CheckCompactRowPlayback(window, page, fixture.ViewModel, scroll);
+            if (wide)
+                CheckWideRowPlayback(window, page, fixture.ViewModel, scroll);
+            else
+                CheckCompactRowPlayback(window, page, fixture.ViewModel, scroll);
             Program.Capture(window, directory, $"native-music-geometry-{width}x844");
             window.Close();
             view.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -96,7 +100,8 @@ internal static class MusicGeometryChecks
         do
         {
             Pump(window);
-            if (ready()) return;
+            if (ready())
+                return;
             Thread.Sleep(10);
         } while (Environment.TickCount64 - started < 5000);
         throw new TimeoutException("Music geometry fixture did not become ready.");
@@ -111,7 +116,8 @@ internal static class MusicGeometryChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 
     private static void CheckCellsDoNotOverlap(Grid summary, string message)

@@ -790,3 +790,22 @@ Refactor summary (phases 0 to 8):
 - Phase 8: console checks became xUnit tests (177 in 8A), and view models, `PlaybackCoordinator` and the documentation are covered in 8B (360 total, 3 documented skips).
 
 What remains: the open Phase 5 page layouts and Phase 7 literals; the file-size exceptions listed above; the three skipped product gaps; the `async void` command handlers; the string upload stages; and device verification of Android playback, sign-in and release signing, which this environment could not perform.
+
+## Repository reorganization
+
+The solution is now grouped under `App/` and `Tests/`. The Avalonia project and its source folders moved from the repository root to `App/Native/`, so the former `App/` folder is `App/Native/App/`. `Native.Core` moved to `App/Native.Core/`, and the test projects stayed in `Tests/`. `Native.slnx` uses the `/App/` and `/Tests/` solution folders. The moves were made with `git mv` to keep file history.
+
+Only path references changed: the `Native.Core` embedded settings file now comes from `App/Native/musify.settings.json` under the same resource name, the visual harness and icon check locate the app assets under `App/Native/Assets`, and the build and run commands in `AGENTS.md` and `README.md` use the new project paths. Phase entries above keep the paths they were written with.
+
+## Namespace and folder reorganization
+
+Folders now match their namespaces, and the large folders are grouped by area. All moves used `git mv`.
+
+- `Native.Core/Models` is split into category folders: `PlayBack` (with `Operations`, `Contexts`, `Starts` and `Settings`), `Albums`, `Playlists`, `Tracks`, `Uploads`, `Users`, `Mixes` and `Shared`. `Native.Core/Mvvm` is now `Native.Core/Shared`.
+- `Native.Core/Services` has `Navigation`, `Session`, `Authentication`, `Configuration` and `Ui` folders; `Services/GlobalUsings.cs` moved to the project root. `Native.Core/State` has `Library` and `Session` folders.
+- `App/Native/Pages` is gone. Each screen moved to `App/Native/Features/<Feature>` under namespace `Native.Features.<Feature>`.
+- `Tests/Native.Core.Tests`: `Playback` is now `PlayBack` (namespace `Native.Core.Tests.PlayBack`), and `Home` and `Profile` moved under `Features/`.
+
+Only namespaces, `using` directives, XAML `x:Class` and `xmlns` values changed. No global usings were added.
+
+Verification: `Native.Core`, desktop and Android app, and visual test builds succeed (desktop: 2 AVLN3001 warnings, as before). `Native.Core.Tests` reports 364 total, 361 passed, 3 skipped. The visual harness exits 0 with 95 PNG captures and no FAIL lines. Every `.cs` file under `App/Native.Core`, `App/Native` and `Tests/Native.Core.Tests` declares the namespace its folder implies, except `InternalsVisibleTo.cs`, which has no namespace. `Tests/Native.VisualTests` declares `Native.Tests.Visual` and was not changed here.

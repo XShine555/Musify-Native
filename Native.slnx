@@ -1,6 +1,10 @@
 <Solution>
-  <Project Path="Native.csproj" />
-  <Project Path="Native.Core/Native.Core.csproj" />
-  <Project Path="Tests/Native.Core.Tests/Native.Core.Tests.csproj" />
-  <Project Path="Tests/Native.VisualTests/Native.VisualTests.csproj" />
+  <Folder Name="/App/">
+    <Project Path="App/Native/Native.csproj" />
+    <Project Path="App/Native.Core/Native.Core.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Native.Core.Tests/Native.Core.Tests.csproj" />
+    <Project Path="Tests/Native.VisualTests/Native.VisualTests.csproj" />
+  </Folder>
 </Solution>

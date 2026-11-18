@@ -1,4 +1,4 @@
-using Native.Core.Models;
+using Native.Core.Models.Users;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Search;
@@ -15,7 +15,7 @@ public sealed class SearchResultsViewModelTests
         Assert.Equal("all", results.Category);
         Assert.True(results.IsAllCategory);
         Assert.True(results.TopSectionVisible);
-        Assert.Equal(TestData.Track(1).Id, results.TopResult?.Id);
+        Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, results.TopResult?.Id);
         Assert.Equal(8, results.Songs.Count);
         Assert.Equal(3, results.Albums.Count);
         Assert.Equal(2, results.Users.Count);
@@ -130,10 +130,13 @@ public sealed class SearchResultsViewModelTests
     private static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)
     {
         var server = new LibraryServer();
-        for (var index = 1; index <= songs; index++) server.SearchTracks.Add(TestData.Track(index, title: $"Tune {index}"));
-        for (var index = 1; index <= albums; index++) server.SearchAlbums.Add(TestData.Album(index));
-        for (var index = 1; index <= users; index++) server.SearchUsers.Add(new UserSummary($"user-{index}", $"User {index}", null, null, null, false));
-        var host = new ViewModelHost(server);
+        for (var index = 1; index <= songs; index++)
+            server.SearchTracks.Add(TestData.Track(index, title: $"Tune {index}", owner: "owner"));
+        for (var index = 1; index <= albums; index++)
+            server.SearchAlbums.Add(TestData.Album(index, owner: "owner"));
+        for (var index = 1; index <= users; index++)
+            server.SearchUsers.Add(new UserSummary($"user-{index}", $"User {index}", null, null, null, false));
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

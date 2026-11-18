@@ -1,4 +1,4 @@
-using Native.Core.Models;
+using Native.Core.Models.Uploads;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
 
@@ -12,7 +12,7 @@ public sealed class UploadBatchViewModelTests
     {
         var batch = new UploadBatchViewModel(_ => Task.FromResult<string?>(null));
 
-        var draft = batch.Add(TestUploads.Audio("Song One.mp3"));
+        var draft = batch.Add(TestUploads.Audio("Song One.mp3", size: 3));
 
         Assert.Equal("Song One", draft.Title);
         Assert.Equal("Missing cover", draft.Status);
@@ -26,7 +26,7 @@ public sealed class UploadBatchViewModelTests
     public void DraftBecomesReadyOnceTitleCoverAndGenresArePresent()
     {
         var batch = new UploadBatchViewModel(_ => Task.FromResult<string?>(null));
-        var draft = batch.Add(TestUploads.Audio());
+        var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
         MakeReady(draft);
 
@@ -42,7 +42,7 @@ public sealed class UploadBatchViewModelTests
     public void StatusNamesTheFirstMissingPart()
     {
         var batch = new UploadBatchViewModel(_ => Task.FromResult<string?>(null));
-        var draft = batch.Add(TestUploads.Audio());
+        var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
         draft.Title = "   ";
         Assert.Equal("Missing title", draft.Status);
@@ -50,7 +50,7 @@ public sealed class UploadBatchViewModelTests
         draft.Title = "Named";
         Assert.Equal("Missing cover", draft.Status);
 
-        draft.Cover = TestUploads.Cover();
+        draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
         Assert.Equal("Missing genres", draft.Status);
     }
 
@@ -63,10 +63,10 @@ public sealed class UploadBatchViewModelTests
             sent.Add(request.Title);
             return Task.FromResult<string?>(null);
         });
-        var first = batch.Add(TestUploads.Audio("a.mp3"));
+        var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
         MakeReady(first);
-        var skipped = batch.Add(TestUploads.Audio("b.mp3"));
-        var last = batch.Add(TestUploads.Audio("c.mp3"));
+        var skipped = batch.Add(TestUploads.Audio("b.mp3", size: 3));
+        var last = batch.Add(TestUploads.Audio("c.mp3", size: 3));
         MakeReady(last);
 
         await batch.UploadReadyAsync();
@@ -87,9 +87,9 @@ public sealed class UploadBatchViewModelTests
             attempts++;
             return Task.FromResult<string?>("The server rejected the file.");
         });
-        var first = batch.Add(TestUploads.Audio("a.mp3"));
+        var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
         MakeReady(first);
-        var second = batch.Add(TestUploads.Audio("b.mp3"));
+        var second = batch.Add(TestUploads.Audio("b.mp3", size: 3));
         MakeReady(second);
 
         await batch.UploadReadyAsync();
@@ -111,7 +111,7 @@ public sealed class UploadBatchViewModelTests
             attempts++;
             throw new InvalidOperationException("Network lost.");
         });
-        var draft = batch.Add(TestUploads.Audio());
+        var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
         MakeReady(draft);
 
         await batch.UploadReadyAsync();
@@ -135,15 +135,15 @@ public sealed class UploadBatchViewModelTests
             await gate.Task;
             return null;
         });
-        var first = batch.Add(TestUploads.Audio("a.mp3"));
+        var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
         MakeReady(first);
-        var second = batch.Add(TestUploads.Audio("b.mp3"));
+        var second = batch.Add(TestUploads.Audio("b.mp3", size: 3));
 
         var publishing = batch.UploadReadyAsync();
 
         Assert.True(batch.IsBusy);
         Assert.False(batch.CanAddFiles);
-        Assert.Throws<InvalidOperationException>(() => batch.Add(TestUploads.Audio("c.mp3")));
+        Assert.Throws<InvalidOperationException>(() => batch.Add(TestUploads.Audio("c.mp3", size: 3)));
         batch.Remove(first);
         batch.Remove(second);
         Assert.Equal(2, batch.Drafts.Count);
@@ -164,12 +164,12 @@ public sealed class UploadBatchViewModelTests
             captured = request;
             return Task.FromResult<string?>(null);
         });
-        var draft = batch.Add(TestUploads.Audio(size: 5));
+        var draft = batch.Add(TestUploads.Audio(size: 5, name: "song.mp3"));
         MakeReady(draft);
         draft.Title = "  Padded  ";
         draft.Tags = ["Pop", "Rock"];
         draft.IsExplicit = true;
-        draft.Cover = TestUploads.Cover(size: 9);
+        draft.Cover = TestUploads.Cover(size: 9, name: "cover.png");
 
         await batch.UploadReadyAsync();
 
@@ -185,7 +185,7 @@ public sealed class UploadBatchViewModelTests
     public void RemovingAnIdleDraftUpdatesTheSummary()
     {
         var batch = new UploadBatchViewModel(_ => Task.FromResult<string?>(null));
-        var draft = batch.Add(TestUploads.Audio());
+        var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
         batch.Remove(draft);
 
@@ -198,7 +198,7 @@ public sealed class UploadBatchViewModelTests
     public void OverlongTitleIsNotReportedAsReady()
     {
         var batch = new UploadBatchViewModel(_ => Task.FromResult<string?>(null));
-        var draft = batch.Add(TestUploads.Audio());
+        var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
         MakeReady(draft);
 
         draft.Title = new string('t', 201);
@@ -209,7 +209,7 @@ public sealed class UploadBatchViewModelTests
 
     private static void MakeReady(UploadDraftViewModel draft)
     {
-        draft.Cover = TestUploads.Cover();
+        draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
         draft.Tags = ["Pop"];
     }
 }

@@ -1,4 +1,4 @@
-using Native.Core.Services;
+using Native.Core.Services.Ui;
 
 namespace Native.Core.Tests.Support;
 
@@ -13,6 +13,7 @@ public sealed class QueuedDispatcher : IUiDispatcher
     /// <summary>Runs every queued action in order, the way the UI thread drains its work between frames.</summary>
     public void RunPending()
     {
-        while (_pending.TryDequeue(out var action)) action();
+        while (_pending.TryDequeue(out var action))
+            action();
     }
 }

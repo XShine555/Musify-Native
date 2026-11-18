@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Native.Core.Tests.Support;
+using Native.Core.Models.Shared;
 using static Native.Core.Tests.Workflows.WorkflowResponses;
 
 namespace Native.Core.Tests.Workflows;
@@ -10,16 +11,27 @@ internal sealed class WorkflowRoutingHandler : HttpMessageHandler
     private const string PlaylistJson = "{\"id\":\"11111111-1111-1111-1111-111111111111\",\"name\":\"My playlist\",\"visibility\":\"Private\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\",\"coverTrackIds\":[]}";
 
     public Task? StreamDelay { get; set; }
+
     public Task? LibraryDelay { get; set; }
+
     public TaskCompletionSource? PlaylistDetailDelay { get; set; }
+
     public bool RejectNextSearch { get; set; }
+
     public bool FailAlbumLibrary { get; set; }
+
     public Task? ListeningHistoryDelay { get; set; }
+
     public TaskCompletionSource StreamRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public TaskCompletionSource LibraryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public TaskCompletionSource PlaylistDetailRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public TaskCompletionSource ListeningHistoryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public TaskCompletionSource UploadRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public bool UploadWasCancelled { get; private set; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -28,8 +40,15 @@ internal sealed class WorkflowRoutingHandler : HttpMessageHandler
         if (path == "/api/tracks/upload-urls")
         {
             UploadRequested.TrySetResult();
-            try { await Task.Delay(Timeout.Infinite, cancellationToken); }
-            catch (OperationCanceledException) { UploadWasCancelled = true; throw; }
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                UploadWasCancelled = true;
+                throw;
+            }
         }
 
         if (path == "/api/tracks" && RejectNextSearch)
@@ -50,7 +69,8 @@ internal sealed class WorkflowRoutingHandler : HttpMessageHandler
         if (path.EndsWith("/stream", StringComparison.Ordinal))
         {
             StreamRequested.TrySetResult();
-            if (StreamDelay is not null) await StreamDelay.WaitAsync(cancellationToken);
+            if (StreamDelay is not null)
+                await StreamDelay.WaitAsync(cancellationToken);
             content = "{\"manifestUrl\":\"https://media.test/manifest.m3u8\",\"ticket\":\"test-ticket\",\"expiresInSeconds\":60}";
         }
         else if (path == "/api/tracks/users/owner")

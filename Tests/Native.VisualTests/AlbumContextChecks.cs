@@ -11,9 +11,9 @@ using System.Collections;
 using System.Text.Json;
 using Native.Shared.Components;
 using Native;
-using Native.Core.Models;
-using Native.Pages;
+using Native.Core.Models.Albums;
 using Native.Core.ViewModels;
+using Native.Features.Albums;
 
 namespace Native.Tests.Visual;
 
@@ -22,8 +22,10 @@ internal static class AlbumContextChecks
     private sealed record MenuStyleSample(string Element, string? Text, string? ControlForeground,
         string? TextForeground, string? PresenterForeground, string? Background, double EffectiveOpacity,
         double FontSize, double Height, double Width, string? IconKind, double? IconSize, string? TextTrimming);
+
     private sealed record MenuVisualSample(string ParentText, string Type, string? Name, string? Text,
         double X, double Y, double Width, double Height);
+
     private sealed record SubmenuSurfaceSample(string? PopupType, string? ChildType, string? BorderName,
         string? Background, string? Bounds);
 
@@ -38,7 +40,7 @@ internal static class AlbumContextChecks
         var album = new Album(Guid.Parse("10000000-0000-0000-0000-000000000001"), "Context fixture album",
             null, null, "layout-sample", 3, null, null, null, DateTime.UtcNow, DateTime.UtcNow, Array.Empty<Guid>());
         var albumViewModel = new CollectionViewModel(album.Title, album.Description, album.TrackCount,
-            _ => Task.CompletedTask, _ => Task.CompletedTask, album: album);
+            _ => Task.CompletedTask, _ => Task.CompletedTask, album: album, playlist: null, mix: null, coverUrl: null, artistName: null);
         fixture.ViewModel.Library.Albums.Add(albumViewModel);
         fixture.ViewModel.Library.Collections.Add(albumViewModel);
         fixture.AllowAlbumPlaylistWrites();
@@ -69,10 +71,10 @@ internal static class AlbumContextChecks
         Check(menuItems.Any(item => MenuHeaderText(item) == "Añadir álbum a una playlist" && item.IsEnabled),
             "Adding an album to a playlist is the supported menu action");
         WriteFocusDiagnostics(window, contextMenu, menuItems, directory, "album-menu-focus-diagnostics");
-        CheckMenuStyle(menuSamples, "ContextMenu", null, background: "#1E1E21");
-        CheckMenuStyle(menuSamples, "MenuItem", "Añadir álbum a una playlist", foreground: "#B8BDC1", fontSize: 12, height: 36);
-        CheckMenuStyle(menuSamples, "MenuItem", "Reproducir a continuación", foreground: "#B8BDC1", opacity: 0.48, fontSize: 12, height: 36);
-        CheckMenuStyle(menuSamples, "MenuItem", "Añadir a la cola", foreground: "#B8BDC1", opacity: 0.48, fontSize: 12, height: 36);
+        CheckMenuStyle(menuSamples, "ContextMenu", null, background: "#1E1E21", foreground: null, opacity: null, fontSize: null, height: null);
+        CheckMenuStyle(menuSamples, "MenuItem", "Añadir álbum a una playlist", foreground: "#B8BDC1", fontSize: 12, height: 36, background: null, opacity: null);
+        CheckMenuStyle(menuSamples, "MenuItem", "Reproducir a continuación", foreground: "#B8BDC1", opacity: 0.48, fontSize: 12, height: 36, background: null);
+        CheckMenuStyle(menuSamples, "MenuItem", "Añadir a la cola", foreground: "#B8BDC1", opacity: 0.48, fontSize: 12, height: 36, background: null);
         Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Añadir álbum a una playlist" &&
                                         sample.TextTrimming == "CharacterEllipsis"),
             "Long playlist action labels use Web-style end ellipsis instead of hard clipping");
@@ -130,7 +132,7 @@ internal static class AlbumContextChecks
         Check(submenuSurface.Background == "#1E1E21",
             $"Playlist submenu surface background is {submenuSurface.Background ?? "unset"}; expected #1E1E21");
         CheckMenuStyle(submenuSamples, "MenuItem", playlist.Name, foreground: "#DEDFD9", background: "#18181B",
-            fontSize: 14, height: 40);
+            fontSize: 14, height: 40, opacity: null);
 
         var submenuTopLevel = TopLevel.GetTopLevel(playlistItem) ?? window;
         submenuTopLevel.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
@@ -165,7 +167,8 @@ internal static class AlbumContextChecks
         foreach (var item in items.OfType<MenuItem>())
         {
             yield return item;
-            foreach (var nested in Flatten(item.Items)) yield return nested;
+            foreach (var nested in Flatten(item.Items))
+                yield return nested;
         }
     }
 
@@ -214,7 +217,8 @@ internal static class AlbumContextChecks
             foreach (var visual in item.GetVisualDescendants())
             {
                 var point = visual.TranslatePoint(new Point(0, 0), item);
-                if (point is null) continue;
+                if (point is null)
+                    continue;
                 var control = visual as Control;
                 samples.Add(new MenuVisualSample(parentText, visual.GetType().Name, control?.Name,
                     (visual as TextBlock)?.Text, point.Value.X, point.Value.Y, visual.Bounds.Width, visual.Bounds.Height));
@@ -261,8 +265,8 @@ internal static class AlbumContextChecks
     }
 
     private static void CheckMenuStyle(IReadOnlyCollection<MenuStyleSample> samples, string element, string? text,
-        string? foreground = null, string? background = null, double? opacity = null,
-        double? fontSize = null, double? height = null)
+        string? foreground, string? background, double? opacity,
+        double? fontSize, double? height)
     {
         var sample = samples.FirstOrDefault(item => item.Element == element && item.Text == text);
         Check(sample is not null, $"Menu style sample exists for {element} '{text}'");
@@ -328,7 +332,13 @@ internal static class AlbumContextChecks
     private static void Wait(Window window, Func<bool> ready)
     {
         var started = Environment.TickCount64;
-        do { Pump(window); if (ready()) return; Thread.Sleep(5); }
+        do
+        {
+            Pump(window);
+            if (ready())
+                return;
+            Thread.Sleep(5);
+        }
         while (Environment.TickCount64 - started < 5000);
         throw new InvalidOperationException("Album context fixture did not finish loading.");
     }
@@ -342,6 +352,7 @@ internal static class AlbumContextChecks
 
     private static void Check(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition)
+            throw new InvalidOperationException(message);
     }
 }

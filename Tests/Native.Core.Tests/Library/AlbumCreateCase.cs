@@ -1,5 +1,5 @@
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.State.Library;
+using Native.Core.State.Session;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
 

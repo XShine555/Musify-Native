@@ -13,7 +13,8 @@ internal sealed class AuthConfigEnvironment : IDisposable
 
     private AuthConfigEnvironment()
     {
-        foreach (var key in Keys) Environment.SetEnvironmentVariable(key, null);
+        foreach (var key in Keys)
+            Environment.SetEnvironmentVariable(key, null);
     }
 
     public static AuthConfigEnvironment Capture() => new();
@@ -30,6 +31,7 @@ internal sealed class AuthConfigEnvironment : IDisposable
 
     public void Dispose()
     {
-        foreach (var (key, value) in _previousValues) Environment.SetEnvironmentVariable(key, value);
+        foreach (var (key, value) in _previousValues)
+            Environment.SetEnvironmentVariable(key, value);
     }
 }

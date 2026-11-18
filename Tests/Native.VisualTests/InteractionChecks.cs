@@ -10,7 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
+using Native.Features.Editors;
 
 namespace Native.Tests.Visual;
 
@@ -96,32 +96,41 @@ internal static class InteractionChecks
         var select = new ComboBox { ItemsSource = new[] { "All genres", "Pop", "Rock" }, SelectedIndex = 0, Width = 200, Height = 44 };
         panel.Children.Add(select);
         var window = new Window { Width = 480, Height = 600, Content = new UserControl { Content = panel } };
-        window.Show(); Pump(window);
+        window.Show();
+        Pump(window);
         foreach (var button in panel.Children.OfType<Button>())
         {
             var content = button.GetVisualDescendants().OfType<ContentPresenter>().Single(item => item.Name == "PART_ContentPresenter");
             var point = button.TranslatePoint(new Point(60, 20), window)!.Value;
             var bounds = button.Bounds;
-            window.MouseMove(point, RawInputModifiers.None); Pump(window);
+            window.MouseMove(point, RawInputModifiers.None);
+            Pump(window);
             Check(content.Background?.ToString() == button.Background?.ToString(), button.Classes + " hover surface matches the web");
-            window.MouseDown(point, MouseButton.Left); Pump(window);
+            window.MouseDown(point, MouseButton.Left);
+            Pump(window);
             Check(content.Background?.ToString() == button.Background?.ToString() && button.Bounds == bounds, button.Classes + " pressed state preserves its surface and dimensions");
-            window.MouseMove(new Point(1, 1), RawInputModifiers.None); window.MouseUp(new Point(1, 1), MouseButton.Left); Pump(window);
+            window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            window.MouseUp(new Point(1, 1), MouseButton.Left);
+            Pump(window);
             if (button.Classes.Contains("primary-action") || button.Classes.Contains("secondary-action"))
             {
-                button.IsEnabled = false; Pump(window);
+                button.IsEnabled = false;
+                Pump(window);
                 Check(content.Background?.ToString() == button.Background?.ToString() && content.Foreground?.ToString() == button.Foreground?.ToString(), "Disabled actions retain their authored web colors while remaining inert");
                 button.IsEnabled = true;
             }
         }
         var initial = select.Bounds;
         var selectBackground = select.Background?.ToString();
-        window.MouseMove(select.TranslatePoint(new Point(60, 22), window)!.Value, RawInputModifiers.None); Pump(window);
+        window.MouseMove(select.TranslatePoint(new Point(60, 22), window)!.Value, RawInputModifiers.None);
+        Pump(window);
         Check(select.Background?.ToString() == selectBackground, "Dropdown hover does not introduce a Fluent-only surface");
-        select.Focus(NavigationMethod.Tab); Pump(window);
+        select.Focus(NavigationMethod.Tab);
+        Pump(window);
         var border = select.GetVisualDescendants().OfType<Border>().First(item => item.Name == "Background");
         Check(select.Bounds == initial && border.BorderThickness == select.BorderThickness && border.Background?.ToString() == selectBackground, "Keyboard focus does not resize dropdowns or add an inset border");
-        window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null); Pump(window);
+        window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        Pump(window);
         Check(select.SelectedIndex == 1, "Dropdown keyboard selection remains functional");
         window.Close();
     }
@@ -133,28 +142,51 @@ internal static class InteractionChecks
         var count = 0;
         topBar.SearchRequested += () => count++;
         var window = new Window { Width = 1360, Height = 120, Content = topBar };
-        window.Show(); Pump(window);
+        window.Show();
+        Pump(window);
         var input = topBar.FindControl<TextBox>("SearchInput")!;
         input.Focus();
-        window.KeyTextInput("mid"); Pump(window);
+        window.KeyTextInput("mid");
+        Pump(window);
         Check(count == 0, "Typing schedules search instead of navigating immediately");
-        Thread.Sleep(180); Pump(window);
-        window.KeyTextInput("night"); Pump(window);
-        Thread.Sleep(250); Pump(window);
+        Thread.Sleep(180);
+        Pump(window);
+        window.KeyTextInput("night");
+        Pump(window);
+        Thread.Sleep(250);
+        Pump(window);
         Check(count == 0, "Further typing resets the search delay");
         var started = Environment.TickCount64;
-        while (count == 0 && Environment.TickCount64 - started < 2000) { Thread.Sleep(5); Pump(window); }
+        while (count == 0 && Environment.TickCount64 - started < 2000)
+        {
+            Thread.Sleep(5);
+            Pump(window);
+        }
         Check(count == 1, "One search runs after typing settles");
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null); Pump(window);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Pump(window);
         Check(count == 1, "Enter uses the same delayed submission as the web");
-        input.Clear(); Pump(window);
-        Thread.Sleep(450); Pump(window);
+        input.Clear();
+        Pump(window);
+        Thread.Sleep(450);
+        Pump(window);
         Check(count == 1, "Clearing the input cancels a scheduled submission");
         window.Close();
     }
 
-    private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
-    private static void Pump(Window window) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    private static void Check(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
     private static void Save(Window window, string directory, string name)
     {
         Pump(window);

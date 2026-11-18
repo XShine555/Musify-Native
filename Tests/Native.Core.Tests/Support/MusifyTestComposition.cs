@@ -1,7 +1,10 @@
 using Native.Core.Api;
 using Native.Core.PlayBack;
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.Services.Navigation;
+using Native.Core.Services.Session;
+using Native.Core.Services.Ui;
+using Native.Core.State.Library;
+using Native.Core.State.Session;
 using Native.Core.ViewModels;
 
 namespace Native.Core.Tests.Support;
@@ -9,10 +12,11 @@ namespace Native.Core.Tests.Support;
 public sealed class MusifyTestComposition : IAsyncDisposable
 {
     private readonly SessionState _session;
+
     private readonly LibraryStore _library;
 
     public MusifyTestComposition(MusifyApiClient? api, IMediaPlayback playback, IAuthenticationSession? authentication,
-        RemoteQueueClient? remoteQueue = null, IUiDispatcher? dispatcher = null, INavigationService? navigation = null)
+        RemoteQueueClient? remoteQueue, IUiDispatcher? dispatcher, INavigationService? navigation)
     {
         _session = new SessionState(authentication);
         _library = new LibraryStore(api, _session);

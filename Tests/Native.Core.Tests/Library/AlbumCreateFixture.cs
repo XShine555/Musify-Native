@@ -1,8 +1,10 @@
 using System.Net;
 using Native.Core.Api;
-using Native.Core.Models;
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Uploads;
+using Native.Core.State.Library;
+using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using static Native.Core.Tests.Support.TestApi;
@@ -14,14 +16,14 @@ public sealed class AlbumCreateFixture : ScenarioFixture
 {
     protected override async Task RunAsync()
     {
-        var knownFailure = await RunAlbumCreateAsync(HttpStatusCode.BadRequest, failFirstAdd: false, [Track(31), Track(32)]);
+        var knownFailure = await RunAlbumCreateAsync(HttpStatusCode.BadRequest, failFirstAdd: false, [Track(31, owner: "owner", title: null), Track(32, owner: "owner", title: null)], failAlbumsRefresh: false);
         var knownCounts = knownFailure.GetCounts();
         Check(knownFailure.IsKnownFailure && !knownFailure.Service.IsCreationBlocked &&
               knownCounts.Reserve == 1 && knownCounts.Create == 1 && knownFailure.Upload.RequestCount == 1,
             "A definite album create 4xx unblocks the form after one picture upload");
         await knownFailure.DisposeAsync();
 
-        var unknown = await RunAlbumCreateAsync(HttpStatusCode.InternalServerError, failFirstAdd: false, []);
+        var unknown = await RunAlbumCreateAsync(HttpStatusCode.InternalServerError, failFirstAdd: false, [], failAlbumsRefresh: false);
         Check(unknown.Result is { OutcomeUnknown: true, Album: null } && unknown.Service.IsCreationBlocked,
             "An uncertain album create result remains blocked instead of retrying creation");
         var beforeRetry = unknown.GetCounts();
@@ -43,7 +45,7 @@ public sealed class AlbumCreateFixture : ScenarioFixture
         await unknown.DisposeAsync();
 
         var partial = await RunAlbumCreateAsync(HttpStatusCode.OK, failFirstAdd: true,
-            [Track(31), Track(32)], failAlbumsRefresh: true);
+            [Track(31, owner: "owner", title: null), Track(32, owner: "owner", title: null)], failAlbumsRefresh: true);
         var partialCounts = partial.GetCounts();
         Check(partial.Result is { Album: not null, OutcomeUnknown: false, Error: not null, RefreshError: not null } &&
               partialCounts.AddTrack == 1 && partial.Service.IsCreationBlocked,
@@ -52,10 +54,10 @@ public sealed class AlbumCreateFixture : ScenarioFixture
     }
 
     private static async Task<AlbumCreateCase> RunAlbumCreateAsync(HttpStatusCode status,
-        bool failFirstAdd, IReadOnlyList<Track> selectedTracks, bool failAlbumsRefresh = false)
+        bool failFirstAdd, IReadOnlyList<Track> selectedTracks, bool failAlbumsRefresh)
     {
         var upload = new TestUploadServer();
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var reserveCount = 0;
         var createCount = 0;
         var addTrackCount = 0;
@@ -66,14 +68,15 @@ public sealed class AlbumCreateFixture : ScenarioFixture
             if (path == "/api/albums/upload-picture")
             {
                 reserveCount++;
-                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60)));
+                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60), statusCode: HttpStatusCode.OK));
             }
             if (path == "/api/albums" && request.Method == HttpMethod.Post)
             {
                 createCount++;
-                if (status != HttpStatusCode.OK) return Task.FromResult(TestResponses.Empty(status));
-                createdAlbum = Album(50);
-                return Task.FromResult(TestResponses.Json(createdAlbum));
+                if (status != HttpStatusCode.OK)
+                    return Task.FromResult(TestResponses.Empty(status));
+                createdAlbum = Album(50, owner: "owner");
+                return Task.FromResult(TestResponses.Json(createdAlbum, statusCode: HttpStatusCode.OK));
             }
             if (path == "/api/albums/users/owner" && failAlbumsRefresh)
                 return Task.FromResult(TestResponses.Empty(HttpStatusCode.ServiceUnavailable));
@@ -82,18 +85,19 @@ public sealed class AlbumCreateFixture : ScenarioFixture
                 addTrackCount++;
                 return Task.FromResult(failFirstAdd && addTrackCount == 1
                     ? TestResponses.Empty(HttpStatusCode.ServiceUnavailable)
-                    : TestResponses.Empty());
+                    : TestResponses.Empty(statusCode: HttpStatusCode.NoContent));
             }
             IReadOnlyList<Album> albums = createdAlbum is { } value ? [value] : [];
-            return Task.FromResult(LibraryResponses.Read(request, [Track(31), Track(32)], albums));
+            return Task.FromResult(LibraryResponses.Read(request, [Track(31, owner: "owner", title: null), Track(32, owner: "owner", title: null)], albums));
         });
 
         var http = new HttpClient(handler);
         var session = new SessionState(authentication);
         var store = new LibraryStore(CreateApi(http, authentication), session);
-        using (var loadLease = session.Capture(requireSignedIn: true)) await store.RefreshAsync(loadLease);
+        using (var loadLease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken))
+            await store.RefreshAsync(loadLease);
         var service = new AlbumLibraryService(CreateApi(http, authentication), session, store);
-        var lease = session.Capture(requireSignedIn: true);
+        var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         var content = new MemoryStream([1, 2, 3]);
         AlbumCreateResult? result = null;
         var isKnownFailure = false;

@@ -5,7 +5,11 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
-using Native.Pages;
+using Native.Features.Albums;
+using Native.Features.Editors;
+using Native.Features.Explore;
+using Native.Features.Favorites;
+using Native.Features.Search;
 
 namespace Native.Tests.Visual;
 
@@ -36,7 +40,8 @@ internal static class StateAuditChecks
         var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         var action = page.GetVisualDescendants().OfType<Button>()
             .Single(button => button.IsEffectivelyVisible && button.Name == "ActionButton");
-        action.BringIntoView(); Pump(window);
+        action.BringIntoView();
+        Pump(window);
         Program.Capture(window, directory, "empty-albums-low-with-player");
         PageInteractionChecks.Click(window, action);
         Require(view.FindControl<ContentControl>("PageHost")!.Content is AlbumEditorPage,
@@ -85,15 +90,19 @@ internal static class StateAuditChecks
             var action = routePage.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.IsEffectivelyVisible && button.Name == "ActionButton");
             if (action is not null)
             {
-                action.BringIntoView(); Pump(window);
+                action.BringIntoView();
+                Pump(window);
                 var actionOrigin = action.TranslatePoint(default, routePage)!.Value;
                 Require(actionOrigin.Y >= 0 && actionOrigin.Y + action.Bounds.Height <= routePage.Bounds.Height + 1,
                     $"{route} empty action is fully visible at {width}x{height}");
-                if (route == "Albums") Program.Capture(window, directory, $"empty-albums-action-{width}x{height}");
+                if (route == "Albums")
+                    Program.Capture(window, directory, $"empty-albums-action-{width}x{height}");
                 PageInteractionChecks.Click(window, action);
                 Pump(window);
-                if (route == "Music") Require(host.Content is UploadPage, "The empty Music upload action remains reachable");
-                if (route == "Favorites") Require(host.Content is ExplorePage, "The empty Favorites recovery action remains reachable");
+                if (route == "Music")
+                    Require(host.Content is UploadPage, "The empty Music upload action remains reachable");
+                if (route == "Favorites")
+                    Require(host.Content is ExplorePage, "The empty Favorites recovery action remains reachable");
                 if (route == "Library")
                 {
                     var dialog = view.FindControl<ContentControl>("DialogHost")!;
@@ -165,10 +174,26 @@ internal static class StateAuditChecks
     private static void Wait(Window window, Func<bool> condition)
     {
         var started = Environment.TickCount64;
-        do { Pump(window); if (condition()) return; Thread.Sleep(5); } while (Environment.TickCount64 - started < 6000);
+        do
+        {
+            Pump(window);
+            if (condition())
+                return;
+            Thread.Sleep(5);
+        } while (Environment.TickCount64 - started < 6000);
         throw new InvalidOperationException("State audit operation timed out.");
     }
 
-    private static void Pump(Window window) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-    private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
 }

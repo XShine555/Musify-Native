@@ -9,7 +9,7 @@ using Avalonia.VisualTree;
 using Native;
 using Native.Shared.Components;
 using Native.Core.ViewModels;
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 using NativeApplication = Native.App.App;
 
 namespace Native.Tests.Visual;
@@ -156,8 +156,10 @@ internal static class Program
         {
             var width = int.Parse(args[1]);
             var state = Enum.Parse<VisualState>(args[2], ignoreCase: true);
-            if (state == VisualState.Filled) CaptureFilledRoutes(width, outputDirectory);
-            else CaptureState(width, state, outputDirectory);
+            if (state == VisualState.Filled)
+                CaptureFilledRoutes(width, outputDirectory);
+            else
+                CaptureState(width, state, outputDirectory);
             return 0;
         }
 
@@ -197,30 +199,34 @@ internal static class Program
         Capture(window, outputDirectory, $"native-library-{width}");
         fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().GetAwaiter().GetResult();
         var collectionHost = view.FindControl<ContentControl>("PageHost")!;
-        if (collectionHost.Content is not Native.Pages.CollectionDetailPage ||
+        if (collectionHost.Content is not Native.Features.Collections.CollectionDetailPage ||
             !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
         {
             throw new InvalidOperationException($"Collection route did not render. Route={fixture.Composition.NavigationService.CurrentRoute}, Page={collectionHost.Content?.GetType().Name}, Workspace={view.FindControl<Border>("Workspace")!.IsVisible}, TopBar={view.FindControl<TopBar>("TopBar")!.IsVisible}.");
         }
         Capture(window, outputDirectory, $"native-collection-{width}");
-        if (width <= 1024) VerifyListViewport(view, "CollectionScroll", 0);
+        if (width <= 1024)
+            VerifyListViewport(view, "CollectionScroll", 0);
         fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
-        if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Pages.PlaylistEditorPage)
+        if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Features.Editors.PlaylistEditorPage)
             throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
         Capture(window, outputDirectory, $"native-playlist-editor-{width}");
         fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
-        if (view.FindControl<ContentControl>("DialogHost")!.IsVisible) throw new InvalidOperationException("The playlist dialog did not close.");
+        if (view.FindControl<ContentControl>("DialogHost")!.IsVisible)
+            throw new InvalidOperationException("The playlist dialog did not close.");
         Navigate(view, width, "Favorites");
         Capture(window, outputDirectory, $"native-favorites-{width}");
         if (width <= 1024)
         {
             VerifyListViewport(view, "MobileTracksScroll", 24);
-            var favorites = (Native.Pages.FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
+            var favorites = (Native.Features.Favorites.FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var tracks = fixture.ViewModel.Favorites.DisplayedTracks.ToArray();
-            while (fixture.ViewModel.Favorites.DisplayedTracks.Count > 1) fixture.ViewModel.Favorites.DisplayedTracks.RemoveAt(1);
+            while (fixture.ViewModel.Favorites.DisplayedTracks.Count > 1)
+                fixture.ViewModel.Favorites.DisplayedTracks.RemoveAt(1);
             window.UpdateLayout();
             VerifyListViewport(view, "MobileTracksScroll", 24);
-            foreach (var track in tracks.Skip(1)) fixture.ViewModel.Favorites.DisplayedTracks.Add(track);
+            foreach (var track in tracks.Skip(1))
+                fixture.ViewModel.Favorites.DisplayedTracks.Add(track);
             window.UpdateLayout();
             var scroll = favorites.FindControl<ScrollViewer>("MobileTracksScroll")!;
             scroll.ScrollToEnd();
@@ -235,7 +241,7 @@ internal static class Program
         Capture(window, outputDirectory, $"native-track-editor-{width}");
         if (width == 390)
         {
-            var editor = (Native.Pages.TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!.Content!;
+            var editor = (Native.Features.Editors.TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!.Content!;
             editor.FindControl<TextBox>("MobileTitleInput")!.Text = "Unsaved mobile title";
             editor.SetResponsiveMode(false);
             if (editor.FindControl<TextBox>("DesktopTitleInput")!.Text != "Unsaved mobile title")
@@ -249,21 +255,24 @@ internal static class Program
         fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
         WaitUntilIdle(fixture.ViewModel);
         Capture(window, outputDirectory, $"native-upload-{width}");
-        var uploadPage = (Native.Pages.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
+        var uploadPage = (Native.Features.Editors.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
         foreach (var title in new[] { "Midnight City", "Space Song", "Sunset Lover" })
         {
-            var draft = uploadPage.Batch!.Add(new Native.Core.Models.UploadAsset(title + ".mp3", "mp3", "audio/mpeg", 3, () => Task.FromResult<Stream>(new MemoryStream([1, 2, 3]))));
+            var draft = uploadPage.Batch!.Add(new Native.Core.Models.Uploads.UploadAsset(title + ".mp3", "mp3", "audio/mpeg", 3, () => Task.FromResult<Stream>(new MemoryStream([1, 2, 3]))));
         }
         Capture(window, outputDirectory, $"native-upload-review-{width}");
-        if (width <= 1024) VerifyListViewport(view, "ReviewScroll", 80);
+        if (width <= 1024)
+            VerifyListViewport(view, "ReviewScroll", 80);
         var editFile = uploadPage.GetVisualDescendants().OfType<Button>().First(button => button.Tag is UploadDraftViewModel && button.IsEffectivelyVisible && (width <= 1024 ? button.Classes.Contains("draft-mobile-main") : button.Classes.Contains("icon-button")));
         editFile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Capture(window, outputDirectory, $"native-upload-editor-{width}");
         uploadPage.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Save changes").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if (uploadPage.IsEditorOpen) throw new InvalidOperationException("The upload editor did not close.");
+        if (uploadPage.IsEditorOpen)
+            throw new InvalidOperationException("The upload editor did not close.");
         Navigate(view, width, "Albums");
         Capture(window, outputDirectory, $"native-albums-{width}");
-        if (width <= 1024) VerifyListViewport(view, "AlbumScroll", 24);
+        if (width <= 1024)
+            VerifyListViewport(view, "AlbumScroll", 24);
         fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null);
         Capture(window, outputDirectory, $"native-album-editor-{width}");
         fixture.PrepareSearch();
@@ -273,7 +282,7 @@ internal static class Program
         searchInput.Focus();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         var searchStarted = Environment.TickCount64;
-        while (view.GetVisualDescendants().OfType<Native.Pages.SearchPage>().FirstOrDefault() is null && Environment.TickCount64 - searchStarted < 5000)
+        while (view.GetVisualDescendants().OfType<Native.Features.Search.SearchPage>().FirstOrDefault() is null && Environment.TickCount64 - searchStarted < 5000)
         {
             Dispatcher.UIThread.RunJobs();
             Thread.Sleep(5);
@@ -285,13 +294,14 @@ internal static class Program
         Capture(window, outputDirectory, $"native-search-songs-{width}");
         fixture.PrepareProfile();
         fixture.ViewModel.SearchText = "";
-        fixture.Profile.LoadUserProfileAsync("layout-sample").GetAwaiter().GetResult();
+        fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
         Capture(window, outputDirectory, $"native-profile-{width}");
         Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
         fixture.ViewModel.SearchText = "";
         Navigate(view, width, "Home");
         Capture(window, outputDirectory, $"native-home-light-{width}");
-        if (width > 1024) VerifyPlayerInteraction(window, fixture.ViewModel);
+        if (width > 1024)
+            VerifyPlayerInteraction(window, fixture.ViewModel);
 
         Close(window, view);
     }
@@ -312,13 +322,15 @@ internal static class Program
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        if (viewModel.Player.PositionSeconds < 110 || viewModel.Player.PositionSeconds > 140) throw new InvalidOperationException("Clicking the playback range did not seek the media engine.");
+        if (viewModel.Player.PositionSeconds < 110 || viewModel.Player.PositionSeconds > 140)
+            throw new InvalidOperationException("Clicking the playback range did not seek the media engine.");
         var volume = window.GetVisualDescendants().OfType<Slider>().Single(control => control.Name == "VolumeSlider");
         point = volume.TranslatePoint(new Point(volume.Bounds.Width * 0.25, volume.Bounds.Height / 2), window)!.Value;
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        if (viewModel.Player.Volume < 0.15 || viewModel.Player.Volume > 0.35) throw new InvalidOperationException("Clicking the volume range did not set the requested level.");
+        if (viewModel.Player.Volume < 0.15 || viewModel.Player.Volume > 0.35)
+            throw new InvalidOperationException("Clicking the volume range did not set the requested level.");
         Console.WriteLine("PASS: Player ranges seek and change volume through headless pointer input.");
     }
 
@@ -418,10 +430,12 @@ internal static class Program
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Thread.Sleep(8);
         }
-        if (window.Content is MainView { DataContext: MusifyViewModel { HasError: true } failed }) throw new InvalidOperationException(name + ": " + failed.ErrorMessage);
+        if (window.Content is MainView { DataContext: MusifyViewModel { HasError: true } failed })
+            throw new InvalidOperationException(name + ": " + failed.ErrorMessage);
         for (var frameIndex = 0; frameIndex < 3; frameIndex++)
         {
-            foreach (var visual in window.GetVisualDescendants()) visual.InvalidateVisual();
+            foreach (var visual in window.GetVisualDescendants())
+                visual.InvalidateVisual();
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();

@@ -11,8 +11,8 @@ public sealed class PlayerViewModelTests
     public async Task AnonymousPlayerOnlyEnablesPlayOnceATrackIsCurrent()
     {
         var server = new LibraryServer();
-        server.SearchTracks.Add(TestData.Track(1));
-        await using var host = new ViewModelHost(server, signedIn: false);
+        server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
+        await using var host = new ViewModelHost(server, signedIn: false, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var player = host.ViewModel.Player;
         Assert.False(player.PlayPauseCommand.CanExecute(null));
@@ -27,7 +27,7 @@ public sealed class PlayerViewModelTests
         Assert.False(player.ToggleRepeatCommand.CanExecute(null));
         Assert.False(player.TakeOverPlaybackCommand.CanExecute(null));
         Assert.True(player.HasCurrentTrack);
-        Assert.Equal(TestData.Track(1).Id, player.CurrentTrack?.Id);
+        Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, player.CurrentTrack?.Id);
         Assert.True(player.IsPlaying);
     }
 
@@ -35,8 +35,8 @@ public sealed class PlayerViewModelTests
     public async Task SignedInPlayerEnablesQueueNavigationAndNotifiesCommandChanges()
     {
         var server = new LibraryServer();
-        server.SearchTracks.AddRange([TestData.Track(1), TestData.Track(2)]);
-        await using var host = new ViewModelHost(server);
+        server.SearchTracks.AddRange([TestData.Track(1, owner: "owner", title: null), TestData.Track(2, owner: "owner", title: null)]);
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var player = host.ViewModel.Player;
         var notified = 0;
@@ -55,8 +55,8 @@ public sealed class PlayerViewModelTests
     public async Task EngineProgressIsForwardedAsFormattedPropertyChanges()
     {
         var server = new LibraryServer();
-        server.SearchTracks.Add(TestData.Track(1));
-        await using var host = new ViewModelHost(server);
+        server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var changed = new List<string?>();
         host.ViewModel.Player.PropertyChanged += (_, eventArgs) => changed.Add(eventArgs.PropertyName);
@@ -72,7 +72,7 @@ public sealed class PlayerViewModelTests
     [Fact]
     public async Task VolumeIsForwardedToTheEngineAndClamped()
     {
-        await using var host = new ViewModelHost(new LibraryServer());
+        await using var host = new ViewModelHost(new LibraryServer(), signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
 
         host.ViewModel.Player.Volume = 0.25;
@@ -86,8 +86,8 @@ public sealed class PlayerViewModelTests
     public async Task SeekCommandSeeksToThePendingPositionOnlyWhileATrackIsCurrent()
     {
         var server = new LibraryServer();
-        server.SearchTracks.Add(TestData.Track(1));
-        await using var host = new ViewModelHost(server);
+        server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         var player = host.ViewModel.Player;
         Assert.False(player.SeekCommand.CanExecute(null));
@@ -104,12 +104,12 @@ public sealed class PlayerViewModelTests
     public async Task PlaybackStateFollowsTheAccountWhenItSignsOut()
     {
         var server = new LibraryServer();
-        server.SearchTracks.Add(TestData.Track(1));
-        await using var host = new ViewModelHost(server);
+        server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
+        await using var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         Assert.True(host.ViewModel.Player.IsSignedIn);
 
-        await host.Authentication.SignOutAsync();
+        await host.Authentication.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(host.ViewModel.Player.IsSignedIn);
         Assert.False(host.ViewModel.Player.CanTakeOver);

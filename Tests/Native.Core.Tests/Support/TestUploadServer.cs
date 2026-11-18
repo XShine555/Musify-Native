@@ -7,7 +7,9 @@ namespace Native.Core.Tests.Support;
 public sealed class TestUploadServer : IAsyncDisposable
 {
     private readonly TcpListener _listener;
+
     private readonly Task _serveTask;
+
     private readonly CancellationTokenSource _disposeCancellation = new();
 
     public TestUploadServer()
@@ -20,15 +22,21 @@ public sealed class TestUploadServer : IAsyncDisposable
     }
 
     public string UploadUrl { get; }
+
     public int RequestCount { get; private set; }
+
     public TaskCompletionSource RequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public Task? HoldResponse { get; set; }
 
     public async ValueTask DisposeAsync()
     {
         _disposeCancellation.Cancel();
         _listener.Stop();
-        try { await _serveTask.ConfigureAwait(false); }
+        try
+        {
+            await _serveTask.ConfigureAwait(false);
+        }
         catch (SocketException) { }
         catch (ObjectDisposedException) { }
         _disposeCancellation.Dispose();
@@ -39,9 +47,18 @@ public sealed class TestUploadServer : IAsyncDisposable
         while (true)
         {
             TcpClient client;
-            try { client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false); }
-            catch (SocketException) { return; }
-            catch (ObjectDisposedException) { return; }
+            try
+            {
+                client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+            }
+            catch (SocketException)
+            {
+                return;
+            }
+            catch (ObjectDisposedException)
+            {
+                return;
+            }
 
             using (client)
             {
@@ -52,16 +69,29 @@ public sealed class TestUploadServer : IAsyncDisposable
                 try
                 {
                     contentLength = await ReadHeadersAsync(reader).ConfigureAwait(false);
-                    if (contentLength > 0) await ReadBodyAsync(reader, contentLength).ConfigureAwait(false);
+                    if (contentLength > 0)
+                        await ReadBodyAsync(reader, contentLength).ConfigureAwait(false);
                 }
-                catch (IOException) { continue; }
-                catch (SocketException) { continue; }
+                catch (IOException)
+                {
+                    continue;
+                }
+                catch (SocketException)
+                {
+                    continue;
+                }
                 RequestCount++;
                 RequestStarted.TrySetResult();
                 if (HoldResponse is { } hold)
                 {
-                    try { await hold.WaitAsync(_disposeCancellation.Token).ConfigureAwait(false); }
-                    catch (OperationCanceledException) { return; }
+                    try
+                    {
+                        await hold.WaitAsync(_disposeCancellation.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
                 }
 
                 try
@@ -94,7 +124,8 @@ public sealed class TestUploadServer : IAsyncDisposable
         while (remaining > 0)
         {
             var read = await reader.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining))).ConfigureAwait(false);
-            if (read == 0) throw new EndOfStreamException("The upload request ended before its content length.");
+            if (read == 0)
+                throw new EndOfStreamException("The upload request ended before its content length.");
             remaining -= read;
         }
     }

@@ -1,9 +1,14 @@
 using System.Net;
 using System.Text.Json;
 using Native.Core.Features.Library;
-using Native.Core.Models;
-using Native.Core.Services;
-using Native.Core.State;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Uploads;
+using Native.Core.Services.Navigation;
+using Native.Core.Services.Ui;
+using Native.Core.State.Library;
+using Native.Core.State.Session;
 using Native.Core.Tests.Scenarios;
 using Native.Core.Tests.Support;
 using Native.Core.ViewModels;
@@ -25,30 +30,30 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
     private async Task CheckTrackCoverPipelineAsync()
     {
         await using var upload = new TestUploadServer();
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var reserveCount = 0;
         var updateCount = 0;
         var pictureCount = 0;
         string? pictureBody = null;
-        var original = Track(30);
+        var original = Track(30, owner: "owner", title: null);
         var handler = new DelegatingTestHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
             if (path == "/api/tracks/upload-picture")
             {
                 reserveCount++;
-                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60)));
+                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60), statusCode: HttpStatusCode.OK));
             }
             if (path == $"/api/tracks/{original.Id:D}" && request.Method == HttpMethod.Put)
             {
                 updateCount++;
-                return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }));
+                return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }, statusCode: HttpStatusCode.OK));
             }
             if (path == $"/api/tracks/{original.Id:D}/image" && request.Method == HttpMethod.Patch)
             {
                 pictureCount++;
                 pictureBody = request.Content!.ReadAsStringAsync().Result;
-                return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }));
+                return Task.FromResult(TestResponses.Json(original with { Title = "Updated" }, statusCode: HttpStatusCode.OK));
             }
             return Task.FromResult(LibraryResponses.Read(request, [original], []));
         });
@@ -57,7 +62,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
         var service = new TrackLibraryService(CreateApi(http, authentication), session, store);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         using var content = new MemoryStream([1, 2, 3]);
         var updated = await service.ChangeWithCoverAsync(lease, original.Id, new ChangeTrackRequest("Updated", ["Pop"]),
             new PictureUploadRequest("png", "image/png", 3), content);
@@ -70,7 +75,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
     private async Task CheckPlaylistCoverPipelineAsync()
     {
         await using var upload = new TestUploadServer();
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var reserveCount = 0;
         var createCount = 0;
         var playlist = Playlist(21, "Created playlist");
@@ -80,12 +85,12 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
             if (path == "/api/playlists/upload-picture")
             {
                 reserveCount++;
-                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60)));
+                return Task.FromResult(TestResponses.Json(new UploadReservation(Guid.NewGuid(), upload.UploadUrl, "image/png", 60), statusCode: HttpStatusCode.OK));
             }
             if (path == "/api/playlists" && request.Method == HttpMethod.Post)
             {
                 createCount++;
-                return Task.FromResult(TestResponses.Json(playlist));
+                return Task.FromResult(TestResponses.Json(playlist, statusCode: HttpStatusCode.OK));
             }
             return Task.FromResult(LibraryResponses.Read(request, [], []));
         });
@@ -94,7 +99,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
         var service = new PlaylistLibraryService(CreateApi(http, authentication), session, store);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         using var content = new MemoryStream([1, 2, 3]);
         var created = await service.CreateWithCoverAsync(lease, "Created playlist", null, "Private",
             new PictureUploadRequest("png", "image/png", 3), content);
@@ -104,7 +109,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
 
     private async Task CheckPlaylistWritesWithPartialDetailsAsync()
     {
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var original = Playlist(22, "Original playlist");
         var created = Playlist(23, "Created playlist");
         var updated = original with { Name = "Updated playlist" };
@@ -117,28 +122,31 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
             if (path == "/api/playlists" && request.Method == HttpMethod.Post)
             {
                 createCount++;
-                return Task.FromResult(TestResponses.Json(created));
+                return Task.FromResult(TestResponses.Json(created, statusCode: HttpStatusCode.OK));
             }
             if (path == $"/api/playlists/{original.Id:D}" && request.Method == HttpMethod.Put)
             {
                 updateCount++;
-                return Task.FromResult(TestResponses.Json(updated));
+                return Task.FromResult(TestResponses.Json(updated, statusCode: HttpStatusCode.OK));
             }
             if (path == "/api/playlists/users/owner")
             {
                 IReadOnlyList<Playlist> playlists = updateCount == 0 ? [original, created] : [updated, created];
-                return Task.FromResult(TestResponses.Page(playlists));
+                return Task.FromResult(TestResponses.Page(playlists, totalCount: null, pageNumber: 1, hasNextPage: false));
             }
             if (path == $"/api/playlists/{created.Id:D}/tracks" || path == $"/api/playlists/{original.Id:D}/tracks")
             {
                 if (failedPlaylistDetailId is { } failedId && path.Contains(failedId.ToString("D"), StringComparison.Ordinal) &&
                     request.RequestUri.Query.Contains("pageSize=1", StringComparison.Ordinal))
                     return Task.FromResult(TestResponses.Empty(HttpStatusCode.ServiceUnavailable));
-                return Task.FromResult(TestResponses.Page<Track>([], totalCount: 4));
+                return Task.FromResult(TestResponses.Page<Track>([], totalCount: 4, pageNumber: 1, hasNextPage: false));
             }
-            if (path == "/api/likes") return Task.FromResult(TestResponses.Page<Track>([]));
-            if (path == "/api/tracks/users/owner") return Task.FromResult(TestResponses.Page<Track>([]));
-            if (path == "/api/albums/users/owner") return Task.FromResult(TestResponses.Page<Album>([]));
+            if (path == "/api/likes")
+                return Task.FromResult(TestResponses.Page<Track>([], totalCount: null, pageNumber: 1, hasNextPage: false));
+            if (path == "/api/tracks/users/owner")
+                return Task.FromResult(TestResponses.Page<Track>([], totalCount: null, pageNumber: 1, hasNextPage: false));
+            if (path == "/api/albums/users/owner")
+                return Task.FromResult(TestResponses.Page<Album>([], totalCount: null, pageNumber: 1, hasNextPage: false));
             return Task.FromResult(TestResponses.Empty(HttpStatusCode.NotFound));
         });
 
@@ -146,7 +154,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         using var session = new SessionState(authentication);
         var api = CreateApi(http, authentication);
         using var store = new LibraryStore(api, session);
-        using var loadLease = session.Capture(requireSignedIn: true);
+        using var loadLease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
         await store.RefreshAsync(loadLease);
 
         var navigation = new NavigationService();
@@ -162,7 +170,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         library.Editor.BeginPlaylistCreation();
         library.Editor.Playlist.Name = created.Name;
         failedPlaylistDetailId = created.Id;
-        await library.CreatePlaylistAsync(new PlaylistWriteRequest(created.Name, null, "Private", null));
+        await library.CreatePlaylistAsync(new PlaylistWriteRequest(created.Name, null, "Private", null), token: TestContext.Current.CancellationToken);
         Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.Playlist.Name.Length == 0 &&
               createCount == 1 && library.HasError && store.Snapshot.Playlists.Select(item => item.Playlist.Id).SequenceEqual([original.Id]),
             "A confirmed playlist create closes and clears its form after detail failures without retrying or inventing a count");
@@ -170,7 +178,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         library.Editor.OpenPlaylistEditor(library.Playlists.Single());
         failedPlaylistDetailId = original.Id;
         await library.ChangePlaylistAsync(original.Id,
-            new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility));
+            new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility), token: TestContext.Current.CancellationToken);
         Check(updateCount == 1 && library.SelectedCollection?.Playlist?.Name == updated.Name &&
               library.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name &&
               store.Snapshot.Playlists.Single(item => item.Playlist.Id == original.Id).TrackCount is null,
@@ -180,19 +188,20 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
     private async Task CheckPlaylistClearsDescriptionAndPatchesPictureAsync()
     {
         await using var upload = new TestUploadServer();
-        var authentication = CreateAuthentication();
+        var authentication = CreateAuthentication(accountId: "owner");
         var original = Playlist(24, "Described playlist") with { Description = "Old text" };
         var intentId = Guid.NewGuid();
         var bodies = new List<(HttpMethod Method, string Path, string Body)>();
         var handler = new DelegatingTestHandler(async (request, token) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (request.Content is not null) bodies.Add((request.Method, path, await request.Content.ReadAsStringAsync(token)));
+            if (request.Content is not null)
+                bodies.Add((request.Method, path, await request.Content.ReadAsStringAsync(token)));
             if (path == "/api/playlists/upload-picture")
-                return TestResponses.Json(new UploadReservation(intentId, upload.UploadUrl, "image/png", 60));
+                return TestResponses.Json(new UploadReservation(intentId, upload.UploadUrl, "image/png", 60), statusCode: HttpStatusCode.OK);
             if (path.StartsWith($"/api/playlists/{original.Id:D}", StringComparison.Ordinal) &&
                 (request.Method == HttpMethod.Put || request.Method == HttpMethod.Patch))
-                return TestResponses.Json(original);
+                return TestResponses.Json(original, statusCode: HttpStatusCode.OK);
             return LibraryResponses.Read(request, [], []);
         });
 
@@ -200,7 +209,7 @@ public sealed class LibraryCoverWriteFixture : ScenarioFixture
         using var session = new SessionState(authentication);
         using var store = new LibraryStore(CreateApi(http, authentication), session);
         var service = new PlaylistLibraryService(CreateApi(http, authentication), session, store);
-        using var lease = session.Capture(requireSignedIn: true);
+        using var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
 
         await service.ChangeAsync(lease, original.Id, new ChangePlaylistRequest(original.Name, null, original.Visibility));
         var clear = Assert.Single(bodies, entry => entry.Method == HttpMethod.Put);

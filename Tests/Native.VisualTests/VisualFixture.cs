@@ -1,9 +1,16 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Native.Core.Models;
+using Native.Core.Models.Albums;
+using Native.Core.Models.Shared;
+using Native.Core.Models.Mixes;
+using Native.Core.Models.PlayBack;
+using Native.Core.Models.Playlists;
+using Native.Core.Models.Tracks;
+using Native.Core.Models.Users;
+using Native.Core.Services.Navigation;
+using Native.Core.Services.Session;
 using Native.Core.PlayBack;
-using Native.Core.Services;
 using Native.Core.Api;
 using Native.Core.ViewModels;
 using Native.Core.Features.Home;
@@ -16,8 +23,11 @@ namespace Native.Tests.Visual;
 internal sealed class VisualFixture : IDisposable
 {
     private const string LayoutUserId = "layout-sample";
+
     private readonly HttpClient _httpClient;
+
     private readonly FixturePlayback _playback;
+
     private readonly FixtureApiHandler _handler;
 
     public VisualFixture(VisualState state)
@@ -39,20 +49,39 @@ internal sealed class VisualFixture : IDisposable
     }
 
     public MusifyViewModel ViewModel { get; }
+
     public HomeViewModel Home => ViewModel.Home;
+
     public ProfileViewModel Profile => ViewModel.Profile;
+
     public AppComposition Composition { get; }
+
     public int PlaybackDisposeCount => _playback.DisposeCount;
+
     public int HttpHandlerDisposeCount => _handler.DisposeCount;
+
     public void PrepareProfile() => _handler.ProfileMode = true;
+
     public void PrepareSearch() => _handler.SearchMode = true;
+
     public void FailCatalogRequests(bool fail) => _handler.FailCatalog = fail;
+
     public void HoldCatalogRequests() => _handler.CatalogGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-    public void ReleaseCatalogRequests() { _handler.CatalogGate?.TrySetResult(); _handler.CatalogGate = null; }
+
+    public void ReleaseCatalogRequests()
+    {
+        _handler.CatalogGate?.TrySetResult();
+        _handler.CatalogGate = null;
+    }
+
     public void AllowTrackUpdates() => _handler.AllowTrackUpdates = true;
+
     public void AllowPlaylistWrites() => _handler.AllowPlaylistWrites = true;
+
     public void AllowAlbumPlaylistWrites() => _handler.AllowAlbumPlaylistWrites = true;
+
     public IReadOnlyList<(Guid PlaylistId, Guid AlbumId)> AlbumPlaylistWrites => _handler.AlbumPlaylistWrites;
+
     public void PrepareVisitorProfile() => _handler.VisitorProfileMode = true;
 
     public void Dispose()
@@ -64,25 +93,43 @@ internal sealed class VisualFixture : IDisposable
     private sealed class FixtureApiHandler(bool isFilled) : HttpMessageHandler
     {
         public int DisposeCount { get; private set; }
+
         public bool ProfileMode { get; set; }
+
         public bool SearchMode { get; set; }
+
         public bool FailCatalog { get; set; }
+
         public TaskCompletionSource? CatalogGate { get; set; }
+
         public bool AllowTrackUpdates { get; set; }
+
         public bool AllowPlaylistWrites { get; set; }
+
         public bool AllowAlbumPlaylistWrites { get; set; }
+
         public List<(Guid PlaylistId, Guid AlbumId)> AlbumPlaylistWrites { get; } = [];
+
         public bool VisitorProfileMode { get; set; }
+
         private bool _isFollowingVisitor;
+
         private readonly Dictionary<Guid, Track> _updatedTracks = [];
+
         private readonly Dictionary<Guid, Playlist> _writtenPlaylists = [];
+
         private static readonly DateTimeOffset FixtureDate = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
+
         private static readonly int[] ProfileCounts = [14, 22, 11, 36, 4];
+
         private static readonly Playlist[] ProfilePlaylists = new[] { "In the Dim Light", "Summer Route", "Sunday Calm", "New Finds", "Favorites" }
             .Select((name, index) => PlaylistOf(601 + index, name, null)).ToArray();
+
         private static readonly Track[] ProfileTracks = new[] { "Tide", "Breeze", "Vertigo", "On the Other Side" }
             .Select((name, index) => TrackOf(701 + index, name, "Marina Solís", 0)).ToArray();
+
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
         private static readonly (string Title, string Artist)[] SearchSongs =
         [
             ("Midnight City", "M83"), ("Midnight Rain", "Taylor Swift"), ("Midnight Sky", "Miley Cyrus"), ("Midnight", "Coldplay"),
@@ -92,6 +139,7 @@ internal sealed class VisualFixture : IDisposable
             ("Midnight Confessions", "The Grass Roots"), ("Midnight Cowboy", "John Barry"), ("Midnight Moonlight", "Jerry Garcia Band"), ("Midnight in Harlem", "Tedeschi Trucks Band"),
             ("Midnight Man", "James Gang"), ("Midnight", "Red Hot Chili Peppers"), ("Midnight Caller", "Badfinger"), ("The Midnight Special", "Lead Belly")
         ];
+
         private static readonly IReadOnlyList<Track> HomeTracks =
         [
             TrackOf(1, "Midnight City", "M83", 243),
@@ -105,6 +153,7 @@ internal sealed class VisualFixture : IDisposable
             TrackOf(9, "Instant Crush", "Daft Punk", 200),
             TrackOf(10, "Golden", "Harry Styles", 200)
         ];
+
         private static readonly IReadOnlyList<Track> LibraryTracks =
         [
             TrackOf(101, "Midnight City", "M83", 243),
@@ -115,10 +164,12 @@ internal sealed class VisualFixture : IDisposable
             TrackOf(106, "Horizon", "Alex", 232),
             TrackOf(107, "Golden", "Harry Styles", 208)
         ];
+
         private static readonly IReadOnlyList<Playlist> HomePlaylists =
         [
             PlaylistOf(201, "Hola", null)
         ];
+
         private static readonly IReadOnlyList<Mix> HomeMixes =
         [
             MixOf(301, "Daily Frequency", "Your favorites, on one wavelength"),
@@ -128,6 +179,7 @@ internal sealed class VisualFixture : IDisposable
             MixOf(305, "Electric Pulse", "Energy to keep going"),
             MixOf(306, "Open Horizon", "A moment to look beyond")
         ];
+
         private static readonly IReadOnlyList<PopulatedGenre> Genres =
         new[] {
             "Pop", "Rock", "Hip hop", "R&B", "Jazz", "Blues", "Classical", "Electronic", "House", "Techno",
@@ -185,15 +237,18 @@ internal sealed class VisualFixture : IDisposable
             }
             if (request.RequestUri!.AbsolutePath is "/api/tracks" or "/api/albums" or "/api/users")
             {
-                if (CatalogGate is { } gate) await gate.Task.WaitAsync(cancellationToken);
-                if (FailCatalog) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+                if (CatalogGate is { } gate)
+                    await gate.Task.WaitAsync(cancellationToken);
+                if (FailCatalog)
+                    return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
             }
             return await CreateResponse(request, cancellationToken);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) DisposeCount++;
+            if (disposing)
+                DisposeCount++;
             base.Dispose(disposing);
         }
 
@@ -205,12 +260,17 @@ internal sealed class VisualFixture : IDisposable
             {
                 if (path is "/api/users/profile-visitor" or "/api/users/profile-visitor/profile")
                     return Json(new UserProfile("profile-visitor", "Fixture visitor", null, null, null, FixtureDate.UtcDateTime, _isFollowingVisitor ? 5 : 4, 2, _isFollowingVisitor, true));
-                if (path == "/api/tracks/users/profile-visitor") return Json(CreateEmptyPage<Track>());
-                if (path == "/api/albums/users/profile-visitor") return Json(CreateEmptyPage<Album>());
-                if (path == "/api/playlists/users/profile-visitor") return Json(CreateEmptyPage<Playlist>());
+                if (path == "/api/tracks/users/profile-visitor")
+                    return Json(CreateEmptyPage<Track>(pageSize: 50));
+                if (path == "/api/albums/users/profile-visitor")
+                    return Json(CreateEmptyPage<Album>(pageSize: 50));
+                if (path == "/api/playlists/users/profile-visitor")
+                    return Json(CreateEmptyPage<Playlist>(pageSize: 50));
             }
-            if (path == "/api/genres") return Json(Genres);
-            if (path == "/api/genres/available") return Json(Genres.Select(genre => new AvailableGenre(genre.Genre, Array.Empty<string>())).ToArray());
+            if (path == "/api/genres")
+                return Json(Genres);
+            if (path == "/api/genres/available")
+                return Json(Genres.Select(genre => new AvailableGenre(genre.Genre, Array.Empty<string>())).ToArray());
             if (isFilled && path == "/api/playlists/users/" + LayoutUserId && request.RequestUri.Query.Contains("pageSize=3"))
                 return Json(new Page<Playlist>(new[] { PlaylistOf(202, "Late night drive", null), PlaylistOf(203, "Sunny Days", null), PlaylistOf(204, "At Peace", null) }, 1, 3, 1, 3, false, false));
             if (path.StartsWith("/api/playlists/") && path.EndsWith("/tracks"))
@@ -225,18 +285,21 @@ internal sealed class VisualFixture : IDisposable
                 return Json(new UserProfile(LayoutUserId, "Marina Solís", null, null, null, FixtureDate.UtcDateTime, 2418, 318, false, true));
             if (path == "/api/tracks")
             {
-                if (!SearchMode) return Json(SearchTrackPage());
+                if (!SearchMode)
+                    return Json(SearchTrackPage());
                 var query = Uri.UnescapeDataString(request.RequestUri.Query.Split('&').FirstOrDefault(part => part.TrimStart('?').StartsWith("name="))?.Split('=', 2)[1] ?? string.Empty);
                 var tracks = SearchSongs.Where(song => song.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).Select((song, index) => TrackOf(1001 + index, song.Title, song.Artist, 0)).ToArray();
                 return Json(new { items = tracks.Select(track => new { track }).ToArray(), pageNumber = 1, pageSize = 50, pageCount = 1, totalItemCount = tracks.Length, hasPreviousPage = false, hasNextPage = false });
             }
             if (path == "/api/albums")
             {
-                if (!SearchMode) return Json(SearchAlbumPage());
+                if (!SearchMode)
+                    return Json(SearchAlbumPage());
                 var albums = new[] { "Midnights", "Midnight Memories", "Midnight Marauders" }.Select((title, index) => new Album(GuidFor(1101 + index), title, null, null, "1", 0, null, null, null, FixtureDate.UtcDateTime, FixtureDate.UtcDateTime, Array.Empty<Guid>()));
                 return Json(new { items = albums.Select(album => new { album }).ToArray(), pageNumber = 1, pageSize = 50, pageCount = 1, totalItemCount = 3, hasPreviousPage = false, hasNextPage = false });
             }
-            if (path == "/api/users") return Json(SearchMode ? CreatePage(new[] { new UserSummary(LayoutUserId, "The Midnight", null, null, null, false), new UserSummary("2", "Midnight Kids", null, null, null, false), new UserSummary("3", "Midnight Waves", null, null, null, false) }) : CreateEmptyPage<UserSummary>(24));
+            if (path == "/api/users")
+                return Json(SearchMode ? CreatePage(new[] { new UserSummary(LayoutUserId, "The Midnight", null, null, null, false), new UserSummary("2", "Midnight Kids", null, null, null, false), new UserSummary("3", "Midnight Waves", null, null, null, false) }) : CreateEmptyPage<UserSummary>(24));
             if (path.EndsWith("/stream", StringComparison.Ordinal))
             {
                 return Json(new TrackStream(new Uri("http://127.0.0.1:1/media.m3u8"), "visual-ticket", 3600, null, null));
@@ -246,19 +309,21 @@ internal sealed class VisualFixture : IDisposable
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
             }
 
-            if (!isFilled) return EmptyUserResponse(path);
+            if (!isFilled)
+                return EmptyUserResponse(path);
             return FilledUserResponse(path);
         }
 
         private static Task<HttpResponseMessage> EmptyUserResponse(string path)
         {
             if (path == "/api/likes" || path == "/api/tracks/users/" + LayoutUserId)
-                return Json(CreateEmptyPage<Track>());
+                return Json(CreateEmptyPage<Track>(pageSize: 50));
             if (path == "/api/playlists/users/" + LayoutUserId)
-                return Json(CreateEmptyPage<Playlist>());
+                return Json(CreateEmptyPage<Playlist>(pageSize: 50));
             if (path == "/api/albums/users/" + LayoutUserId)
-                return Json(CreateEmptyPage<Album>());
-            if (path == "/api/mixes") return Json(Array.Empty<Mix>());
+                return Json(CreateEmptyPage<Album>(pageSize: 50));
+            if (path == "/api/mixes")
+                return Json(Array.Empty<Mix>());
             if (path == "/api/users/" + LayoutUserId + "/listening-history")
                 return Json(Array.Empty<Track>());
             if (path == "/api/users/" + LayoutUserId + "/listening-stats")
@@ -273,8 +338,10 @@ internal sealed class VisualFixture : IDisposable
             var userTracks = LibraryTracks.Select((track, index) => track with { AudioStatus = statuses[index], Tags = tags[index] })
                 .Concat([TrackOf(999, "Raging Wolf", "ZITADEL Admin", 166)])
                 .Select(track => _updatedTracks.GetValueOrDefault(track.Id, track)).ToArray();
-            if (path == "/api/likes") return Json(CreatePage(LibraryTracks));
-            if (path == "/api/tracks/users/" + LayoutUserId) return Json(CreatePage(ProfileMode ? ProfileTracks : userTracks));
+            if (path == "/api/likes")
+                return Json(CreatePage(LibraryTracks));
+            if (path == "/api/tracks/users/" + LayoutUserId)
+                return Json(CreatePage(ProfileMode ? ProfileTracks : userTracks));
             if (path == "/api/playlists/users/" + LayoutUserId) return Json(CreatePage(ProfileMode ? ProfilePlaylists :
                 HomePlaylists.Select(playlist => _writtenPlaylists.GetValueOrDefault(playlist.Id, playlist))
                     .Concat(_writtenPlaylists.Values.Where(playlist => HomePlaylists.All(original => original.Id != playlist.Id))).ToArray()));
@@ -283,8 +350,10 @@ internal sealed class VisualFixture : IDisposable
                 var albums = ProfileMode ? new[] { "Between Lights", "Horizon", "Near the Sea", "Echoes" }.Select((title, index) => new Album(GuidFor(901 + index), title, "Marina Solís", null, LayoutUserId, 0, null, null, null, FixtureDate.UtcDateTime, FixtureDate.UtcDateTime, Array.Empty<Guid>())).ToArray() : Array.Empty<Album>();
                 return Json(CreatePage(albums));
             }
-            if (path == "/api/mixes") return Json(HomeMixes);
-            if (path == "/api/users/" + LayoutUserId + "/listening-history") return Json(HomeTracks);
+            if (path == "/api/mixes")
+                return Json(HomeMixes);
+            if (path == "/api/users/" + LayoutUserId + "/listening-history")
+                return Json(HomeTracks);
             if (path == "/api/users/" + LayoutUserId + "/listening-stats")
                 return Json(new ListeningStats(24, 8 * 3600 + 35 * 60, 7));
             return NotFound(path);
@@ -335,7 +404,7 @@ internal sealed class VisualFixture : IDisposable
 
         private static Guid GuidFor(int id) => new($"00000000-0000-0000-0000-{id:000000000000}");
 
-        private static Page<T> CreateEmptyPage<T>(int pageSize = 50) =>
+        private static Page<T> CreateEmptyPage<T>(int pageSize) =>
             new(Array.Empty<T>(), 1, pageSize, 1, 0, false, false);
 
         private static Page<T> CreatePage<T>(IReadOnlyList<T> items) =>
@@ -345,23 +414,31 @@ internal sealed class VisualFixture : IDisposable
     private sealed class FixtureAuthentication(AuthenticatedUser? currentUser) : IAuthenticationSession
     {
         public AuthenticatedUser? CurrentUser => currentUser;
+
         public bool IsConfigured => true;
+
         public event EventHandler? CurrentUserChanged { add { } remove { } }
-        public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<string?>("visual-fixture-token");
-        public Task SignInAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken) => ValueTask.FromResult<string?>("visual-fixture-token");
+
+        public Task SignInAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     internal sealed class FixturePlayback : IMediaPlayback
     {
         private double _position;
+
         private bool _isPlaying;
+
         public int DisposeCount { get; private set; }
 
         public event Action<MediaPlaybackState>? StateChanged;
+
         public event Action? Ended { add { } remove { } }
 
-        public Task PlayAsync(Uri streamUri, double? previewDurationSeconds = null, CancellationToken cancellationToken = default)
+        public Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _position = 0;
@@ -370,13 +447,35 @@ internal sealed class VisualFixture : IDisposable
             return Task.CompletedTask;
         }
 
-        public void Pause() { _isPlaying = false; Publish(166); }
-        public void Resume() { _isPlaying = true; Publish(166); }
-        public void Stop() { _isPlaying = false; _position = 0; Publish(0); }
-        public void Seek(double positionSeconds) { _position = Math.Clamp(positionSeconds, 0, 166); Publish(166); }
+        public void Pause()
+        {
+            _isPlaying = false;
+            Publish(166);
+        }
+
+        public void Resume()
+        {
+            _isPlaying = true;
+            Publish(166);
+        }
+
+        public void Stop()
+        {
+            _isPlaying = false;
+            _position = 0;
+            Publish(0);
+        }
+
+        public void Seek(double positionSeconds)
+        {
+            _position = Math.Clamp(positionSeconds, 0, 166);
+            Publish(166);
+        }
+
         public void SetVolume(double volume) { }
+
         public void Dispose() => DisposeCount++;
 
-        private void Publish(double duration) => StateChanged?.Invoke(new MediaPlaybackState(_isPlaying, _position, duration));
+        private void Publish(double duration) => StateChanged?.Invoke(new MediaPlaybackState(_isPlaying, _position, duration, Error: null));
     }
 }

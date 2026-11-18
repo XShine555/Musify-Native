@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Native.Core.Features.Editors;
-using Native.Core.Services;
+using Native.Core.Services.Navigation;
 using Native.Core.Tests.Support;
 
 namespace Native.Core.Tests.Features.Editors;
@@ -102,7 +102,7 @@ public sealed class TrackEditorViewModelTests
         var library = host.ViewModel.Library;
         library.Editor.OpenTrackEditor(library.MyTracks[0]);
         var editor = library.Editor.Track;
-        editor.SetCover(TestUploads.Cover(size: 3));
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -119,7 +119,7 @@ public sealed class TrackEditorViewModelTests
         var library = host.ViewModel.Library;
         library.Editor.OpenTrackEditor(library.MyTracks[0]);
         var editor = library.Editor.Track;
-        editor.SetCover(TestUploads.Cover(size: 0));
+        editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
         await editor.SaveCommand.ExecuteAsync(null);
 
@@ -134,7 +134,7 @@ public sealed class TrackEditorViewModelTests
         var editor = host.ViewModel.Library.Editor.Track;
         editor.Load(host.ViewModel.Library.MyTracks[0]);
 
-        editor.SetCover(TestUploads.Cover());
+        editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
         Assert.False(editor.ShowCoverPlaceholder);
     }
@@ -159,7 +159,7 @@ public sealed class TrackEditorViewModelTests
     {
         var server = new LibraryServer();
         server.OwnedTracks.AddRange([LibrarySeed.Track(1, "Alpha", "Completed", "Rock"), LibrarySeed.Track(2, "Beta", "Completed", "Jazz")]);
-        var host = new ViewModelHost(server);
+        var host = new ViewModelHost(server, signedIn: true, remoteQueue: null, playback: null, dispatcher: null);
         await host.InitializeAsync();
         return host;
     }

@@ -9,9 +9,13 @@ internal sealed class FakeIdentityProvider : HttpMessageHandler
         """{"issuer":"https://idp.test/","authorization_endpoint":"https://idp.test/authorize","token_endpoint":"https://idp.test/token","userinfo_endpoint":"https://idp.test/userinfo"}""";
 
     public (HttpStatusCode Status, string? Error)? TokenError { get; init; }
+
     public string RefreshToken { get; init; } = "refresh-1";
+
     public string? TokenRequest { get; private set; }
+
     public string? RefreshTokenSent { get; private set; }
+
     public int RequestCount { get; private set; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -19,7 +23,7 @@ internal sealed class FakeIdentityProvider : HttpMessageHandler
         RequestCount++;
         var path = request.RequestUri!.AbsolutePath;
         if (path.EndsWith("/.well-known/openid-configuration", StringComparison.Ordinal))
-            return TestResponses.JsonText(DiscoveryJson);
+            return TestResponses.JsonText(DiscoveryJson, statusCode: HttpStatusCode.OK);
 
         if (path == "/token")
         {
@@ -28,10 +32,11 @@ internal sealed class FakeIdentityProvider : HttpMessageHandler
             if (TokenError is { } error)
                 return TestResponses.JsonText(error.Error is null ? "oops" : $"{{\"error\":\"{error.Error}\"}}", error.Status);
 
-            return TestResponses.JsonText($"{{\"access_token\":\"access-1\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}");
+            return TestResponses.JsonText($"{{\"access_token\":\"access-1\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}", statusCode: HttpStatusCode.OK);
         }
 
-        if (path == "/userinfo") return TestResponses.JsonText("{\"sub\":\"user-1\",\"name\":\"Test User\"}");
+        if (path == "/userinfo")
+            return TestResponses.JsonText("{\"sub\":\"user-1\",\"name\":\"Test User\"}", statusCode: HttpStatusCode.OK);
         return new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 }
