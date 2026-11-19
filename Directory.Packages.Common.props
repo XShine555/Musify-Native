@@ -1,7 +1,0 @@
-<Project>
-
-  <ItemGroup>
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
-  </ItemGroup>
-
-</Project>
