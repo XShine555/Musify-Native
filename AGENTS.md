@@ -103,7 +103,11 @@ ErrorOr<Success> result = command.Type switch
 
 ### Conditions
 
-Pattern matching is not allowed in conditions: no `is`, `is not`, `is null`, `is A or B`, `is { } x`, or type, property, and relational patterns. Compare with `==` and `!=`, join with `&&` and `||`, and group with parentheses. For a type check use a cast, or `as` plus a `null` comparison.
+Pattern matching is not allowed to compare values or `null`. Compare with `==` and `!=`, join with `&&` and `||`, and group with parentheses.
+
+Forbidden: `is null`, `is not null`, `is A or B`, `is not (A or B)`, `is { } x`, and constant, property, and relational patterns.
+
+Allowed: a type check that declares the converted variable, for a generic `T` or a known type: `is T value`, `is not T value`, `is Track track`, `is not Track track`.
 
 ```csharp
 // Wrong
@@ -120,6 +124,22 @@ if (playlist == null)
 
 if (command.Type == OperationType.Start || command.Type == OperationType.TakeOver)
     Run(command);
+
+// Right: type check with a declared variable
+if (parameter is not T value)
+    return;
+
+if (item is Track track)
+    Play(track);
+```
+
+Group mixed conditions with parentheses:
+
+```csharp
+if (command.Type != OperationType.Start
+    && command.Type != OperationType.TakeOver
+    && state.ActiveDeviceId != command.DeviceId)
+    return Error.Conflict(description: "Another device owns the operation.");
 ```
 
 ### Statements and blocks
