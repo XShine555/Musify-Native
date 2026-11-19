@@ -6,7 +6,7 @@ namespace Native.Shell.Services
 {
     public sealed class AvaloniaDialogService : IDialogService, IDisposable
     {
-        readonly object _sync = new();
+        readonly object _sync = new object();
 
         readonly ContentControl _host;
 
@@ -33,13 +33,13 @@ namespace Native.Shell.Services
             ConfirmationRequest request;
             lock (_sync)
             {
-                if (_disposed || _active is not null || _host.Content is not null)
+                if (_disposed || _active != null || _host.Content != null)
                     return Task.FromResult(false);
 
                 var panel = new ConfirmationPanel { Message = message };
                 request = new ConfirmationRequest(panel);
-                request.ConfirmedHandler = (_, _) => Finish(request, true);
-                request.CancelledHandler = (_, _) => Finish(request, false);
+                request.ConfirmedHandler = (_, _) => Finish(request, confirmed: true);
+                request.CancelledHandler = (_, _) => Finish(request, confirmed: false);
                 request.OnCleaned = () =>
                 {
                     lock (_sync)
@@ -69,13 +69,14 @@ namespace Native.Shell.Services
             {
                 var registration = cancellationToken.Register(() =>
                 {
-                    request.Resolve(false);
+                    request.Resolve(confirmed: false);
 
                     try
                     {
                         _dispatcher.Post(request.Cleanup);
                     }
-                    catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
+                    catch (Exception error)
+                        when ((error as InvalidOperationException) != null || (error as ObjectDisposedException) != null)
                     {
                         request.Abandon();
                         Forget(request);
@@ -97,20 +98,22 @@ namespace Native.Shell.Services
             {
                 if (_disposed)
                     return;
+
                 _disposed = true;
                 request = _active;
             }
 
-            if (request is null)
+            if (request == null)
                 return;
 
-            request.Resolve(false);
+            request.Resolve(confirmed: false);
 
             try
             {
                 _dispatcher.Post(request.Cleanup);
             }
-            catch (Exception error) when (error is InvalidOperationException or ObjectDisposedException)
+            catch (Exception error)
+                when ((error as InvalidOperationException) != null || (error as ObjectDisposedException) != null)
             {
                 request.Abandon();
                 Forget(request);
@@ -145,7 +148,7 @@ namespace Native.Shell.Services
 
             public ConfirmationPanel Panel { get; } = panel;
 
-            public TaskCompletionSource<bool> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public TaskCompletionSource<bool> Result { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public EventHandler? ConfirmedHandler { get; set; }
 
@@ -192,9 +195,9 @@ namespace Native.Shell.Services
                 if (Interlocked.Exchange(ref _released, 1) != 0)
                     return;
 
-                if (ConfirmedHandler is not null)
+                if (ConfirmedHandler != null)
                     Panel.Confirmed -= ConfirmedHandler;
-                if (CancelledHandler is not null)
+                if (CancelledHandler != null)
                     Panel.Cancelled -= CancelledHandler;
                 ConfirmedHandler = null;
                 CancelledHandler = null;

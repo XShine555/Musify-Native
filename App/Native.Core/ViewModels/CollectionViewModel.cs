@@ -52,7 +52,7 @@ namespace Native.Core.ViewModels
 
         public int? TrackCount { get; }
 
-        public string TrackCountText => TrackCount is int count ? $"{count} songs" : string.Empty;
+        public string TrackCountText => TrackCount.HasValue ? $"{TrackCount.Value} songs" : string.Empty;
 
         public Playlist? Playlist { get; }
 
@@ -60,11 +60,11 @@ namespace Native.Core.ViewModels
 
         public Mix? Mix { get; }
 
-        public bool IsPlaylist => Playlist is not null;
+        public bool IsPlaylist => Playlist != null;
 
-        public bool IsAlbum => Album is not null;
+        public bool IsAlbum => Album != null;
 
-        public bool IsMix => Mix is not null;
+        public bool IsMix => Mix != null;
 
         public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 

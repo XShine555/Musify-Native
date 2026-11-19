@@ -49,7 +49,7 @@ namespace Native.VisualTests.Platforms.Desktop
 
         static DirectoryInfo FindNativeRoot()
         {
-            DirectoryInfo? directory = new(AppContext.BaseDirectory);
+            DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
             while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Native.slnx")))
             {
                 directory = directory.Parent;

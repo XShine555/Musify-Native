@@ -89,7 +89,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<MusicPage>(view);
             var rows = page.FindControl<ItemsControl>("DesktopTracks")!.GetVisualDescendants().OfType<Grid>()
                 .Where(grid => grid.Name == "MusicTrackSummary" && grid.IsEffectivelyVisible
-                               && grid.DataContext is TrackViewModel)
+                               && (grid.DataContext as TrackViewModel) != null)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .ToArray();
             Require(rows.Length >= 80, "Long desktop music fixture creates enough rows to scroll");
@@ -115,9 +115,9 @@ namespace Native.VisualTests.Features.Library
             var inlineHost = page.FindControl<ItemsControl>("DesktopTracks")!.GetVisualDescendants()
                 .OfType<ContentControl>()
                 .Single(control => control.Name == "InlineEditorHost"
-                                   && control.DataContext is TrackViewModel track
-                                   && track.Id == ((TrackViewModel)rows[^1].DataContext!).Id);
-            Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage && !rows[^1].IsVisible,
+                                   && (control.DataContext as TrackViewModel)?.Id
+                                   == ((TrackViewModel)rows[^1].DataContext!).Id);
+            Require(inlineHost.IsVisible && (inlineHost.Content as TrackEditorPage) != null && !rows[^1].IsVisible,
                 "The last desktop Music row opens its inline editor by pointer at 1025px");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             Pump(window);
@@ -137,7 +137,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<FavoritesPage>(view);
             var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
             var lastRow = page.FindControl<ItemsControl>("MobileTracks")!.GetVisualDescendants().OfType<Grid>()
-                .Where(grid => grid.DataContext is TrackViewModel)
+                .Where(grid => (grid.DataContext as TrackViewModel) != null)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .Last();
             VerifyLastRowReachable(window, scroll, lastRow);
@@ -191,7 +191,7 @@ namespace Native.VisualTests.Features.Library
                 .Where(button => button.Classes.Contains("library-gallery-card")).ToArray();
             Require(playlists.Length >= 20, $"Library displays the full 20-card fixture at {width}px");
             var lastPlaylist = playlists.Single(button =>
-                button.DataContext is CollectionViewModel collection && collection.Title == "Audit playlist 20");
+                (button.DataContext as CollectionViewModel)?.Title == "Audit playlist 20");
             if (width > 1024)
             {
                 var galleryScroll = library.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
@@ -223,7 +223,7 @@ namespace Native.VisualTests.Features.Library
                 .ToArray();
             Require(albumCards.Length >= 20, $"Albums displays the full 20-card fixture at {width}px");
             var lastAlbum = albumCards.Single(button =>
-                button.DataContext is CollectionViewModel collection && collection.Title == "Audit album 20");
+                (button.DataContext as CollectionViewModel)?.Title == "Audit album 20");
             if (width > 1024)
             {
                 Require(albumScroll.Extent.Width > albumScroll.Viewport.Width,
@@ -288,8 +288,7 @@ namespace Native.VisualTests.Features.Library
                 .Last();
             VerifyLastRowReachable(window, scroll, lastAlbumCard);
             var lastAlbum = page.FindControl<ItemsControl>("AlbumsGallery")!.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.DataContext is CollectionViewModel collection
-                                  && collection.Title == "Audit profile album 8");
+                .Single(button => (button.DataContext as CollectionViewModel)?.Title == "Audit profile album 8");
             VerifyControlInsideViewport(scroll, lastAlbum);
             Require(fixture.Profile.ProfilePlaylists.Count == 8 && fixture.Profile.ProfileAlbums.Count == 8,
                 "Profile fixture contains eight playlists and eight albums");
@@ -474,6 +473,7 @@ namespace Native.VisualTests.Features.Library
                     return;
                 Thread.Sleep(10);
             } while (Environment.TickCount64 - started < 5000);
+
             throw new TimeoutException("List audit fixture did not become ready.");
         }
 

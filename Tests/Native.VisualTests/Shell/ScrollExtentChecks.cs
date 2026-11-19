@@ -27,8 +27,9 @@ namespace Native.VisualTests.Shell
                     foreach (var scroll in host.GetVisualDescendants().OfType<ScrollViewer>())
                         Console.WriteLine($"{state} {page} {width}: extent={scroll.Extent.Height:0.#} viewport={scroll.Viewport.Height:0.#} overflow={scroll.Extent.Height - scroll.Viewport.Height:0.#} name={scroll.Name}");
 
-                    if (host.Content is Native.Features.Home.HomePage home
-                        && home.FindControl<StackPanel>("PageContent") is { } content)
+                    var home = host.Content as Native.Features.Home.HomePage;
+                    var content = home?.FindControl<StackPanel>("PageContent");
+                    if (content != null)
                         foreach (var child in content.Children)
                             Console.WriteLine($"    child {child.GetType().Name} {(child as Control)?.Name} visible={child.IsVisible} h={child.Bounds.Height:0.#}");
 

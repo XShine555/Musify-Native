@@ -8,7 +8,7 @@ namespace Native.Platforms.Android
     {
         MediaPlayer? _player;
 
-        readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+        readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
 
         double? _previewDurationSeconds;
 
@@ -53,7 +53,7 @@ namespace Native.Platforms.Android
 
                     _isReady = false;
                     _timer.Stop();
-                    StateChanged?.Invoke(new(false, 0, 0, "The audio stream could not be played."));
+                    StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, "The audio stream could not be played."));
                 });
             };
 
@@ -100,7 +100,7 @@ namespace Native.Platforms.Android
 
         public void Pause()
         {
-            if (!_isReady || _player is null)
+            if (!_isReady || _player == null)
             {
                 return;
             }
@@ -112,7 +112,7 @@ namespace Native.Platforms.Android
 
         public void Resume()
         {
-            if (!_isReady || _player is null)
+            if (!_isReady || _player == null)
             {
                 return;
             }
@@ -131,12 +131,12 @@ namespace Native.Platforms.Android
             player?.Release();
             player?.Dispose();
 
-            StateChanged?.Invoke(new(false, 0, 0, Error: null));
+            StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, Error: null));
         }
 
         public void Seek(double positionSeconds)
         {
-            if (!_isReady || _player is null || !double.IsFinite(positionSeconds))
+            if (!_isReady || _player == null || !double.IsFinite(positionSeconds))
             {
                 return;
             }
@@ -161,21 +161,21 @@ namespace Native.Platforms.Android
 
         void PublishState()
         {
-            if (_disposed || !_isReady || _player is null)
+            if (_disposed || !_isReady || _player == null)
             {
                 return;
             }
 
             var position = Math.Max(0, _player.CurrentPosition / 1000d);
-            if (_previewDurationSeconds is double preview && position >= preview)
+            if (_previewDurationSeconds != null && position >= _previewDurationSeconds.Value)
             {
                 _player.Pause();
                 _timer.Stop();
-                position = preview;
+                position = _previewDurationSeconds.Value;
             }
 
             var duration = Math.Max(0, _player.Duration / 1000d);
-            StateChanged?.Invoke(new(
+            StateChanged?.Invoke(new MediaPlaybackState(
                 _player.IsPlaying,
                 position,
                 Math.Min(duration, _previewDurationSeconds ?? double.MaxValue),

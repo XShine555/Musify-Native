@@ -31,6 +31,7 @@ namespace Native.Core.Tests.PlayBack
                             shuffle: false,
                             repeat: PlaybackRepeatMode.Off))),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 dispatcher: dispatcher,
@@ -66,6 +67,7 @@ namespace Native.Core.Tests.PlayBack
                             shuffle: false,
                             repeat: PlaybackRepeatMode.Off))),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 dispatcher: dispatcher,
@@ -94,6 +96,7 @@ namespace Native.Core.Tests.PlayBack
             {
                 Handle = (_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError)),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 dispatcher: dispatcher,
@@ -133,6 +136,7 @@ namespace Native.Core.Tests.PlayBack
                                 repeat: PlaybackRepeatMode.Off)));
                 },
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 signedIn: true,

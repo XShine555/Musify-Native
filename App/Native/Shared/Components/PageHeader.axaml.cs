@@ -41,7 +41,7 @@ namespace Native.Shared.Components
 
         void UpdateText()
         {
-            if (TitleText is null || SubtitleText is null)
+            if (TitleText == null || SubtitleText == null)
             {
                 return;
             }

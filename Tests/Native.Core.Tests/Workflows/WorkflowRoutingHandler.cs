@@ -22,17 +22,17 @@ namespace Native.Core.Tests.Workflows
 
         public Task? ListeningHistoryDelay { get; set; }
 
-        public TaskCompletionSource StreamRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource StreamRequested { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource LibraryRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource LibraryRequested { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource PlaylistDetailRequested { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource ListeningHistoryRequested { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource UploadRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource UploadRequested { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public bool UploadWasCancelled { get; private set; }
 
@@ -64,7 +64,7 @@ namespace Native.Core.Tests.Workflows
             if (path == "/api/albums/users/owner" && FailAlbumLibrary)
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
 
-            if (path == "/api/users/owner/listening-history" && ListeningHistoryDelay is not null)
+            if (path == "/api/users/owner/listening-history" && ListeningHistoryDelay != null)
             {
                 ListeningHistoryRequested.TrySetResult();
                 await ListeningHistoryDelay.WaitAsync(cancellationToken);
@@ -74,13 +74,13 @@ namespace Native.Core.Tests.Workflows
             if (path.EndsWith("/stream", StringComparison.Ordinal))
             {
                 StreamRequested.TrySetResult();
-                if (StreamDelay is not null)
+                if (StreamDelay != null)
                     await StreamDelay.WaitAsync(cancellationToken);
                 content = "{\"manifestUrl\":\"https://media.test/manifest.m3u8\",\"ticket\":\"test-ticket\",\"expiresInSeconds\":60}";
             }
             else if (path == "/api/tracks/users/owner")
             {
-                if (LibraryDelay is not null)
+                if (LibraryDelay != null)
                 {
                     LibraryRequested.TrySetResult();
                     await LibraryDelay.WaitAsync(cancellationToken);
@@ -115,7 +115,9 @@ namespace Native.Core.Tests.Workflows
 
         async Task<string> GetPlaylistTracksAsync(CancellationToken cancellationToken)
         {
-            if (PlaylistDetailDelay is { } delay)
+            var delay = PlaylistDetailDelay;
+
+            if (delay != null)
             {
                 PlaylistDetailRequested.TrySetResult();
                 await delay.Task.WaitAsync(cancellationToken);

@@ -39,7 +39,7 @@ namespace Native.Platforms.Desktop
             ObjectDisposedException.ThrowIf(_disposed, this);
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (streamUri.Scheme is not ("http" or "https"))
+            if (streamUri.Scheme != "http" && streamUri.Scheme != "https")
             {
                 throw new ArgumentException("A valid HTTP media URL is required.", nameof(streamUri));
             }
@@ -63,7 +63,7 @@ namespace Native.Platforms.Desktop
 
         void EnsurePlayer()
         {
-            if (_player is not null)
+            if (_player != null)
             {
                 return;
             }
@@ -90,7 +90,7 @@ namespace Native.Platforms.Desktop
                     return;
 
                 _timer.Stop();
-                StateChanged?.Invoke(new MediaPlaybackState(false, 0, 0, "No se pudo reproducir el audio."));
+                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, "No se pudo reproducir el audio."));
             });
         }
 
@@ -116,7 +116,7 @@ namespace Native.Platforms.Desktop
 
         public void Seek(double positionSeconds)
         {
-            if (_player is null || !double.IsFinite(positionSeconds))
+            if (_player == null || !double.IsFinite(positionSeconds))
                 return;
 
             var maximum = _previewDurationSeconds ?? (_player.Length > 0 ? _player.Length / 1000d : double.MaxValue);
@@ -130,33 +130,34 @@ namespace Native.Platforms.Desktop
                 return;
 
             _volume = Math.Clamp(volume, 0, 1);
-            if (_player is not null)
+            if (_player != null)
                 _player.Volume = (int)(_volume * 100);
         }
 
         void PublishState()
         {
-            if (_disposed || _player is null)
+            if (_disposed || _player == null)
                 return;
 
-            if (_pendingSeekSeconds is double target && _player.IsSeekable && _player.Length > 0)
+            if (_pendingSeekSeconds != null && _player.IsSeekable && _player.Length > 0)
             {
                 var maximum = Math.Min(_player.Length / 1000d, _previewDurationSeconds ?? double.MaxValue);
-                _player.Time = (long)(Math.Clamp(target, 0, maximum) * 1000);
+                _player.Time = (long)(Math.Clamp(_pendingSeekSeconds.Value, 0, maximum) * 1000);
                 _pendingSeekSeconds = null;
             }
 
             var positionSeconds = Math.Max(0, _player.Time / 1000d);
-            if (_previewDurationSeconds is double preview && positionSeconds >= preview)
+            if (_previewDurationSeconds != null && positionSeconds >= _previewDurationSeconds.Value)
             {
                 _player.SetPause(true);
                 _timer.Stop();
-                positionSeconds = preview;
+                positionSeconds = _previewDurationSeconds.Value;
             }
 
             var durationSeconds = Math.Max(0, _player.Length / 1000d);
-            if (_previewDurationSeconds is double limit)
-                durationSeconds = Math.Min(durationSeconds, limit);
+            if (_previewDurationSeconds != null)
+                durationSeconds = Math.Min(durationSeconds, _previewDurationSeconds.Value);
+
             StateChanged?.Invoke(new MediaPlaybackState(
                 _player.IsPlaying,
                 positionSeconds,

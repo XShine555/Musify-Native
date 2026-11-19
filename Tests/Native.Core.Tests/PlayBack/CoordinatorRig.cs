@@ -67,7 +67,7 @@ namespace Native.Core.Tests.PlayBack
 
             HttpClient? remoteHttp = null;
             RemoteQueueClient? remote = null;
-            if (queueHandler is not null)
+            if (queueHandler != null)
             {
                 remoteHttp = new HttpClient(queueHandler);
                 remote = new RemoteQueueClient(remoteHttp, options, authentication);

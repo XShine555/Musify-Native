@@ -28,8 +28,8 @@ namespace Native.Features.Home
                     ? Math.Min(0, (HeroGrid.Bounds.Height - contentHeight) / 2)
                     : 0;
 
-                if (HeroIntroduction.RenderTransform is not Avalonia.Media.TranslateTransform transform
-                    || Math.Abs(transform.Y - offset) > 0.1)
+                var transform = HeroIntroduction.RenderTransform as Avalonia.Media.TranslateTransform;
+                if (transform == null || Math.Abs(transform.Y - offset) > 0.1)
                     HeroIntroduction.RenderTransform = new Avalonia.Media.TranslateTransform(0, offset);
             };
 
@@ -47,22 +47,25 @@ namespace Native.Features.Home
             UnbindViewModel();
             _viewModel = DataContext as HomeViewModel;
 
-            if (_viewModel is not null)
+            if (_viewModel != null)
                 _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdateLayoutForWidth(Bounds.Width);
         }
 
         void UnbindViewModel()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
+
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel = null;
         }
 
         void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName is nameof(HomeViewModel.HasListeningStats) or nameof(HomeViewModel.HasHomeContent))
+            var propertyName = eventArgs.PropertyName;
+            if (propertyName == nameof(HomeViewModel.HasListeningStats)
+                || propertyName == nameof(HomeViewModel.HasHomeContent))
                 UpdateLayoutForWidth(Bounds.Width);
         }
 
@@ -70,7 +73,7 @@ namespace Native.Features.Home
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var isCompact = applicationWidth <= 600;
-            var isTablet = applicationWidth is > 600 and <= 1024;
+            var isTablet = applicationWidth > 600 && applicationWidth <= 1024;
             var responsive = applicationWidth <= 1024;
 
             HeroSection.Classes.Set("responsive", responsive);
@@ -103,7 +106,8 @@ namespace Native.Features.Home
 
         void UpdateRecentLayout()
         {
-            if (RecentItems.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
+            var panel = RecentItems.ItemsPanelRoot as WrapPanel;
+            if (panel == null || Bounds.Width <= 0)
                 return;
 
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
@@ -136,7 +140,8 @@ namespace Native.Features.Home
 
         void UpdateCollectionLayout(ItemsControl items, bool isMix)
         {
-            if (items.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
+            var panel = items.ItemsPanelRoot as WrapPanel;
+            if (panel == null || Bounds.Width <= 0)
                 return;
 
             var width = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width;

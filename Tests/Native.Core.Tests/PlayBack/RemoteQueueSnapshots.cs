@@ -13,10 +13,10 @@ namespace Native.Core.Tests.PlayBack
 
         public static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 
-        public static PlaybackSnapshot Create(long version, Guid? deviceId) => new(
+        public static PlaybackSnapshot Create(long version, Guid? deviceId) => new PlaybackSnapshot(
             version,
             new PlaybackState(
-                [new(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)],
+                [new PlaybackQueueEntry(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)],
                 EntryId,
                 new TrackPlaybackContext(TrackId),
                 false,
@@ -26,7 +26,7 @@ namespace Native.Core.Tests.PlayBack
                 0,
                 0,
                 false),
-            [new(TrackId, "Test song", "Artist", "owner", 123)]);
+            [new PlaybackTrack(TrackId, "Test song", "Artist", "owner", 123)]);
 
         public static HttpResponseMessage Respond(PlaybackSnapshot snapshot) =>
             TestResponses.JsonText(

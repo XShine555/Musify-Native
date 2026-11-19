@@ -16,7 +16,7 @@ namespace Native.Core.Api
 
         const string EmptyBodyMessage = "The Musify API returned an empty response body.";
 
-        static readonly HttpClient _storageHttpClient = new();
+        static readonly HttpClient _storageHttpClient = new HttpClient();
 
         readonly HttpClient _httpClient;
 
@@ -32,7 +32,7 @@ namespace Native.Core.Api
         public Uri BaseAddress => _httpClient.BaseAddress!;
 
         public Uri GetCoverUri(string collection, Guid id, CoverSize size) =>
-            new(BaseAddress, $"{collection}/{id:D}/cover?size={ToSizeValue(size)}");
+            new Uri(BaseAddress, $"{collection}/{id:D}/cover?size={ToSizeValue(size)}");
 
         public Task<T> GetAsync<T>(string path, bool authenticated, CancellationToken cancellationToken) =>
             ReadAsync<T>(HttpMethod.Get, path, authenticated, EmptyBodyMessage, cancellationToken);

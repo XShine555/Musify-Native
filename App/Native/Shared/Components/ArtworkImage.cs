@@ -11,7 +11,7 @@ namespace Native.Shared.Components
     {
         const int MaximumArtworkBytes = 8 * 1024 * 1024;
 
-        static readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(20) };
+        static readonly HttpClient _client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
 
         public static readonly StyledProperty<string?> AddressProperty =
             AvaloniaProperty.Register<ArtworkImage, string?>(nameof(Address));
@@ -62,7 +62,8 @@ namespace Native.Shared.Components
         {
             base.Render(context);
 
-            if (Source is { } image)
+            var image = Source;
+            if (image != null)
             {
                 var scale = Math.Max(Bounds.Width / image.Size.Width, Bounds.Height / image.Size.Height);
                 if (scale <= 0)
@@ -128,7 +129,7 @@ namespace Native.Shared.Components
             _bitmap = null;
 
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)
-                || uri.Scheme is not ("http" or "https")
+                || (uri.Scheme != "http" && uri.Scheme != "https")
                 || uri.UserInfo.Length > 0)
             {
                 return;
@@ -170,11 +171,11 @@ namespace Native.Shared.Components
                 Source = bitmap;
             }
             catch (Exception error)
-                when (error is HttpRequestException
-                    or OperationCanceledException
-                    or ArgumentException
-                    or IOException
-                    or NotSupportedException)
+                when ((error as HttpRequestException) != null
+                    || (error as OperationCanceledException) != null
+                    || (error as ArgumentException) != null
+                    || (error as IOException) != null
+                    || (error as NotSupportedException) != null)
             {
                 // Covers are optional. Keep the surrounding catalog placeholder on failure.
             }

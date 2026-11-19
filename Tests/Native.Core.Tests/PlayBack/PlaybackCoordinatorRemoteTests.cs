@@ -31,6 +31,7 @@ namespace Native.Core.Tests.PlayBack
                             shuffle: false,
                             repeat: PlaybackRepeatMode.Off))),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 signedIn: true,
@@ -68,6 +69,7 @@ namespace Native.Core.Tests.PlayBack
                             shuffle: false,
                             repeat: PlaybackRepeatMode.Off))),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 signedIn: true,
@@ -97,6 +99,7 @@ namespace Native.Core.Tests.PlayBack
                             shuffle: false,
                             repeat: PlaybackRepeatMode.Off))),
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 signedIn: true,
@@ -182,6 +185,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.TakeOverPlaybackAsync();
@@ -231,6 +235,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.TakeOverPlaybackAsync();
@@ -266,6 +271,7 @@ namespace Native.Core.Tests.PlayBack
                     return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
                 },
             };
+
             await using var rig = CoordinatorRig.Create(
                 queueHandler: handler,
                 signedIn: true,
@@ -346,6 +352,7 @@ namespace Native.Core.Tests.PlayBack
                 posts++;
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.PlayNextAsync();
@@ -394,6 +401,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
             var stopsBefore = rig.Playback.StopCalls;
 
@@ -442,6 +450,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.RemoveQueueEntryAsync(rig.Coordinator.CurrentQueue.First());
@@ -490,6 +499,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.MoveQueueEntryAsync(new QueueEntryMoveRequest(EntryId(2), EntryId(1)));
@@ -540,6 +550,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.SelectRemoteQueueEntryAsync(EntryId(2));
@@ -593,6 +604,7 @@ namespace Native.Core.Tests.PlayBack
                         shuffle: false,
                         repeat: PlaybackRepeatMode.Off));
             };
+
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             rig.Playback.Pause();

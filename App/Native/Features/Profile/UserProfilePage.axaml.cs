@@ -36,7 +36,7 @@ namespace Native.Features.Profile
             UnbindViewModel();
             _viewModel = DataContext as UserProfilePageViewModel;
 
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PresentationChanged += OnPresentationChanged;
@@ -45,7 +45,7 @@ namespace Native.Features.Profile
 
         void UnbindViewModel()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PresentationChanged -= OnPresentationChanged;
@@ -57,7 +57,7 @@ namespace Native.Features.Profile
 
         void OnSeeAllSongsClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.ShowAllSongs = true;
@@ -66,7 +66,7 @@ namespace Native.Features.Profile
 
         void OnBackToProfileClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.ShowAllSongs = false;
@@ -133,14 +133,15 @@ namespace Native.Features.Profile
 
         void ApplyCreatedSongSizing(double width)
         {
-            if (CreatedSongsList.ItemsPanelRoot is null)
+            if (CreatedSongsList.ItemsPanelRoot == null)
                 return;
 
             var songApplicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
             var compactSongs = songApplicationWidth <= 1024;
             var itemSpacing = compactSongs && ShowingAllSongs ? 8 : 16;
             CreatedSongsList.Margin = new Thickness(0, 0, compactSongs ? 0 : -16, -itemSpacing);
-            if (CreatedSongsList.ItemsPanelRoot is Avalonia.Controls.Primitives.UniformGrid songGrid)
+            var songGrid = CreatedSongsList.ItemsPanelRoot as Avalonia.Controls.Primitives.UniformGrid;
+            if (songGrid != null)
                 songGrid.Columns = compactSongs ? 1 : 4;
 
             foreach (var songCard in CreatedSongsList
@@ -148,7 +149,8 @@ namespace Native.Features.Profile
                 .OfType<Button>()
                 .Where(button => button.Classes.Contains("created-song-card")))
             {
-                var index = songCard.DataContext is TrackViewModel track
+                var track = songCard.DataContext as TrackViewModel;
+                var index = track != null
                     ? _viewModel?.Profile.ProfileTracks.IndexOf(track) ?? -1
                     : -1;
                 songCard.IsVisible = ShowingAllSongs || (compactSongs ? index == 0 : index >= 0 && index < 4);
@@ -169,9 +171,10 @@ namespace Native.Features.Profile
                 if (songCard.Margin != margin)
                     songCard.Margin = margin;
 
-                if (songCard.GetVisualDescendants()
+                var content = songCard.GetVisualDescendants()
                     .OfType<Grid>()
-                    .FirstOrDefault(grid => grid.Classes.Contains("created-song-content")) is { } content)
+                    .FirstOrDefault(grid => grid.Classes.Contains("created-song-content"));
+                if (content != null)
                 {
                     if (content.ColumnDefinitions[0].Width.Value != coverSize)
                         content.ColumnDefinitions[0].Width = new GridLength(coverSize);
@@ -179,9 +182,10 @@ namespace Native.Features.Profile
                         content.ColumnSpacing = gap;
                 }
 
-                if (songCard.GetVisualDescendants()
+                var cover = songCard.GetVisualDescendants()
                     .OfType<Border>()
-                    .FirstOrDefault(border => border.Classes.Contains("created-song-cover")) is { } cover)
+                    .FirstOrDefault(border => border.Classes.Contains("created-song-cover"));
+                if (cover != null)
                 {
                     if (cover.Width != coverSize)
                         cover.Width = coverSize;
@@ -209,7 +213,7 @@ namespace Native.Features.Profile
         void ApplyGallerySizing(ItemsControl gallery, double width)
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? width;
-            var isTablet = applicationWidth is > 767 and <= 1024;
+            var isTablet = applicationWidth > 767 && applicationWidth <= 1024;
             var isPhone = applicationWidth <= 767;
             var availableWidth = PageContent.Bounds.Width > 0 ? PageContent.Bounds.Width : width;
             var minimumCardWidth = isTablet ? 220 : 205;

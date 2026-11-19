@@ -35,8 +35,9 @@ namespace Native.Core.Tests.Session
             var renamedUser = user with { Name = "Updated Name" };
             authentication.SetCurrentUser(renamedUser);
 
-            Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange is
-            { IdentityChanged: false, PreviousAccountId: "account-1", Generation: 1 },
+            Check(state.Generation == 1 && state.CurrentUser == renamedUser && observedChange != null
+                && !observedChange.IdentityChanged && observedChange.PreviousAccountId == "account-1"
+                && observedChange.Generation == 1,
                 "Same-account event advances epoch and preserves identity");
             Check(oldLeaseInvalidatedBeforeNotification,
                 "Changed observes the previous lease already invalidated and canceled");
@@ -46,19 +47,22 @@ namespace Native.Core.Tests.Session
                 cancellationToken: TestContext.Current.CancellationToken);
             authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
 
-            Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange is
-            { IdentityChanged: true, PreviousAccountId: "account-1", AccountId: "account-2", Generation: 2 },
+            Check(state.Generation == 2 && secondLease.Token.IsCancellationRequested && observedChange != null
+                && observedChange.IdentityChanged && observedChange.PreviousAccountId == "account-1"
+                && observedChange.AccountId == "account-2" && observedChange.Generation == 2,
                 "Account switch advances epoch and reports identity change");
 
             authentication.SetCurrentUser(null);
 
-            Check(state.Generation == 3 && state.AccountId is null && observedChange is
-            { IdentityChanged: true, PreviousAccountId: "account-2", AccountId: null, Generation: 3 },
+            Check(state.Generation == 3 && state.AccountId == null && observedChange != null
+                && observedChange.IdentityChanged && observedChange.PreviousAccountId == "account-2"
+                && observedChange.AccountId == null && observedChange.Generation == 3,
                 "Sign-out is an identity change");
 
             authentication.SetCurrentUser(null);
 
-            Check(state.Generation == 4 && observedChange is { IdentityChanged: false, AccountId: null, Generation: 4 },
+            Check(state.Generation == 4 && observedChange != null
+                && !observedChange.IdentityChanged && observedChange.AccountId == null && observedChange.Generation == 4,
                 "Repeated anonymous event advances epoch without changing identity");
 
             var rejected = false;

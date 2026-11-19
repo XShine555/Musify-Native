@@ -29,7 +29,8 @@ namespace Native.VisualTests.Features.Library
                     ? view.FindControl<SideBar>("DesktopNavigation")!
                     : view.FindControl<BottomNavigation>("NavigationBar")!;
                 var exploreButton = navigation.GetVisualDescendants().OfType<Button>()
-                    .First(button => button.Tag is Native.Core.Services.Navigation.NativeRoute.Explore);
+                    .First(button => (button.Tag as Native.Core.Services.Navigation.NativeRoute?)
+                        == Native.Core.Services.Navigation.NativeRoute.Explore);
                 Check(exploreButton.Cursor?.ToString() == "Hand", "Enabled navigation uses the hand cursor");
                 Click(window, exploreButton);
 
@@ -37,7 +38,7 @@ namespace Native.VisualTests.Features.Library
                 var genre = explorePage.GetVisualDescendants().OfType<Button>()
                     .First(button => button.Tag as string == "Pop");
                 Click(window, genre);
-                Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is SearchPage
+                Wait(window, () => (view.FindControl<ContentControl>("PageHost")!.Content as SearchPage) != null
                                   && !fixture.ViewModel.IsBusy);
                 Check(fixture.ViewModel.Search.SelectedGenre == "Pop", "Clicking a genre opens filtered song search");
 
@@ -99,7 +100,7 @@ namespace Native.VisualTests.Features.Library
                     .First(button => button.Classes.Contains("search-user"));
                 var selectedUser = (Native.Core.Models.Users.UserSummary)userCard.DataContext!;
                 Click(window, userCard);
-                Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is UserProfilePage
+                Wait(window, () => (view.FindControl<ContentControl>("PageHost")!.Content as UserProfilePage) != null
                                   && fixture.Profile.ProfileUser?.Id == selectedUser.Id
                                   && !fixture.ViewModel.IsBusy);
                 var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -107,10 +108,11 @@ namespace Native.VisualTests.Features.Library
                     "Clicking a user result opens that user's profile");
 
                 var homeButton = navigation.GetVisualDescendants().OfType<Button>()
-                    .First(button => button.Tag is Native.Core.Services.Navigation.NativeRoute.Home);
+                    .First(button => (button.Tag as Native.Core.Services.Navigation.NativeRoute?)
+                        == Native.Core.Services.Navigation.NativeRoute.Home);
                 Click(window, homeButton);
-                Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is HomePage);
-                Check(view.FindControl<ContentControl>("PageHost")!.Content is HomePage,
+                Wait(window, () => (view.FindControl<ContentControl>("PageHost")!.Content as HomePage) != null);
+                Check((view.FindControl<ContentControl>("PageHost")!.Content as HomePage) != null,
                     "Home navigation returns from a user profile");
 
                 Click(window, exploreButton);
@@ -119,7 +121,7 @@ namespace Native.VisualTests.Features.Library
                     "Explore return is exercised with previous search results still loaded");
                 VisualHarness.Capture(window, directory, $"explore-after-search-{width}");
                 Check(!returnedExplore.GetVisualDescendants().OfType<Button>()
-                          .Any(button => button.DataContext is Native.Core.ViewModels.TrackViewModel),
+                          .Any(button => (button.DataContext as Native.Core.ViewModels.TrackViewModel) != null),
                     "Explore contains genre navigation and does not leak the previous search's song rows");
 
                 var disabled = new Button { IsEnabled = false };

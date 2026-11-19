@@ -23,7 +23,7 @@ namespace Native.Shell.Services
         {
             cancellationToken.ThrowIfCancellationRequested();
             var storageProvider = getTopLevel()?.StorageProvider;
-            if (storageProvider is null)
+            if (storageProvider == null)
                 yield break;
 
             var files = await OpenFilePickerAsync(storageProvider, new FilePickerOpenOptions
@@ -44,7 +44,7 @@ namespace Native.Shell.Services
         {
             cancellationToken.ThrowIfCancellationRequested();
             var storageProvider = getTopLevel()?.StorageProvider;
-            if (storageProvider is null)
+            if (storageProvider == null)
                 return null;
 
             var files = await OpenFilePickerAsync(storageProvider, new FilePickerOpenOptions

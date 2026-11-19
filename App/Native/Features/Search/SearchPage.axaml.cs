@@ -33,7 +33,7 @@ namespace Native.Features.Search
             UnbindResults();
             _results = (DataContext as MusifyViewModel)?.Results;
 
-            if (_results is null)
+            if (_results == null)
                 return;
 
             _results.PropertyChanged += OnResultsChanged;
@@ -43,7 +43,7 @@ namespace Native.Features.Search
 
         void UnbindResults()
         {
-            if (_results is not null)
+            if (_results != null)
                 _results.PropertyChanged -= OnResultsChanged;
             _results = null;
         }
@@ -56,7 +56,7 @@ namespace Native.Features.Search
 
         void UpdateCategoryButtons()
         {
-            if (_results is null)
+            if (_results == null)
                 return;
 
             foreach (var button in new[] { AllCategory, SongsCategory, AlbumsCategory, UsersCategory })
@@ -65,7 +65,8 @@ namespace Native.Features.Search
 
         void OnCategoryClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button { Tag: string category } || _results is null)
+            var category = (sender as Button)?.Tag as string;
+            if (category == null || _results == null)
                 return;
 
             _results.SelectCategory(category);
@@ -84,7 +85,8 @@ namespace Native.Features.Search
 
             var available = Math.Max(0, Bounds.Width - 48);
 
-            if (SongResults.ItemsPanelRoot is WrapPanel panel)
+            var panel = SongResults.ItemsPanelRoot as WrapPanel;
+            if (panel != null)
             {
                 var columns = compact
                     ? 1
@@ -174,7 +176,8 @@ namespace Native.Features.Search
                 .Where(border => border.Classes.Contains("search-album-cover")))
                 cover.Width = cover.Height = albumWidth - 20;
 
-            if (UserResults.ItemsPanelRoot is WrapPanel userPanel)
+            var userPanel = UserResults.ItemsPanelRoot as WrapPanel;
+            if (userPanel != null)
             {
                 var width = (available + 16) / (compact ? 1 : 4);
                 UserResults.Width = available + 16;
@@ -192,7 +195,7 @@ namespace Native.Features.Search
 
         void LoadNextPage()
         {
-            if (_results is null
+            if (_results == null
                 || ResultsScroll.Extent.Height - ResultsScroll.Viewport.Height - ResultsScroll.Offset.Y > 200)
                 return;
 

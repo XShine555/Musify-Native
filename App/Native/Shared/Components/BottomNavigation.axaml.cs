@@ -26,20 +26,29 @@ namespace Native.Shared.Components
             SetActive(ExploreNavigation, page == NativeRoute.Explore, "Explore", "ExploreActive");
             SetActive(
                 LibraryNavigation,
-                page is NativeRoute.Library or NativeRoute.Albums or NativeRoute.Favorites or NativeRoute.Music,
+                page == NativeRoute.Library
+                    || page == NativeRoute.Albums
+                    || page == NativeRoute.Favorites
+                    || page == NativeRoute.Music,
                 "Library",
                 "LibraryActive");
-            SetActive(ProfileNavigation, page is NativeRoute.Account or NativeRoute.UserProfile, "User", "User");
+            SetActive(
+                ProfileNavigation,
+                page == NativeRoute.Account || page == NativeRoute.UserProfile,
+                "User",
+                "User");
         }
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button button || button.Tag is not NativeRoute page)
+            var button = sender as Button;
+            var page = button?.Tag as NativeRoute?;
+            if (button == null || page == null)
             {
                 return;
             }
 
-            PageRequested?.Invoke(page);
+            PageRequested?.Invoke(page.Value);
         }
 
         void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
@@ -52,7 +61,9 @@ namespace Native.Shared.Components
         static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
         {
             button.Classes.Set("active", isActive);
-            if (button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault() is { } icon)
+
+            var icon = button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault();
+            if (icon != null)
             {
                 icon.Kind = defaultIcon;
             }

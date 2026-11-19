@@ -23,7 +23,7 @@ namespace Native.Core.Shared
         public static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
         {
             var item = collection.FirstOrDefault(track => track.Id == id);
-            if (item is not null)
+            if (item != null)
                 collection.Remove(item);
         }
     }

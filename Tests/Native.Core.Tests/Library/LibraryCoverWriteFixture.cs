@@ -89,7 +89,7 @@ namespace Native.Core.Tests.Library
 
             Check(updated.Title == "Updated" && reserveCount == 1 && upload.RequestCount == 1
                   && updateCount == 1 && pictureCount == 1
-                  && pictureBody is not null && pictureBody.Contains("\"imageIntentId\"", StringComparison.Ordinal),
+                  && pictureBody != null && pictureBody.Contains("\"imageIntentId\"", StringComparison.Ordinal),
                 "Track cover update reserves and uploads one picture, then sends one track update and one image PATCH");
         }
 
@@ -175,8 +175,8 @@ namespace Native.Core.Tests.Library
 
                 if (path == $"/api/playlists/{created.Id:D}/tracks" || path == $"/api/playlists/{original.Id:D}/tracks")
                 {
-                    if (failedPlaylistDetailId is { } failedId
-                        && path.Contains(failedId.ToString("D"), StringComparison.Ordinal)
+                    if (failedPlaylistDetailId != null
+                        && path.Contains(failedPlaylistDetailId.Value.ToString("D"), StringComparison.Ordinal)
                         && request.RequestUri.Query.Contains("pageSize=1", StringComparison.Ordinal))
                         return Task.FromResult(TestResponses.Empty(HttpStatusCode.ServiceUnavailable));
 
@@ -206,6 +206,7 @@ namespace Native.Core.Tests.Library
 
             var navigation = new NavigationService();
             string errorMessage = string.Empty;
+
             async Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken token) =>
                 await action(token);
             using var library = new LibraryViewModel(
@@ -250,7 +251,7 @@ namespace Native.Core.Tests.Library
 
             Check(updateCount == 1 && library.SelectedCollection?.Playlist?.Name == updated.Name
                   && library.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name
-                  && store.Snapshot.Playlists.Single(item => item.Playlist.Id == original.Id).TrackCount is null,
+                  && store.Snapshot.Playlists.Single(item => item.Playlist.Id == original.Id).TrackCount == null,
                 "A confirmed update opens the returned playlist when its summary detail is omitted");
         }
 
@@ -264,7 +265,7 @@ namespace Native.Core.Tests.Library
             var handler = new DelegatingTestHandler(async (request, token) =>
             {
                 var path = request.RequestUri!.AbsolutePath;
-                if (request.Content is not null)
+                if (request.Content != null)
                     bodies.Add((request.Method, path, await request.Content.ReadAsStringAsync(token)));
 
                 if (path == "/api/playlists/upload-picture")

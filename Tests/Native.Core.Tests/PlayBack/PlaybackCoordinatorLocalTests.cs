@@ -136,6 +136,7 @@ namespace Native.Core.Tests.PlayBack
                 CoordinatorHarness.Row(2, status: "Completed", duration: 200),
                 CoordinatorHarness.Row(3, status: "Completed", duration: 200)
             };
+
             await rig.Coordinator.PlayTracksAsync(tracks);
             await rig.Coordinator.ToggleShuffleAsync();
             await rig.Coordinator.ToggleRepeatAsync();
@@ -159,6 +160,7 @@ namespace Native.Core.Tests.PlayBack
                 CoordinatorHarness.Row(1, status: "Completed", duration: 200),
                 CoordinatorHarness.Row(2, status: "Completed", duration: 200)
             };
+
             await rig.Coordinator.PlayTracksAsync(tracks);
             await rig.Coordinator.PlayNextAsync();
             await rig.Coordinator.ToggleShuffleAsync();

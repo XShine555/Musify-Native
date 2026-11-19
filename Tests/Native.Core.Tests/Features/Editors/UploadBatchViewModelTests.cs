@@ -63,6 +63,7 @@ namespace Native.Core.Tests.Features.Editors
                 sent.Add(request.Title);
                 return Task.FromResult<string?>(null);
             });
+
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
             var skipped = batch.Add(TestUploads.Audio("b.mp3", size: 3));
@@ -87,6 +88,7 @@ namespace Native.Core.Tests.Features.Editors
                 attempts++;
                 return Task.FromResult<string?>("The server rejected the file.");
             });
+
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
             var second = batch.Add(TestUploads.Audio("b.mp3", size: 3));
@@ -111,6 +113,7 @@ namespace Native.Core.Tests.Features.Editors
                 attempts++;
                 throw new InvalidOperationException("Network lost.");
             });
+
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
             MakeReady(draft);
 
@@ -135,6 +138,7 @@ namespace Native.Core.Tests.Features.Editors
                 await gate.Task.WaitAsync(TestContext.Current.CancellationToken);
                 return null;
             });
+
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
             var second = batch.Add(TestUploads.Audio("b.mp3", size: 3));
@@ -164,6 +168,7 @@ namespace Native.Core.Tests.Features.Editors
                 captured = request;
                 return Task.FromResult<string?>(null);
             });
+
             var draft = batch.Add(TestUploads.Audio(size: 5, name: "song.mp3"));
             MakeReady(draft);
             draft.Title = "  Padded  ";

@@ -84,7 +84,7 @@ namespace Native.Core.Tests.Support
                         statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlistId, "tracks"]:
                     var added = TrackById(JsonDocument.Parse(body!).RootElement.GetProperty("trackId").GetGuid());
-                    if (added is not null)
+                    if (added != null)
                         PlaylistTracksFor(Guid.Parse(playlistId)).Add(added);
 
                     return Status(HttpStatusCode.NoContent);
@@ -111,10 +111,11 @@ namespace Native.Core.Tests.Support
 
                     var playlistUpdate = JsonDocument.Parse(body!).RootElement;
                     var current = OwnedPlaylists[playlistIndex];
+                    var playlistDescription = Optional(playlistUpdate, "description");
                     var updated = current with
                     {
                         Name = Text(playlistUpdate, "name"),
-                        Description = Optional(playlistUpdate, "description") is { Length: > 0 } text ? text : null,
+                        Description = string.IsNullOrEmpty(playlistDescription) ? null : playlistDescription,
                         Visibility = Text(playlistUpdate, "visibility"),
                     };
 
@@ -142,10 +143,11 @@ namespace Native.Core.Tests.Support
 
                     var albumUpdate = JsonDocument.Parse(body!).RootElement;
                     var currentAlbum = OwnedAlbums[albumIndex];
+                    var albumDescription = Optional(albumUpdate, "description");
                     var updatedAlbum = currentAlbum with
                     {
                         Title = Text(albumUpdate, "title"),
-                        Description = Optional(albumUpdate, "description") is { Length: > 0 } albumText ? albumText : null,
+                        Description = string.IsNullOrEmpty(albumDescription) ? null : albumDescription,
                         ReleaseYear = albumUpdate.TryGetProperty("releaseYear", out var releaseYear)
                             && releaseYear.ValueKind == JsonValueKind.Number
                             ? releaseYear.GetInt32()
@@ -185,7 +187,7 @@ namespace Native.Core.Tests.Support
                     return TestResponses.Json(OwnedAlbums[albumIndex], statusCode: HttpStatusCode.OK);
                 case ["tracks", var trackId, "image"]:
                     var track = OwnedTracks.Find(item => item.Id.ToString("D") == trackId);
-                    return track is null
+                    return track == null
                         ? Status(HttpStatusCode.NotFound)
                         : TestResponses.Json(track, statusCode: HttpStatusCode.OK);
                 default:

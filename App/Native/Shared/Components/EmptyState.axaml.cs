@@ -151,14 +151,14 @@ namespace Native.Shared.Components
 
         void UpdateVisualProperties()
         {
-            if (IconBadge is null || ActionButton is null)
+            if (IconBadge == null || ActionButton == null)
                 return;
 
             IconBadge.Classes.Remove("raised");
             IconBadge.Classes.Remove("on-raised");
             IconBadge.Classes.Remove("elevated");
             var tone = BadgeTone.Trim().ToLowerInvariant();
-            if (tone is "raised" or "on-raised" or "elevated")
+            if (tone == "raised" || tone == "on-raised" || tone == "elevated")
                 IconBadge.Classes.Add(tone);
 
             EmptyLayout.Classes.Remove("centered");
@@ -171,7 +171,7 @@ namespace Native.Shared.Components
             foreach (var size in new[] { "small", "medium", "large", "compact" })
                 ActionButton.Classes.Remove($"size-{size}");
             var actionSize = ActionSize.Trim().ToLowerInvariant();
-            if (actionSize is "small" or "medium" or "large" or "compact")
+            if (actionSize == "small" || actionSize == "medium" || actionSize == "large" || actionSize == "compact")
                 ActionButton.Classes.Add($"size-{actionSize}");
 
             IconBadge.IsVisible = !string.IsNullOrWhiteSpace(IconKind);

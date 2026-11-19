@@ -128,7 +128,7 @@ namespace Native.VisualTests.Support
 
             readonly Dictionary<Guid, Playlist> _writtenPlaylists = [];
 
-            static readonly DateTimeOffset _fixtureDate = new(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
+            static readonly DateTimeOffset _fixtureDate = new DateTimeOffset(2026, 11, 13, 0, 0, 0, TimeSpan.Zero);
 
             static readonly int[] _profileCounts = [14, 22, 11, 36, 4];
 
@@ -141,34 +141,34 @@ namespace Native.VisualTests.Support
                 .Select((name, index) => TrackOf(701 + index, name, "Marina Solís", 0))
                 .ToArray();
 
-            static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+            static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
             static readonly SearchSong[] _searchSongs =
             [
-                new("Midnight City", "M83"),
-                new("Midnight Rain", "Taylor Swift"),
-                new("Midnight Sky", "Miley Cyrus"),
-                new("Midnight", "Coldplay"),
-                new("Midnight Pretenders", "Tomoko Aran"),
-                new("Midnight Train to Georgia", "Gladys Knight & the Pips"),
-                new("Midnight Rider", "The Allman Brothers Band"),
-                new("Midnight at the Oasis", "Maria Muldaur"),
-                new("Midnight Special", "Creedence Clearwater Revival"),
-                new("After Midnight", "Eric Clapton"),
-                new("Midnight Memories", "One Direction"),
-                new("Midnight Blue", "Electric Light Orchestra"),
-                new("Midnight Sun", "Zara Larsson"),
-                new("Midnight Love", "girl in red"),
-                new("Midnight Train", "Sam Smith"),
-                new("Midnight Rambler", "The Rolling Stones"),
-                new("Midnight Confessions", "The Grass Roots"),
-                new("Midnight Cowboy", "John Barry"),
-                new("Midnight Moonlight", "Jerry Garcia Band"),
-                new("Midnight in Harlem", "Tedeschi Trucks Band"),
-                new("Midnight Man", "James Gang"),
-                new("Midnight", "Red Hot Chili Peppers"),
-                new("Midnight Caller", "Badfinger"),
-                new("The Midnight Special", "Lead Belly")
+                new SearchSong("Midnight City", "M83"),
+                new SearchSong("Midnight Rain", "Taylor Swift"),
+                new SearchSong("Midnight Sky", "Miley Cyrus"),
+                new SearchSong("Midnight", "Coldplay"),
+                new SearchSong("Midnight Pretenders", "Tomoko Aran"),
+                new SearchSong("Midnight Train to Georgia", "Gladys Knight & the Pips"),
+                new SearchSong("Midnight Rider", "The Allman Brothers Band"),
+                new SearchSong("Midnight at the Oasis", "Maria Muldaur"),
+                new SearchSong("Midnight Special", "Creedence Clearwater Revival"),
+                new SearchSong("After Midnight", "Eric Clapton"),
+                new SearchSong("Midnight Memories", "One Direction"),
+                new SearchSong("Midnight Blue", "Electric Light Orchestra"),
+                new SearchSong("Midnight Sun", "Zara Larsson"),
+                new SearchSong("Midnight Love", "girl in red"),
+                new SearchSong("Midnight Train", "Sam Smith"),
+                new SearchSong("Midnight Rambler", "The Rolling Stones"),
+                new SearchSong("Midnight Confessions", "The Grass Roots"),
+                new SearchSong("Midnight Cowboy", "John Barry"),
+                new SearchSong("Midnight Moonlight", "Jerry Garcia Band"),
+                new SearchSong("Midnight in Harlem", "Tedeschi Trucks Band"),
+                new SearchSong("Midnight Man", "James Gang"),
+                new SearchSong("Midnight", "Red Hot Chili Peppers"),
+                new SearchSong("Midnight Caller", "Badfinger"),
+                new SearchSong("The Midnight Special", "Lead Belly")
             ];
 
             static readonly IReadOnlyList<Track> _homeTracks =
@@ -276,7 +276,9 @@ namespace Native.VisualTests.Support
                         Description = string.IsNullOrEmpty(body.Description) ? null : body.Description,
                         Visibility = body.Visibility
                     };
+
                     _writtenPlaylists[playlistId] = updated;
+
                     return await JsonAsync(updated);
                 }
 
@@ -294,13 +296,17 @@ namespace Native.VisualTests.Support
                             .Select(item => item.GetString()!)
                             .ToArray()
                     };
+
                     _updatedTracks[trackId] = updated;
+
                     return await JsonAsync(updated);
                 }
 
-                if (request.RequestUri!.AbsolutePath is "/api/tracks" or "/api/albums" or "/api/users")
+                var requestPath = request.RequestUri!.AbsolutePath;
+                if (requestPath == "/api/tracks" || requestPath == "/api/albums" || requestPath == "/api/users")
                 {
-                    if (CatalogGate is { } gate)
+                    var gate = CatalogGate;
+                    if (gate != null)
                         await gate.Task.WaitAsync(cancellationToken);
 
                     if (FailCatalog)
@@ -325,7 +331,7 @@ namespace Native.VisualTests.Support
                 var path = request.RequestUri!.AbsolutePath;
                 if (VisitorProfileMode)
                 {
-                    if (path is "/api/users/profile-visitor" or "/api/users/profile-visitor/profile")
+                    if (path == "/api/users/profile-visitor" || path == "/api/users/profile-visitor/profile")
                         return JsonAsync(new UserProfile(
                             "profile-visitor",
                             "Fixture visitor",
@@ -606,7 +612,7 @@ namespace Native.VisualTests.Support
                     Content = new StringContent("Unmapped visual API path: " + path)
                 });
 
-            static Track TrackOf(int id, string title, string artist, double duration) => new(
+            static Track TrackOf(int id, string title, string artist, double duration) => new Track(
                 GuidFor(id),
                 title,
                 artist,
@@ -619,7 +625,7 @@ namespace Native.VisualTests.Support
                 Array.Empty<string>(),
                 IsExplicit: false);
 
-            static Playlist PlaylistOf(int id, string title, string? description) => new(
+            static Playlist PlaylistOf(int id, string title, string? description) => new Playlist(
                 GuidFor(id),
                 title,
                 description,
@@ -631,20 +637,20 @@ namespace Native.VisualTests.Support
                 _fixtureDate.UtcDateTime,
                 Array.Empty<Guid>());
 
-            static Mix MixOf(int id, string title, string? subtitle) => new(
+            static Mix MixOf(int id, string title, string? subtitle) => new Mix(
                 GuidFor(id),
                 title,
                 subtitle,
                 0,
                 Array.Empty<MixItem>());
 
-            static Guid GuidFor(int id) => new($"00000000-0000-0000-0000-{id:000000000000}");
+            static Guid GuidFor(int id) => new Guid($"00000000-0000-0000-0000-{id:000000000000}");
 
             static Page<T> CreateEmptyPage<T>(int pageSize) =>
-                new(Array.Empty<T>(), 1, pageSize, 1, 0, HasPreviousPage: false, HasNextPage: false);
+                new Page<T>(Array.Empty<T>(), 1, pageSize, 1, 0, HasPreviousPage: false, HasNextPage: false);
 
             static Page<T> CreatePage<T>(IReadOnlyList<T> items) =>
-                new(items, 1, 50, 1, items.Count, HasPreviousPage: false, HasNextPage: false);
+                new Page<T>(items, 1, 50, 1, items.Count, HasPreviousPage: false, HasNextPage: false);
         }
 
         sealed class FixtureAuthentication(AuthenticatedUser? currentUser) : IAuthenticationSession

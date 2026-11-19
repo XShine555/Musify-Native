@@ -46,6 +46,7 @@ namespace Native.VisualTests.Controls
                     Foreground = Brushes.White,
                     ArtworkScale = new Vector(entry.ScaleX, entry.ScaleY)
                 };
+
                 Canvas.SetLeft(icon, index % 10 * 64 + 20);
                 Canvas.SetTop(icon, index / 10 * 64 + 20);
                 canvas.Children.Add(icon);

@@ -72,7 +72,7 @@ namespace Native.Core.ViewModels
             IsEditable
             && !string.IsNullOrWhiteSpace(Title)
             && Title.Length <= 200
-            && Cover is not null
+            && Cover != null
             && Tags.Count > 0;
 
         public string Status =>
@@ -80,7 +80,7 @@ namespace Native.Core.ViewModels
                 ? Stage
                 : string.IsNullOrWhiteSpace(Title)
                     ? "Missing title"
-                    : Cover is null
+                    : Cover == null
                         ? "Missing cover"
                         : Tags.Count == 0
                             ? "Missing genres"

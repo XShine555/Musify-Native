@@ -19,7 +19,7 @@ namespace Native.Core.Auth
             {
                 await sessionStore.SaveAsync(Format(refreshToken, options), cancellationToken: CancellationToken.None);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when ((exception as OperationCanceledException) == null)
             {
                 Debug.WriteLine($"Musify could not persist the session: {exception.GetType().Name}");
             }
@@ -31,7 +31,7 @@ namespace Native.Core.Auth
             {
                 await sessionStore.ClearAsync(cancellationToken: CancellationToken.None);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when ((exception as OperationCanceledException) == null)
             {
                 Debug.WriteLine($"Musify could not clear the stored session: {exception.GetType().Name}");
             }

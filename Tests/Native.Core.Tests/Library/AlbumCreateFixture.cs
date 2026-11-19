@@ -35,7 +35,8 @@ namespace Native.Core.Tests.Library
                 [],
                 failAlbumsRefresh: false);
 
-            Check(unknown.Result is { OutcomeUnknown: true, Album: null } && unknown.Service.IsCreationBlocked,
+            Check(unknown.Result != null && unknown.Result.OutcomeUnknown && unknown.Result.Album == null
+                && unknown.Service.IsCreationBlocked,
                 "An uncertain album create result remains blocked instead of retrying creation");
 
             var beforeRetry = unknown.GetCounts();
@@ -71,7 +72,8 @@ namespace Native.Core.Tests.Library
                 failAlbumsRefresh: true);
             var partialCounts = partial.GetCounts();
 
-            Check(partial.Result is { Album: not null, OutcomeUnknown: false, Error: not null, RefreshError: not null }
+            Check(partial.Result != null && partial.Result.Album != null && !partial.Result.OutcomeUnknown
+                  && partial.Result.Error != null && partial.Result.RefreshError != null
                   && partialCounts.AddTrack == 1 && partial.Service.IsCreationBlocked,
                 "A failed first album track add returns the created album, stops later adds, and preserves refresh failure separately");
 
@@ -124,7 +126,7 @@ namespace Native.Core.Tests.Library
                         : TestResponses.Empty(statusCode: HttpStatusCode.NoContent));
                 }
 
-                IReadOnlyList<Album> albums = createdAlbum is { } value ? [value] : [];
+                IReadOnlyList<Album> albums = createdAlbum != null ? [createdAlbum] : [];
                 return Task.FromResult(
                     LibraryResponses.Read(
                         request,

@@ -99,6 +99,7 @@ namespace Native.VisualTests.Controls
                 Spacing = 12,
                 Children = { genrePicker, primaryButton, secondaryButton }
             };
+
             var genericWindow = new Window { Width = 520, Height = 300, Content = genericRoot };
             genericWindow.Show();
             VisualHarness.Pump(genericWindow);
@@ -216,6 +217,7 @@ namespace Native.VisualTests.Controls
                     TextBlock block => block.Text,
                     _ => AutomationProperties.GetName(button)
                 };
+
                 foreach (var presenter in button.GetVisualDescendants().OfType<ContentPresenter>())
                 {
                     samples.Add(new ColorSample($"{scope} Button {string.Join(" ", button.Classes)} {content}", content,
@@ -298,7 +300,8 @@ namespace Native.VisualTests.Controls
                 return direct;
 
             var popup = comboBox.GetVisualDescendants().OfType<Popup>().FirstOrDefault();
-            return popup?.Child is Control child
+            var child = popup?.Child as Control;
+            return child != null
                 ? child.GetVisualDescendants().OfType<ComboBoxItem>()
                 : [];
         }

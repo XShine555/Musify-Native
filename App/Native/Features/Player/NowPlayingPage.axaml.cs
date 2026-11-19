@@ -85,7 +85,7 @@ namespace Native.Features.Player
             StopObserving();
             _viewModel = DataContext as MusifyViewModel;
 
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -95,21 +95,23 @@ namespace Native.Features.Player
 
         void StopObserving()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
+
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel = null;
         }
 
         void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName is nameof(PlayerViewModel.IsPlaying)
-                or nameof(PlayerViewModel.IsShuffle)
-                or nameof(PlayerViewModel.IsRepeat))
+            var propertyName = eventArgs.PropertyName;
+            if (propertyName == nameof(PlayerViewModel.IsPlaying)
+                || propertyName == nameof(PlayerViewModel.IsShuffle)
+                || propertyName == nameof(PlayerViewModel.IsRepeat))
             {
                 UpdateState();
             }
-            else if (eventArgs.PropertyName is nameof(PlayerViewModel.HasCurrentTrack))
+            else if (propertyName == nameof(PlayerViewModel.HasCurrentTrack))
             {
                 ApplyResponsiveLayout(Bounds.Size);
 
@@ -121,7 +123,7 @@ namespace Native.Features.Player
 
         void UpdateState()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             PlayIcon.Kind = _viewModel.Player.IsPlaying ? "Pause" : "Play";

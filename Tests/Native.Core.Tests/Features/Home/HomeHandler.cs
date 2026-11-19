@@ -25,13 +25,13 @@ namespace Native.Core.Tests.Features.Home
             if (path.EndsWith("/listening-history", StringComparison.Ordinal))
             {
                 var call = Interlocked.Increment(ref _historyRequests);
-                if (call == 1 && FirstHistoryGate is not null)
+                if (call == 1 && FirstHistoryGate != null)
                 {
                     FirstHistoryRequested?.TrySetResult();
                     await FirstHistoryGate.WaitAsync(cancellationToken);
                 }
 
-                body = SerializeTracks(call == 1 && FirstHistoryTracks is not null ? FirstHistoryTracks : history);
+                body = SerializeTracks(call == 1 && FirstHistoryTracks != null ? FirstHistoryTracks : history);
             }
             else if (path.EndsWith("/listening-stats", StringComparison.Ordinal))
             {

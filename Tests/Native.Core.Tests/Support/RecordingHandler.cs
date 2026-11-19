@@ -27,7 +27,7 @@ namespace Native.Core.Tests.Support
             Address = request.RequestUri;
             Method = request.Method;
             Authorization = request.Headers.Authorization?.ToString();
-            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            Body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
 
             return new HttpResponseMessage(Status)
             {

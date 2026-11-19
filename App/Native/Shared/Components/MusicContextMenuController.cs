@@ -42,12 +42,15 @@ namespace Native.Shared.Components
         {
             if (_disposed)
                 return;
-            if (eventArgs.Handled || eventArgs.Source is not Visual source)
+
+            var source = eventArgs.Source as Visual;
+            if (eventArgs.Handled || source == null)
                 return;
+
             if (!TryResolveTarget(source, out var anchor, out var track, out var collection))
                 return;
 
-            var items = track is not null ? BuildTrackItems(track) : BuildCollectionItems(collection!);
+            var items = track != null ? BuildTrackItems(track) : BuildCollectionItems(collection!);
             if (items.Count == 0)
                 return;
 
@@ -89,17 +92,22 @@ namespace Native.Shared.Components
             out TrackViewModel? track,
             out CollectionViewModel? collection)
         {
-            for (Visual? visual = source; visual is not null; visual = visual.GetVisualParent())
+            for (Visual? visual = source; visual != null; visual = visual.GetVisualParent())
             {
-                if (visual is not Control control)
+                var control = visual as Control;
+                if (control == null)
                     continue;
-                if (control.DataContext is TrackViewModel foundTrack)
+
+                var foundTrack = control.DataContext as TrackViewModel;
+                if (foundTrack != null)
                 {
                     (anchor, track, collection) = (control, foundTrack, null);
                     return true;
                 }
+
                 // Albums keep their own menu on the albums gallery; mixes and playlists use this one.
-                if (control.DataContext is CollectionViewModel { IsAlbum: false } foundCollection)
+                var foundCollection = control.DataContext as CollectionViewModel;
+                if (foundCollection != null && foundCollection.IsAlbum == false)
                 {
                     (anchor, track, collection) = (control, null, foundCollection);
                     return true;
@@ -121,26 +129,29 @@ namespace Native.Shared.Components
 
             if (_viewModel.IsSignedIn)
             {
-                items.Add(Action(track.IsLiked ? "Remove from favorites" : "Add to favorites", "Heart", true,
+                items.Add(Action(track.IsLiked ? "Remove from favorites" : "Add to favorites", "Heart", enabled: true,
                     () => _ = track.ToggleLikeCommand.ExecuteAsync()));
                 items.Add(BuildPlaylistPicker(track));
             }
 
-            if (track.QueueEntryId is not null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
+            if (track.QueueEntryId != null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
                 items.Add(Action(
                     "Remove from queue",
                     "TrashOutlined",
-                    true,
+                    enabled: true,
                     () => _viewModel.Queue.RemoveQueueEntryCommand.Execute(track)));
 
+            var selected = _viewModel.Library.SelectedCollection;
+            var playlist = selected?.Playlist;
             if (_viewModel.Library.CanManageSelectedCollection
-                && _viewModel.Library.SelectedCollection is { Playlist: { } playlist } selected
+                && selected != null
+                && playlist != null
                 && selected.Tracks.Any(item => item.Id == track.Id))
             {
                 items.Add(Action(
                     "Remove from playlist",
                     "TrashOutlined",
-                    true,
+                    enabled: true,
                     () => _ = _viewModel.Library.RemoveTrackFromPlaylistAsync(
                         playlist.Id,
                         track.Id,
@@ -152,7 +163,7 @@ namespace Native.Shared.Components
 
         MenuItem BuildPlaylistPicker(TrackViewModel track)
         {
-            var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist is not null).ToArray();
+            var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist != null).ToArray();
             var parent = new MenuItem
             {
                 Header = Header("Add to playlist", "Musify.Brush.Text.Secondary"),
@@ -182,7 +193,7 @@ namespace Native.Shared.Components
 
         List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
         {
-            var hasTracks = collection.TrackCount is null or > 0;
+            var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
             var noun = collection.IsMix ? "mix" : "playlist";
             var items = new List<MenuItem>
             {
@@ -191,14 +202,15 @@ namespace Native.Shared.Components
                 Unavailable("Add to queue", "QueueAdd")
             };
 
-            if (collection.Playlist is { } playlist
+            var playlist = collection.Playlist;
+            if (playlist != null
                 && _viewModel.IsSignedIn
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
             {
                 items.Add(Action(
                     "Delete playlist",
                     "TrashOutlined",
-                    true,
+                    enabled: true,
                     () => _ = ConfirmPlaylistDeletionAsync(playlist)));
             }
 
@@ -243,7 +255,7 @@ namespace Native.Shared.Components
         }
 
         MenuItem Unavailable(string header, string icon) =>
-            Action(header, icon, false, () =>
+            Action(header, icon, enabled: false, () =>
             {
             });
 

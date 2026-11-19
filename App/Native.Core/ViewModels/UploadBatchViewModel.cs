@@ -99,8 +99,8 @@ namespace Native.Core.ViewModels
                             audioStream));
 
                         draft.Error = failure;
-                        draft.Stage = failure is null ? "Uploaded" : "Error";
-                        if (failure is not null)
+                        draft.Stage = failure == null ? "Uploaded" : "Error";
+                        if (failure != null)
                             break;
                     }
                     catch (Exception exception)

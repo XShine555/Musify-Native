@@ -26,18 +26,18 @@ namespace Native.Core.Tests.PlayBack
         public Task PlayAsync(Uri uri, double previewDurationSeconds, CancellationToken cancellationToken)
         {
             PlayCalls++;
-            StateChanged?.Invoke(new(true, 0, 123, Error: null));
+            StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: true, 0, 123, Error: null));
             return Task.CompletedTask;
         }
 
-        public void Pause() => StateChanged?.Invoke(new(false, 12, 123, Error: null));
+        public void Pause() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 12, 123, Error: null));
 
-        public void Resume() => StateChanged?.Invoke(new(true, 12, 123, Error: null));
+        public void Resume() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: true, 12, 123, Error: null));
 
         public void Stop()
         {
             StopCalls++;
-            StateChanged?.Invoke(new(false, 0, 0, Error: null));
+            StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, Error: null));
         }
 
         public void Seek(double positionSeconds) => SeekCalls++;

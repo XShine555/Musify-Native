@@ -21,7 +21,7 @@ namespace Native.Core.Tests.PlayBack
         public static Guid EntryId(int number) => Guid.Parse($"ed000000-0000-0000-0000-{number:000000000000}");
 
         public static PlaybackTrack Track(int number) =>
-            new(TrackId(number), $"Queued track {number}", "Artist", "owner", TrackDuration);
+            new PlaybackTrack(TrackId(number), $"Queued track {number}", "Artist", "owner", TrackDuration);
 
         public static PlaybackSnapshot Create(long version, IReadOnlyList<int> entries, int? current, Guid? activeDevice,
             bool isPlaying, double positionSeconds, long positionRevision, bool shuffle,
@@ -36,8 +36,8 @@ namespace Native.Core.Tests.PlayBack
                     PlaybackEntryOrigin.Track))
                 .ToArray();
 
-            var currentEntry = current is { } currentNumber ? EntryId(currentNumber) : (Guid?)null;
-            var context = current is { } contextNumber ? new TrackPlaybackContext(TrackId(contextNumber)) : null;
+            var currentEntry = current != null ? EntryId(current.Value) : (Guid?)null;
+            var context = current != null ? new TrackPlaybackContext(TrackId(current.Value)) : null;
             var state = new PlaybackState(
                 items,
                 currentEntry,

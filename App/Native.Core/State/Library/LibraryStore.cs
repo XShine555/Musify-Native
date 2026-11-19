@@ -9,7 +9,7 @@ namespace Native.Core.State.Library
 {
     public sealed class LibraryStore : IDisposable
     {
-        readonly object _sync = new();
+        readonly object _sync = new object();
 
         readonly MusifyApiClient? _api;
 
@@ -17,9 +17,9 @@ namespace Native.Core.State.Library
 
         readonly LibraryPageLoader? _pageLoader;
 
-        readonly LibraryRefreshVersions _refreshVersions = new();
+        readonly LibraryRefreshVersions _refreshVersions = new LibraryRefreshVersions();
 
-        readonly FavoriteTrackOverrides _favoriteOverrides = new();
+        readonly FavoriteTrackOverrides _favoriteOverrides = new FavoriteTrackOverrides();
 
         LibrarySnapshot _snapshot;
 
@@ -31,7 +31,7 @@ namespace Native.Core.State.Library
         {
             _api = api;
             _session = session ?? throw new ArgumentNullException(nameof(session));
-            _pageLoader = api is null ? null : new LibraryPageLoader(api);
+            _pageLoader = api == null ? null : new LibraryPageLoader(api);
             _snapshot = CreateSnapshot(_session.AccountId, _session.Generation, false, [], [], [], []);
             _session.Changed += OnSessionChanged;
         }
@@ -63,7 +63,7 @@ namespace Native.Core.State.Library
         public async Task<Exception?> RefreshAsync(SessionLease lease)
         {
             EnsureLease(lease);
-            if (lease.UserId is null || _api is null)
+            if (lease.UserId == null || _api == null)
             {
                 PublishForLease(lease, isLoaded: true);
                 return null;
@@ -71,7 +71,7 @@ namespace Native.Core.State.Library
 
             var request = BeginRefresh(_refreshVersions.BeginFull);
 
-            var result = await _pageLoader!.LoadLibraryAsync(lease).ConfigureAwait(false);
+            var result = await _pageLoader!.LoadLibraryAsync(lease);
             lease.ThrowIfStale();
 
             if (!TryCommitRefresh(
@@ -97,7 +97,7 @@ namespace Native.Core.State.Library
         public async Task<LibraryPlaylistRefreshResult> RefreshPlaylistsAsync(SessionLease lease)
         {
             EnsureLease(lease);
-            if (lease.UserId is null || _api is null)
+            if (lease.UserId == null || _api == null)
             {
                 PublishForLease(lease, isLoaded: true);
                 return new(true, null);
@@ -105,10 +105,10 @@ namespace Native.Core.State.Library
 
             var request = BeginRefresh(_refreshVersions.BeginPlaylists);
 
-            var result = await _pageLoader!.LoadPlaylistsAsync(lease).ConfigureAwait(false);
+            var result = await _pageLoader!.LoadPlaylistsAsync(lease);
             lease.ThrowIfStale();
 
-            if (result.Playlists is null)
+            if (result.Playlists == null)
                 return new(
                     false,
                     IsCurrentRequest(request.Playlists, LibraryRefreshSection.Playlists) ? result.Error : null);
@@ -160,12 +160,12 @@ namespace Native.Core.State.Library
         {
             ArgumentNullException.ThrowIfNull(track);
             EnsureLease(lease);
-            if (_api is null)
+            if (_api == null)
                 throw new InvalidOperationException("Musify service configuration is missing.");
             if (string.IsNullOrWhiteSpace(lease.UserId))
                 throw new InvalidOperationException("Sign in to use this feature.");
 
-            var isLiked = await _api!.Listening.ToggleLikeAsync(track.Id, lease.Token).ConfigureAwait(false);
+            var isLiked = await _api!.Listening.ToggleLikeAsync(track.Id, lease.Token);
             lease.ThrowIfStale();
 
             LibrarySnapshot next;
@@ -265,17 +265,17 @@ namespace Native.Core.State.Library
                     return false;
 
                 var current = SnapshotForAccount(lease.UserId, lease.Generation);
-                var nextFavorites = ownsFavorites && favoriteTracks is not null
+                var nextFavorites = ownsFavorites && favoriteTracks != null
                     ? _favoriteOverrides.Merge(favoriteTracks)
                     : current.FavoriteTracks;
                 next = CreateSnapshot(
                     lease.UserId,
                     lease.Generation,
                     true,
-                    ownsTracks && ownedTracks is not null ? ownedTracks : current.OwnedTracks,
+                    ownsTracks && ownedTracks != null ? ownedTracks : current.OwnedTracks,
                     nextFavorites,
-                    ownsPlaylists && playlistError is null && playlists is not null ? playlists : current.Playlists,
-                    ownsAlbums && albums is not null ? albums : current.Albums);
+                    ownsPlaylists && playlistError == null && playlists != null ? playlists : current.Playlists,
+                    ownsAlbums && albums != null ? albums : current.Albums);
                 _snapshot = next;
             }
 
@@ -404,7 +404,7 @@ namespace Native.Core.State.Library
                 return;
 
             var handlers = SnapshotChanged;
-            if (handlers is null)
+            if (handlers == null)
                 return;
 
             foreach (Action<LibrarySnapshot> handler in handlers.GetInvocationList())

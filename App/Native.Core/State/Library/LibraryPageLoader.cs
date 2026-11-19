@@ -40,30 +40,30 @@ namespace Native.Core.State.Library
                 () => FetchAllPagesAsync(
                     lease,
                     (page, size, token) => api.Albums.GetUserAlbumsAsync(userId, page, size, token)));
-            await Task.WhenAll(favoritesTask, ownedTracksTask, playlistsTask, albumsTask).ConfigureAwait(false);
+            await Task.WhenAll(favoritesTask, ownedTracksTask, playlistsTask, albumsTask);
             lease.ThrowIfStale();
 
-            var favorites = await favoritesTask.ConfigureAwait(false);
-            var ownedTracks = await ownedTracksTask.ConfigureAwait(false);
-            var playlists = await playlistsTask.ConfigureAwait(false);
-            var albums = await albumsTask.ConfigureAwait(false);
+            var favorites = await favoritesTask;
+            var ownedTracks = await ownedTracksTask;
+            var playlists = await playlistsTask;
+            var albums = await albumsTask;
 
             LibraryPlaylistSummaryResult? playlistSummaries = null;
-            if (playlists.Error is null)
+            if (playlists.Error == null)
             {
-                playlistSummaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!).ConfigureAwait(false);
+                playlistSummaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!);
                 lease.ThrowIfStale();
             }
 
             return new LibraryReadResult(
-                favorites.Error is null ? favorites.Value : null,
+                favorites.Error == null ? favorites.Value : null,
                 favorites.Error,
-                ownedTracks.Error is null ? ownedTracks.Value!.Where(track => track.OwnerUserId == userId).ToArray() : null,
+                ownedTracks.Error == null ? ownedTracks.Value!.Where(track => track.OwnerUserId == userId).ToArray() : null,
                 ownedTracks.Error,
                 playlistSummaries?.Summaries,
                 playlistSummaries?.Errors ?? [],
                 playlists.Error,
-                albums.Error is null ? albums.Value : null,
+                albums.Error == null ? albums.Value : null,
                 albums.Error);
         }
 
@@ -80,12 +80,12 @@ namespace Native.Core.State.Library
                         pageNumber: page,
                         pageSize: size,
                         cancellationToken: token,
-                        onlyPublic: false))).ConfigureAwait(false);
+                        onlyPublic: false)));
             lease.ThrowIfStale();
-            if (playlists.Error is not null)
+            if (playlists.Error != null)
                 return new LibraryPlaylistReadResult(null, false, playlists.Error);
 
-            var summaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!).ConfigureAwait(false);
+            var summaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!);
             lease.ThrowIfStale();
 
             var error = summaries.Errors.Count == 0
@@ -103,7 +103,7 @@ namespace Native.Core.State.Library
             for (var pageNumber = 1; pageNumber <= MaximumPages; pageNumber++)
             {
                 lease.ThrowIfStale();
-                var page = await fetch(pageNumber, PageSize, lease.Token).ConfigureAwait(false);
+                var page = await fetch(pageNumber, PageSize, lease.Token);
                 lease.ThrowIfStale();
                 if (page.PageNumber != pageNumber)
                     throw new InvalidDataException("The Musify API returned a mismatched page number.");
@@ -128,14 +128,14 @@ namespace Native.Core.State.Library
             foreach (var batch in playlists.Chunk(4))
             {
                 lease.ThrowIfStale();
-                var results = await Task.WhenAll(batch.Select(LoadPlaylistSummaryAsync)).ConfigureAwait(false);
+                var results = await Task.WhenAll(batch.Select(LoadPlaylistSummaryAsync));
                 lease.ThrowIfStale();
 
                 foreach (var result in results)
                 {
-                    if (result.Summary is not null)
+                    if (result.Summary != null)
                         summaries.Add(result.Summary);
-                    if (result.Error is not null)
+                    if (result.Error != null)
                         errors.Add(result.Error);
                 }
             }
@@ -151,7 +151,7 @@ namespace Native.Core.State.Library
                         playlist.Id,
                         1,
                         1,
-                        lease.Token).ConfigureAwait(false);
+                        lease.Token);
                     lease.ThrowIfStale();
 
                     if (page.TotalItemCount < 0)
@@ -179,7 +179,7 @@ namespace Native.Core.State.Library
             try
             {
                 lease.ThrowIfStale();
-                var value = await operation().ConfigureAwait(false);
+                var value = await operation();
                 lease.ThrowIfStale();
 
                 return new LibraryLoadSection<T>(value, null);

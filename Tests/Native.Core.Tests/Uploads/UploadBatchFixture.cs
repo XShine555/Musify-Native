@@ -12,7 +12,8 @@ namespace Native.Core.Tests.Uploads
             var streams = new List<MemoryStream>();
             var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            UploadAsset Asset(string name) => new(
+
+            UploadAsset Asset(string name) => new UploadAsset(
                 name,
                 name.EndsWith(".png", StringComparison.Ordinal) ? "png" : "mp3",
                 name.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "audio/mpeg",
@@ -23,6 +24,7 @@ namespace Native.Core.Tests.Uploads
                     streams.Add(stream);
                     return Task.FromResult<Stream>(stream);
                 });
+
             var batch = new UploadBatchViewModel(async request =>
             {
                 requests.Add(request.Title);
@@ -34,6 +36,7 @@ namespace Native.Core.Tests.Uploads
 
                 return request.Title == "Second" ? "Connection lost after submit" : null;
             });
+
             UploadDraftViewModel Ready(string title)
             {
                 var draft = batch.Add(Asset(title + ".mp3"));

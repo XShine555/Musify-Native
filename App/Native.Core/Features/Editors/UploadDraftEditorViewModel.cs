@@ -45,7 +45,7 @@ namespace Native.Core.Features.Editors
             }
         }
 
-        public bool IsOpen => Draft is not null;
+        public bool IsOpen => Draft != null;
 
         public string Title
         {
@@ -107,7 +107,9 @@ namespace Native.Core.Features.Editors
         /// <summary>Applies the edited values to the draft. Returns false, with a message, when the title is blank.</summary>
         public bool TrySave()
         {
-            if (Draft is not { } draft)
+            var draft = Draft;
+
+            if (draft == null)
                 return false;
             if (string.IsNullOrWhiteSpace(Title))
             {
@@ -118,7 +120,7 @@ namespace Native.Core.Features.Editors
             draft.Title = Title.Trim();
             draft.Tags = Tags;
             draft.IsExplicit = IsExplicit;
-            if (CoverAsset is not null)
+            if (CoverAsset != null)
                 draft.Cover = CoverAsset;
 
             return true;

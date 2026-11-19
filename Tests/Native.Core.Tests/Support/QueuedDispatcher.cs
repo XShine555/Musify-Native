@@ -4,7 +4,7 @@ namespace Native.Core.Tests.Support
 {
     public sealed class QueuedDispatcher : IUiDispatcher
     {
-        readonly Queue<Action> _pending = new();
+        readonly Queue<Action> _pending = new Queue<Action>();
 
         public int PendingCount => _pending.Count;
 

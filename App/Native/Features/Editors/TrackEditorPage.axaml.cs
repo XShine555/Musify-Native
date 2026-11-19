@@ -26,7 +26,7 @@ namespace Native.Features.Editors
         public TrackEditorPage()
         {
             InitializeComponent();
-            SetResponsiveMode(false);
+            SetResponsiveMode(isCompact: false);
             DataContextChanged += (_, _) => InitializeFields();
 
             AttachedToVisualTree += (_, _) => EventTask.RunTraced("Load track editor genres", LoadGenreOptionsAsync);
@@ -43,7 +43,8 @@ namespace Native.Features.Editors
 
         async Task LoadGenreOptionsAsync()
         {
-            if (DataContext is not LibraryViewModel root)
+            var root = DataContext as LibraryViewModel;
+            if (root == null)
                 return;
 
             await root.LoadAvailableGenresAsync();
@@ -92,13 +93,14 @@ namespace Native.Features.Editors
             InlineDesktopEditor.IsVisible = !_isCompact && _isInlineDesktop;
             DesktopEditor.IsVisible = !_isCompact && !_isInlineDesktop;
 
-            if (DataContext is LibraryViewModel viewModel)
+            var viewModel = DataContext as LibraryViewModel;
+            if (viewModel != null)
                 viewModel.Editor.Track.IsInlineLayout = _isInlineDesktop && !_isCompact;
         }
 
         void ApplyInlineGridLayout()
         {
-            if (InlineEditorGrid is null)
+            if (InlineEditorGrid == null)
                 return;
 
             var wide = !_isCompact
@@ -116,7 +118,8 @@ namespace Native.Features.Editors
             if (wide)
             {
                 foreach (var weight in weights)
-                    InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(weight, GridUnitType.Star)));
+                    InlineEditorGrid.ColumnDefinitions.Add(
+                        new ColumnDefinition(new GridLength(weight, GridUnitType.Star)));
             }
             else
             {
@@ -146,9 +149,12 @@ namespace Native.Features.Editors
 
         async Task ChooseCoverAsync()
         {
-            if (FilePickerService is not { } filePicker)
+            var filePicker = FilePickerService;
+            if (filePicker == null)
                 return;
-            if (DataContext is not LibraryViewModel viewModel)
+
+            var viewModel = DataContext as LibraryViewModel;
+            if (viewModel == null)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -156,15 +162,15 @@ namespace Native.Features.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                if (await filePicker.PickImageAsync(
-                        ImagePickerPurpose.TrackCover,
-                        pickerCancellation.Token) is { } selectedAsset
-                    && !pickerCancellation.IsCancellationRequested)
+                var selectedAsset = await filePicker.PickImageAsync(
+                    ImagePickerPurpose.TrackCover,
+                    pickerCancellation.Token);
+                if (selectedAsset != null && !pickerCancellation.IsCancellationRequested)
                 {
                     await using var stream = await selectedAsset.OpenRead();
                     var preview = new Bitmap(stream);
 
-                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null)
+                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
                     {
                         preview.Dispose();
                         return;
@@ -192,7 +198,8 @@ namespace Native.Features.Editors
 
         void InitializeFields()
         {
-            if (DataContext is not LibraryViewModel { Editor.SelectedTrack: not null } viewModel)
+            var viewModel = DataContext as LibraryViewModel;
+            if (viewModel == null || viewModel.Editor.SelectedTrack == null)
                 return;
 
             var editor = viewModel.Editor.Track;
@@ -211,7 +218,9 @@ namespace Native.Features.Editors
         // The genre pickers are imperative controls; each one's selection is mirrored into the shared editor state.
         void OnGenresChanged(object? sender, EventArgs eventArgs)
         {
-            if (sender is GenrePicker picker && DataContext is LibraryViewModel viewModel)
+            var picker = sender as GenrePicker;
+            var viewModel = DataContext as LibraryViewModel;
+            if (picker != null && viewModel != null)
                 viewModel.Editor.Track.Tags = picker.SelectedGenres;
         }
 

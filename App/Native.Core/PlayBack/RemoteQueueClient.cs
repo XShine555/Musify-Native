@@ -16,15 +16,15 @@ namespace Native.Core.PlayBack
 
         readonly IAuthenticationSession _authentication;
 
-        readonly SemaphoreSlim _commands = new(1, 1);
+        readonly SemaphoreSlim _commands = new SemaphoreSlim(1, 1);
 
-        readonly CancellationTokenSource _lifetime = new();
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
-        readonly object _stateLock = new();
+        readonly object _stateLock = new object();
 
         PlaybackSnapshot? _snapshot;
 
-        CancellationTokenSource _sessionCancellation = new();
+        CancellationTokenSource _sessionCancellation = new CancellationTokenSource();
 
         string? _sessionUserId;
 
@@ -73,7 +73,7 @@ namespace Native.Core.PlayBack
 
             try
             {
-                return await ReloadAsync(cancellationToken).ConfigureAwait(false);
+                return await ReloadAsync(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -96,18 +96,17 @@ namespace Native.Core.PlayBack
             {
                 try
                 {
-                    using var request = await CreateRequestAsync(HttpMethod.Get, QueuePath, token)
-                        .ConfigureAwait(false);
+                    using var request = await CreateRequestAsync(HttpMethod.Get, QueuePath, token);
                     using var response = await _httpClient.SendAsync(
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
-                        token).ConfigureAwait(false);
-                    await EnsureSuccessAsync(response, token).ConfigureAwait(false);
+                        token);
+                    await EnsureSuccessAsync(response, token);
 
                     var snapshot = await JsonSerializer.DeserializeAsync(
-                        await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
+                        await response.Content.ReadAsStreamAsync(token),
                         PlaybackJsonContext.Default.PlaybackSnapshot,
-                        token).ConfigureAwait(false)
+                        token)
                         ?? throw new InvalidDataException("The playback queue response was empty.");
 
                     ValidateSnapshot(snapshot);
@@ -133,7 +132,7 @@ namespace Native.Core.PlayBack
 
             try
             {
-                await _commands.WaitAsync(token).ConfigureAwait(false);
+                await _commands.WaitAsync(token);
                 entered = true;
 
                 var retriedConflict = false;
@@ -143,15 +142,15 @@ namespace Native.Core.PlayBack
 
                     var current = GetSnapshotForEpoch(epoch);
                     var requestDto = new PlaybackCommandRequest(Guid.NewGuid(), current?.Version ?? 0, DeviceId, operation);
-                    var endpoint = operation is CheckpointPlaybackOperation
+                    var endpoint = (operation as CheckpointPlaybackOperation) != null
                         ? $"{QueuePath}/Checkpoint"
                         : $"{QueuePath}/Commands";
 
-                    using var response = await SendCommandWithRetryAsync(endpoint, requestDto, token).ConfigureAwait(false);
+                    using var response = await SendCommandWithRetryAsync(endpoint, requestDto, token);
 
                     if (response.StatusCode == HttpStatusCode.Conflict)
                     {
-                        await ReloadAsync(token).ConfigureAwait(false);
+                        await ReloadAsync(token);
                         if (!IsCurrentEpoch(epoch))
                             return false;
 
@@ -164,27 +163,27 @@ namespace Native.Core.PlayBack
                         return false;
                     }
 
-                    await EnsureSuccessAsync(response, token).ConfigureAwait(false);
+                    await EnsureSuccessAsync(response, token);
 
                     if (response.StatusCode == HttpStatusCode.NoContent)
                     {
                         var snapshot = GetSnapshotForEpoch(epoch);
-                        if (snapshot is not null && snapshot.Version == requestDto.ExpectedVersion)
+                        if (snapshot != null && snapshot.Version == requestDto.ExpectedVersion)
                         {
                             PublishSnapshot(snapshot with { Version = snapshot.Version + 1 }, epoch);
                         }
                         else
                         {
-                            await ReloadAsync(token).ConfigureAwait(false);
+                            await ReloadAsync(token);
                         }
 
                         return true;
                     }
 
                     var updated = await JsonSerializer.DeserializeAsync(
-                        await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false),
+                        await response.Content.ReadAsStreamAsync(token),
                         PlaybackJsonContext.Default.PlaybackSnapshot,
-                        token).ConfigureAwait(false)
+                        token)
                         ?? throw new InvalidDataException("The playback command response was empty.");
 
                     ValidateSnapshot(updated);
@@ -232,7 +231,7 @@ namespace Native.Core.PlayBack
             {
                 try
                 {
-                    await Task.Delay(interval, linked.Token).ConfigureAwait(false);
+                    await Task.Delay(interval, linked.Token);
                 }
                 catch (OperationCanceledException) when (linked.IsCancellationRequested)
                 {
@@ -241,7 +240,7 @@ namespace Native.Core.PlayBack
 
                 try
                 {
-                    await ReloadAsync(linked.Token).ConfigureAwait(false);
+                    await ReloadAsync(linked.Token);
                 }
                 catch (OperationCanceledException) when (linked.IsCancellationRequested)
                 {
@@ -251,7 +250,7 @@ namespace Native.Core.PlayBack
                 {
                     // A sign-out or account switch cancels only the current reload; polling may resume for the next session.
                 }
-                catch (UnauthorizedAccessException) when (_authentication.CurrentUser is null)
+                catch (UnauthorizedAccessException) when (_authentication.CurrentUser == null)
                 {
                     // Stay quiet while signed out; the next poll can load the newly signed-in account.
                 }
@@ -275,11 +274,11 @@ namespace Native.Core.PlayBack
                 sessionCancellation = _sessionCancellation;
             }
 
-            await sessionCancellation.CancelAsync().ConfigureAwait(false);
+            await sessionCancellation.CancelAsync();
             sessionCancellation.Dispose();
 
-            await _lifetime.CancelAsync().ConfigureAwait(false);
-            await _commands.WaitAsync().ConfigureAwait(false);
+            await _lifetime.CancelAsync();
+            await _commands.WaitAsync();
             _commands.Release();
             _commands.Dispose();
             _lifetime.Dispose();
@@ -294,7 +293,7 @@ namespace Native.Core.PlayBack
 
             try
             {
-                var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+                var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (string.IsNullOrWhiteSpace(accessToken))
@@ -322,7 +321,7 @@ namespace Native.Core.PlayBack
                 using var request = await CreateRequestAsync(
                     HttpMethod.Post,
                     endpoint,
-                    cancellationToken).ConfigureAwait(false);
+                    cancellationToken);
                 request.Content = new ByteArrayContent(payload);
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
@@ -331,7 +330,7 @@ namespace Native.Core.PlayBack
                     return await _httpClient.SendAsync(
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
-                        cancellationToken).ConfigureAwait(false);
+                        cancellationToken);
                 }
                 catch (OperationCanceledException) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
                 {
@@ -340,7 +339,7 @@ namespace Native.Core.PlayBack
                 catch (Exception exception)
                     when (attempt == 0
                         && !cancellationToken.IsCancellationRequested
-                        && exception is (HttpRequestException or IOException))
+                        && ((exception as HttpRequestException) != null || (exception as IOException) != null))
                 {
                     // Preserve the request ID and payload when retrying an uncertain commit.
                 }
@@ -348,7 +347,9 @@ namespace Native.Core.PlayBack
         }
 
         static bool IsSafeToRetry(PlaybackOperation operation) =>
-            operation is SetPlayingPlaybackOperation or SeekPlaybackOperation or SettingsPlaybackOperation;
+            (operation as SetPlayingPlaybackOperation) != null
+            || (operation as SeekPlaybackOperation) != null
+            || (operation as SettingsPlaybackOperation) != null;
 
         static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
@@ -395,9 +396,11 @@ namespace Native.Core.PlayBack
         {
             lock (_stateLock)
             {
+                var current = _snapshot;
+
                 if (_disposed
                     || epoch != _sessionEpoch
-                    || (_snapshot is { } current && snapshot.Version <= current.Version))
+                    || (current != null && snapshot.Version <= current.Version))
                     return;
 
                 _snapshot = snapshot;
@@ -443,11 +446,11 @@ namespace Native.Core.PlayBack
         static void ValidateSnapshot(PlaybackSnapshot snapshot)
         {
             if (snapshot.Version < 0
-                || snapshot.State is null
-                || snapshot.Tracks is null
-                || snapshot.State.Items is null
-                || snapshot.State.Items.Any(entry => entry is null)
-                || snapshot.Tracks.Any(track => track is null))
+                || snapshot.State == null
+                || snapshot.Tracks == null
+                || snapshot.State.Items == null
+                || snapshot.State.Items.Any(entry => entry == null)
+                || snapshot.Tracks.Any(track => track == null))
                 throw new InvalidDataException("The playback queue response did not contain a valid snapshot.");
 
             if (!double.IsFinite(snapshot.State.PositionSeconds)
@@ -455,8 +458,10 @@ namespace Native.Core.PlayBack
                 || snapshot.State.PositionRevision < 0)
                 throw new InvalidDataException("The playback queue response contained an invalid playback position.");
 
-            if (snapshot.State.CurrentEntryId is { } currentEntry
-                && !snapshot.State.Items.Any(entry => entry.Id == currentEntry))
+            var currentEntryId = snapshot.State.CurrentEntryId;
+
+            if (currentEntryId != null
+                && !snapshot.State.Items.Any(entry => entry.Id == currentEntryId))
                 throw new InvalidDataException(
                     "The playback queue response referenced a current entry that is not in the queue.");
 

@@ -28,7 +28,7 @@ namespace Native.Core.Auth
 
         readonly UserInfoClient _userInfo;
 
-        readonly SemaphoreSlim _tokenLock = new(1, 1);
+        readonly SemaphoreSlim _tokenLock = new SemaphoreSlim(1, 1);
 
         bool _restoreAttempted;
 
@@ -226,14 +226,17 @@ namespace Native.Core.Auth
                     await PersistRefreshTokenAsync();
                 }
                 catch (OidcTokenEndpointException exception)
-                    when (exception.ErrorCode is OidcErrorCodes.InvalidGrant or OidcErrorCodes.InvalidClient)
+                    when (exception.ErrorCode == OidcErrorCodes.InvalidGrant
+                        || exception.ErrorCode == OidcErrorCodes.InvalidClient)
                 {
                     ResetTokens();
                     await _refreshTokenStore.ClearAsync();
                     return;
                 }
                 catch (Exception exception)
-                    when (exception is HttpRequestException or InvalidDataException or JsonException)
+                    when ((exception as HttpRequestException) != null
+                        || (exception as InvalidDataException) != null
+                        || (exception as JsonException) != null)
                 {
                     // Offline or provider outage: stay signed out for now but keep the stored token for the next launch.
                     ResetTokens();
@@ -343,7 +346,7 @@ namespace Native.Core.Auth
                     _configurationError ?? "Configure the public OIDC issuer, client ID, and registered redirect URI to sign in.");
             }
 
-            if (_redirectFlow is null)
+            if (_redirectFlow == null)
             {
                 throw new InvalidOperationException("An authentication redirect flow is not configured.");
             }

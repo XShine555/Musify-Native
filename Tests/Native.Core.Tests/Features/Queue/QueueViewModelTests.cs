@@ -17,6 +17,7 @@ namespace Native.Core.Tests.Features.Queue
                 if (eventArgs.PropertyName == nameof(queue.IsEmpty))
                     emptyChanges++;
             };
+
             Assert.True(queue.IsEmpty);
 
             await host.ViewModel.Playback.PlayTracksAsync([

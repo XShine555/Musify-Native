@@ -24,7 +24,7 @@ namespace Native.Platforms.Android
             CancellationToken cancellationToken)
         {
             var callbackSource = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (Interlocked.CompareExchange(ref _activeFlow, this, null) is not null)
+            if (Interlocked.CompareExchange(ref _activeFlow, this, null) != null)
             {
                 throw new InvalidOperationException("Another Android authentication redirect is already active.");
             }
@@ -56,7 +56,7 @@ namespace Native.Platforms.Android
         bool TrySetCallback(Uri callbackUri)
         {
             var pendingCallback = _pendingCallback;
-            return pendingCallback is not null
+            return pendingCallback != null
                 && !pendingCallback.Task.IsCompleted
                 && pendingCallback.TrySetResult(callbackUri);
         }

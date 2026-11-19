@@ -28,7 +28,7 @@ namespace Native.Core.State.Library
             lease.ThrowIfStale();
             if (!ReferenceEquals(lease.Owner, _session))
                 throw new InvalidOperationException("The session lease belongs to a different SessionState.");
-            if (_api is null)
+            if (_api == null)
                 throw new InvalidOperationException("Musify service configuration is missing.");
             if (string.IsNullOrWhiteSpace(lease.UserId))
                 throw new InvalidOperationException("Sign in to use this feature.");
@@ -43,10 +43,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var reservation = await reserve(picture, lease.Token).ConfigureAwait(false);
+            var reservation = await reserve(picture, lease.Token);
             lease.ThrowIfStale();
 
-            await Api.Uploads.UploadPictureAsync(reservation, content, lease.Token).ConfigureAwait(false);
+            await Api.Uploads.UploadPictureAsync(reservation, content, lease.Token);
             lease.ThrowIfStale();
 
             return reservation;
@@ -56,9 +56,9 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var error = await Library.RefreshAsync(lease).ConfigureAwait(false);
+            var error = await Library.RefreshAsync(lease);
             lease.ThrowIfStale();
-            if (error is not null)
+            if (error != null)
                 throw error;
         }
 
@@ -66,7 +66,7 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var result = await Library.RefreshPlaylistsAsync(lease).ConfigureAwait(false);
+            var result = await Library.RefreshPlaylistsAsync(lease);
             lease.ThrowIfStale();
             if (!result.PlaylistEndpointSucceeded)
                 throw result.Error ?? new InvalidOperationException("The playlist refresh did not complete.");

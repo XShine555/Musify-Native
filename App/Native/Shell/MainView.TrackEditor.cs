@@ -15,10 +15,12 @@ namespace Native.Shell
             TrackEditorHost.Classes.Set("mobile", !isDesktop);
             TrackEditorHost.Width = isDesktop ? Math.Min(500, Workspace.Bounds.Width) : double.NaN;
 
-            if (_activeTrackEditor is not { } trackEditor)
+            var trackEditor = _activeTrackEditor;
+            if (trackEditor == null)
                 return;
 
-            if (isDesktop && PageHost.Content is MusicPage musicPage)
+            var musicPage = PageHost.Content as MusicPage;
+            if (isDesktop && musicPage != null)
             {
                 if (!ReferenceEquals(musicPage.InlineEditor, trackEditor))
                 {
@@ -28,19 +30,20 @@ namespace Native.Shell
                 }
 
                 TrackEditorHost.IsVisible = false;
-                trackEditor.SetInlineDesktopMode(true);
+                trackEditor.SetInlineDesktopMode(isInline: true);
             }
             else
             {
-                if (PageHost.Content is MusicPage compactMusicPage)
+                var compactMusicPage = PageHost.Content as MusicPage;
+                if (compactMusicPage != null)
                     compactMusicPage.UnmountInlineEditor(trackEditor);
                 if (!ReferenceEquals(TrackEditorHost.Content, trackEditor))
                     TrackEditorHost.Content = trackEditor;
                 TrackEditorHost.IsVisible = true;
-                trackEditor.SetInlineDesktopMode(false);
+                trackEditor.SetInlineDesktopMode(isInline: false);
             }
 
-            trackEditor.SetResponsiveMode(!isDesktop);
+            trackEditor.SetResponsiveMode(isCompact: !isDesktop);
         }
     }
 }

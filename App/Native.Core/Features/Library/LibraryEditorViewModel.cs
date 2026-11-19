@@ -58,9 +58,9 @@ namespace Native.Core.Features.Library
             });
             EditPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<CollectionViewModel>(
                 OpenPlaylistEditorAsync,
-                collection => collection is not null && _canEditPlaylist(collection));
+                collection => collection != null && _canEditPlaylist(collection));
             EditTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(OpenTrackEditorAsync,
-                track => track is not null && _ownedTracks().Contains(track));
+                track => track != null && _ownedTracks().Contains(track));
         }
 
         public PlaylistEditorViewModel Playlist { get; }
@@ -106,7 +106,9 @@ namespace Native.Core.Features.Library
 
         public void OpenPlaylistEditor(CollectionViewModel collection)
         {
-            if (collection.Playlist is not { } playlist)
+            var playlist = collection.Playlist;
+
+            if (playlist == null)
                 return;
 
             _selectCollection(collection);
@@ -166,7 +168,7 @@ namespace Native.Core.Features.Library
 
         Task OpenPlaylistEditorAsync(CollectionViewModel? collection)
         {
-            if (collection is not null)
+            if (collection != null)
                 OpenPlaylistEditor(collection);
 
             return Task.CompletedTask;
@@ -174,7 +176,7 @@ namespace Native.Core.Features.Library
 
         Task OpenTrackEditorAsync(TrackViewModel? track)
         {
-            if (track is not null)
+            if (track != null)
                 OpenTrackEditor(track);
 
             return Task.CompletedTask;

@@ -32,13 +32,13 @@ namespace Native.Core.Tests.Features.Home
             using var http = new HttpClient(new HomeHandler(tracks, mixes));
             var api = new MusifyApiClient(
                 http,
-                new(new Uri("https://musify.test/api/")),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
                 new TestAuthentication(new AuthenticatedUser("owner", "Owner")));
             using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("owner", "Owner")));
             IReadOnlyList<TrackViewModel>? locallyPlayed = null;
             CollectionViewModel? playedMix = null;
             PlaybackContext? remoteContext = null;
-            var localHome = CreateHome(api, session, false,
+            var localHome = CreateHome(api, session, hasRemotePlayback: false,
                 playedTracks: played =>
                 {
                     locallyPlayed = played;
@@ -54,7 +54,7 @@ namespace Native.Core.Tests.Features.Home
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);
             var request = localHome.BeginLoad(localLease);
-            Check(await localHome.LoadMixesAsync(request, localLease) is null, "Home loads mixes without error");
+            Check(await localHome.LoadMixesAsync(request, localLease) == null, "Home loads mixes without error");
             var errors = await localHome.LoadListeningDataAsync(request, localLease);
             Check(errors.Count == 0 && localHome.RecentTracks.Count == 10 && localHome.Mixes.Count == 6,
                 "Home keeps the ten most recent tracks and first six mixes");
@@ -82,13 +82,13 @@ namespace Native.Core.Tests.Features.Home
                 "Home presents the library's first-three playlist projection");
 
             await localHome.ListenNowCommand.ExecuteAsync(null);
-            Check(locallyPlayed?.Count == 10 && locallyPlayed[0].Title == "Recent 1" && playedMix is null,
+            Check(locallyPlayed?.Count == 10 && locallyPlayed[0].Title == "Recent 1" && playedMix == null,
                 "Listen now chooses recent tracks before any available mix");
             localHome.RecentTracks.Clear();
             await localHome.ListenNowCommand.ExecuteAsync(null);
             Check(playedMix?.Title == "Mix 2", "Listen now falls back to the first playable mix when history is empty");
 
-            var remoteHome = CreateHome(api, session, true,
+            var remoteHome = CreateHome(api, session, hasRemotePlayback: true,
                 startRemote: (context, _) =>
                 {
                     remoteContext = context;
@@ -97,7 +97,9 @@ namespace Native.Core.Tests.Features.Home
             var remoteRequest = remoteHome.BeginLoad(localLease);
             await remoteHome.LoadListeningDataAsync(remoteRequest, localLease);
             await remoteHome.ListenNowCommand.ExecuteAsync(null);
-            Check(remoteContext is SelectionPlaybackContext { TrackIds.Count: 10 },
+            var remoteSelection = remoteContext as SelectionPlaybackContext;
+
+            Check(remoteSelection != null && remoteSelection.TrackIds.Count == 10,
                 "Listen now starts remote playback with the loaded recent-track selection");
 
             localHome.ClearForViewerChange();
@@ -122,10 +124,11 @@ namespace Native.Core.Tests.Features.Home
                 FirstHistoryRequested = firstHistory,
                 FirstHistoryGate = releaseFirst.Task
             });
+
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             using var session = new SessionState(authentication);
-            var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
-            var home = CreateHome(api, session, false, playedTracks: null, playCollection: null, startRemote: null);
+            var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
+            var home = CreateHome(api, session, hasRemotePlayback: false, playedTracks: null, playCollection: null, startRemote: null);
             using var lease = session.Capture(
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -152,10 +155,11 @@ namespace Native.Core.Tests.Features.Home
                 FirstHistoryRequested = historyRequested,
                 FirstHistoryGate = releaseHistory.Task
             });
+
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             using var session = new SessionState(authentication);
-            var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
-            var home = CreateHome(api, session, false, playedTracks: null, playCollection: null, startRemote: null);
+            var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
+            var home = CreateHome(api, session, hasRemotePlayback: false, playedTracks: null, playCollection: null, startRemote: null);
             session.Changed += _ => home.InvalidatePendingRequests();
             using var lease = session.Capture(
                 requireSignedIn: true,
@@ -181,7 +185,7 @@ namespace Native.Core.Tests.Features.Home
             Func<IReadOnlyList<TrackViewModel>, Task>? playedTracks,
             Func<CollectionViewModel, Task>? playCollection,
             Func<PlaybackContext, PlaybackStart, Task>? startRemote) =>
-            new(api,
+            new HomeViewModel(api,
                 track => new TrackViewModel(
                     track,
                     _ => Task.CompletedTask,
@@ -198,8 +202,8 @@ namespace Native.Core.Tests.Features.Home
                 hasRemotePlayback, session,
                 new RelayCommand(() => { }), new RelayCommand(() => { }));
 
-        static Track TrackOf(int index, string title) => new(
+        static Track TrackOf(int index, string title) => new Track(
             Guid.Parse($"10000000-0000-0000-0000-{index:000000000000}"), title, "Test artist", "Completed", 180, 0,
-            DateTime.UnixEpoch, DateTime.UnixEpoch, "owner", [], false);
+            DateTime.UnixEpoch, DateTime.UnixEpoch, "owner", [], IsExplicit: false);
     }
 }

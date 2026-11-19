@@ -94,7 +94,7 @@ namespace Native.Shell
                 () => _viewModel.InitializeAsync(cancellationToken: CancellationToken.None));
         }
 
-        public ValueTask DisposeAsync() => new(_disposeTask ??= DisposeServicesAsync());
+        public ValueTask DisposeAsync() => new ValueTask(_disposeTask ??= DisposeServicesAsync());
 
         async Task DisposeServicesAsync()
         {
@@ -104,9 +104,11 @@ namespace Native.Shell
 
             CloseNowPlaying();
 
-            if (_activeTrackEditor is { } trackEditor)
+            var trackEditor = _activeTrackEditor;
+            if (trackEditor != null)
             {
-                if (PageHost.Content is MusicPage musicPage)
+                var musicPage = PageHost.Content as MusicPage;
+                if (musicPage != null)
                     musicPage.UnmountInlineEditor(trackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, trackEditor))
                     TrackEditorHost.Content = null;
@@ -116,7 +118,7 @@ namespace Native.Shell
 
             DialogHost.Content = null;
             DialogHost.IsVisible = false;
-            SetDialogBackgroundState(false);
+            SetDialogBackgroundState(isOpen: false);
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             await _composition.DisposeAsync();
         }
@@ -128,7 +130,7 @@ namespace Native.Shell
 
         void OpenNowPlaying()
         {
-            if (!_viewModel.Player.HasCurrentTrack || NowPlayingHost.Content is not null)
+            if (!_viewModel.Player.HasCurrentTrack || NowPlayingHost.Content != null)
                 return;
 
             var page = new NowPlayingPage { DataContext = _viewModel };
@@ -141,7 +143,8 @@ namespace Native.Shell
 
         void CloseNowPlaying()
         {
-            if (NowPlayingHost.Content is not NowPlayingPage page)
+            var page = NowPlayingHost.Content as NowPlayingPage;
+            if (page == null)
                 return;
 
             page.CloseRequested -= CloseNowPlaying;
@@ -187,19 +190,20 @@ namespace Native.Shell
             var isDesktop = Bounds.Width > 1024;
             var isCompact = Bounds.Width <= 600;
             var hasPlayer = _viewModel.Player.HasCurrentTrack;
-            var isFullScreenQueue = _isFullScreenQueue || NowPlayingHost.Content is not null;
+            var isFullScreenQueue = _isFullScreenQueue || NowPlayingHost.Content != null;
 
             if (_isFullScreenQueue && isDesktop)
             {
                 _isFullScreenQueue = false;
-                isFullScreenQueue = NowPlayingHost.Content is not null;
+                isFullScreenQueue = NowPlayingHost.Content != null;
                 _isQueueOpen = true;
                 FullscreenQueue.IsVisible = false;
             }
 
+            var uploadPage = PageHost.Content as UploadPage;
             var fullScreenEditor = !isDesktop
                 && (_navigation.CurrentRoute == NativeRoute.AlbumEditor
-                    || PageHost.Content is UploadPage { HasFiles: true });
+                    || (uploadPage != null && uploadPage.HasFiles));
             var queueOpen = isDesktop && _isQueueOpen && hasPlayer && _viewModel.IsSignedIn && !isFullScreenQueue;
 
             RootGrid.ColumnDefinitions[0].Width = isDesktop ? new GridLength(288) : new GridLength(0);
@@ -230,7 +234,8 @@ namespace Native.Shell
 
         void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName is nameof(PlayerViewModel.HasCurrentTrack) or nameof(MusifyViewModel.IsSignedIn))
+            if (eventArgs.PropertyName == nameof(PlayerViewModel.HasCurrentTrack)
+                || eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn))
             {
                 UpdateLayoutMode();
             }

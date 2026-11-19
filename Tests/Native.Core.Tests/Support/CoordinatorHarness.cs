@@ -57,7 +57,7 @@ namespace Native.Core.Tests.Support
 
         /// <summary>Creates a playable catalog row. Its status controls whether the coordinator will play it.</summary>
         public static TrackViewModel Row(int id, string status, double duration) =>
-            new(
+            new TrackViewModel(
                 TestData.Track(id, owner: "owner", title: null) with { AudioStatus = status, Duration = duration },
                 _ => Task.CompletedTask,
                 _ => Task.CompletedTask,
@@ -70,8 +70,8 @@ namespace Native.Core.Tests.Support
         public async ValueTask DisposeAsync() => await Coordinator.DisposeAsync();
 
         static TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
-            new(new Track(track.Id, track.Title, track.Artist, "Completed", track.DurationSeconds, 0, DateTime.UnixEpoch,
-                    DateTime.UnixEpoch, track.ArtistUserId, [], false),
+            new TrackViewModel(new Track(track.Id, track.Title, track.Artist, "Completed", track.DurationSeconds, 0, DateTime.UnixEpoch,
+                    DateTime.UnixEpoch, track.ArtistUserId, [], IsExplicit: false),
                 _ => Task.CompletedTask, _ => Task.CompletedTask, queueEntryId: entry.Id,
                 selectQueueEntry: _ => Task.CompletedTask, canSelectQueueEntry: () => true, isLiked: false, coverUrl: null);
     }

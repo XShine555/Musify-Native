@@ -40,7 +40,7 @@ namespace Native.VisualTests.Shell
 
             fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
             var collectionHost = view.FindControl<ContentControl>("PageHost")!;
-            if (collectionHost.Content is not Native.Features.Collections.CollectionDetailPage ||
+            if ((collectionHost.Content as Native.Features.Collections.CollectionDetailPage) == null ||
                 !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
             {
                 throw new InvalidOperationException(
@@ -52,7 +52,7 @@ namespace Native.VisualTests.Shell
                 VerifyListViewport(view, "CollectionScroll", 0);
 
             fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
-            if (view.FindControl<ContentControl>("DialogHost")!.Content is not Native.Features.Editors.PlaylistEditorPage)
+            if ((view.FindControl<ContentControl>("DialogHost")!.Content as Native.Features.Editors.PlaylistEditorPage) == null)
                 throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
             VisualHarness.Capture(window, outputDirectory, $"native-playlist-editor-{width}");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
@@ -121,7 +121,7 @@ namespace Native.VisualTests.Shell
                 VerifyListViewport(view, "ReviewScroll", 80);
             var editFile = uploadPage.GetVisualDescendants()
                 .OfType<Button>()
-                .First(button => button.Tag is UploadDraftViewModel
+                .First(button => (button.Tag as UploadDraftViewModel) != null
                     && button.IsEffectivelyVisible
                     && (width <= 1024
                         ? button.Classes.Contains("draft-mobile-main")

@@ -9,7 +9,7 @@ namespace Native.Core.Tests.Authentication
 {
     public sealed class AuthRedirectFixture : ScenarioFixture
     {
-        static readonly NativeAuthOptions _options = new(
+        static readonly NativeAuthOptions _options = new NativeAuthOptions(
             new Uri("https://idp.test/"),
             "native-client",
             new Uri("http://127.0.0.1:17453/callback"),
@@ -34,18 +34,20 @@ namespace Native.Core.Tests.Authentication
                 {
                     Query = $"code=authorization-code&state={Uri.EscapeDataString(query["state"])}"
                 };
+
                 return Task.FromResult(callback.Uri);
             });
+
             var service = new AuthenticationService(httpClient, _options, store, redirectFlow);
             var changeCount = 0;
             service.CurrentUserChanged += (_, _) => changeCount++;
 
             await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(service.CurrentUser is { Id: "user-1" } && changeCount == 1, "Valid redirect completes sign-in");
+            Check(service.CurrentUser?.Id == "user-1" && changeCount == 1, "Valid redirect completes sign-in");
             Check(redirectFlow.Timeout == TimeSpan.FromMinutes(5),
                 "Redirect flow receives the existing five-minute timeout");
-            Check(handler.TokenRequest is not null, "Authorization code reaches the token endpoint");
+            Check(handler.TokenRequest != null, "Authorization code reaches the token endpoint");
 
             var tokenRequest = ParseForm(handler.TokenRequest ?? string.Empty);
             Check(tokenRequest.GetValueOrDefault("grant_type") == "authorization_code" &&
@@ -75,6 +77,7 @@ namespace Native.Core.Tests.Authentication
                     Query = $"code=authorization-code&state={Uri.EscapeDataString(state)}"
                 }.Uri);
             });
+
             Check(await IsRejectedBeforeTokenExchangeAsync(wrongStateFlow),
                 "Callback with mismatched state is rejected before token exchange");
 
@@ -86,6 +89,7 @@ namespace Native.Core.Tests.Authentication
                     Query = $"code=authorization-code&state={Uri.EscapeDataString(state)}"
                 }.Uri);
             });
+
             Check(await IsRejectedBeforeTokenExchangeAsync(wrongRedirectFlow),
                 "Callback with mismatched redirect is rejected before token exchange");
         }
@@ -101,7 +105,7 @@ namespace Native.Core.Tests.Authentication
             }
             catch (InvalidOperationException)
             {
-                return handler.TokenRequest is null;
+                return handler.TokenRequest == null;
             }
 
             return false;
@@ -114,6 +118,7 @@ namespace Native.Core.Tests.Authentication
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
                 return _options.RedirectUri;
             });
+
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
             var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null);
@@ -125,7 +130,7 @@ namespace Native.Core.Tests.Authentication
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
-                canceledWithoutExchange = handler.TokenRequest is null;
+                canceledWithoutExchange = handler.TokenRequest == null;
             }
 
             Check(canceledWithoutExchange, "Cancellation during redirect does not exchange a token");

@@ -26,7 +26,7 @@ namespace Native.Platforms.Desktop
 
         const string Label = "Musify session";
 
-        static readonly SemaphoreSlim _gate = new(1, 1);
+        static readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
 
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
@@ -149,7 +149,8 @@ namespace Native.Platforms.Desktop
 
                 return operation(new SecretContext(schema, hashTable));
             }
-            catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
+            catch (Exception exception)
+                when ((exception as DllNotFoundException) != null || (exception as EntryPointNotFoundException) != null)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Musify libsecret session store unavailable: {exception.GetType().Name}");

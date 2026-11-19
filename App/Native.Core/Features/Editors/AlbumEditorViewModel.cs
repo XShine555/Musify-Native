@@ -31,7 +31,7 @@ namespace Native.Core.Features.Editors
             _library = library;
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !_isSaving);
             MobileSubmitCommand = new AsyncRelayCommand(SubmitMobileStepAsync);
-            MobileBackCommand = new RelayCommand(() => SetChoosingSongs(false));
+            MobileBackCommand = new RelayCommand(() => SetChoosingSongs(choosing: false));
         }
 
         public IAsyncRelayCommand SaveCommand { get; }
@@ -100,7 +100,7 @@ namespace Native.Core.Features.Editors
             }
         }
 
-        public bool ShowCoverHint => CoverAsset is null;
+        public bool ShowCoverHint => CoverAsset == null;
 
         public bool IsSaving
         {
@@ -128,7 +128,7 @@ namespace Native.Core.Features.Editors
         {
             Title = Description = ReleaseYearText = string.Empty;
             SongSearchText = string.Empty;
-            SetChoosingSongs(false);
+            SetChoosingSongs(choosing: false);
             CoverAsset = null;
             ValidationMessage = string.Empty;
         }
@@ -176,7 +176,7 @@ namespace Native.Core.Features.Editors
             if (IsChoosingSongs)
                 return SaveCommand.ExecuteAsync(null);
 
-            SetChoosingSongs(true);
+            SetChoosingSongs(choosing: true);
 
             return Task.CompletedTask;
         }
@@ -206,7 +206,7 @@ namespace Native.Core.Features.Editors
                 return;
 
             var coverAsset = CoverAsset;
-            if (coverAsset is null)
+            if (coverAsset == null)
             {
                 ValidationMessage = "Choose a cover image to create an album.";
                 return;
@@ -215,7 +215,7 @@ namespace Native.Core.Features.Editors
             int? releaseYear = null;
             if (!string.IsNullOrWhiteSpace(ReleaseYearText))
             {
-                if (!int.TryParse(ReleaseYearText, out var year) || year is < 1900 or > 2100)
+                if (!int.TryParse(ReleaseYearText, out var year) || year < 1900 || year > 2100)
                 {
                     ValidationMessage = "Enter a release year between 1900 and 2100.";
                     return;

@@ -12,14 +12,14 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var track = await Api.Uploads.UploadTrackAsync(request, lease.Token).ConfigureAwait(false);
+            var track = await Api.Uploads.UploadTrackAsync(request, lease.Token);
             lease.ThrowIfStale();
 
             var page = await Api.Tracks.GetUserTracksAsync(
                 lease.UserId!,
                 1,
                 LibraryPageLoader.PageSize,
-                lease.Token).ConfigureAwait(false);
+                lease.Token);
             lease.ThrowIfStale();
 
             Library.UpdateOwnedTracksUnderLease(lease, page.Items);
@@ -31,10 +31,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var track = await Api.Tracks.ChangeTrackAsync(trackId, request, lease.Token).ConfigureAwait(false);
+            var track = await Api.Tracks.ChangeTrackAsync(trackId, request, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
 
             return track;
         }
@@ -51,19 +51,19 @@ namespace Native.Core.State.Library
                 lease,
                 picture,
                 content,
-                Api.Uploads.ReserveTrackPictureAsync).ConfigureAwait(false);
+                Api.Uploads.ReserveTrackPictureAsync);
             lease.ThrowIfStale();
 
-            await Api.Tracks.ChangeTrackAsync(trackId, request, lease.Token).ConfigureAwait(false);
+            await Api.Tracks.ChangeTrackAsync(trackId, request, lease.Token);
             lease.ThrowIfStale();
 
             var track = await Api.Tracks.ChangeTrackImageAsync(
                 trackId,
                 new ChangeTrackImageRequest(reservation.IntentId),
-                lease.Token).ConfigureAwait(false);
+                lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
 
             return track;
         }
@@ -72,10 +72,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            await Api.Tracks.DeleteTrackAsync(trackId, lease.Token).ConfigureAwait(false);
+            await Api.Tracks.DeleteTrackAsync(trackId, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
         }
     }
 }

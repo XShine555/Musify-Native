@@ -32,7 +32,7 @@ namespace Native.Core.Tests.Library
                 requireSignedIn: false);
             var error = await store.RefreshAsync(lease);
 
-            Check(error is null && store.Snapshot.IsLoaded && store.Snapshot.AccountId is null &&
+            Check(error == null && store.Snapshot.IsLoaded && store.Snapshot.AccountId == null &&
                   store.Snapshot.OwnedTracks.Count == 0 && store.Snapshot.FavoriteTracks.Count == 0,
                 "An unconfigured anonymous library publishes an empty snapshot without an API client");
 
@@ -89,8 +89,8 @@ namespace Native.Core.Tests.Library
                     return Task.FromResult(failAlbums
                         ? TestResponses.Empty(HttpStatusCode.ServiceUnavailable)
                         : TestResponses.Page<Album>([album], totalCount: null, pageNumber: 1, hasNextPage: false));
-                if (path.EndsWith("/tracks", StringComparison.Ordinal) && failPlaylistDetails is { } failedId &&
-                    path.Contains(failedId.ToString("D"), StringComparison.Ordinal))
+                if (path.EndsWith("/tracks", StringComparison.Ordinal) && failPlaylistDetails != null &&
+                    path.Contains(failPlaylistDetails.Value.ToString("D"), StringComparison.Ordinal))
                     return Task.FromResult(TestResponses.Empty(HttpStatusCode.ServiceUnavailable));
                 if (path.EndsWith("/tracks", StringComparison.Ordinal))
                     return Task.FromResult(TestResponses.Page<Track>([], totalCount: 7, pageNumber: 1, hasNextPage: false));
@@ -107,7 +107,7 @@ namespace Native.Core.Tests.Library
             var error = await store.RefreshAsync(lease);
             var snapshot = store.Snapshot;
 
-            Check(error is null, "Complete library refresh has no section error");
+            Check(error == null, "Complete library refresh has no section error");
             Check(snapshot.OwnedTracks.Select(track => track.Id).SequenceEqual([owned.Id]),
                 "Owned tracks exclude coauthored tracks with another owner");
             Check(snapshot.FavoriteTracks.Select(track => track.Id).SequenceEqual([firstFavorite.Id, secondFavorite.Id]),
@@ -119,13 +119,13 @@ namespace Native.Core.Tests.Library
             failAlbums = true;
             var partialError = await store.RefreshAsync(lease);
 
-            Check(partialError is AggregateException && store.Snapshot.Albums.Single().Id == album.Id,
+            Check((partialError as AggregateException) != null && store.Snapshot.Albums.Single().Id == album.Id,
                 "A failed album endpoint reports partial failure and preserves the same-account album section");
 
             failPlaylistEndpoint = true;
             var playlistEndpointError = await store.RefreshAsync(lease);
 
-            Check(playlistEndpointError is AggregateException
+            Check((playlistEndpointError as AggregateException) != null
                   && store.Snapshot.Playlists.Single().Playlist.Id == playlist.Id,
                 "A failed playlist endpoint preserves the same-account playlist section");
 
@@ -134,7 +134,7 @@ namespace Native.Core.Tests.Library
             failPlaylistDetails = playlist.Id;
             var detailError = await store.RefreshAsync(lease);
 
-            Check(detailError is AggregateException && store.Snapshot.Playlists.Select(item => item.Playlist.Id)
+            Check((detailError as AggregateException) != null && store.Snapshot.Playlists.Select(item => item.Playlist.Id)
                       .SequenceEqual([secondPlaylist.Id]),
                 "A playlist whose detail request fails is omitted while other refreshed summaries remain");
 

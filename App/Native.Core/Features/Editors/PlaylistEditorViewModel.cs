@@ -63,7 +63,7 @@ namespace Native.Core.Features.Editors
             set => Visibility = value ? PlaylistVisibility.Public : PlaylistVisibility.Private;
         }
 
-        public bool IsEditing => _library.SelectedCollection?.Playlist is not null;
+        public bool IsEditing => _library.SelectedCollection?.Playlist != null;
 
         public string DialogTitle => IsEditing ? "Edit playlist" : "Create playlist";
 
@@ -82,9 +82,9 @@ namespace Native.Core.Features.Editors
             }
         }
 
-        public bool ShowExistingCover => IsEditing && CoverAsset is null;
+        public bool ShowExistingCover => IsEditing && CoverAsset == null;
 
-        public bool ShowCoverHint => !IsEditing && CoverAsset is null;
+        public bool ShowCoverHint => !IsEditing && CoverAsset == null;
 
         public bool IsSaving
         {
@@ -154,10 +154,12 @@ namespace Native.Core.Features.Editors
             IsSaving = true;
             try
             {
-                if (_library.SelectedCollection?.Playlist is { } playlist)
+                var playlist = _library.SelectedCollection?.Playlist;
+
+                if (playlist != null)
                 {
                     var request = new ChangePlaylistRequest(name, description, visibility);
-                    if (CoverAsset is null)
+                    if (CoverAsset == null)
                     {
                         await _library.ChangePlaylistAsync(playlist.Id, request, token: CancellationToken.None);
                     }
@@ -173,7 +175,7 @@ namespace Native.Core.Features.Editors
                             token: CancellationToken.None);
                     }
                 }
-                else if (CoverAsset is null)
+                else if (CoverAsset == null)
                 {
                     await _library.CreatePlaylistAsync(
                         new PlaylistWriteRequest(name, description, visibility, null),

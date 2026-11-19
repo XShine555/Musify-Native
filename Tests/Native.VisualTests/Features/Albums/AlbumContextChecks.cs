@@ -61,10 +61,10 @@ namespace Native.VisualTests.Features.Albums
                                   button.Classes.Contains("library-gallery-card"));
 
             Click(window, card);
-            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
+            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
                 "Clicking an album card opens its actions menu without navigating to album details");
             var contextMenu = card.ContextMenu;
-            Check(contextMenu is { IsOpen: true }, "Clicking an album card opens its context menu");
+            Check(contextMenu != null && contextMenu.IsOpen, "Clicking an album card opens its context menu");
 
             var menuItems = Flatten(contextMenu!.Items).ToArray();
             var menuSamples = CaptureMenuStyles(contextMenu, menuItems);
@@ -126,7 +126,7 @@ namespace Native.VisualTests.Features.Albums
             menuTopLevel.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             VisualHarness.Pump(window);
             Check(!contextMenu.IsOpen, "Escape closes the album context menu");
-            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
+            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
                 "Escape leaves the user on the album gallery");
             Check(fixture.ViewModel.Library.SelectedCollection == null,
                 "Opening and dismissing an album menu does not open an album collection");
@@ -134,7 +134,7 @@ namespace Native.VisualTests.Features.Albums
 
             Click(window, card);
             var reopenedMenu = card.ContextMenu;
-            Check(reopenedMenu is { IsOpen: true }, "The album menu can be reopened for the supported action");
+            Check(reopenedMenu != null && reopenedMenu.IsOpen, "The album menu can be reopened for the supported action");
             var addToPlaylist = Flatten(reopenedMenu!.Items)
                 .Single(item => MenuHeaderText(item) == "Añadir álbum a una playlist");
             var playlist = fixture.ViewModel.Library.Playlists.First(item => item.Playlist != null).Playlist!;
@@ -187,7 +187,7 @@ namespace Native.VisualTests.Features.Albums
             Wait(window, () => fixture.AlbumPlaylistWrites.Count == 1 && !fixture.ViewModel.IsLoading);
             Check(fixture.AlbumPlaylistWrites.Single() == new AlbumPlaylistWrite(playlist.Id, album.Id),
                 "Adding an album calls the fixture's playlist-album endpoint with the selected IDs");
-            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
+            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
                 "Adding an album to a playlist leaves the album gallery open");
 
             window.Close();
@@ -229,14 +229,14 @@ namespace Native.VisualTests.Features.Albums
                 var textBlock = item.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
                 var presenter = item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
                 var rowBorder = item.GetVisualDescendants().OfType<Border>().FirstOrDefault();
-                var iconKind = item.Icon is MusifyIcon icon ? icon.Kind : null;
+                var iconKind = (item.Icon as MusifyIcon)?.Kind;
                 samples.Add(new MenuStyleSample("MenuItem", text, null,
                     textBlock == null ? null : ColorOf(textBlock.Foreground),
                     presenter == null ? null : ColorOf(presenter.Foreground),
                     rowBorder == null ? null : ColorOf(rowBorder.Background),
                     EffectiveOpacity(item), textBlock?.FontSize ?? 0,
                     item.Bounds.Height, item.Bounds.Width, iconKind,
-                    item.Icon is MusifyIcon menuIcon ? menuIcon.Size : null,
+                    (item.Icon as MusifyIcon)?.Size,
                     textBlock?.TextTrimming.ToString()));
             }
 
@@ -274,7 +274,7 @@ namespace Native.VisualTests.Features.Albums
             {
                 FocusedElement = focused?.GetType().Name,
                 FocusedName = (focused as Control)?.Name,
-                FocusedIsMenuItem = focused is MenuItem,
+                FocusedIsMenuItem = (focused as MenuItem) != null,
                 MenuOpen = menu.IsOpen,
                 MenuIsFocused = menu.IsFocused,
                 MenuTopLevelType = topLevel?.GetType().Name,
@@ -390,6 +390,7 @@ namespace Native.VisualTests.Features.Albums
                 Thread.Sleep(5);
             }
             while (Environment.TickCount64 - started < 5000);
+
             throw new InvalidOperationException("Album context fixture did not finish loading.");
         }
 

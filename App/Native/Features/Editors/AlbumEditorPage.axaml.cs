@@ -58,13 +58,17 @@ namespace Native.Features.Editors
 
         void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
+            var track = (sender as Button)?.Tag as TrackViewModel;
+            var viewModel = DataContext as LibraryViewModel;
+            if (track != null && viewModel != null)
                 viewModel.Editor.Album.AddSong(track);
         }
 
         void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { Tag: TrackViewModel track } && DataContext is LibraryViewModel viewModel)
+            var track = (sender as Button)?.Tag as TrackViewModel;
+            var viewModel = DataContext as LibraryViewModel;
+            if (track != null && viewModel != null)
                 viewModel.Editor.Album.RemoveSong(track);
         }
 
@@ -75,9 +79,12 @@ namespace Native.Features.Editors
 
         async Task ChooseCoverAsync()
         {
-            if (FilePickerService is not { } filePicker)
+            var filePicker = FilePickerService;
+            if (filePicker == null)
                 return;
-            if (DataContext is not LibraryViewModel viewModel)
+
+            var viewModel = DataContext as LibraryViewModel;
+            if (viewModel == null)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -85,16 +92,17 @@ namespace Native.Features.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                if (await filePicker.PickImageAsync(
-                        ImagePickerPurpose.AlbumCover,
-                        pickerCancellation.Token) is { } selectedAsset
+                var selectedAsset = await filePicker.PickImageAsync(
+                    ImagePickerPurpose.AlbumCover,
+                    pickerCancellation.Token);
+                if (selectedAsset != null
                     && !pickerCancellation.IsCancellationRequested
-                    && TopLevel.GetTopLevel(this) is not null)
+                    && TopLevel.GetTopLevel(this) != null)
                 {
                     await using var stream = await selectedAsset.OpenRead();
                     var preview = new Bitmap(stream);
 
-                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null)
+                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
                     {
                         preview.Dispose();
                         return;

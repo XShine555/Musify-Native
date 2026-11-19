@@ -13,9 +13,9 @@ namespace Native.Shared.Components
     public sealed class GenrePicker : UserControl
     {
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
-            new(genre => DisplayName(genre ?? string.Empty));
+            new FuncValueConverter<string, string>(genre => DisplayName(genre ?? string.Empty));
 
-        readonly WrapPanel _panel = new() { Orientation = Orientation.Horizontal };
+        readonly WrapPanel _panel = new WrapPanel { Orientation = Orientation.Horizontal };
 
         readonly List<string> _selected = [];
 
@@ -101,7 +101,8 @@ namespace Native.Shared.Components
             }
 
             object addContent = IconOnly ? new MusifyIcon { Kind = "Plus", Size = 16 } : "+ Add";
-            if (addContent is MusifyIcon plusIcon)
+            var plusIcon = addContent as MusifyIcon;
+            if (plusIcon != null)
                 plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
 
             var add = new Button

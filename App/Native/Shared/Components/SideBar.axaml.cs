@@ -32,24 +32,28 @@ namespace Native.Shared.Components
 
             foreach (var button in NavigationStack.GetVisualDescendants().OfType<Button>())
             {
-                var isActive = button.Tag is NativeRoute destination && destination == page;
+                var isActive = (button.Tag as NativeRoute?) == page;
                 button.Classes.Set("active", isActive);
-                if (button.GetVisualDescendants().OfType<NavigationIcon>().FirstOrDefault() is { } icon)
+
+                var icon = button.GetVisualDescendants().OfType<NavigationIcon>().FirstOrDefault();
+                if (icon != null)
                     icon.IsActive = isActive;
             }
         }
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { Tag: NativeRoute destination })
+            var destination = (sender as Button)?.Tag as NativeRoute?;
+            if (destination != null)
             {
-                PageRequested?.Invoke(destination);
+                PageRequested?.Invoke(destination.Value);
             }
         }
 
         void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { Tag: Native.Core.ViewModels.CollectionViewModel collection })
+            var collection = (sender as Button)?.Tag as Native.Core.ViewModels.CollectionViewModel;
+            if (collection != null)
             {
                 collection.OpenCommand.Execute(null);
             }

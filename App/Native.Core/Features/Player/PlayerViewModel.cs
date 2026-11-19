@@ -16,7 +16,7 @@ namespace Native.Core.Features.Player
 
             PlayPauseCommand = new Native.Core.Shared.AsyncRelayCommand(
                 () => _playback.TogglePlaybackAsync(),
-                () => _playback.CurrentTrack is not null && _playback.CanControlPlayback);
+                () => _playback.CurrentTrack != null && _playback.CanControlPlayback);
             PreviousCommand = new Native.Core.Shared.AsyncRelayCommand(
                 () => _playback.PlayPreviousAsync(),
                 () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);

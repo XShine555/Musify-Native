@@ -136,7 +136,7 @@ namespace Native.Core.Features.Library
         {
             var existing = current.FirstOrDefault(item => item.Playlist?.Id == summary.Playlist.Id);
 
-            return existing?.Playlist is { } playlist && SamePlaylist(playlist, summary.Playlist) &&
+            return existing?.Playlist != null && SamePlaylist(existing.Playlist, summary.Playlist) &&
                 existing.TrackCount == summary.TrackCount ? existing : CreatePlaylist(summary.Playlist, summary.TrackCount);
         }
 
@@ -145,8 +145,8 @@ namespace Native.Core.Features.Library
             var existing = current.FirstOrDefault(item => item.Album?.Id == album.Id);
             var artistName = _artistForOwner(album.OwnerUserId) ?? string.Empty;
 
-            return existing?.Album is { } currentAlbum
-                && SameAlbum(currentAlbum, album)
+            return existing?.Album != null
+                && SameAlbum(existing.Album, album)
                 && existing.ArtistName == artistName
                 ? existing
                 : CreateAlbum(album);

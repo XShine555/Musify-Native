@@ -21,18 +21,18 @@ namespace Native.Core.State.Library
             bool includeAlbums)
         {
             var errors = new List<Exception>();
-            if (includeFavorites && FavoriteTracksError is not null)
+            if (includeFavorites && FavoriteTracksError != null)
                 errors.Add(FavoriteTracksError);
-            if (includeOwnedTracks && OwnedTracksError is not null)
+            if (includeOwnedTracks && OwnedTracksError != null)
                 errors.Add(OwnedTracksError);
             if (includePlaylists)
             {
                 errors.AddRange(PlaylistDetailsErrors);
-                if (PlaylistEndpointError is not null)
+                if (PlaylistEndpointError != null)
                     errors.Add(PlaylistEndpointError);
             }
 
-            if (includeAlbums && AlbumsError is not null)
+            if (includeAlbums && AlbumsError != null)
                 errors.Add(AlbumsError);
 
             return errors.Count == 0

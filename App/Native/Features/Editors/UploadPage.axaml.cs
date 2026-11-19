@@ -39,14 +39,15 @@ namespace Native.Features.Editors
         public UploadPage()
         {
             InitializeComponent();
-            UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new()));
+            UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
             DataContextChanged += (_, _) => AttachViewModel();
             SizeChanged += (_, _) => UpdateResponsiveLayout();
             DraftItems.LayoutUpdated += (_, _) => PrepareRows();
 
             EditorGenres.SelectionChanged += (_, _) =>
             {
-                if (Vm is { } viewModel)
+                var viewModel = Vm;
+                if (viewModel != null)
                     viewModel.Editor.Tags = EditorGenres.SelectedGenres;
             };
 
@@ -68,7 +69,8 @@ namespace Native.Features.Editors
 
         void AttachViewModel()
         {
-            if (Vm is not { } viewModel)
+            var viewModel = Vm;
+            if (viewModel == null)
                 return;
 
             viewModel.Batch.PropertyChanged += (_, _) => RefreshLayout();
@@ -167,13 +169,13 @@ namespace Native.Features.Editors
                         || control.Classes.Contains("draft-mobile-background"))
                         control.IsVisible = compact;
                     if (control.Classes.Contains("draft-mobile-remove"))
-                        control.IsVisible = compact && control.DataContext is UploadDraftViewModel { Stage: "Error" };
-                    if (control is Button && control.Classes.Contains("upload-cover"))
+                        control.IsVisible = compact && (control.DataContext as UploadDraftViewModel)?.Stage == "Error";
+                    if ((control as Button) != null && control.Classes.Contains("upload-cover"))
                         control.Margin = new Thickness(compact ? 12 : coverInset, 0, 0, 0);
                     if (!compact
                         && (control.Classes.Contains("draft-author")
                             || control.Classes.Contains("draft-status")
-                            || control is GenrePicker))
+                            || (control as GenrePicker) != null))
                         control.Margin = new Thickness(
                             metaInset,
                             control.Margin.Top,
@@ -183,16 +185,16 @@ namespace Native.Features.Editors
                         || control.Classes.Contains("draft-author")
                         || control.Classes.Contains("draft-status")
                         || control.Classes.Contains("draft-actions")
-                        || control is GenrePicker)
+                        || (control as GenrePicker) != null)
                         control.IsVisible = !compact;
                 }
             }
 
-            if (!compact
-                && DraftItems
-                    .GetVisualDescendants()
-                    .OfType<Grid>()
-                    .FirstOrDefault(grid => grid.Classes.Contains("upload-row")) is { } firstRow)
+            var firstRow = DraftItems
+                .GetVisualDescendants()
+                .OfType<Grid>()
+                .FirstOrDefault(grid => grid.Classes.Contains("upload-row"));
+            if (!compact && firstRow != null)
             {
                 for (var index = 0; index < 6; index++)
                     TableHeader.ColumnDefinitions[index].Width = firstRow.ColumnDefinitions[index].Width;
@@ -206,7 +208,8 @@ namespace Native.Features.Editors
         {
             _detached = false;
 
-            if (Vm is { } viewModel)
+            var viewModel = Vm;
+            if (viewModel != null)
                 await viewModel.Library.LoadAvailableGenresAsync();
 
             PrepareRows();
@@ -214,12 +217,14 @@ namespace Native.Features.Editors
 
         void PrepareRows()
         {
-            if (Vm is not { } viewModel)
+            var viewModel = Vm;
+            if (viewModel == null)
                 return;
 
             foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
             {
-                if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker))
+                var draft = picker.Tag as UploadDraftViewModel;
+                if (draft == null || !_preparedPickers.Add(picker))
                     continue;
                 picker.SetOptions(viewModel.Library.AvailableGenres);
                 picker.SetSelected(draft.Tags);
@@ -230,15 +235,19 @@ namespace Native.Features.Editors
                 .GetVisualDescendants()
                 .OfType<Image>()
                 .Where(image => image.Classes.Contains("draft-cover-preview")))
-                if (image.DataContext is UploadDraftViewModel draft && _previews.TryGetValue(draft, out var bitmap))
+            {
+                var draft = image.DataContext as UploadDraftViewModel;
+                if (draft != null && _previews.TryGetValue(draft, out var bitmap))
                     image.Source = bitmap;
+            }
 
             foreach (var status in DraftItems
                 .GetVisualDescendants()
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("draft-status")))
             {
-                var tone = status.DataContext is UploadDraftViewModel draft
+                var draft = status.DataContext as UploadDraftViewModel;
+                var tone = draft != null
                     ? draft.Stage == "Error"
                         ? "error"
                         : draft.Stage == "Processing"
@@ -261,7 +270,9 @@ namespace Native.Features.Editors
 
         async Task ChooseAudioAsync()
         {
-            if (Vm is not { } viewModel || viewModel.Batch.IsBusy || FilePickerService is not { } filePicker)
+            var viewModel = Vm;
+            var filePicker = FilePickerService;
+            if (viewModel == null || viewModel.Batch.IsBusy || filePicker == null)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -295,7 +306,8 @@ namespace Native.Features.Editors
 
         async Task ChooseCoverAsync(UploadDraftViewModel draft)
         {
-            if (!draft.IsEditable || Vm?.Batch.IsBusy == true || FilePickerService is not { } filePicker)
+            var filePicker = FilePickerService;
+            if (!draft.IsEditable || Vm?.Batch.IsBusy == true || filePicker == null)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -304,7 +316,7 @@ namespace Native.Features.Editors
             try
             {
                 var asset = await filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
-                if (asset is null || _detached || pickerCancellation.IsCancellationRequested)
+                if (asset == null || _detached || pickerCancellation.IsCancellationRequested)
                     return;
 
                 await using var stream = await asset.OpenRead();
@@ -316,7 +328,8 @@ namespace Native.Features.Editors
                     return;
                 }
 
-                if (Vm is { } viewModel && ReferenceEquals(viewModel.Editor.Draft, draft))
+                var viewModel = Vm;
+                if (viewModel != null && ReferenceEquals(viewModel.Editor.Draft, draft))
                 {
                     EditorCoverPreview.Source = bitmap;
                     _editorPreview?.Dispose();
@@ -359,7 +372,8 @@ namespace Native.Features.Editors
                 return;
             }
 
-            if (sender is Control { Tag: UploadDraftViewModel draft })
+            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
+            if (draft != null)
                 await ChooseCoverAsync(draft);
         }
 
@@ -370,15 +384,16 @@ namespace Native.Features.Editors
 
         async Task ChooseEditorCoverAsync()
         {
-            if (Vm?.Editor.Draft is { } draft)
+            var draft = Vm?.Editor.Draft;
+            if (draft != null)
                 await ChooseCoverAsync(draft);
         }
 
         void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Control { Tag: UploadDraftViewModel draft }
-                || Vm is not { } viewModel
-                || !viewModel.OpenEditor(draft))
+            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
+            var viewModel = Vm;
+            if (draft == null || viewModel == null || !viewModel.OpenEditor(draft))
                 return;
 
             EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
@@ -390,10 +405,16 @@ namespace Native.Features.Editors
 
         void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (Vm is not { } viewModel || !viewModel.Editor.TrySave() || viewModel.Editor.Draft is not { } draft)
+            var viewModel = Vm;
+            if (viewModel == null || !viewModel.Editor.TrySave())
                 return;
 
-            if (_editorPreview is { } preview)
+            var draft = viewModel.Editor.Draft;
+            if (draft == null)
+                return;
+
+            var preview = _editorPreview;
+            if (preview != null)
             {
                 if (_previews.Remove(draft, out var previous))
                     previous.Dispose();
@@ -410,19 +431,23 @@ namespace Native.Features.Editors
 
         void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Control { Tag: UploadDraftViewModel draft })
+            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
+            if (draft != null)
                 Vm?.RequestRemoval(draft);
         }
 
         void OnRemoveEditorClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (Vm is { Editor.Draft: { } draft } viewModel)
+            var viewModel = Vm;
+            var draft = viewModel?.Editor.Draft;
+            if (viewModel != null && draft != null)
                 viewModel.RequestRemoval(draft);
         }
 
         void OnRemoveConfirmed(object? sender, EventArgs eventArgs)
         {
-            if (Vm?.ConfirmRemoval() is not { } removed)
+            var removed = Vm?.ConfirmRemoval();
+            if (removed == null)
                 return;
 
             if (_previews.Remove(removed, out var preview))

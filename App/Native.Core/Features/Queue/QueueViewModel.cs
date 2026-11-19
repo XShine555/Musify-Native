@@ -17,7 +17,7 @@ namespace Native.Core.Features.Queue
 
             RemoveQueueEntryCommand = new AsyncParameterCommand<TrackViewModel>(
                 track => _playback.RemoveQueueEntryAsync(track),
-                track => track.QueueEntryId is not null && _playback.CanControlPlayback);
+                track => track.QueueEntryId != null && _playback.CanControlPlayback);
             MoveQueueEntryCommand = new AsyncParameterCommand<QueueEntryMoveRequest>(
                 request => _playback.MoveQueueEntryAsync(request),
                 _ => _playback.CanControlPlayback);

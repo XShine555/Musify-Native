@@ -47,7 +47,7 @@ namespace Native.Core.ViewModels
 
         Task? _disposeTask;
 
-        readonly object _disposeLock = new();
+        readonly object _disposeLock = new object();
 
         public MusifyViewModel(
             MusifyApiClient? api,
@@ -102,8 +102,8 @@ namespace Native.Core.ViewModels
                 () => ErrorMessage,
                 PlayTrackAsync,
                 PlayCollectionAsync,
-                ownerId => profileViewModel?.ProfileUser is { } user && user.Id == ownerId
-                    ? user.Name
+                ownerId => profileViewModel?.ProfileUser != null && profileViewModel.ProfileUser.Id == ownerId
+                    ? profileViewModel.ProfileUser.Name
                     : _session.CurrentUser?.Id == ownerId ? AccountName : null,
                 PlayFavoritesAsync,
                 () => IsLoading);
@@ -143,10 +143,10 @@ namespace Native.Core.ViewModels
             Results = new SearchResultsViewModel(Search, () => HasError);
             Results.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
 
-            SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading && _api is not null);
+            SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading && _api != null);
             LoadMoreCommand = new AsyncRelayCommand(
                 LoadMoreAsync,
-                () => !IsLoading && _api is not null && _hasMoreSearchResults);
+                () => !IsLoading && _api != null && _hasMoreSearchResults);
             RefreshCommand = new AsyncRelayCommand(
                 () => RefreshAsync(cancellationToken: CancellationToken.None),
                 () => !IsLoading);
@@ -169,7 +169,7 @@ namespace Native.Core.ViewModels
                 PlayCollectionAsync,
                 Playback.PlayTracksAsync,
                 Playback.StartRemotePlaybackAsync,
-                _remoteQueue is not null,
+                _remoteQueue != null,
                 _session,
                 SignInCommand,
                 ExploreCommand);
@@ -227,7 +227,7 @@ namespace Native.Core.ViewModels
 
         public bool HasExploreTracks => ExploreTracks.Count > 0;
 
-        public bool IsSignedIn => _session.CurrentUser is not null;
+        public bool IsSignedIn => _session.CurrentUser != null;
 
         public string? CurrentAccountId => _session.AccountId;
 
@@ -261,7 +261,7 @@ namespace Native.Core.ViewModels
 
         public async Task InitializeAsync(CancellationToken cancellationToken)
         {
-            if (_api is null)
+            if (_api == null)
                 return;
 
             ClearError();
@@ -270,7 +270,7 @@ namespace Native.Core.ViewModels
 
             await RunLoadingAsync(async token =>
             {
-                if (_session.IsConfigured && _session.CurrentUser is null && !Volatile.Read(ref _isSigningIn))
+                if (_session.IsConfigured && _session.CurrentUser == null && !Volatile.Read(ref _isSigningIn))
                 {
                     // Redeems the saved refresh token once. Marked as a sign-in flow so the resulting user change does not start a second load.
                     Volatile.Write(ref _isSigningIn, true);
@@ -285,11 +285,13 @@ namespace Native.Core.ViewModels
                 }
 
                 using var lease = _session.Capture(requireSignedIn: false, token);
-                if (lease.User is { } currentUser)
+                var currentUser = lease.User;
+
+                if (currentUser != null)
                 {
                     _loadedAccountId = currentUser.Id;
                     homeLoadRequest = Home.BeginLoad(lease);
-                    if (_remoteQueue is not null)
+                    if (_remoteQueue != null)
                     {
                         try
                         {
@@ -309,7 +311,7 @@ namespace Native.Core.ViewModels
                     }
 
                     var libraryError = await Library.RefreshAsync(lease);
-                    if (libraryError is not null)
+                    if (libraryError != null)
                         privateDataLoadErrors.Add(libraryError);
 
                     if (!lease.IsCurrent)
@@ -319,7 +321,7 @@ namespace Native.Core.ViewModels
                     if (!lease.IsCurrent)
                         return;
 
-                    if (mixesError is not null)
+                    if (mixesError != null)
                         privateDataLoadErrors.Add(mixesError);
                 }
                 else
@@ -327,7 +329,7 @@ namespace Native.Core.ViewModels
                     _loadedAccountId = null;
                     Home.ClearForAnonymousInitialization();
                     var libraryError = await Library.RefreshAsync(lease);
-                    if (libraryError is not null)
+                    if (libraryError != null)
                         privateDataLoadErrors.Add(libraryError);
                 }
 
@@ -337,9 +339,9 @@ namespace Native.Core.ViewModels
                 _hasMoreSearchResults = Search.HasMoreTracks;
                 LoadMoreCommand.NotifyCanExecuteChanged();
 
-                if (homeLoadRequest is { } request && lease.UserId is not null && lease.IsCurrent)
+                if (homeLoadRequest != null && lease.UserId != null && lease.IsCurrent)
                 {
-                    privateDataLoadErrors.AddRange(await Home.LoadListeningDataAsync(request, lease));
+                    privateDataLoadErrors.AddRange(await Home.LoadListeningDataAsync(homeLoadRequest.Value, lease));
                 }
 
                 if (privateDataLoadErrors.Count > 0)
@@ -353,7 +355,7 @@ namespace Native.Core.ViewModels
 
         public async Task SearchAsync()
         {
-            if (_api is null)
+            if (_api == null)
                 return;
 
             ClearError();
@@ -368,7 +370,7 @@ namespace Native.Core.ViewModels
 
         public async Task LoadMoreAsync()
         {
-            if (_api is null)
+            if (_api == null)
                 return;
 
             ClearError();
@@ -380,7 +382,7 @@ namespace Native.Core.ViewModels
 
         public async Task RefreshUserDataAsync(CancellationToken cancellationToken)
         {
-            if (_api is null || _session.CurrentUser is null)
+            if (_api == null || _session.CurrentUser == null)
             {
                 Home.ClearForViewerChange();
                 using var anonymousLease = _session.Capture(requireSignedIn: false, cancellationToken);
@@ -394,7 +396,7 @@ namespace Native.Core.ViewModels
                 using var lease = _session.Capture(requireSignedIn: true, token);
                 _loadedAccountId = lease.UserId;
                 var error = await Library.RefreshAsync(lease);
-                if (error is not null)
+                if (error != null)
                     throw error;
             }, cancellationToken);
 
@@ -403,7 +405,7 @@ namespace Native.Core.ViewModels
 
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
-            if (!_session.IsConfigured || _api is null)
+            if (!_session.IsConfigured || _api == null)
                 return;
 
             ClearError();
@@ -414,9 +416,11 @@ namespace Native.Core.ViewModels
                 {
                     await _session.SignInAsync(token);
 
-                    if (_session.CurrentUser is { } user)
+                    var user = _session.CurrentUser;
+
+                    if (user != null)
                     {
-                        if (_loadedAccountId is not null && _loadedAccountId != user.Id)
+                        if (_loadedAccountId != null && _loadedAccountId != user.Id)
                             await ClearPrivateSessionAsync();
 
                         await InitializeAsync(token);
@@ -433,7 +437,7 @@ namespace Native.Core.ViewModels
 
         public async Task SignOutAsync(CancellationToken cancellationToken)
         {
-            if (!_session.IsConfigured || _api is null)
+            if (!_session.IsConfigured || _api == null)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -492,7 +496,7 @@ namespace Native.Core.ViewModels
             yield return Home.RecentTracks;
             yield return Library.FavoriteTracks;
             yield return Library.MyTracks;
-            if (Library.SelectedCollection is not null)
+            if (Library.SelectedCollection != null)
                 yield return Library.SelectedCollection.Tracks;
         }
 
@@ -560,11 +564,11 @@ namespace Native.Core.ViewModels
             if (signInFlow || !change.IdentityChanged)
                 return;
 
-            if (change.AccountId is null)
+            if (change.AccountId == null)
                 _ = ClearPrivateSessionAsync();
             else if (_loadedAccountId != change.AccountId)
                 _ = ResetForAccountChangeAsync();
-            else if (_loadedAccountId is null)
+            else if (_loadedAccountId == null)
                 _ = InitializeAsync(cancellationToken: CancellationToken.None);
         }
 
@@ -572,7 +576,7 @@ namespace Native.Core.ViewModels
         {
             await ClearPrivateSessionAsync();
 
-            if (_session.CurrentUser is not null)
+            if (_session.CurrentUser != null)
                 await InitializeAsync(cancellationToken: CancellationToken.None);
         }
 
@@ -614,10 +618,10 @@ namespace Native.Core.ViewModels
         [MemberNotNull(nameof(_api))]
         void EnsureSignedIn()
         {
-            if (_api is null)
+            if (_api == null)
                 throw new InvalidOperationException("Musify service configuration is missing.");
 
-            if (_session.CurrentUser is null || _session.AccountId != _loadedAccountId)
+            if (_session.CurrentUser == null || _session.AccountId != _loadedAccountId)
                 throw new InvalidOperationException("Sign in to use this feature.");
         }
 
@@ -689,7 +693,7 @@ namespace Native.Core.ViewModels
         static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
         {
             var item = collection.FirstOrDefault(track => track.Id == id);
-            if (item is not null)
+            if (item != null)
                 collection.Remove(item);
         }
     }

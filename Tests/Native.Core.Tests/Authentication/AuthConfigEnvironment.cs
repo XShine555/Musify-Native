@@ -18,7 +18,7 @@ namespace Native.Core.Tests.Authentication
                 Environment.SetEnvironmentVariable(key, null);
         }
 
-        public static AuthConfigEnvironment Capture() => new();
+        public static AuthConfigEnvironment Capture() => new AuthConfigEnvironment();
 
         public static void Set(string key, string? value) => Environment.SetEnvironmentVariable(key, value);
 

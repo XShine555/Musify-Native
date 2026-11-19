@@ -83,7 +83,7 @@ namespace Native.Core.PlayBack
 
         public void ApplyRemoteSnapshot(PlaybackSnapshot snapshot)
         {
-            if (_remoteQueue is null)
+            if (_remoteQueue == null)
                 return;
 
             if (snapshot.Version <= _appliedRemoteVersion)
@@ -101,8 +101,9 @@ namespace Native.Core.PlayBack
             _queue.Clear();
             _queue.AddRange(queueTracks);
             Native.Core.Shared.CollectionExtensions.Replace(Queue, queueTracks);
-            _queueIndex = snapshot.State.CurrentEntryId is { } currentId
-                ? _queue.FindIndex(item => item.QueueEntryId == currentId)
+            var currentEntryId = snapshot.State.CurrentEntryId;
+            _queueIndex = currentEntryId != null
+                ? _queue.FindIndex(item => item.QueueEntryId == currentEntryId)
                 : -1;
             CurrentTrack = _queueIndex >= 0 ? _queue[_queueIndex] : null;
 
@@ -112,7 +113,7 @@ namespace Native.Core.PlayBack
             _lastRemoteEntryId = snapshot.State.CurrentEntryId;
             _lastRemotePositionRevision = snapshot.State.PositionRevision;
 
-            if (CurrentTrack is null)
+            if (CurrentTrack == null)
             {
                 DurationSeconds = 0;
                 PositionSeconds = 0;

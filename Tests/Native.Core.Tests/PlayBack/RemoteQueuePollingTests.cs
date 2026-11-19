@@ -39,6 +39,7 @@ namespace Native.Core.Tests.PlayBack
                                     repeat: PlaybackRepeatMode.Off)));
                 },
             };
+
             using var http = new HttpClient(handler);
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             await using var remote = new RemoteQueueClient(

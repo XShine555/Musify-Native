@@ -180,8 +180,8 @@ namespace Native.Core.Features.Profile
 
         void OnProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName is nameof(ProfileViewModel.ProfileUser)
-                or nameof(ProfileViewModel.IsFollowingProfile))
+            if (eventArgs.PropertyName == nameof(ProfileViewModel.ProfileUser)
+                || eventArgs.PropertyName == nameof(ProfileViewModel.IsFollowingProfile))
                 Refresh();
         }
 
@@ -189,7 +189,9 @@ namespace Native.Core.Features.Profile
 
         void Refresh()
         {
-            if (_profile.ProfileUser is not { } profile)
+            var profile = _profile.ProfileUser;
+
+            if (profile == null)
             {
                 ProfileHeaderVisible = false;
                 EmptyProfileVisible = false;

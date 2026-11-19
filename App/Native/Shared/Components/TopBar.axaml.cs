@@ -63,8 +63,10 @@ namespace Native.Shared.Components
             var isCompact = IsCompact;
             var integrated = _desktopHeaderIntegrated && !isCompact;
             TopBarGrid.ColumnDefinitions[0].Width = isCompact ? new GridLength(0) : new GridLength(160);
-            TopBarGrid.ColumnDefinitions[1].Width = isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-            TopBarGrid.ColumnDefinitions[2].Width = isCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(350);
+            TopBarGrid.ColumnDefinitions[1].Width =
+                isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            TopBarGrid.ColumnDefinitions[2].Width =
+                isCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(350);
             TopBarGrid.ColumnDefinitions[3].Width = isCompact ? new GridLength(0) : GridLength.Auto;
             TopBarGrid.Margin = isCompact
                 ? new Thickness(24, 0)
@@ -161,7 +163,8 @@ namespace Native.Shared.Components
 
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
-            if (DataContext is MusifyViewModel viewModel)
+            var viewModel = DataContext as MusifyViewModel;
+            if (viewModel != null)
             {
                 viewModel.PropertyChanged += OnViewModelPropertyChanged;
                 UpdateAccountInitials(viewModel.AccountName);
@@ -171,8 +174,10 @@ namespace Native.Shared.Components
 
         void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
-            if (sender is MusifyViewModel viewModel
-                && eventArgs.PropertyName is nameof(MusifyViewModel.AccountName) or nameof(MusifyViewModel.IsSignedIn))
+            var viewModel = sender as MusifyViewModel;
+            if (viewModel != null
+                && (eventArgs.PropertyName == nameof(MusifyViewModel.AccountName)
+                    || eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn)))
             {
                 UpdateAccountInitials(viewModel.AccountName);
                 UpdateGreeting(viewModel.IsSignedIn);

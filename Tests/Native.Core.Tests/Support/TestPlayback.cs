@@ -13,16 +13,16 @@ namespace Native.Core.Tests.Support
         public Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
         {
             PlayCalls++;
-            StateChanged?.Invoke(new(true, 0, 123, Error: null));
+            StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: true, 0, 123, Error: null));
 
             return Task.CompletedTask;
         }
 
-        public void Stop() => StateChanged?.Invoke(new(false, 0, 0, Error: null));
+        public void Stop() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, Error: null));
 
-        public void Pause() => StateChanged?.Invoke(new(false, 1, 123, Error: null));
+        public void Pause() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 1, 123, Error: null));
 
-        public void Resume() => StateChanged?.Invoke(new(true, 1, 123, Error: null));
+        public void Resume() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: true, 1, 123, Error: null));
 
         public void Seek(double positionSeconds)
         {

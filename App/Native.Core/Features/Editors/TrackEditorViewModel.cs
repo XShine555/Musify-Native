@@ -67,12 +67,12 @@ namespace Native.Core.Features.Editors
         }
 
         /// <summary>The compact editor's placeholder shows only when the song has no cover and none was picked.</summary>
-        public bool ShowCoverPlaceholder => string.IsNullOrWhiteSpace(Track?.CoverUrl) && CoverAsset is null;
+        public bool ShowCoverPlaceholder => string.IsNullOrWhiteSpace(Track?.CoverUrl) && CoverAsset == null;
 
         public bool IsExplicit => Track?.Track.IsExplicit == true;
 
-        public string SongPositionText => Track is { } track
-            ? $"Song {_library.MyTracks.IndexOf(track) + 1} of {_library.MyTracks.Count}"
+        public string SongPositionText => Track != null
+            ? $"Song {_library.MyTracks.IndexOf(Track) + 1} of {_library.MyTracks.Count}"
             : string.Empty;
 
         /// <summary>Set by the view: the inline desktop editor labels its save action "Save" instead of "Save changes".</summary>
@@ -114,7 +114,7 @@ namespace Native.Core.Features.Editors
             !string.IsNullOrWhiteSpace(Title)
             && Tags.Count > 0
             && !IsSaving
-            && Track is not null
+            && Track != null
             && !_library.IsLoading;
 
         public void Load(TrackViewModel track)
@@ -163,7 +163,9 @@ namespace Native.Core.Features.Editors
 
         async Task SaveAsync()
         {
-            if (Track is not { } track)
+            var track = Track;
+
+            if (track == null)
             {
                 ValidationMessage = "Choose one of your uploaded songs to edit.";
                 return;
@@ -190,7 +192,7 @@ namespace Native.Core.Features.Editors
             try
             {
                 var coverAsset = CoverAsset;
-                if (coverAsset is null)
+                if (coverAsset == null)
                 {
                     await _library.ChangeTrackAsync(
                         track.Id,

@@ -27,6 +27,6 @@ namespace Native.Core.Tests.Support
         }
 
         public ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult(CurrentUser is null ? null : "test-token");
+            ValueTask.FromResult(CurrentUser == null ? null : "test-token");
     }
 }

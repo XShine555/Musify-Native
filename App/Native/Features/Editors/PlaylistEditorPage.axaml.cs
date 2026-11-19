@@ -37,7 +37,8 @@ namespace Native.Features.Editors
 
             KeyDown += (_, eventArgs) =>
             {
-                if (eventArgs.Key == Key.Escape && DataContext is LibraryViewModel { IsLoading: false } viewModel)
+                var viewModel = DataContext as LibraryViewModel;
+                if (eventArgs.Key == Key.Escape && viewModel != null && viewModel.IsLoading == false)
                 {
                     viewModel.Editor.CancelEditorCommand.Execute(null);
                     eventArgs.Handled = true;
@@ -79,9 +80,12 @@ namespace Native.Features.Editors
 
         async Task ChooseCoverAsync()
         {
-            if (FilePickerService is not { } filePicker)
+            var filePicker = FilePickerService;
+            if (filePicker == null)
                 return;
-            if (DataContext is not LibraryViewModel viewModel)
+
+            var viewModel = DataContext as LibraryViewModel;
+            if (viewModel == null)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -89,16 +93,17 @@ namespace Native.Features.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                if (await filePicker.PickImageAsync(
-                        ImagePickerPurpose.PlaylistCover,
-                        pickerCancellation.Token) is { } selectedAsset
+                var selectedAsset = await filePicker.PickImageAsync(
+                    ImagePickerPurpose.PlaylistCover,
+                    pickerCancellation.Token);
+                if (selectedAsset != null
                     && !pickerCancellation.IsCancellationRequested
-                    && TopLevel.GetTopLevel(this) is not null)
+                    && TopLevel.GetTopLevel(this) != null)
                 {
                     await using var stream = await selectedAsset.OpenRead();
                     var preview = new Bitmap(stream);
 
-                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) is null)
+                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
                     {
                         preview.Dispose();
                         return;

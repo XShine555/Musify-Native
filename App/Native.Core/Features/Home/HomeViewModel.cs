@@ -104,7 +104,7 @@ namespace Native.Core.Features.Home
 
         public bool HasRecentTracks => RecentTracks.Count > 0;
 
-        public bool IsAnonymousHome => _session.CurrentUser is null;
+        public bool IsAnonymousHome => _session.CurrentUser == null;
 
         public string HomeNewSongsText => HasHomeContent && HasListeningStats
             ? ListeningTracksThisWeek.ToString(CultureInfo.CurrentCulture)
@@ -126,7 +126,9 @@ namespace Native.Core.Features.Home
 
         public HomeLoadRequest BeginLoad(SessionLease lease)
         {
-            if (lease.UserId is not { } userId)
+            var userId = lease.UserId;
+
+            if (userId == null)
                 throw new InvalidOperationException("A signed-in account is required to load personalized Home data.");
             lease.ThrowIfStale();
 
@@ -150,7 +152,7 @@ namespace Native.Core.Features.Home
         {
             InvalidatePendingRequests();
             Clear(Mixes);
-            SetListeningStatsAvailable(false);
+            SetListeningStatsAvailable(isAvailable: false);
         }
 
         public void ClearForViewerChange()
@@ -168,12 +170,12 @@ namespace Native.Core.Features.Home
             OnPropertyChanged(nameof(ListeningSecondsThisWeek));
             OnPropertyChanged(nameof(ListeningStreakDays));
             OnPropertyChanged(nameof(ListeningTimeThisWeekText));
-            SetListeningStatsAvailable(false);
+            SetListeningStatsAvailable(isAvailable: false);
         }
 
         public async Task<Exception?> LoadMixesAsync(HomeLoadRequest request, SessionLease lease)
         {
-            if (_api is null || !IsCurrentViewer(request, lease))
+            if (_api == null || !IsCurrentViewer(request, lease))
                 return null;
 
             IReadOnlyList<Mix> mixes;
@@ -209,11 +211,11 @@ namespace Native.Core.Features.Home
         public async Task<IReadOnlyList<Exception>> LoadListeningDataAsync(HomeLoadRequest request, SessionLease lease)
         {
             var errors = new List<Exception>(2);
-            if (_api is null || !IsCurrentViewer(request, lease))
+            if (_api == null || !IsCurrentViewer(request, lease))
                 return errors;
 
             if (IsLatestRequest(request, lease))
-                SetListeningStatsAvailable(false);
+                SetListeningStatsAvailable(isAvailable: false);
 
             var historyResult = await TryLoadAsync(
                 () => _api.Listening.GetListeningHistoryAsync(request.UserId, lease.Token),
@@ -221,7 +223,7 @@ namespace Native.Core.Features.Home
             if (!IsCurrentViewer(request, lease))
                 return errors;
 
-            if (historyResult.Error is null)
+            if (historyResult.Error == null)
             {
                 if (IsLatestRequest(request, lease))
                     Replace(RecentTracks, historyResult.Value!.Take(10).Select(_createTrack));
@@ -235,14 +237,14 @@ namespace Native.Core.Features.Home
             if (!IsCurrentViewer(request, lease))
                 return errors;
 
-            if (statsResult.Error is null)
+            if (statsResult.Error == null)
             {
                 if (IsLatestRequest(request, lease))
                 {
                     ListeningTracksThisWeek = statsResult.Value!.TracksThisWeek;
                     ListeningSecondsThisWeek = statsResult.Value.SecondsThisWeek;
                     ListeningStreakDays = statsResult.Value.StreakDays;
-                    SetListeningStatsAvailable(true);
+                    SetListeningStatsAvailable(isAvailable: true);
 
                     OnPropertyChanged(nameof(ListeningTracksThisWeek));
                     OnPropertyChanged(nameof(ListeningSecondsThisWeek));
@@ -287,7 +289,7 @@ namespace Native.Core.Features.Home
         {
             if (RecentTracks.Count > 0)
             {
-                if (_hasRemotePlayback && _session.CurrentUser is not null)
+                if (_hasRemotePlayback && _session.CurrentUser != null)
                     await _startRemotePlayback(
                         new SelectionPlaybackContext(RecentTracks.Select(track => track.Id).ToArray()),
                         new BeginningPlaybackStart());
@@ -297,7 +299,7 @@ namespace Native.Core.Features.Home
             }
 
             var mix = Mixes.FirstOrDefault(collection => collection.Mix?.ItemCount > 0);
-            if (mix is not null)
+            if (mix != null)
                 await _playCollection(mix);
         }
 

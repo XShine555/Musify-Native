@@ -10,7 +10,7 @@ namespace Native.Core.Tests.Support
 
         readonly Task _serveTask;
 
-        readonly CancellationTokenSource _disposeCancellation = new();
+        readonly CancellationTokenSource _disposeCancellation = new CancellationTokenSource();
 
         public TestUploadServer()
         {
@@ -25,19 +25,19 @@ namespace Native.Core.Tests.Support
 
         public int RequestCount { get; private set; }
 
-        public TaskCompletionSource RequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource RequestStarted { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task? HoldResponse { get; set; }
 
         public async ValueTask DisposeAsync()
         {
-            await _disposeCancellation.CancelAsync().ConfigureAwait(false);
+            await _disposeCancellation.CancelAsync();
             _listener.Stop();
 
             var serveTask = _serveTask;
             try
             {
-                await serveTask.ConfigureAwait(false);
+                await serveTask;
             }
             catch (SocketException)
             {
@@ -56,7 +56,7 @@ namespace Native.Core.Tests.Support
                 TcpClient client;
                 try
                 {
-                    client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                    client = await _listener.AcceptTcpClientAsync();
                 }
                 catch (SocketException)
                 {
@@ -76,9 +76,9 @@ namespace Native.Core.Tests.Support
                     int contentLength;
                     try
                     {
-                        contentLength = await ReadHeadersAsync(reader).ConfigureAwait(false);
+                        contentLength = await ReadHeadersAsync(reader);
                         if (contentLength > 0)
-                            await ReadBodyAsync(reader, contentLength).ConfigureAwait(false);
+                            await ReadBodyAsync(reader, contentLength);
                     }
                     catch (IOException)
                     {
@@ -92,11 +92,13 @@ namespace Native.Core.Tests.Support
                     RequestCount++;
                     RequestStarted.TrySetResult();
 
-                    if (HoldResponse is { } hold)
+                    var hold = HoldResponse;
+
+                    if (hold != null)
                     {
                         try
                         {
-                            await hold.WaitAsync(_disposeCancellation.Token).ConfigureAwait(false);
+                            await hold.WaitAsync(_disposeCancellation.Token);
                         }
                         catch (OperationCanceledException)
                         {
@@ -108,7 +110,7 @@ namespace Native.Core.Tests.Support
                     {
                         var response = Encoding.ASCII.GetBytes(
                             "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                        await stream.WriteAsync(response).ConfigureAwait(false);
+                        await stream.WriteAsync(response);
                     }
                     catch (IOException)
                     {
@@ -123,11 +125,15 @@ namespace Native.Core.Tests.Support
         static async Task<int> ReadHeadersAsync(StreamReader reader)
         {
             var contentLength = 0;
-            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line && line.Length > 0)
+            var line = await reader.ReadLineAsync();
+
+            while (line != null && line.Length > 0)
             {
                 if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(line.AsSpan("Content-Length:".Length).Trim(), out var length))
                     contentLength = length;
+
+                line = await reader.ReadLineAsync();
             }
 
             return contentLength;
@@ -141,8 +147,7 @@ namespace Native.Core.Tests.Support
             while (remaining > 0)
             {
                 var read = await reader
-                    .ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)))
-                    .ConfigureAwait(false);
+                    .ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)));
                 if (read == 0)
                     throw new EndOfStreamException("The upload request ended before its content length.");
                 remaining -= read;

@@ -28,8 +28,8 @@ namespace Native.VisualTests.Features.Editors
                 VisualHarness.Pump(window);
                 fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
                 Wait(window,
-                    () => view.FindControl<ContentControl>("PageHost")?.Content is UploadPage { Batch: not null } uploadPage
-                          && !fixture.ViewModel.IsBusy && uploadPage.Batch.Drafts.Count == 0,
+                    () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
+                          && !fixture.ViewModel.IsBusy,
                     "Upload review opens");
 
                 var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -38,6 +38,7 @@ namespace Native.VisualTests.Features.Editors
                     "Pop", "Rock", "Hip hop", "R&B", "Jazz", "Blues", "Classical",
                     "Electronic", "House", "Techno", "Trance", "Dubstep"
                 };
+
                 for (var index = 0; index < 30; index++)
                 {
                     var title = index == 0 ? new string('L', 200) : $"Stress draft {index + 1}";
@@ -199,8 +200,8 @@ namespace Native.VisualTests.Features.Editors
             window.Show();
             VisualHarness.Pump(window);
             fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
-            Wait(window, () => view.FindControl<ContentControl>("PageHost")?.Content is UploadPage { Batch: not null } page
-                               && !fixture.ViewModel.IsBusy && page.Batch.Drafts.Count == 0,
+            Wait(window, () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
+                               && !fixture.ViewModel.IsBusy,
                 "Upload review opens for failed-draft removal");
 
             var uploadPage = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;

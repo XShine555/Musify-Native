@@ -34,9 +34,9 @@ namespace Native.Features.Albums
 
         void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button card
-                || card.DataContext is not CollectionViewModel { Album: { } album }
-                || AlbumsModel is null)
+            var card = sender as Button;
+            var album = (card?.DataContext as CollectionViewModel)?.Album;
+            if (card == null || album == null || AlbumsModel == null)
                 return;
 
             _activeAlbumMenu?.Close();
@@ -92,11 +92,11 @@ namespace Native.Features.Albums
         void OnAlbumMenuKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             var menu = _activeAlbumMenu;
-            if (menu is not { IsOpen: true } || eventArgs.Handled || eventArgs.Key != Key.Escape)
+            if (menu == null || !menu.IsOpen || eventArgs.Handled || eventArgs.Key != Key.Escape)
                 return;
 
             var openSubmenu = GetMenuItems(menu.Items).FirstOrDefault(item => item.IsSubMenuOpen);
-            if (openSubmenu is not null)
+            if (openSubmenu != null)
             {
                 openSubmenu.IsSubMenuOpen = false;
                 openSubmenu.Focus();
@@ -113,7 +113,8 @@ namespace Native.Features.Albums
 
         void OnAlbumMenuClosed(object? sender, EventArgs eventArgs)
         {
-            if (sender is not ContextMenu menu)
+            var menu = sender as ContextMenu;
+            if (menu == null)
                 return;
 
             foreach (var item in GetMenuItems(menu.Items))
@@ -134,7 +135,9 @@ namespace Native.Features.Albums
 
         void OnPlaylistMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
         {
-            if (sender is not MenuItem { IsSubMenuOpen: true } item
+            var item = sender as MenuItem;
+            if (item == null
+                || !item.IsSubMenuOpen
                 || eventArgs.Property != MenuItem.IsSubMenuOpenProperty)
                 return;
 
@@ -144,7 +147,8 @@ namespace Native.Features.Albums
                     return;
 
                 var popup = item.GetVisualDescendants().OfType<Popup>().FirstOrDefault(candidate => candidate.IsOpen);
-                if (popup?.Child is Border surface)
+                var surface = popup?.Child as Border;
+                if (surface != null)
                     surface.Classes.Add("musify-album-playlist-submenu-surface");
             }, DispatcherPriority.Input);
         }
@@ -190,7 +194,7 @@ namespace Native.Features.Albums
 
         async Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId)
         {
-            if (AlbumsModel is not null)
+            if (AlbumsModel != null)
                 await AlbumsModel.AddAlbumToPlaylistAsync(albumId, playlistId);
         }
 
@@ -227,7 +231,7 @@ namespace Native.Features.Albums
 
         void OnAlbumCardContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
         {
-            if (sender is not Button)
+            if ((sender as Button) == null)
                 return;
 
             eventArgs.Handled = true;

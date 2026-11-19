@@ -11,7 +11,8 @@ namespace Native.Shared.Components
     {
         sealed record IconData(double Width, double Height, Geometry[] Paths);
 
-        static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons = new(LoadIcons);
+        static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons =
+            new Lazy<IReadOnlyDictionary<string, IconData>>(LoadIcons);
 
         public static readonly StyledProperty<string> KindProperty =
             AvaloniaProperty.Register<MusifyIcon, string>(nameof(Kind), "Music");
@@ -65,7 +66,7 @@ namespace Native.Shared.Components
             set => SetValue(ArtworkScaleProperty, value);
         }
 
-        protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize) => new(Size, Size);
+        protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize) => new Avalonia.Size(Size, Size);
 
         public override void Render(DrawingContext context)
         {

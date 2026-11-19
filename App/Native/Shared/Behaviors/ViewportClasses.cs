@@ -61,7 +61,7 @@ namespace Native.Shared.Behaviors
 
         static void OnIsTrackedChanged(Control control, AvaloniaPropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.NewValue is true)
+            if ((eventArgs.NewValue as bool?) == true)
             {
                 control.AttachedToVisualTree += OnAttachedToVisualTree;
                 control.DetachedFromVisualTree += OnDetachedFromVisualTree;
@@ -79,13 +79,15 @@ namespace Native.Shared.Behaviors
 
         static void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
-            if (sender is Control control)
+            var control = sender as Control;
+            if (control != null)
                 Subscribe(control);
         }
 
         static void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
-            if (sender is Control control)
+            var control = sender as Control;
+            if (control != null)
                 Unsubscribe(control);
         }
 
@@ -98,8 +100,9 @@ namespace Native.Shared.Behaviors
                 ?? control;
             var forceWide = control.GetSelfAndVisualAncestors().Any(visual => GetForceWide(visual));
 
-            var subscription = source.GetObservable(Visual.BoundsProperty).Subscribe(new AnonymousObserver<Rect>(bounds =>
-                Apply(control, forceWide ? double.PositiveInfinity : bounds.Width)));
+            var subscription = source.GetObservable(Visual.BoundsProperty).Subscribe(
+                new AnonymousObserver<Rect>(bounds =>
+                    Apply(control, forceWide ? double.PositiveInfinity : bounds.Width)));
             control.SetValue(_subscriptionProperty, subscription);
         }
 

@@ -62,10 +62,10 @@ namespace Native.Core.Features.Profile
 
             ToggleFollowCommand = new AsyncRelayCommand(ToggleFollowAsync, CanToggleFollow);
             OpenUserProfileCommand = new AsyncRelayCommand<UserSummary>(
-                user => user is null
+                user => user == null
                     ? Task.CompletedTask
                     : LoadUserProfileAsync(user.Id, cancellationToken: CancellationToken.None),
-                user => user is not null);
+                user => user != null);
         }
 
         public UserProfile? ProfileUser
@@ -81,7 +81,7 @@ namespace Native.Core.Features.Profile
             }
         }
 
-        public bool IsOwnProfile => _session.CurrentUser is { } user && ProfileUser?.Id == user.Id;
+        public bool IsOwnProfile => _session.CurrentUser != null && ProfileUser?.Id == _session.CurrentUser.Id;
 
         public bool IsFollowingProfile
         {
@@ -107,7 +107,7 @@ namespace Native.Core.Features.Profile
 
         public async Task LoadUserProfileAsync(string userId, CancellationToken cancellationToken)
         {
-            if (_api is null || string.IsNullOrWhiteSpace(userId))
+            if (_api == null || string.IsNullOrWhiteSpace(userId))
                 return;
 
             var requestId = Interlocked.Increment(ref _requestId);
@@ -181,7 +181,9 @@ namespace Native.Core.Features.Profile
 
         async Task ToggleFollowAsync()
         {
-            if (_api is null || !CanToggleFollow() || ProfileUser is not { } profile)
+            var profile = ProfileUser;
+
+            if (_api == null || !CanToggleFollow() || profile == null)
                 return;
 
             var requestId = Volatile.Read(ref _requestId);
@@ -194,7 +196,7 @@ namespace Native.Core.Features.Profile
                     await _api.Users.UnfollowUserAsync(profile.Id, lease.Token);
 
                 if (!IsCurrentRequest(requestId, lease)
-                    || _session.CurrentUser is null
+                    || _session.CurrentUser == null
                     || ProfileUser?.Id != profile.Id)
                     return;
 
@@ -209,9 +211,9 @@ namespace Native.Core.Features.Profile
         }
 
         bool CanToggleFollow() =>
-            ProfileUser is { } profile
-            && profile.Id != _session.AccountId
-            && _session.CurrentUser is not null
+            ProfileUser != null
+            && ProfileUser.Id != _session.AccountId
+            && _session.CurrentUser != null
             && !IsLoading
             && !_isApplicationLoading();
 

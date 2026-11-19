@@ -33,7 +33,7 @@ namespace Native.Core.State.Library
                 lease,
                 picture,
                 content,
-                Api.Uploads.ReserveAlbumPictureAsync).ConfigureAwait(false);
+                Api.Uploads.ReserveAlbumPictureAsync);
             lease.ThrowIfStale();
 
             if (Interlocked.CompareExchange(ref _creationBlocked, 1, 0) != 0)
@@ -46,12 +46,12 @@ namespace Native.Core.State.Library
                 lease.ThrowIfStale();
                 album = await Api.Albums.CreateAlbumAsync(
                     new AlbumWriteRequest(title.Trim(), description, releaseYear, reservation.IntentId),
-                    lease.Token).ConfigureAwait(false);
+                    lease.Token);
                 lease.ThrowIfStale();
             }
             catch (MusifyApiException exception)
-                when (exception.StatusCode is { } statusCode
-                    && (int)statusCode is >= 400 and < 500)
+                when (exception.StatusCode != null
+                    && (int)exception.StatusCode >= 400 && (int)exception.StatusCode < 500)
             {
                 lease.ThrowIfStale();
                 Volatile.Write(ref _creationBlocked, 0);
@@ -73,7 +73,7 @@ namespace Native.Core.State.Library
                 try
                 {
                     lease.ThrowIfStale();
-                    await Api.Albums.AddTrackToAlbumAsync(album.Id, trackId, lease.Token).ConfigureAwait(false);
+                    await Api.Albums.AddTrackToAlbumAsync(album.Id, trackId, lease.Token);
                     lease.ThrowIfStale();
                 }
                 catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
@@ -88,7 +88,7 @@ namespace Native.Core.State.Library
                 }
             }
 
-            var refreshError = await RefreshAfterAlbumWriteAsync(lease).ConfigureAwait(false);
+            var refreshError = await RefreshAfterAlbumWriteAsync(lease);
 
             return new AlbumCreateResult(album, false, addTrackError, refreshError);
         }
@@ -97,10 +97,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var album = await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
+            var album = await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
 
             return album;
         }
@@ -117,19 +117,19 @@ namespace Native.Core.State.Library
                 lease,
                 picture,
                 content,
-                Api.Uploads.ReserveAlbumPictureAsync).ConfigureAwait(false);
+                Api.Uploads.ReserveAlbumPictureAsync);
             lease.ThrowIfStale();
 
-            await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token).ConfigureAwait(false);
+            await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token);
             lease.ThrowIfStale();
 
             var album = await Api.Albums.ChangeAlbumImageAsync(
                 albumId,
                 new ChangeAlbumImageRequest(reservation.IntentId),
-                lease.Token).ConfigureAwait(false);
+                lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
 
             return album;
         }
@@ -138,17 +138,17 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            await Api.Albums.DeleteAlbumAsync(albumId, lease.Token).ConfigureAwait(false);
+            await Api.Albums.DeleteAlbumAsync(albumId, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
         }
 
         public async Task AddTrackAsync(SessionLease lease, Guid albumId, Guid trackId)
         {
             EnsureWriteLease(lease);
 
-            await Api.Albums.AddTrackToAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
+            await Api.Albums.AddTrackToAlbumAsync(albumId, trackId, lease.Token);
             lease.ThrowIfStale();
         }
 
@@ -156,7 +156,7 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            await Api.Albums.RemoveTrackFromAlbumAsync(albumId, trackId, lease.Token).ConfigureAwait(false);
+            await Api.Albums.RemoveTrackFromAlbumAsync(albumId, trackId, lease.Token);
             lease.ThrowIfStale();
         }
 
@@ -183,7 +183,7 @@ namespace Native.Core.State.Library
         {
             try
             {
-                return await Library.RefreshAsync(lease).ConfigureAwait(false);
+                return await Library.RefreshAsync(lease);
             }
             catch (Exception exception)
             {

@@ -53,7 +53,7 @@ namespace Native.VisualTests.Support
 
         internal static void Navigate(MainView view, int width, string destination)
         {
-            if (width <= 1024 && destination is ("Favorites" or "Music" or "Albums"))
+            if (width <= 1024 && (destination == "Favorites" || destination == "Music" || destination == "Albums"))
             {
                 ClickTaggedButton(view.FindControl<BottomNavigation>("NavigationBar")!, "Library");
                 var library = view.FindControl<ContentControl>("PageHost")?.Content as UserControl
@@ -76,7 +76,7 @@ namespace Native.VisualTests.Support
                 throw new InvalidOperationException($"'{tag}' is not a route fixture key.");
 
             var button = root.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(item => item.Tag is NativeRoute itemRoute && itemRoute == route && item.IsVisible)
+                .FirstOrDefault(item => (item.Tag as NativeRoute?) == route && item.IsVisible)
                 ?? throw new InvalidOperationException($"No visible navigation button was found for '{tag}'.");
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
@@ -93,7 +93,8 @@ namespace Native.VisualTests.Support
                 Thread.Sleep(8);
             }
 
-            if (window.Content is MainView { DataContext: MusifyViewModel { HasError: true } failed })
+            var failed = (window.Content as MainView)?.DataContext as MusifyViewModel;
+            if (failed != null && failed.HasError)
                 throw new InvalidOperationException(name + ": " + failed.ErrorMessage);
 
             for (var frameIndex = 0; frameIndex < 3; frameIndex++)
@@ -131,6 +132,7 @@ namespace Native.VisualTests.Support
                     weight = (control as TextBlock)?.FontWeight.ToString(),
                     color = (control as TextBlock)?.Foreground?.ToString()
                 });
+
             File.WriteAllText(
                 Path.Combine(directory, name + ".json"),
                 System.Text.Json.JsonSerializer.Serialize(

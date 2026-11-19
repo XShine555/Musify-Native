@@ -185,7 +185,7 @@ namespace Native.Core.Features.Search
         public void SelectCategory(string category)
         {
             _category = category;
-            if (category == "all" && _search.SelectedGenre is not null)
+            if (category == "all" && _search.SelectedGenre != null)
             {
                 _search.SelectedGenre = null;
                 _search.SearchCommand.Execute(null);
@@ -266,10 +266,10 @@ namespace Native.Core.Features.Search
             var hasQuery = query.Length > 0 || !string.IsNullOrWhiteSpace(_search.SelectedGenre);
             NoResultsVisible = hasQuery && count == 0 && !_hasError();
 
-            NoResultsTitle = _search.SelectedGenre is { Length: > 0 } genre && category == "songs"
-                ? $"No songs found for {genre}"
+            NoResultsTitle = !string.IsNullOrEmpty(_search.SelectedGenre) && category == "songs"
+                ? $"No songs found for {_search.SelectedGenre}"
                 : "No results found";
-            NoResultsDescription = _search.SelectedGenre is not null && category == "songs"
+            NoResultsDescription = _search.SelectedGenre != null && category == "songs"
                 ? "Try another genre or remove the genre filter."
                 : "Try a different search or check your spelling.";
 

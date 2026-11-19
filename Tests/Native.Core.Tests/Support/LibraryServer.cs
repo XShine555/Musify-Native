@@ -80,9 +80,11 @@ namespace Native.Core.Tests.Support
             CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
-            var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             Requests.Add(new ServerRequest(request.Method, path, body));
-            if (Intercept?.Invoke(request) is { } intercepted)
+
+            var intercepted = Intercept?.Invoke(request);
+            if (intercepted != null)
                 return intercepted;
 
             var segments = path.Trim('/').Split('/');
@@ -121,7 +123,7 @@ namespace Native.Core.Tests.Support
                     "ticket-" + trackId.ToString("N"),
                     60,
                     ListenId,
-                    PreviewDurationSeconds is { } preview ? (int)preview : null),
+                    PreviewDurationSeconds.HasValue ? (int)PreviewDurationSeconds.Value : null),
                 statusCode: HttpStatusCode.OK);
         }
 
@@ -151,8 +153,9 @@ namespace Native.Core.Tests.Support
                         pageNumber: 1,
                         hasNextPage: false);
                 case ["tracks", var id]:
-                    return FindTrack(Guid.Parse(id)) is { } track
-                        ? TestResponses.Json(track, statusCode: HttpStatusCode.OK)
+                    var foundTrack = FindTrack(Guid.Parse(id));
+                    return foundTrack != null
+                        ? TestResponses.Json(foundTrack, statusCode: HttpStatusCode.OK)
                         : Status(HttpStatusCode.NotFound);
                 case ["tracks"]:
                     return SearchPage(
@@ -185,8 +188,9 @@ namespace Native.Core.Tests.Support
                 case ["users", _, "is-following"]:
                     return TestResponses.Json(false, statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlist]:
-                    return OwnedPlaylists.FirstOrDefault(item => item.Id.ToString("D") == playlist) is { } found
-                        ? TestResponses.Json(found, statusCode: HttpStatusCode.OK)
+                    var foundPlaylist = OwnedPlaylists.FirstOrDefault(item => item.Id.ToString("D") == playlist);
+                    return foundPlaylist != null
+                        ? TestResponses.Json(foundPlaylist, statusCode: HttpStatusCode.OK)
                         : Status(HttpStatusCode.NotFound);
                 default:
                     return TestResponses.JsonText(EmptyPage, statusCode: HttpStatusCode.OK);
@@ -236,6 +240,6 @@ namespace Native.Core.Tests.Support
                 .Concat(AlbumTracks.Values.SelectMany(tracks => tracks))
                 .FirstOrDefault(track => track.Id == id);
 
-        static HttpResponseMessage Status(HttpStatusCode statusCode) => new(statusCode);
+        static HttpResponseMessage Status(HttpStatusCode statusCode) => new HttpResponseMessage(statusCode);
     }
 }

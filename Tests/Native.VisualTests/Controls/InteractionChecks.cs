@@ -130,6 +130,7 @@ namespace Native.VisualTests.Controls
                 Width = 200,
                 Height = 44
             };
+
             panel.Children.Add(select);
             var window = new Window { Width = 480, Height = 600, Content = new UserControl { Content = panel } };
             window.Show();

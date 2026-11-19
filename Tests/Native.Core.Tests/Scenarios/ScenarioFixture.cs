@@ -29,7 +29,7 @@ namespace Native.Core.Tests.Scenarios
             {
                 Assert.Fail(
                     $"Check was not reached: {name}"
-                    + (_error is null ? string.Empty : Environment.NewLine + _error));
+                    + (_error == null ? string.Empty : Environment.NewLine + _error));
             }
 
             Assert.True(matches.All(result => result.Passed), $"Failed: {name}");

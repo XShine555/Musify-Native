@@ -32,11 +32,17 @@ namespace Native.Shell
     /// </summary>
     public partial class MainView
     {
-        bool CanNavigate(NativeRoute route) =>
-            DialogHost.Content is not ConfirmationPanel
-            && !(_viewModel.IsSignedIn
+        bool CanNavigate(NativeRoute route)
+        {
+            var uploadPage = PageHost.Content as UploadPage;
+
+            var isUploadBusy = _viewModel.IsSignedIn
                 && _navigation.CurrentRoute == NativeRoute.Upload
-                && PageHost.Content is UploadPage { Batch.IsBusy: true });
+                && uploadPage != null
+                && uploadPage.Batch?.IsBusy == true;
+
+            return (DialogHost.Content as ConfirmationPanel) == null && !isUploadBusy;
+        }
 
         void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
 
@@ -44,7 +50,8 @@ namespace Native.Shell
         {
             if (route == NativeRoute.Account)
             {
-                if (_viewModel.CurrentAccountId is { } userId)
+                var userId = _viewModel.CurrentAccountId;
+                if (userId != null)
                     _ = _viewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: CancellationToken.None);
                 else
                     _ = _viewModel.SignInCommand.ExecuteAsync();
@@ -58,9 +65,11 @@ namespace Native.Shell
         {
             CloseNowPlaying();
 
-            if (_activeTrackEditor is { } previousTrackEditor)
+            var previousTrackEditor = _activeTrackEditor;
+            if (previousTrackEditor != null)
             {
-                if (PageHost.Content is MusicPage musicPage)
+                var musicPage = PageHost.Content as MusicPage;
+                if (musicPage != null)
                     musicPage.UnmountInlineEditor(previousTrackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
                 {
@@ -80,13 +89,13 @@ namespace Native.Shell
                     DataContext = _viewModel.Library
                 };
                 DialogHost.IsVisible = true;
-                SetDialogBackgroundState(true);
+                SetDialogBackgroundState(isOpen: true);
                 return;
             }
 
             DialogHost.IsVisible = false;
             DialogHost.Content = null;
-            SetDialogBackgroundState(false);
+            SetDialogBackgroundState(isOpen: false);
 
             if (pageRoute == NativeRoute.TrackEditor)
             {
@@ -97,14 +106,15 @@ namespace Native.Shell
                 };
                 _activeTrackEditor = editor;
 
-                if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
+                var musicPage = PageHost.Content as MusicPage;
+                if (Bounds.Width > 1024 && musicPage != null && musicPage.MountInlineEditor(editor))
                 {
                     TrackEditorHost.Content = null;
                     TrackEditorHost.IsVisible = false;
                 }
                 else
                 {
-                    editor.SetInlineDesktopMode(false);
+                    editor.SetInlineDesktopMode(isInline: false);
                     TrackEditorHost.Content = editor;
                     TrackEditorHost.IsVisible = true;
                 }
@@ -159,15 +169,18 @@ namespace Native.Shell
 
             PageHost.Content = page;
 
-            if (page is UploadPage uploadPage)
+            var uploadPage = page as UploadPage;
+            if (uploadPage != null)
                 uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
 
-            if (page is QueuePanel queuePage)
+            var queuePage = page as QueuePanel;
+            if (queuePage != null)
             {
                 queuePage.CloseRequested += CloseQueuePage;
             }
 
-            if (page is ExplorePage explorePage)
+            var explorePage = page as ExplorePage;
+            if (explorePage != null)
             {
                 explorePage.GenreSelected += genre =>
                 {
@@ -178,7 +191,8 @@ namespace Native.Shell
                 };
             }
 
-            if (page is LibraryPage libraryPage)
+            var libraryPage = page as LibraryPage;
+            if (libraryPage != null)
             {
                 libraryPage.PageRequested += RequestNavigation;
             }

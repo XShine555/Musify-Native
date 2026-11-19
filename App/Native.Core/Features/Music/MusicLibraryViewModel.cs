@@ -134,7 +134,7 @@ namespace Native.Core.Features.Music
         /// <summary>Asks for confirmation before deleting a song. Ignored while the application is loading.</summary>
         public void RequestDelete(TrackViewModel? track)
         {
-            if (track is null || _library.IsLoading)
+            if (track == null || _library.IsLoading)
                 return;
 
             _pendingDeleteTrack = track;
@@ -145,7 +145,9 @@ namespace Native.Core.Features.Music
         /// <summary>Deletes the song the user confirmed. The pending song is cleared before the request starts.</summary>
         public Task ConfirmDeleteAsync()
         {
-            if (_pendingDeleteTrack is not { } track)
+            var track = _pendingDeleteTrack;
+
+            if (track == null)
                 return Task.CompletedTask;
 
             _pendingDeleteTrack = null;
@@ -167,7 +169,7 @@ namespace Native.Core.Features.Music
             if (!options.SequenceEqual(GenreOptions))
             {
                 GenreOptions = options;
-                if (_selectedGenre is not null && !genres.Contains(_selectedGenre))
+                if (_selectedGenre != null && !genres.Contains(_selectedGenre))
                 {
                     _selectedGenre = null;
                     OnPropertyChanged(nameof(SelectedGenre));
@@ -189,7 +191,7 @@ namespace Native.Core.Features.Music
 
         bool Matches(TrackViewModel track, string query) =>
             (query.Length == 0 || $"{track.Title} {track.ArtistName}".Contains(query, StringComparison.OrdinalIgnoreCase))
-            && (_selectedGenre is null || track.Track.Tags.Contains(_selectedGenre))
+            && (_selectedGenre == null || track.Track.Tags.Contains(_selectedGenre))
             && MatchesStatus(track);
 
         bool MatchesStatus(TrackViewModel track)

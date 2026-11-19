@@ -43,12 +43,12 @@ namespace Native.VisualTests.Features.Library
             var scroll = page.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
             var cards = gallery.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.DataContext is CollectionViewModel).ToArray();
+                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
             var lastCard = cards.Single(button =>
                 ((CollectionViewModel)button.DataContext!).Title == "Desktop parity playlist 20");
 
             Require(cards.Length >= 20, "Desktop Library displays all twenty fixture playlists");
-            Require(gallery.ItemsPanelRoot is StackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal },
+            Require((gallery.ItemsPanelRoot as StackPanel)?.Orientation == Avalonia.Layout.Orientation.Horizontal,
                 "Desktop playlist cards use a single horizontal row");
             Require(scroll.HorizontalScrollBarVisibility == Avalonia.Controls.Primitives.ScrollBarVisibility.Auto &&
                     scroll.Extent.Width > scroll.Viewport.Width,
@@ -77,13 +77,13 @@ namespace Native.VisualTests.Features.Library
             var shortcuts = page.FindControl<UniformGrid>("MobileShortcuts")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
             var cards = gallery.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.DataContext is CollectionViewModel).ToArray();
+                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
 
             Require(shortcuts.IsVisible && shortcuts.Columns >= 3,
                 "Tablet Library shortcuts expand to fit at least three columns");
             var contentWidth = page.FindControl<StackPanel>("PageContent")!.Bounds.Width;
             var expectedColumns = Math.Max(1, (int)Math.Floor((contentWidth + 16) / 216));
-            Require(gallery.ItemsPanelRoot is WrapPanel,
+            Require((gallery.ItemsPanelRoot as WrapPanel) != null,
                 "Tablet playlist cards flow into responsive rows");
             var firstCardY = cards[0].TranslatePoint(default, gallery).GetValueOrDefault().Y;
             var firstRowCount = cards.Count(card =>
@@ -129,7 +129,7 @@ namespace Native.VisualTests.Features.Library
             var availableWidth = page.FindControl<StackPanel>("PageContent")!.Bounds.Width;
             var expectedColumns = Math.Max(1, (int)Math.Floor((availableWidth + 16) / 236));
 
-            Require(playlistGallery.ItemsPanelRoot is WrapPanel && albumGallery.ItemsPanelRoot is WrapPanel,
+            Require((playlistGallery.ItemsPanelRoot as WrapPanel) != null && (albumGallery.ItemsPanelRoot as WrapPanel) != null,
                 "Tablet profile collections flow into responsive rows");
             Require(playlistCards.Any(card => ((CollectionViewModel)card.DataContext!).Title
                                                   .StartsWith("Tablet profile playlist 8", StringComparison.Ordinal)) &&
@@ -174,7 +174,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<UserProfilePage>(view);
             var playlistGrid = page.FindControl<ItemsControl>("PlaylistsGallery")!.ItemsPanelRoot;
             var playlistCards = CollectionCards(page.FindControl<ItemsControl>("PlaylistsGallery")!);
-            Require(playlistGrid is WrapPanel && playlistCards.Length >= 8,
+            Require((playlistGrid as WrapPanel) != null && playlistCards.Length >= 8,
                 "Phone profile remains a single-column collection list");
             var firstCard = playlistCards[0];
             var cover = firstCard.GetVisualDescendants().OfType<Border>()
@@ -247,7 +247,7 @@ namespace Native.VisualTests.Features.Library
         }
 
         static Button[] CollectionCards(ItemsControl gallery) => gallery.GetVisualDescendants().OfType<Button>()
-            .Where(button => button.DataContext is CollectionViewModel).ToArray();
+            .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
 
         static void AddPlaylists(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
             int count, string prefix, bool longTitles)
@@ -335,6 +335,7 @@ namespace Native.VisualTests.Features.Library
                     return;
                 Thread.Sleep(10);
             } while (Environment.TickCount64 - started < 5000);
+
             throw new TimeoutException("Library/Profile parity fixture did not become ready.");
         }
 

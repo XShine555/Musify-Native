@@ -27,7 +27,7 @@ namespace Native.Platforms.Desktop
 
         const string AccountName = "session";
 
-        static readonly SemaphoreSlim _gate = new(1, 1);
+        static readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
 
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
@@ -97,7 +97,9 @@ namespace Native.Platforms.Desktop
                 return Encoding.UTF8.GetString(bytes);
             }
             catch (Exception exception)
-                when (exception is DllNotFoundException or EntryPointNotFoundException or ArgumentException)
+                when ((exception as DllNotFoundException) != null
+                    || (exception as EntryPointNotFoundException) != null
+                    || (exception as ArgumentException) != null)
             {
                 Log(exception.GetType().Name);
                 return null;
@@ -141,7 +143,9 @@ namespace Native.Platforms.Desktop
                 return status == Success;
             }
             catch (Exception exception)
-                when (exception is DllNotFoundException or EntryPointNotFoundException or ArgumentException)
+                when ((exception as DllNotFoundException) != null
+                    || (exception as EntryPointNotFoundException) != null
+                    || (exception as ArgumentException) != null)
             {
                 Log(exception.GetType().Name);
                 return false;
@@ -165,7 +169,9 @@ namespace Native.Platforms.Desktop
                 }
             }
             catch (Exception exception)
-                when (exception is DllNotFoundException or EntryPointNotFoundException or ArgumentException)
+                when ((exception as DllNotFoundException) != null
+                    || (exception as EntryPointNotFoundException) != null
+                    || (exception as ArgumentException) != null)
             {
                 Log(exception.GetType().Name);
             }

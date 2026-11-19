@@ -12,10 +12,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
+            var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token);
             lease.ThrowIfStale();
 
-            var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
+            var refreshError = await RefreshPlaylistsAsync(lease);
 
             return new PlaylistWriteResult(playlist, refreshError);
         }
@@ -32,14 +32,14 @@ namespace Native.Core.State.Library
                 lease,
                 picture,
                 content,
-                Api.Uploads.ReservePlaylistPictureAsync).ConfigureAwait(false);
+                Api.Uploads.ReservePlaylistPictureAsync);
             lease.ThrowIfStale();
 
             var request = new PlaylistWriteRequest(name.Trim(), description, visibility, reservation.IntentId);
-            var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token).ConfigureAwait(false);
+            var playlist = await Api.Playlists.CreatePlaylistAsync(request, lease.Token);
             lease.ThrowIfStale();
 
-            var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
+            var refreshError = await RefreshPlaylistsAsync(lease);
 
             return new PlaylistWriteResult(playlist, refreshError);
         }
@@ -51,10 +51,10 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var playlist = await Api.Playlists.ChangePlaylistAsync(playlistId, request, lease.Token).ConfigureAwait(false);
+            var playlist = await Api.Playlists.ChangePlaylistAsync(playlistId, request, lease.Token);
             lease.ThrowIfStale();
 
-            return await RefreshAfterChangeAsync(lease, playlist).ConfigureAwait(false);
+            return await RefreshAfterChangeAsync(lease, playlist);
         }
 
         /// <summary>Uploads the picture, saves the full metadata, then attaches the picture with a separate PATCH.</summary>
@@ -69,36 +69,36 @@ namespace Native.Core.State.Library
                 lease,
                 picture,
                 content,
-                Api.Uploads.ReservePlaylistPictureAsync).ConfigureAwait(false);
+                Api.Uploads.ReservePlaylistPictureAsync);
             lease.ThrowIfStale();
 
-            await Api.Playlists.ChangePlaylistAsync(playlistId, request, lease.Token).ConfigureAwait(false);
+            await Api.Playlists.ChangePlaylistAsync(playlistId, request, lease.Token);
             lease.ThrowIfStale();
 
             var playlist = await Api.Playlists.ChangePlaylistImageAsync(
                 playlistId,
                 new ChangePlaylistImageRequest(reservation.IntentId),
-                lease.Token).ConfigureAwait(false);
+                lease.Token);
             lease.ThrowIfStale();
 
-            return await RefreshAfterChangeAsync(lease, playlist).ConfigureAwait(false);
+            return await RefreshAfterChangeAsync(lease, playlist);
         }
 
         public async Task DeleteAsync(SessionLease lease, Guid playlistId)
         {
             EnsureWriteLease(lease);
 
-            await Api.Playlists.DeletePlaylistAsync(playlistId, lease.Token).ConfigureAwait(false);
+            await Api.Playlists.DeletePlaylistAsync(playlistId, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease).ConfigureAwait(false);
+            await RefreshAsync(lease);
         }
 
         public async Task AddTrackAsync(SessionLease lease, Guid playlistId, Guid trackId)
         {
             EnsureWriteLease(lease);
 
-            await Api.Playlists.AddTrackToPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
+            await Api.Playlists.AddTrackToPlaylistAsync(playlistId, trackId, lease.Token);
             lease.ThrowIfStale();
         }
 
@@ -106,7 +106,7 @@ namespace Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            await Api.Playlists.RemoveTrackFromPlaylistAsync(playlistId, trackId, lease.Token).ConfigureAwait(false);
+            await Api.Playlists.RemoveTrackFromPlaylistAsync(playlistId, trackId, lease.Token);
             lease.ThrowIfStale();
         }
 
@@ -127,7 +127,7 @@ namespace Native.Core.State.Library
             var addedCount = await Api.Playlists.AddAlbumToPlaylistAsync(
                 playlistId,
                 albumId,
-                lease.Token).ConfigureAwait(false);
+                lease.Token);
             lease.ThrowIfStale();
 
             return addedCount;
@@ -135,7 +135,7 @@ namespace Native.Core.State.Library
 
         async Task<PlaylistWriteResult> RefreshAfterChangeAsync(SessionLease lease, Playlist playlist)
         {
-            var refreshError = await RefreshPlaylistsAsync(lease).ConfigureAwait(false);
+            var refreshError = await RefreshPlaylistsAsync(lease);
 
             return new PlaylistWriteResult(playlist, refreshError);
         }

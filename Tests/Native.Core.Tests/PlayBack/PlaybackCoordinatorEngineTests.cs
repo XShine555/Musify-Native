@@ -38,6 +38,7 @@ namespace Native.Core.Tests.PlayBack
                 Intercept = request => request.RequestUri!.AbsolutePath.EndsWith("/stream", StringComparison.Ordinal)
                     ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null,
             };
+
             await using var rig = CoordinatorRig.Create(
                 signedIn: false,
                 server: server,

@@ -72,7 +72,7 @@ namespace Native.VisualTests.Features.Music
 
                 var row = page.GetVisualDescendants().OfType<Grid>()
                     .Single(grid => grid.Name == "MusicTrackRow"
-                                    && grid.DataContext is TrackViewModel track && track.Id == custom.Id);
+                                    && (grid.DataContext as TrackViewModel)?.Id == custom.Id);
                 var summaryName = wide ? "MusicTrackWideSummary" : "MusicTrackSummary";
                 var summary = row.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Name == summaryName);
                 Check(summary.IsEffectivelyVisible, $"{width}px row uses the correct layout for its content width");
@@ -103,7 +103,7 @@ namespace Native.VisualTests.Features.Music
                 page = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
                 row = page.GetVisualDescendants().OfType<Grid>()
                     .Single(grid => grid.Name == "MusicTrackRow"
-                                    && grid.DataContext is TrackViewModel track && track.Id == custom.Id);
+                                    && (grid.DataContext as TrackViewModel)?.Id == custom.Id);
                 scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
                 Check(!view.GetVisualDescendants().OfType<TrackEditorPage>().Any(control => control.IsEffectivelyVisible) &&
                       page.InlineEditor == null && row.IsEffectivelyVisible && custom.Title == new string('L', 200),
@@ -130,6 +130,7 @@ namespace Native.VisualTests.Features.Music
                     return;
                 Thread.Sleep(10);
             } while (Environment.TickCount64 - started < 5000);
+
             throw new TimeoutException("Music geometry fixture did not become ready.");
         }
 
@@ -196,7 +197,7 @@ namespace Native.VisualTests.Features.Music
 
         static Grid FindWideSummary(MusicPage page, Guid trackId) => page.GetVisualDescendants().OfType<Grid>()
             .Single(grid => grid.Name == "MusicTrackWideSummary"
-                            && grid.DataContext is TrackViewModel item && item.Id == trackId);
+                            && (grid.DataContext as TrackViewModel)?.Id == trackId);
 
         static void CheckCompactRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
             ScrollViewer scroll)
@@ -213,7 +214,7 @@ namespace Native.VisualTests.Features.Music
             var track = viewModel.Library.MyTracks[0];
             var row = page.GetVisualDescendants().OfType<Grid>()
                 .Single(grid => grid.Name == "MusicTrackSummary"
-                                && grid.DataContext is TrackViewModel item && item.Id == track.Id);
+                                && (grid.DataContext as TrackViewModel)?.Id == track.Id);
             var status = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "StatusText");
             PageInteractionChecks.Click(window, status);
             Wait(window, () => viewModel.Player.CurrentTrack?.Id == track.Id);

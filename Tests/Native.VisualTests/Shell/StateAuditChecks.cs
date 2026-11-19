@@ -58,14 +58,14 @@ namespace Native.VisualTests.Shell
 
             PageInteractionChecks.Click(window, action);
             Require(
-                view.FindControl<ContentControl>("PageHost")!.Content is AlbumEditorPage,
+                (view.FindControl<ContentControl>("PageHost")!.Content as AlbumEditorPage) != null,
                 "Empty Albums create action receives clicks in a low phone window with the player");
             var cancel = ((Control)view.FindControl<ContentControl>("PageHost")!.Content!).GetVisualDescendants()
                 .OfType<Button>()
                 .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel");
             PageInteractionChecks.Click(window, cancel);
             Require(
-                view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
+                (view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
                 "Cancelling album creation returns to the low window with its player");
 
             window.Close();
@@ -128,9 +128,9 @@ namespace Native.VisualTests.Shell
                     PageInteractionChecks.Click(window, action);
                     VisualHarness.Pump(window);
                     if (route == "Music")
-                        Require(host.Content is UploadPage, "The empty Music upload action remains reachable");
+                        Require((host.Content as UploadPage) != null, "The empty Music upload action remains reachable");
                     if (route == "Favorites")
-                        Require(host.Content is ExplorePage, "The empty Favorites recovery action remains reachable");
+                        Require((host.Content as ExplorePage) != null, "The empty Favorites recovery action remains reachable");
                     if (route == "Library")
                     {
                         var dialog = view.FindControl<ContentControl>("DialogHost")!;
@@ -144,7 +144,7 @@ namespace Native.VisualTests.Shell
 
                     if (route == "Albums")
                     {
-                        Require(host.Content is AlbumEditorPage, "The empty Albums create action remains reachable");
+                        Require((host.Content as AlbumEditorPage) != null, "The empty Albums create action remains reachable");
                         PageInteractionChecks.Click(
                             window,
                             ((Control)host.Content!).GetVisualDescendants()
@@ -167,7 +167,7 @@ namespace Native.VisualTests.Shell
                 .First(button => button.IsEffectivelyVisible);
             PageInteractionChecks.Click(window, explore);
             Require(
-                view.FindControl<ContentControl>("PageHost")!.Content is ExplorePage,
+                (view.FindControl<ContentControl>("PageHost")!.Content as ExplorePage) != null,
                 "Empty search recovery action navigates through pointer input");
             VisualHarness.Capture(window, directory, $"empty-recovery-{width}x{height}");
 

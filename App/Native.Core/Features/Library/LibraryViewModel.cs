@@ -113,16 +113,16 @@ namespace Native.Core.Features.Library
 
             PlayFavoritesCommand = new Native.Core.Shared.AsyncRelayCommand(playFavorites, () => HasFavoriteTracks);
             DeleteTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(
-                item => item is null ? Task.CompletedTask : DeleteTrackAsync(item.Id, token: CancellationToken.None),
-                item => item is not null && MyTracks.Contains(item));
+                item => item == null ? Task.CompletedTask : DeleteTrackAsync(item.Id, token: CancellationToken.None),
+                item => item != null && MyTracks.Contains(item));
             AddTrackToSelectedPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(
-                item => SelectedCollection?.Playlist is { } p && item is not null
-                    ? AddTrackToPlaylistAsync(p.Id, item.Id, token: CancellationToken.None)
+                item => SelectedCollection?.Playlist != null && item != null
+                    ? AddTrackToPlaylistAsync(SelectedCollection.Playlist.Id, item.Id, token: CancellationToken.None)
                     : Task.CompletedTask,
                 _ => CanManageSelectedCollection);
             RemoveTrackFromSelectedPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(
-                item => SelectedCollection?.Playlist is { } p && item is not null
-                    ? RemoveTrackFromPlaylistAsync(p.Id, item.Id, token: CancellationToken.None)
+                item => SelectedCollection?.Playlist != null && item != null
+                    ? RemoveTrackFromPlaylistAsync(SelectedCollection.Playlist.Id, item.Id, token: CancellationToken.None)
                     : Task.CompletedTask,
                 _ => CanManageSelectedCollection);
 
@@ -186,10 +186,17 @@ namespace Native.Core.Features.Library
             }
         }
 
-        public bool CanManageSelectedCollection =>
-            _session.CurrentUser is not null
-            && SelectedCollection?.Playlist is { } p
-            && Playlists.Any(item => item.Playlist?.Id == p.Id);
+        public bool CanManageSelectedCollection
+        {
+            get
+            {
+                var playlist = SelectedCollection?.Playlist;
+
+                return _session.CurrentUser != null
+                    && playlist != null
+                    && Playlists.Any(item => item.Playlist?.Id == playlist.Id);
+            }
+        }
 
         public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel> DeleteTrackCommand { get; }
 
@@ -220,7 +227,7 @@ namespace Native.Core.Features.Library
 
         public async Task LoadAvailableGenresAsync()
         {
-            if (_api is null || AvailableGenres.Count > 0)
+            if (_api == null || AvailableGenres.Count > 0)
                 return;
 
             await _runLoading(async token =>
@@ -267,7 +274,7 @@ namespace Native.Core.Features.Library
 
         public Task OpenCollectionAsync(CollectionViewModel? collection)
         {
-            if (collection is null)
+            if (collection == null)
                 return Task.CompletedTask;
 
             return _runLoading(async token =>
@@ -281,7 +288,7 @@ namespace Native.Core.Features.Library
         {
             var result = await _playlists.CreateAsync(lease, request);
             FinishPlaylistEdit();
-            if (result.RefreshError is not null)
+            if (result.RefreshError != null)
                 _setError(result.RefreshError);
         }, suppliedLease: null, token);
 
@@ -295,7 +302,7 @@ namespace Native.Core.Features.Library
         {
             var result = await _playlists.CreateWithCoverAsync(lease, name, description, visibility, picture, content);
             FinishPlaylistEdit();
-            if (result.RefreshError is not null)
+            if (result.RefreshError != null)
                 _setError(result.RefreshError);
         }, suppliedLease: null, token);
 
@@ -310,7 +317,7 @@ namespace Native.Core.Features.Library
             var result = await _playlists.ChangeAsync(lease, id, request);
             ApplySnapshot(_store.Snapshot);
             var item = Playlists.FirstOrDefault(p => p.Playlist?.Id == id);
-            if (item is null)
+            if (item == null)
             {
                 _store.UpsertPlaylistUnderLease(lease, result.Playlist);
                 ApplySnapshot(_store.Snapshot);
@@ -318,7 +325,7 @@ namespace Native.Core.Features.Library
             }
 
             await OpenCollectionAsync(item, lease);
-            if (result.RefreshError is not null)
+            if (result.RefreshError != null)
                 _setError(result.RefreshError);
         }, suppliedLease: null, token);
 
@@ -335,7 +342,7 @@ namespace Native.Core.Features.Library
             var result = await _playlists.ChangeWithCoverAsync(lease, id, request, picture, content);
             ApplySnapshot(_store.Snapshot);
             var item = Playlists.FirstOrDefault(p => p.Playlist?.Id == id);
-            if (item is null)
+            if (item == null)
             {
                 _store.UpsertPlaylistUnderLease(lease, result.Playlist);
                 ApplySnapshot(_store.Snapshot);
@@ -343,7 +350,7 @@ namespace Native.Core.Features.Library
             }
 
             await OpenCollectionAsync(item, lease);
-            if (result.RefreshError is not null)
+            if (result.RefreshError != null)
                 _setError(result.RefreshError);
         }, suppliedLease: null, token);
 
@@ -468,17 +475,17 @@ namespace Native.Core.Features.Library
             foreach (var track in MyTracks)
                 track.IsAlbumTrackSelected = false;
 
-            if (result.Error is not null)
+            if (result.Error != null)
             {
-                var collection = result.Album is null
+                var collection = result.Album == null
                     ? null
                     : Albums.FirstOrDefault(item => item.Album?.Id == result.Album.Id);
-                if (collection is null)
+                if (collection == null)
                     _navigation.Navigate(NativeRoute.Albums, recordHistory: true);
                 else
                     await OpenCollectionAsync(collection);
 
-                var message = result.RefreshError is null
+                var message = result.RefreshError == null
                     ? $"The album was created, but not all selected tracks could be added. The album has been opened so you can review it. {result.Error.Message}"
                     : $"The album was created, but not all selected tracks could be added. Library refresh failed: {result.RefreshError.Message}";
                 _setError(new InvalidOperationException(message, result.Error));
@@ -487,7 +494,7 @@ namespace Native.Core.Features.Library
 
             Editor.FinishAlbumCreation();
             _navigation.Navigate(NativeRoute.Albums, recordHistory: true);
-            if (result.RefreshError is not null)
+            if (result.RefreshError != null)
                 _setError(result.RefreshError);
         }, suppliedLease: null, token);
 
@@ -550,7 +557,7 @@ namespace Native.Core.Features.Library
             }
             finally
             {
-                if (suppliedLease is null)
+                if (suppliedLease == null)
                     lease.Dispose();
             }
         }, token);
@@ -633,16 +640,20 @@ namespace Native.Core.Features.Library
 
         async Task LoadCollectionTracksAsync(CollectionViewModel? collection, SessionLease lease)
         {
-            if (collection is null || _api is null)
+            if (collection == null || _api == null)
                 return;
 
             lease.ThrowIfStale();
 
-            IReadOnlyList<Track> loaded = collection.Playlist is { } playlist
+            var playlist = collection.Playlist;
+            var album = collection.Album;
+            var mix = collection.Mix;
+
+            IReadOnlyList<Track> loaded = playlist != null
                 ? await FetchPagesAsync(page => _api.Playlists.GetPlaylistTracksAsync(playlist.Id, page, 50, lease.Token))
-                : collection.Album is { } album
+                : album != null
                     ? await FetchPagesAsync(page => _api.Albums.GetAlbumTracksAsync(album.Id, page, 50, lease.Token))
-                    : collection.Mix is { } mix
+                    : mix != null
                         ? await LoadMixTracksAsync(mix.Id, lease.Token)
                         : [];
 
@@ -652,7 +663,7 @@ namespace Native.Core.Features.Library
 
         async Task OpenCollectionAsync(CollectionViewModel? collection, SessionLease lease)
         {
-            if (collection is null)
+            if (collection == null)
                 return;
 
             lease.ThrowIfStale();

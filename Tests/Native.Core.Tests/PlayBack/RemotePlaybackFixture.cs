@@ -62,7 +62,7 @@ namespace Native.Core.Tests.PlayBack
             await auth.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(
-                viewModel.Player.CurrentTrack is null && viewModel.Queue.Items.Count == 0 && audio.StopCalls > 0,
+                viewModel.Player.CurrentTrack == null && viewModel.Queue.Items.Count == 0 && audio.StopCalls > 0,
                 "Signing out cancels remote playback and clears the visible queue");
         }
     }

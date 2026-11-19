@@ -8,29 +8,29 @@ namespace Native.Core.Tests.Features.Profile
         const string EmptyPage =
             """{"items":[],"pageNumber":1,"pageSize":50,"pageCount":0,"totalItemCount":0,"hasPreviousPage":false,"hasNextPage":false}""";
 
-        public TaskCompletionSource ProfileARequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProfileARequested { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource ProfileAGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProfileAGate { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource ProfileBRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProfileBRequested { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource ProfileBGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProfileBGate { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource ProfileErrorRequested { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource ProfileErrorGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProfileErrorGate { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource AccountStaleRequested { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource AccountStaleGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource AccountStaleGate { get; } = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource AccountStaleErrorRequested { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource AccountStaleErrorGate { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public bool FailProfileError { get; set; }
 
@@ -53,8 +53,9 @@ namespace Native.Core.Tests.Features.Profile
                     "account-stale-error" => (AccountStaleErrorRequested, AccountStaleErrorGate),
                     _ => default
                 };
+
                 gate.Item1?.TrySetResult();
-                if (gate.Item2 is not null)
+                if (gate.Item2 != null)
                     await gate.Item2.Task.WaitAsync(cancellationToken);
                 if ((userId == "profile-error" && FailProfileError) ||
                     (userId == "account-stale-error" && FailAccountStaleError))

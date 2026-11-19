@@ -31,10 +31,12 @@ namespace Native.Core.Tests.Authentication
             {
                 TokenRequest = await request.Content!.ReadAsStringAsync(cancellationToken);
                 RefreshTokenSent = OAuthTextParser.ParseForm(TokenRequest).GetValueOrDefault("refresh_token");
-                if (TokenError is { } error)
+
+                var error = TokenError;
+                if (error != null)
                     return TestResponses.JsonText(
-                        error.Error is null ? "oops" : $"{{\"error\":\"{error.Error}\"}}",
-                        error.Status);
+                        error.Value.Error == null ? "oops" : $"{{\"error\":\"{error.Value.Error}\"}}",
+                        error.Value.Status);
 
                 return TestResponses.JsonText(
                     $"{{\"access_token\":\"access-1\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}",

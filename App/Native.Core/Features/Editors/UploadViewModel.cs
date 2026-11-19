@@ -29,7 +29,7 @@ namespace Native.Core.Features.Editors
 
             Batch = new UploadBatchViewModel(async request =>
             {
-                if (ownerId is null || ownerId != library.CurrentAccountId)
+                if (ownerId == null || ownerId != library.CurrentAccountId)
                     return "Sign in to the account that selected these files.";
 
                 await library.UploadTrackAsync(request, navigateToMusic: false, token: CancellationToken.None);
@@ -116,7 +116,9 @@ namespace Native.Core.Features.Editors
         /// <summary>Removes the pending draft and closes the editor when it was showing that draft. Returns the removed draft.</summary>
         public UploadDraftViewModel? ConfirmRemoval()
         {
-            if (_pendingRemoval is not { } draft)
+            var draft = _pendingRemoval;
+
+            if (draft == null)
                 return null;
 
             Batch.Remove(draft);
@@ -133,8 +135,10 @@ namespace Native.Core.Features.Editors
 
             await Batch.UploadReadyAsync();
 
-            if (Batch.Drafts.FirstOrDefault(draft => draft.Error is not null) is { } failed)
-                ShowError(failed.Error!);
+            var failureMessage = Batch.Drafts.Select(draft => draft.Error).FirstOrDefault(error => error != null);
+
+            if (failureMessage != null)
+                ShowError(failureMessage);
         }
     }
 }

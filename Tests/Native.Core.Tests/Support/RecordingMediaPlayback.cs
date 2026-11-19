@@ -49,7 +49,9 @@ namespace Native.Core.Tests.Support
             _previewDurations.Add(previewDurationSeconds);
             ReleasePlayWaiters();
 
-            if (PlayGate is { } gate)
+            var gate = PlayGate;
+
+            if (gate != null)
                 await gate.WaitAsync(cancellationToken);
 
             PositionSeconds = 0;

@@ -49,10 +49,10 @@ namespace Native.Core.ViewModels
             _isLiked = isLiked;
 
             PlayCommand = new AsyncRelayCommand(
-                () => QueueEntryId is Guid entryId && _selectQueueEntry is not null
-                    ? _selectQueueEntry(entryId)
+                () => QueueEntryId.HasValue && _selectQueueEntry != null
+                    ? _selectQueueEntry(QueueEntryId.Value)
                     : _play(this),
-                () => CanPlay && (QueueEntryId is null || _canSelectQueueEntry?.Invoke() != false));
+                () => CanPlay && (QueueEntryId == null || _canSelectQueueEntry?.Invoke() != false));
             ToggleLikeCommand = new AsyncRelayCommand(() => _toggleLike(this), canExecute: null);
         }
 

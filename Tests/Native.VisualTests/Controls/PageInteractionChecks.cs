@@ -33,7 +33,7 @@ namespace Native.VisualTests.Controls
                 Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
 
                 Navigate(window, view, width, "Music");
-                Require(Page(view) is MusicPage, "Music route");
+                Require((Page(view) as MusicPage) != null, "Music route");
                 var edit = Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song");
                 Click(window, edit);
                 Require(
@@ -48,14 +48,14 @@ namespace Native.VisualTests.Controls
                 Click(window, Buttons(songEditor).First(button => button.Content as string == "Cancel"));
                 Require(
                     !view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible)
-                        && Page(view) is MusicPage,
+                        && (Page(view) as MusicPage) != null,
                     "Pointer closes the song editor");
 
                 Navigate(window, view, width, "Library");
                 var playlistCard = Buttons(Page(view)).First(button => button.Classes.Contains("library-gallery-card"));
                 Click(window, playlistCard);
                 Wait(window, () => !fixture.ViewModel.IsBusy);
-                Require(Page(view) is CollectionDetailPage, "Pointer opens a playlist");
+                Require((Page(view) as CollectionDetailPage) != null, "Pointer opens a playlist");
 
                 Navigate(window, view, width, "Library");
                 var library = Page(view);
@@ -70,13 +70,13 @@ namespace Native.VisualTests.Controls
                 VisualHarness.Pump(window);
                 Require(name.Text == "Unsaved playlist", "Playlist dialog accepts typed input");
                 Click(window, Buttons(dialog).First(button => button.Content as string == "Cancel"));
-                Require(!dialog.IsVisible && Page(view) is LibraryPage, "Cancel returns to the library");
+                Require(!dialog.IsVisible && (Page(view) as LibraryPage) != null, "Cancel returns to the library");
 
                 Navigate(window, view, width, "Albums");
                 Click(window, Buttons(Page(view)).Single(button => width > 1024
                     ? button.Name == "DesktopCreateCard"
                     : button.Name == "MobileCreate" || button.Content as string == "Create album"));
-                Require(Page(view) is AlbumEditorPage, "Pointer opens the album editor");
+                Require((Page(view) as AlbumEditorPage) != null, "Pointer opens the album editor");
                 if (width > 1024)
                 {
                     Click(
@@ -95,7 +95,7 @@ namespace Native.VisualTests.Controls
                 }
 
                 Click(window, Buttons(Page(view)).First(button => button.Content as string == "Cancel"));
-                Require(Page(view) is AlbumsPage, "Album cancel returns to albums");
+                Require((Page(view) as AlbumsPage) != null, "Album cancel returns to albums");
 
                 Navigate(window, view, width, "Music");
                 Click(
@@ -103,19 +103,19 @@ namespace Native.VisualTests.Controls
                     Buttons(Page(view)).First(button => width > 1024
                         ? button.Content as string == "Upload songs"
                         : AutomationProperties.GetName(button) == "Upload songs"));
-                Require(Page(view) is UploadPage, "Pointer opens upload");
+                Require((Page(view) as UploadPage) != null, "Pointer opens upload");
 
                 Navigate(window, view, width, "Favorites");
-                Require(Page(view) is FavoritesPage, "Favorites route remains reachable after editors");
+                Require((Page(view) as FavoritesPage) != null, "Favorites route remains reachable after editors");
 
                 fixture.PrepareSearch();
                 var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
                 Click(window, search);
                 window.KeyTextInput("midnight");
-                Wait(window, () => Page(view) is SearchPage && !fixture.ViewModel.IsBusy);
+                Wait(window, () => (Page(view) as SearchPage) != null && !fixture.ViewModel.IsBusy);
                 Click(window, Buttons(Page(view)).First(button => button.Name == "SongsCategory"));
                 Require(
-                    Page(view) is SearchPage && fixture.ViewModel.Search.Tracks.Count > 0,
+                    (Page(view) as SearchPage) != null && fixture.ViewModel.Search.Tracks.Count > 0,
                     "Search categories remain clickable");
 
                 window.Close();
@@ -133,17 +133,16 @@ namespace Native.VisualTests.Controls
 
         internal static void Navigate(Window window, MainView view, int width, string destination)
         {
-            if (width <= 1024 && destination is "Music" or "Favorites" or "Albums")
+            if (width <= 1024 && (destination == "Music" || destination == "Favorites" || destination == "Albums"))
             {
                 Click(
                     window,
                     Buttons(view.FindControl<BottomNavigation>("NavigationBar")!)
-                        .Single(button => button.Tag is NativeRoute.Library));
+                        .Single(button => (button.Tag as NativeRoute?) == NativeRoute.Library));
                 Click(
                     window,
                     Buttons(Page(view))
-                        .Single(button => button.Tag is NativeRoute pageRoute
-                            && pageRoute == Enum.Parse<NativeRoute>(destination)));
+                        .Single(button => (button.Tag as NativeRoute?) == Enum.Parse<NativeRoute>(destination)));
             }
             else
             {
@@ -153,8 +152,7 @@ namespace Native.VisualTests.Controls
                 Click(
                     window,
                     Buttons(navigation)
-                        .Single(button => button.Tag is NativeRoute pageRoute
-                            && pageRoute == Enum.Parse<NativeRoute>(destination)));
+                        .Single(button => (button.Tag as NativeRoute?) == Enum.Parse<NativeRoute>(destination)));
             }
 
             VisualHarness.Pump(window);

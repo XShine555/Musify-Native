@@ -42,7 +42,7 @@ namespace Native.Features.Collections
             UnbindViewModel();
             _viewModel = DataContext as CollectionDetailViewModel;
 
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -51,7 +51,7 @@ namespace Native.Features.Collections
 
         void UnbindViewModel()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
@@ -173,7 +173,7 @@ namespace Native.Features.Collections
 
         void OnTitleKeyDown(object? sender, KeyEventArgs eventArgs)
         {
-            if (eventArgs.Key is not (Key.Enter or Key.Space) || !CanEditMetadata)
+            if ((eventArgs.Key != Key.Enter && eventArgs.Key != Key.Space) || !CanEditMetadata)
                 return;
 
             eventArgs.Handled = true;
@@ -184,7 +184,7 @@ namespace Native.Features.Collections
 
         void OnDescriptionKeyDown(object? sender, KeyEventArgs eventArgs)
         {
-            if (eventArgs.Key is not (Key.Enter or Key.Space) || !CanEditMetadata)
+            if ((eventArgs.Key != Key.Enter && eventArgs.Key != Key.Space) || !CanEditMetadata)
                 return;
 
             eventArgs.Handled = true;
@@ -194,7 +194,7 @@ namespace Native.Features.Collections
         void BeginTitleEdit()
         {
             var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Title);
-            if (draft is null)
+            if (draft == null)
                 return;
 
             TitleEditor.Text = draft;
@@ -207,7 +207,7 @@ namespace Native.Features.Collections
         void BeginDescriptionEdit()
         {
             var draft = _viewModel?.BeginMetadataEdit(CollectionMetadataField.Description);
-            if (draft is null)
+            if (draft == null)
                 return;
 
             DescriptionEditor.Text = draft;
@@ -284,7 +284,7 @@ namespace Native.Features.Collections
 
         async Task SaveInlineMetadataAsync(CollectionMetadataField field)
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             var isTitle = field == CollectionMetadataField.Title;
@@ -292,7 +292,8 @@ namespace Native.Features.Collections
 
             switch (await _viewModel.SaveMetadataAsync(field, value, cancellationToken: CancellationToken.None))
             {
-                case MetadataSaveOutcome.Unchanged or MetadataSaveOutcome.Saved:
+                case MetadataSaveOutcome.Unchanged:
+                case MetadataSaveOutcome.Saved:
                     CloseInlineEditor(isTitle);
                     break;
                 case MetadataSaveOutcome.Failed:
@@ -342,7 +343,7 @@ namespace Native.Features.Collections
 
         async Task ConfirmDeletePlaylistAsync()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             await _viewModel.ConfirmDeletePlaylistAsync();

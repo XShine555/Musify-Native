@@ -4,7 +4,7 @@ namespace Native.Core.Tests.Navigation
 {
     public sealed class NavigationServiceTests
     {
-        public static TheoryData<NativeRoute> Editors => new()
+        public static TheoryData<NativeRoute> Editors => new TheoryData<NativeRoute>()
         {
             NativeRoute.PlaylistEditor,
             NativeRoute.TrackEditor,
@@ -16,7 +16,7 @@ namespace Native.Core.Tests.Navigation
         {
             var navigation = new NavigationService();
 
-            Assert.True(navigation.PreviousRoute is null && !navigation.GoBack());
+            Assert.True(navigation.PreviousRoute == null && !navigation.GoBack());
         }
 
         [Fact(DisplayName = "Repeating a collection route emits a refresh request without adding history")]

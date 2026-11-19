@@ -73,13 +73,13 @@ namespace Native.Shared.Components
 
             if (change.Property == IsCompactProperty)
                 ApplyLayout();
-            else if (change.Property == RemoveIconProperty && RemoveIconControl is not null)
+            else if (change.Property == RemoveIconProperty && RemoveIconControl != null)
                 RemoveIconControl.Kind = RemoveIcon;
         }
 
         void ApplyLayout()
         {
-            if (RowGrid is null)
+            if (RowGrid == null)
                 return;
 
             var columns = RowGrid.ColumnDefinitions;

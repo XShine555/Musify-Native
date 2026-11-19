@@ -56,7 +56,7 @@ namespace Native.Core.Features.Collections
 
         public CollectionViewModel? Collection => _collection;
 
-        public bool HasCollection => _collection is not null;
+        public bool HasCollection => _collection != null;
 
         public bool HasTracks => _collection?.Tracks.Count > 0;
 
@@ -105,7 +105,7 @@ namespace Native.Core.Features.Collections
         public bool CanEditMetadata =>
             Library.CanManageSelectedCollection
             && !Library.IsLoading
-            && _collection?.Playlist is not null;
+            && _collection?.Playlist != null;
 
         public string MetadataValidationMessage
         {
@@ -158,7 +158,9 @@ namespace Native.Core.Features.Collections
         /// <summary>Returns the value an inline editor starts with, or null when the owner cannot edit the playlist.</summary>
         public string? BeginMetadataEdit(CollectionMetadataField field)
         {
-            if (!CanEditMetadata || _collection?.Playlist is not { } playlist)
+            var playlist = _collection?.Playlist;
+
+            if (!CanEditMetadata || playlist == null)
                 return null;
 
             MetadataValidationMessage = string.Empty;
@@ -170,7 +172,9 @@ namespace Native.Core.Features.Collections
         public async Task<MetadataSaveOutcome> SaveMetadataAsync(CollectionMetadataField field, string value,
             CancellationToken cancellationToken)
         {
-            if (!CanEditMetadata || _collection?.Playlist is not { } playlist)
+            var playlist = _collection?.Playlist;
+
+            if (!CanEditMetadata || playlist == null)
                 return MetadataSaveOutcome.NotEditable;
 
             var isTitle = field == CollectionMetadataField.Title;
@@ -208,7 +212,9 @@ namespace Native.Core.Features.Collections
         /// <summary>Asks for confirmation before deleting the selected playlist. Ignored when the owner cannot manage it.</summary>
         public void RequestDeletePlaylist()
         {
-            if (!Library.CanManageSelectedCollection || _collection?.Playlist is not { } playlist)
+            var playlist = _collection?.Playlist;
+
+            if (!Library.CanManageSelectedCollection || playlist == null)
                 return;
 
             _playlistPendingDelete = playlist.Id;
@@ -219,8 +225,10 @@ namespace Native.Core.Features.Collections
         /// <summary>Deletes the playlist the user confirmed. The pending playlist is cleared before the request starts.</summary>
         public Task ConfirmDeletePlaylistAsync()
         {
-            if (_playlistPendingDelete is not { } playlistId)
+            if (_playlistPendingDelete == null)
                 return Task.CompletedTask;
+
+            var playlistId = _playlistPendingDelete.Value;
 
             _playlistPendingDelete = null;
 
@@ -238,10 +246,10 @@ namespace Native.Core.Features.Collections
 
         void SetCollection(CollectionViewModel? collection)
         {
-            if (_collection is not null)
+            if (_collection != null)
                 _collection.Tracks.CollectionChanged -= OnTracksChanged;
             _collection = collection;
-            if (_collection is not null)
+            if (_collection != null)
                 _collection.Tracks.CollectionChanged += OnTracksChanged;
 
             RefreshCollectionMetadata();
@@ -258,7 +266,7 @@ namespace Native.Core.Features.Collections
 
         void RefreshCollectionMetadata()
         {
-            if (_collection is null)
+            if (_collection == null)
             {
                 TrackCountText = string.Empty;
                 DurationText = string.Empty;
@@ -284,7 +292,7 @@ namespace Native.Core.Features.Collections
         {
             DisplayedTracks.Clear();
 
-            if (_collection is not null)
+            if (_collection != null)
             {
                 var query = SearchText.Trim();
                 foreach (var track in _collection.Tracks.Where(track =>

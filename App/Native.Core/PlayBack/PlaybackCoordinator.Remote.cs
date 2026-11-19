@@ -10,11 +10,12 @@ namespace Native.Core.PlayBack
     {
         public async Task StartRemotePlaybackAsync(PlaybackContext context, PlaybackStart start)
         {
-            if (_remoteQueue is null)
+            if (_remoteQueue == null)
                 return;
 
             var activeDeviceId = _remoteQueue.Snapshot?.State.ActiveDeviceId;
-            if (!_remoteQueue.OwnsPlayback && activeDeviceId is not null)
+
+            if (!_remoteQueue.OwnsPlayback && activeDeviceId != null)
             {
                 _setError(
                     new InvalidOperationException(
@@ -28,10 +29,11 @@ namespace Native.Core.PlayBack
                     return;
 
                 var snapshot = _remoteQueue.Snapshot;
-                if (snapshot is null)
+                if (snapshot == null)
                     return;
 
                 ApplyRemoteSnapshot(snapshot);
+
                 if (!_remoteQueue.OwnsPlayback)
                 {
                     _setError(new InvalidOperationException("This device did not become the active playback device."));
@@ -44,7 +46,7 @@ namespace Native.Core.PlayBack
 
         public async Task TakeOverPlaybackAsync()
         {
-            if (_remoteQueue is null)
+            if (_remoteQueue == null)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -53,7 +55,7 @@ namespace Native.Core.PlayBack
                     return;
 
                 var snapshot = _remoteQueue.Snapshot;
-                if (snapshot is null)
+                if (snapshot == null)
                     return;
 
                 ApplyRemoteSnapshot(snapshot);
@@ -65,7 +67,7 @@ namespace Native.Core.PlayBack
 
         public async Task SelectRemoteQueueEntryAsync(Guid entryId)
         {
-            if (_remoteQueue is null || !_remoteQueue.OwnsPlayback)
+            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -74,7 +76,7 @@ namespace Native.Core.PlayBack
                     return;
 
                 var snapshot = _remoteQueue.Snapshot;
-                if (snapshot is null)
+                if (snapshot == null)
                     return;
 
                 ApplyRemoteSnapshot(snapshot);
@@ -85,18 +87,20 @@ namespace Native.Core.PlayBack
 
         public async Task RemoveQueueEntryAsync(TrackViewModel track)
         {
-            if (_remoteQueue is null || !_remoteQueue.OwnsPlayback || track.QueueEntryId is not { } entryId)
+            var entryId = track.QueueEntryId;
+
+            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback || entryId == null)
                 return;
 
             await RunLoadingAsync(async token =>
             {
                 var previousCurrent = _remoteQueue.Snapshot?.State.CurrentEntryId;
 
-                if (!await ExecuteRemoteOperationAsync(new RemovePlaybackOperation(entryId), token))
+                if (!await ExecuteRemoteOperationAsync(new RemovePlaybackOperation(entryId.Value), token))
                     return;
 
                 var snapshot = _remoteQueue.Snapshot;
-                if (snapshot is null)
+                if (snapshot == null)
                     return;
 
                 ApplyRemoteSnapshot(snapshot);
@@ -108,7 +112,7 @@ namespace Native.Core.PlayBack
 
         public async Task MoveQueueEntryAsync(QueueEntryMoveRequest request)
         {
-            if (_remoteQueue is null || !_remoteQueue.OwnsPlayback)
+            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -118,14 +122,16 @@ namespace Native.Core.PlayBack
                         token))
                     return;
 
-                if (_remoteQueue.Snapshot is { } snapshot)
+                var snapshot = _remoteQueue.Snapshot;
+
+                if (snapshot != null)
                     ApplyRemoteSnapshot(snapshot);
             }, cancellationToken: CancellationToken.None);
         }
 
         public void StartRemotePolling(CancellationToken cancellationToken)
         {
-            if (_remoteQueue is null)
+            if (_remoteQueue == null)
                 return;
 
             _remotePollingCancellation?.Cancel();
@@ -137,19 +143,22 @@ namespace Native.Core.PlayBack
 
         internal static bool TryGetPlaybackContext(CollectionViewModel collection, out PlaybackContext context)
         {
-            if (collection.Playlist is { } playlist)
+            var playlist = collection.Playlist;
+            if (playlist != null)
             {
                 context = new PlaylistPlaybackContext(playlist.Id);
                 return true;
             }
 
-            if (collection.Album is { } album)
+            var album = collection.Album;
+            if (album != null)
             {
                 context = new AlbumPlaybackContext(album.Id);
                 return true;
             }
 
-            if (collection.Mix is { } mix)
+            var mix = collection.Mix;
+            if (mix != null)
             {
                 context = new MixPlaybackContext(mix.Id);
                 return true;
@@ -169,7 +178,7 @@ namespace Native.Core.PlayBack
             bool startAtBeginning,
             CancellationToken cancellationToken)
         {
-            if (snapshot?.State.CurrentEntryId is not { } entryId)
+            if (snapshot == null || snapshot.State.CurrentEntryId == null)
             {
                 _preparedPlaybackEntryId = null;
                 _playback.Stop();
@@ -177,8 +186,10 @@ namespace Native.Core.PlayBack
                 return;
             }
 
+            var entryId = snapshot.State.CurrentEntryId.Value;
+
             var track = Queue.FirstOrDefault(item => item.QueueEntryId == entryId);
-            if (track is null)
+            if (track == null)
                 return;
 
             if (!snapshot.State.IsPlaying)
@@ -194,6 +205,7 @@ namespace Native.Core.PlayBack
             }
 
             var position = startAtBeginning ? 0 : snapshot.State.PositionSeconds;
+
             await StartTrackAsync(track, position, shouldPlay: true, cancellationToken: cancellationToken);
         }
 
@@ -201,7 +213,7 @@ namespace Native.Core.PlayBack
             PlaybackOperation operation,
             CancellationToken cancellationToken)
         {
-            if (_remoteQueue is null)
+            if (_remoteQueue == null)
                 return false;
 
             if (await _remoteQueue.ExecuteAsync(operation, cancellationToken))

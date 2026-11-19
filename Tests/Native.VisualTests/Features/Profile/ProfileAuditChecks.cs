@@ -129,7 +129,7 @@ namespace Native.VisualTests.Features.Profile
                 $"Created-song rows match Web dimensions at {width}x{height}");
 
             var lastSong = cards.Single(button =>
-                button.DataContext is TrackViewModel track && track.Title == "Audit profile song 30");
+                (button.DataContext as TrackViewModel)?.Title == "Audit profile song 30");
             scroll.ScrollToHome();
             Pump(window);
             var pointer = scroll.TranslatePoint(
@@ -220,6 +220,7 @@ namespace Native.VisualTests.Features.Profile
                     return;
                 Thread.Sleep(10);
             } while (Environment.TickCount64 - started < 5000);
+
             throw new TimeoutException("Profile audit fixture did not become ready.");
         }
 

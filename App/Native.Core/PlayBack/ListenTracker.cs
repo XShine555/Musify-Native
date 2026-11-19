@@ -19,7 +19,7 @@ namespace Native.Core.PlayBack
 
         readonly List<Session> _sessions = [];
 
-        readonly SemaphoreSlim _flushLock = new(1, 1);
+        readonly SemaphoreSlim _flushLock = new SemaphoreSlim(1, 1);
 
         readonly Stopwatch _clock = Stopwatch.StartNew();
 
@@ -35,8 +35,9 @@ namespace Native.Core.PlayBack
 
         public void Begin(Guid? listenId)
         {
-            _current = listenId is Guid id ? new Session(id) : null;
-            if (_current is not null)
+            _current = listenId.HasValue ? new Session(listenId.Value) : null;
+
+            if (_current != null)
                 _sessions.Add(_current);
 
             Interrupt();
@@ -65,9 +66,9 @@ namespace Native.Core.PlayBack
         {
             var now = ElapsedSeconds;
 
-            if (_current is not null && _previousPosition is double previous && state.IsPlaying)
+            if (_current != null && _previousPosition.HasValue && state.IsPlaying)
             {
-                var elapsed = state.PositionSeconds - previous;
+                var elapsed = state.PositionSeconds - _previousPosition.Value;
                 var wallTime = now - _previousObservation;
 
                 if (elapsed > 0 && elapsed <= 2.5)

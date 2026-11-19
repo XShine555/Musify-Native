@@ -68,18 +68,18 @@ namespace Native.Core.ViewModels
             _reportError = reportError;
             _clearError = clearError;
 
-            SearchCommand = new AsyncRelayCommand(SearchAsync, () => _api is not null && !IsLoading);
-            BrowseGenresCommand = new AsyncRelayCommand(LoadGenresAsync, () => _api is not null && !IsLoading);
-            SearchUsersCommand = new AsyncRelayCommand(SearchUsersAsync, () => _api is not null && !IsLoading);
+            SearchCommand = new AsyncRelayCommand(SearchAsync, () => _api != null && !IsLoading);
+            BrowseGenresCommand = new AsyncRelayCommand(LoadGenresAsync, () => _api != null && !IsLoading);
+            SearchUsersCommand = new AsyncRelayCommand(SearchUsersAsync, () => _api != null && !IsLoading);
             LoadMoreTracksCommand = new AsyncRelayCommand(
                 LoadMoreTracksAsync,
-                () => _api is not null && !IsLoading && HasMoreTracks);
+                () => _api != null && !IsLoading && HasMoreTracks);
             LoadMoreAlbumsCommand = new AsyncRelayCommand(
                 LoadMoreAlbumsAsync,
-                () => _api is not null && !IsLoading && HasMoreAlbums);
+                () => _api != null && !IsLoading && HasMoreAlbums);
             LoadMoreUsersCommand = new AsyncRelayCommand(
                 LoadMoreUsersAsync,
-                () => _api is not null && !IsLoading && HasMoreUsers);
+                () => _api != null && !IsLoading && HasMoreUsers);
         }
 
         public event Action<string>? UserProfileRequested;
@@ -204,7 +204,7 @@ namespace Native.Core.ViewModels
 
         public async Task SearchAsync()
         {
-            if (_api is null)
+            if (_api == null)
                 return;
 
             var generation = Interlocked.Increment(ref _searchGeneration);
@@ -250,7 +250,7 @@ namespace Native.Core.ViewModels
 
         public async Task LoadGenresAsync()
         {
-            if (_api is null)
+            if (_api == null)
                 return;
 
             await RunAsync(async token =>

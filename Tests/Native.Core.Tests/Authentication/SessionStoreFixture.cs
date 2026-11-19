@@ -8,7 +8,7 @@ namespace Native.Core.Tests.Authentication
 {
     public sealed class SessionStoreFixture : ScenarioFixture
     {
-        static readonly Uri _issuer = new("https://idp.test/");
+        static readonly Uri _issuer = new Uri("https://idp.test/");
 
         const string ClientId = "native-client";
 
@@ -31,7 +31,7 @@ namespace Native.Core.Tests.Authentication
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(service.CurrentUser is { Id: "user-1" } && changes == 1, "Stored session restores the user");
+            Check(service.CurrentUser?.Id == "user-1" && changes == 1, "Stored session restores the user");
             Check(handler.RefreshTokenSent == "refresh-1", "Restore redeems the stored refresh token");
             Check(
                 await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken)
@@ -47,7 +47,7 @@ namespace Native.Core.Tests.Authentication
             Check(handler.RequestCount == requests, "Restore runs once");
 
             await service.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
-            Check(await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) is null,
+            Check(await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) == null,
                 "Sign-out clears the stored session");
 
             handler = new FakeIdentityProvider
@@ -55,6 +55,7 @@ namespace Native.Core.Tests.Authentication
                 TokenError = (System.Net.HttpStatusCode.BadRequest, "invalid_grant"),
                 RefreshToken = "refresh-2"
             };
+
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
             service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
@@ -62,8 +63,8 @@ namespace Native.Core.Tests.Authentication
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(
-                service.CurrentUser is null
-                    && await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) is null,
+                service.CurrentUser == null
+                    && await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) == null,
                 "Rejected refresh token is discarded");
 
             handler = new FakeIdentityProvider
@@ -71,6 +72,7 @@ namespace Native.Core.Tests.Authentication
                 TokenError = (System.Net.HttpStatusCode.ServiceUnavailable, null),
                 RefreshToken = "refresh-2"
             };
+
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
             service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
@@ -78,7 +80,7 @@ namespace Native.Core.Tests.Authentication
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(
-                service.CurrentUser is null
+                service.CurrentUser == null
                     && await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) == stored,
                 "Transient provider failure keeps the stored token");
 
@@ -92,9 +94,9 @@ namespace Native.Core.Tests.Authentication
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(
-                service.CurrentUser is null
+                service.CurrentUser == null
                     && handler.RequestCount == 0
-                    && await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) is null,
+                    && await store.LoadAsync(cancellationToken: TestContext.Current.CancellationToken) == null,
                 "Token saved for another client registration is never redeemed");
         }
     }

@@ -19,7 +19,7 @@ namespace Native.Core.Tests.Workflows
             using var http = new HttpClient(handler);
             var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             var audio = new TestPlayback();
-            var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), auth);
+            var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), auth);
             var navigation = new NavigationService();
             await using var host = new MusifyTestComposition(
                 api,
@@ -112,7 +112,7 @@ namespace Native.Core.Tests.Workflows
             Check(handler.UploadWasCancelled && viewModel.Library.MyTracks.Count == 0,
                 "Sign-out cancels a pending upload before it can create a track");
 
-            auth.SetUser(new("owner", "Owner"));
+            auth.SetUser(new AuthenticatedUser("owner", "Owner"));
             await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             var delayedStream = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -125,10 +125,10 @@ namespace Native.Core.Tests.Workflows
 
             Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
             Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 &&
-                  viewModel.Queue.Items.Count == 0 && viewModel.Player.CurrentTrack is null,
+                  viewModel.Queue.Items.Count == 0 && viewModel.Player.CurrentTrack == null,
                 "Sign-out clears private music and playback state");
 
-            auth.SetUser(new("owner", "Owner"));
+            auth.SetUser(new AuthenticatedUser("owner", "Owner"));
             var delayedLibrary = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.LibraryDelay = delayedLibrary.Task;
             var refreshTask = viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -141,7 +141,7 @@ namespace Native.Core.Tests.Workflows
                 "Private responses arriving after sign-out cannot repopulate the library");
 
             handler.PlaylistDetailDelay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            auth.SetUser(new("owner", "Owner"));
+            auth.SetUser(new AuthenticatedUser("owner", "Owner"));
             var playlistRefreshTask = viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
             await handler.PlaylistDetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -163,7 +163,7 @@ namespace Native.Core.Tests.Workflows
             var delayedHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var accountHandler = new WorkflowRoutingHandler { ListeningHistoryDelay = delayedHistory.Task };
             using var accountHttp = new HttpClient(accountHandler);
-            var accountApi = new MusifyApiClient(accountHttp, new(new Uri("https://musify.test/api/")), accountAuth);
+            var accountApi = new MusifyApiClient(accountHttp, new MusifyApiOptions(new Uri("https://musify.test/api/")), accountAuth);
             var queuedDispatcher = new QueuedDispatcher();
             await using var accountHost = new MusifyTestComposition(
                 accountApi,
@@ -176,7 +176,7 @@ namespace Native.Core.Tests.Workflows
 
             var accountLoad = accountViewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
             await accountHandler.ListeningHistoryRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            accountAuth.SetUser(new("next-owner", "Next Owner"));
+            accountAuth.SetUser(new AuthenticatedUser("next-owner", "Next Owner"));
             delayedHistory.SetResult();
             await accountLoad;
 

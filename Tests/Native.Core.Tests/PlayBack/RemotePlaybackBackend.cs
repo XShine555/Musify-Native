@@ -13,10 +13,10 @@ namespace Native.Core.Tests.PlayBack
 
         public static readonly Guid TrackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 
-        PlaybackSnapshot _snapshot = new(
+        PlaybackSnapshot _snapshot = new PlaybackSnapshot(
             1,
             new PlaybackState(
-                [new(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)],
+                [new PlaybackQueueEntry(EntryId, TrackId, null, 0, PlaybackEntryOrigin.Track)],
                 EntryId,
                 new TrackPlaybackContext(TrackId),
                 false,
@@ -26,7 +26,7 @@ namespace Native.Core.Tests.PlayBack
                 12,
                 0,
                 false),
-            [new(TrackId, "A real queue item", "Artist", "owner", 123)]);
+            [new PlaybackTrack(TrackId, "A real queue item", "Artist", "owner", 123)]);
 
         public int SeekRequests { get; private set; }
 
@@ -78,7 +78,7 @@ namespace Native.Core.Tests.PlayBack
 
             if (path.EndsWith("/stream", StringComparison.Ordinal))
                 return Json("{\"manifestUrl\":\"https://media.test/manifest.m3u8\",\"ticket\":\"test-ticket\",\"expiresInSeconds\":60}");
-            if (path is "/api/mixes" or "/api/genres" || path.EndsWith("/listening-history", StringComparison.Ordinal))
+            if (path == "/api/mixes" || path == "/api/genres" || path.EndsWith("/listening-history", StringComparison.Ordinal))
                 return Json("[]");
             if (path.EndsWith("/listening-stats", StringComparison.Ordinal))
                 return Json("{\"tracksThisWeek\":0,\"secondsThisWeek\":0,\"streakDays\":0}");
@@ -89,7 +89,7 @@ namespace Native.Core.Tests.PlayBack
         HttpResponseMessage QueueResponse() =>
             Json(JsonSerializer.Serialize(_snapshot, PlaybackJsonContext.Default.PlaybackSnapshot));
 
-        static HttpResponseMessage Json(string value) => new(HttpStatusCode.OK)
+        static HttpResponseMessage Json(string value) => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(value, Encoding.UTF8, "application/json")
         };

@@ -38,8 +38,9 @@ namespace Native.Features.Library
 
         void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { Tag: NativeRoute page })
-                PageRequested?.Invoke(page);
+            var page = (sender as Button)?.Tag as NativeRoute?;
+            if (page != null)
+                PageRequested?.Invoke(page.Value);
         }
 
         /// <summary>Card widths, margins and cover sizes depend on the measured content width and the column count it implies.</summary>
@@ -47,7 +48,7 @@ namespace Native.Features.Library
         {
             var applicationWidth = ApplicationWidth(width);
             var isDesktop = applicationWidth > 1024;
-            var isTablet = applicationWidth is > 767 and <= 1024;
+            var isTablet = applicationWidth > 767 && applicationWidth <= 1024;
             var isPhone = applicationWidth <= 767;
             var contentWidth = PageContent.Bounds.Width > 0 ? PageContent.Bounds.Width : width;
             var columnCount = isTablet

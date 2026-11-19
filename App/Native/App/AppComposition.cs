@@ -26,7 +26,7 @@ namespace Native.App
 
         readonly AuthenticationService? _ownedAuthentication;
 
-        readonly object _lifecycleLock = new();
+        readonly object _lifecycleLock = new object();
 
         AvaloniaDialogService? _dialogService;
 
@@ -83,7 +83,14 @@ namespace Native.App
                 {
                     session = new SessionState(null);
                     libraryStore = new LibraryStore(null, session);
-                    var offlineViewModel = CreateViewModel(null, session, libraryStore, playback, null, dispatcher, navigation);
+                    var offlineViewModel = CreateViewModel(
+                        null,
+                        session,
+                        libraryStore,
+                        playback,
+                        null,
+                        dispatcher,
+                        navigation);
 
                     return new AppComposition(
                         httpClient,
@@ -148,7 +155,7 @@ namespace Native.App
         static MusifyViewModel CreateViewModel(MusifyApiClient? api, SessionState session, LibraryStore library,
             IMediaPlayback playback, RemoteQueueClient? remoteQueue, IUiDispatcher dispatcher,
             INavigationService navigation) =>
-            new(api, playback, session, library, new TrackLibraryService(api, session, library),
+            new MusifyViewModel(api, playback, session, library, new TrackLibraryService(api, session, library),
                 new PlaylistLibraryService(api, session, library), new AlbumLibraryService(api, session, library),
                 remoteQueue, dispatcher, navigation);
 
@@ -157,7 +164,7 @@ namespace Native.App
             lock (_lifecycleLock)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (_dialogService is not null)
+                if (_dialogService != null)
                     throw new InvalidOperationException("This composition already owns a view.");
 
                 _dialogService = new AvaloniaDialogService(view.DialogHost, UiDispatcher, view.SetDialogBackgroundState);

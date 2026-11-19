@@ -25,7 +25,8 @@ namespace Native.Shared.Components
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();
 
-            ProgressSlider.AttachPointerInput(() => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null));
+            ProgressSlider.AttachPointerInput(
+                () => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null));
             VolumeSlider.AttachPointerInput(null);
             ProgressSlider.KeyUp += (_, _) => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null);
 
@@ -73,7 +74,7 @@ namespace Native.Shared.Components
 
         void OnCoverKeyDown(object? sender, KeyEventArgs eventArgs)
         {
-            if (eventArgs.Key is not (Key.Enter or Key.Space))
+            if (eventArgs.Key != Key.Enter && eventArgs.Key != Key.Space)
                 return;
 
             NowPlayingRequested?.Invoke();
@@ -90,7 +91,7 @@ namespace Native.Shared.Components
             StopObserving();
             _viewModel = DataContext as MusifyViewModel;
 
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -99,24 +100,25 @@ namespace Native.Shared.Components
 
         void StopObserving()
         {
-            if (_viewModel is not null)
+            if (_viewModel != null)
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel = null;
         }
 
         void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName is nameof(PlayerViewModel.CurrentTrack)
-                or nameof(PlayerViewModel.IsPlaying)
-                or nameof(PlayerViewModel.Volume)
-                or nameof(PlayerViewModel.IsShuffle)
-                or nameof(PlayerViewModel.IsRepeat))
+            var propertyName = eventArgs.PropertyName;
+            if (propertyName == nameof(PlayerViewModel.CurrentTrack)
+                || propertyName == nameof(PlayerViewModel.IsPlaying)
+                || propertyName == nameof(PlayerViewModel.Volume)
+                || propertyName == nameof(PlayerViewModel.IsShuffle)
+                || propertyName == nameof(PlayerViewModel.IsRepeat))
                 UpdateIconStates();
         }
 
         void UpdateIconStates()
         {
-            if (_viewModel is null)
+            if (_viewModel == null)
                 return;
 
             UpdatePlaybackIcon(_viewModel.Player.IsPlaying);

@@ -21,7 +21,7 @@ namespace Native.Shared.Components
         public static readonly StyledProperty<Vector> ArtworkScaleProperty =
             AvaloniaProperty.Register<LikeIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
 
-        readonly MusifyIcon _icon = new()
+        readonly MusifyIcon _icon = new MusifyIcon
         {
             Kind = "Heart",
             RenderTransform = new ScaleTransform(1, 1),
@@ -90,7 +90,7 @@ namespace Native.Shared.Components
 
         void StopObserving()
         {
-            if (_observedTrack is not null)
+            if (_observedTrack != null)
                 _observedTrack.PropertyChanged -= OnTrackChanged;
             _observedTrack = null;
         }
@@ -100,7 +100,8 @@ namespace Native.Shared.Components
             StopObserving();
             CancelAnimation();
 
-            if (_attached && Track is { } track)
+            var track = Track;
+            if (_attached && track != null)
             {
                 _observedTrack = track;
                 track.PropertyChanged += OnTrackChanged;
@@ -133,7 +134,8 @@ namespace Native.Shared.Components
             _animation?.Dispose();
             _animation = null;
 
-            if (_icon.RenderTransform is ScaleTransform transform)
+            var transform = _icon.RenderTransform as ScaleTransform;
+            if (transform != null)
                 transform.ScaleX = transform.ScaleY = 1;
         }
 

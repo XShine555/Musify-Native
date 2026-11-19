@@ -6,11 +6,11 @@ namespace Native.Core.State.Session
 {
     public sealed class SessionState : IDisposable
     {
-        readonly object _sync = new();
+        readonly object _sync = new object();
 
         readonly IAuthenticationSession? _authentication;
 
-        readonly CancellationTokenSource _lifetime = new();
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         CancellationTokenSource _accountScope;
 
@@ -25,7 +25,7 @@ namespace Native.Core.State.Session
             _authentication = authentication;
             _accountScope = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
 
-            if (_authentication is not null)
+            if (_authentication != null)
             {
                 _authentication.CurrentUserChanged += OnCurrentUserChanged;
                 lock (_sync)
@@ -71,7 +71,7 @@ namespace Native.Core.State.Session
             lock (_sync)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
-                if (requireSignedIn && _currentUser is null)
+                if (requireSignedIn && _currentUser == null)
                 {
                     throw new InvalidOperationException("A signed-in account is required for this operation.");
                 }
@@ -84,9 +84,9 @@ namespace Native.Core.State.Session
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication is not null)
+            if (_authentication != null)
             {
-                await _authentication.SignInAsync(transition.Token).ConfigureAwait(false);
+                await _authentication.SignInAsync(transition.Token);
             }
 
             transition.Token.ThrowIfCancellationRequested();
@@ -95,9 +95,9 @@ namespace Native.Core.State.Session
         public async Task RestoreSessionAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication is not null)
+            if (_authentication != null)
             {
-                await _authentication.RestoreSessionAsync(transition.Token).ConfigureAwait(false);
+                await _authentication.RestoreSessionAsync(transition.Token);
             }
 
             transition.Token.ThrowIfCancellationRequested();
@@ -106,9 +106,9 @@ namespace Native.Core.State.Session
         public async Task SignOutAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication is not null)
+            if (_authentication != null)
             {
-                await _authentication.SignOutAsync(transition.Token).ConfigureAwait(false);
+                await _authentication.SignOutAsync(transition.Token);
             }
 
             transition.Token.ThrowIfCancellationRequested();
@@ -144,7 +144,7 @@ namespace Native.Core.State.Session
                 accountScope = _accountScope;
             }
 
-            if (_authentication is not null)
+            if (_authentication != null)
             {
                 _authentication.CurrentUserChanged -= OnCurrentUserChanged;
             }
@@ -200,7 +200,7 @@ namespace Native.Core.State.Session
         void RaiseChanged(SessionChange change)
         {
             var handlers = Changed;
-            if (handlers is null)
+            if (handlers == null)
                 return;
 
             foreach (Action<SessionChange> handler in handlers.GetInvocationList())

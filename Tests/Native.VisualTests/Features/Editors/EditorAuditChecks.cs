@@ -287,7 +287,7 @@ namespace Native.VisualTests.Features.Editors
 
             Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First());
             Click(window, page.FindControl<Grid>("MobileReviewHeading")!.GetVisualDescendants().OfType<Button>().Single());
-            Check(view.FindControl<ContentControl>("PageHost")!.Content is MusicPage,
+            Check((view.FindControl<ContentControl>("PageHost")!.Content as MusicPage) != null,
                 "Upload review back returns to Music");
 
             window.Close();
@@ -328,7 +328,7 @@ namespace Native.VisualTests.Features.Editors
 
             Click(window, editor.FindControl<Button>("MobileBackButton")!);
             Click(window, editor.FindControl<Button>("MobileCancelButton")!);
-            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage && !track.IsAlbumTrackSelected,
+            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null && !track.IsAlbumTrackSelected,
                 "Cancelling the album flow clears temporary song selection");
 
             window.Close();

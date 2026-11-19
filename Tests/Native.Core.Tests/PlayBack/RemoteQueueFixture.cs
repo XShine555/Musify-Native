@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Native.Core.Api;
 using Native.Core.Models.PlayBack.Contexts;
 using Native.Core.Models.PlayBack.Operations;
 using Native.Core.Models.PlayBack.Starts;
@@ -18,7 +19,8 @@ namespace Native.Core.Tests.PlayBack
             var authentication = new TestAuthentication(new AuthenticatedUser("first-user", "User"));
             var handler = new RemoteQueueHandler();
             using var http = new HttpClient(handler);
-            await using var client = new RemoteQueueClient(http, new(new Uri("https://musify.test/api/")), authentication);
+            var options = new MusifyApiOptions(new Uri("https://musify.test/api/"));
+            await using var client = new RemoteQueueClient(http, options, authentication);
             handler.Handle = (_, _, _) => Task.FromResult(Respond(Create(1, deviceId: null)));
 
             await client.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -101,7 +103,7 @@ namespace Native.Core.Tests.PlayBack
             };
 
             var timeoutRecovered = await client.ExecuteAsync(
-                new SetPlayingPlaybackOperation(EntryId, true),
+                new SetPlayingPlaybackOperation(EntryId, IsPlaying: true),
                 cancellationToken: TestContext.Current.CancellationToken);
 
             Check(timeoutRecovered && commandBodies.Count == 2 && commandBodies[0] == commandBodies[1],
@@ -136,7 +138,7 @@ namespace Native.Core.Tests.PlayBack
                 cancelled = true;
             }
 
-            Check(cancelled && client.Snapshot is null,
+            Check(cancelled && client.Snapshot == null,
                 "Sign-out cancels old-account queue requests and clears private snapshots");
         }
     }

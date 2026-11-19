@@ -15,7 +15,7 @@ namespace Native.Core.Tests.Features.Profile
             using var http = new HttpClient(handler);
             var authentication = new TestAuthentication(new AuthenticatedUser("viewer", "Viewer"));
             var dispatcher = new QueuedDispatcher();
-            var api = new MusifyApiClient(http, new(new Uri("https://musify.test/api/")), authentication);
+            var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), authentication);
             await using var host = new MusifyTestComposition(api, new TestPlayback(), authentication,
                 dispatcher: dispatcher, navigation: new NavigationService(), remoteQueue: null);
             var viewModel = host.ViewModel;
@@ -43,7 +43,7 @@ namespace Native.Core.Tests.Features.Profile
                 cancellationToken: TestContext.Current.CancellationToken);
             await handler.ProfileErrorRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
             await viewModel.Profile.OpenUserProfileCommand.ExecuteAsync(
-                new UserSummary("target", "Target", null, null, null, false));
+                new UserSummary("target", "Target", null, null, null, IsFollowedByViewer: false));
             handler.FailProfileError = true;
             handler.ProfileErrorGate.TrySetResult();
             await failingProfile;
@@ -52,8 +52,8 @@ namespace Native.Core.Tests.Features.Profile
             Check(viewModel.HasError, "Superseded profile failure retains the existing global error behavior");
 
             await viewModel.Profile.OpenUserProfileCommand.ExecuteAsync(
-                new UserSummary("target", "Target", null, null, null, false));
-            viewModel.Search.Users.Add(new UserSummary("target", "Target", null, null, null, false));
+                new UserSummary("target", "Target", null, null, null, IsFollowedByViewer: false));
+            viewModel.Search.Users.Add(new UserSummary("target", "Target", null, null, null, IsFollowedByViewer: false));
             await viewModel.Profile.ToggleFollowCommand.ExecuteAsync(null);
             Check(viewModel.Profile.IsFollowingProfile && viewModel.Profile.ProfileUser?.FollowersCount == 5 &&
                   viewModel.Search.Users.Single().IsFollowedByViewer,

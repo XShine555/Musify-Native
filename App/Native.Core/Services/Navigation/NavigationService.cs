@@ -2,7 +2,7 @@ namespace Native.Core.Services.Navigation
 {
     public sealed class NavigationService : INavigationService
     {
-        readonly Stack<NativeRoute> _history = new();
+        readonly Stack<NativeRoute> _history = new Stack<NativeRoute>();
 
         Func<NativeRoute, bool>? _guard;
 
@@ -18,7 +18,7 @@ namespace Native.Core.Services.Navigation
 
         public bool Navigate(NativeRoute route, bool recordHistory)
         {
-            if (_guard is not null && !_guard(route))
+            if (_guard != null && !_guard(route))
                 return false;
 
             if (route == NativeRoute.Account)
@@ -48,7 +48,7 @@ namespace Native.Core.Services.Navigation
 
         public bool GoBack()
         {
-            if (!_history.TryPeek(out var previous) || (_guard is not null && !_guard(previous)))
+            if (!_history.TryPeek(out var previous) || (_guard != null && !_guard(previous)))
                 return false;
 
             _history.Pop();
@@ -60,6 +60,6 @@ namespace Native.Core.Services.Navigation
         }
 
         static bool IsTransient(NativeRoute route) =>
-            route is NativeRoute.PlaylistEditor or NativeRoute.TrackEditor or NativeRoute.AlbumEditor;
+            route == NativeRoute.PlaylistEditor || route == NativeRoute.TrackEditor || route == NativeRoute.AlbumEditor;
     }
 }
