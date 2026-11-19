@@ -10,7 +10,7 @@ namespace Native.Core.PlayBack
 {
     public sealed class RemoteQueueClient : IAsyncDisposable
     {
-        const string QueuePath = "PlayBack/Queue";
+        const string QueuePath = "playback/queue";
 
         readonly HttpClient _httpClient;
 
@@ -143,8 +143,8 @@ namespace Native.Core.PlayBack
                     var current = GetSnapshotForEpoch(epoch);
                     var requestDto = new PlaybackCommandRequest(Guid.NewGuid(), current?.Version ?? 0, DeviceId, operation);
                     var endpoint = operation is CheckpointPlaybackOperation
-                        ? $"{QueuePath}/Checkpoint"
-                        : $"{QueuePath}/Commands";
+                        ? $"{QueuePath}/checkpoint"
+                        : $"{QueuePath}/commands";
 
                     using var response = await SendCommandWithRetryAsync(endpoint, requestDto, token);
 

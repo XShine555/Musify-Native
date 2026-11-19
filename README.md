@@ -34,7 +34,7 @@ For Windows development with Docker in WSL, copy `App/Native/Properties/launchSe
 
 The API client supports catalog search, user tracks and recent listening history, albums, playlists, mixes, likes, track and collection mutations, upload reservations, raw file uploads to presigned storage URLs, and ticketed track streaming. Cover image URLs use the API cover routes; the storage key fields are not public URLs. Authenticated API requests attach the current access token when one exists, while public catalog reads remain available without a session.
 
-Signed-in playback uses the authoritative, versioned `/PlayBack/Queue` API. Native restores the queue without starting audio, requires explicit takeover when another device owns playback, preserves command IDs during uncertain network retries, and sends progress checkpoints while playing. Queue changes from other clients are polled every five seconds. Anonymous playback is limited to the individual preview authorized by the server. Listening statistics remain blank until real service data is available.
+Signed-in playback uses the authoritative, versioned `/playback/queue` API. Native restores the queue without starting audio, requires explicit takeover when another device owns playback, preserves command IDs during uncertain network retries, and sends progress checkpoints while playing. Queue changes from other clients are polled every five seconds. Anonymous playback is limited to the individual preview authorized by the server. Listening statistics remain blank until real service data is available.
 
 ## Project structure
 

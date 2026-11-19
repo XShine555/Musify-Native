@@ -37,9 +37,9 @@ namespace Native.Core.Tests.PlayBack
             CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith("/PlayBack/Queue", StringComparison.Ordinal) && request.Method == HttpMethod.Get)
+            if (path.EndsWith("/playback/queue", StringComparison.Ordinal) && request.Method == HttpMethod.Get)
                 return QueueResponse();
-            if (path.Contains("/PlayBack/Queue/", StringComparison.Ordinal))
+            if (path.Contains("/playback/queue/", StringComparison.Ordinal))
             {
                 using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
                 var root = body.RootElement;

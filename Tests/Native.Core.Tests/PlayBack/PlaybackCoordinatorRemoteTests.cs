@@ -586,7 +586,7 @@ namespace Native.Core.Tests.PlayBack
                             repeat: PlaybackRepeatMode.Off));
 
                 var body = await request.Content!.ReadAsStringAsync(token);
-                if (request.RequestUri!.AbsolutePath.EndsWith("/Checkpoint", StringComparison.Ordinal))
+                if (request.RequestUri!.AbsolutePath.EndsWith("/checkpoint", StringComparison.Ordinal))
                 {
                     checkpoint.TrySetResult(body);
                     return new HttpResponseMessage(HttpStatusCode.NoContent);
