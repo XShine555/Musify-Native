@@ -7,4 +7,17 @@
     <Project Path="Tests/Core.Tests/Core.Tests.csproj" />
     <Project Path="Tests/VisualTests/VisualTests.csproj" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/refactoring-progress.md" />
+  </Folder>
 </Solution>
