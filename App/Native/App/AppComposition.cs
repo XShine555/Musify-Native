@@ -103,7 +103,8 @@ namespace Native.App
                 }
 
                 authentication = new AuthenticationService(httpClient, null, SecureSessionStoreFactory.Create(),
-                    AuthenticationRedirectFlowFactory.Create());
+                    AuthenticationRedirectFlowFactory.Create(),
+                    TimeProvider.System);
 
                 session = new SessionState(authentication);
                 var api = new MusifyApiClient(httpClient, options, authentication);
@@ -157,7 +158,8 @@ namespace Native.App
             INavigationService navigation) =>
             new MusifyViewModel(api, playback, session, library, new TrackLibraryService(api, session, library),
                 new PlaylistLibraryService(api, session, library), new AlbumLibraryService(api, session, library),
-                remoteQueue, dispatcher, navigation);
+                remoteQueue, dispatcher, navigation,
+                TimeProvider.System);
 
         public void AttachView(MainView view)
         {

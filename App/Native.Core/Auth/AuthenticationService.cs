@@ -28,6 +28,8 @@ namespace Native.Core.Auth
 
         readonly UserInfoClient _userInfo;
 
+        readonly TimeProvider _timeProvider;
+
         readonly SemaphoreSlim _tokenLock = new SemaphoreSlim(1, 1);
 
         bool _restoreAttempted;
@@ -46,9 +48,11 @@ namespace Native.Core.Auth
             HttpClient httpClient,
             NativeAuthOptions? options,
             ISecureSessionStore? sessionStore,
-            IAuthenticationRedirectFlow? redirectFlow)
+            IAuthenticationRedirectFlow? redirectFlow,
+            TimeProvider timeProvider)
         {
             _httpClient = httpClient;
+            _timeProvider = timeProvider;
             _refreshTokenStore = new RefreshTokenStore(sessionStore ?? new NullSessionStore());
             _tokenEndpoint = new TokenEndpointClient(httpClient);
             _userInfo = new UserInfoClient(httpClient);
@@ -125,7 +129,7 @@ namespace Native.Core.Auth
                 return null;
             }
 
-            if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(_tokenRefreshMargin))
+            if (_accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
             {
                 return _accessToken;
             }
@@ -133,7 +137,7 @@ namespace Native.Core.Auth
             await _tokenLock.WaitAsync(cancellationToken);
             try
             {
-                if (_accessTokenExpiresAt > DateTimeOffset.UtcNow.Add(_tokenRefreshMargin))
+                if (_accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
                 {
                     return _accessToken;
                 }
@@ -308,7 +312,7 @@ namespace Native.Core.Auth
         {
             _accessToken = tokens.AccessToken;
             _refreshToken = tokens.RefreshToken ?? _refreshToken;
-            _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(
+            _accessTokenExpiresAt = _timeProvider.GetUtcNow().AddSeconds(
                 Math.Max(tokens.ExpiresInSeconds, MinimumTokenLifetimeSeconds));
         }
 

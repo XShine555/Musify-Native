@@ -23,7 +23,8 @@ namespace Native.Core.Tests.Support
             ViewModel = new MusifyViewModel(api, playback, _session, _library,
                 new TrackLibraryService(api, _session, _library),
                 new PlaylistLibraryService(api, _session, _library),
-                new AlbumLibraryService(api, _session, _library), remoteQueue, dispatcher, navigation);
+                new AlbumLibraryService(api, _session, _library), remoteQueue, dispatcher, navigation,
+                TestClock.Create());
         }
 
         public MusifyViewModel ViewModel { get; }

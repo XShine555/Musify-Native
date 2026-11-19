@@ -74,6 +74,8 @@ namespace Native.Core.PlayBack
 
         Task? _remotePollingTask;
 
+        readonly TimeProvider _timeProvider;
+
         DateTimeOffset _lastRemoteCheckpoint = DateTimeOffset.MinValue;
 
         long _appliedRemoteVersion = -1;
@@ -96,9 +98,11 @@ namespace Native.Core.PlayBack
             Action<string> setErrorMessage,
             Func<IEnumerable<IEnumerable<TrackViewModel>>> playbackSources,
             Func<PlaybackQueueEntry, PlaybackTrack, TrackViewModel> createQueueTrack,
-            Action remoteSessionReset)
+            Action remoteSessionReset,
+            TimeProvider timeProvider)
         {
             _api = api;
+            _timeProvider = timeProvider;
             _playback = playback;
             _session = session;
             _remoteQueue = remoteQueue;
@@ -703,9 +707,9 @@ namespace Native.Core.PlayBack
                 && remoteQueue.OwnsPlayback
                 && IsSignedIn
                 && currentEntryId != null
-                && (!state.IsPlaying || DateTimeOffset.UtcNow - _lastRemoteCheckpoint >= TimeSpan.FromSeconds(5)))
+                && (!state.IsPlaying || _timeProvider.GetUtcNow() - _lastRemoteCheckpoint >= TimeSpan.FromSeconds(5)))
             {
-                _lastRemoteCheckpoint = DateTimeOffset.UtcNow;
+                _lastRemoteCheckpoint = _timeProvider.GetUtcNow();
                 _ = CheckpointRemotePlaybackAsync(remoteQueue, currentEntryId.Value, state);
             }
         }

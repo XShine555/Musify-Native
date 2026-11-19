@@ -25,7 +25,7 @@ namespace Native.Core.Tests.Authentication
             var handler = new FakeIdentityProvider { RefreshToken = "refresh-2" };
             var store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            var service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
+            var service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create());
             var changes = 0;
             service.CurrentUserChanged += (_, _) => changes++;
 
@@ -58,7 +58,7 @@ namespace Native.Core.Tests.Authentication
 
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
+            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -75,7 +75,7 @@ namespace Native.Core.Tests.Authentication
 
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
+            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -89,7 +89,7 @@ namespace Native.Core.Tests.Authentication
             await store.SaveAsync(
                 $"{_issuer.AbsoluteUri}\nother-client\nrefresh-1",
                 cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null);
+            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 

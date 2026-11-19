@@ -33,7 +33,8 @@ namespace Native.Core.Tests.Support
                 ErrorMessages.Add,
                 () => Sources,
                 CreateQueueTrack,
-                () => RemoteSessionResets++);
+                () => RemoteSessionResets++,
+                TestClock.Create());
         }
 
         public PlaybackCoordinator Coordinator { get; }

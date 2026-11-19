@@ -59,7 +59,8 @@ namespace Native.Core.ViewModels
             AlbumLibraryService albumLibrary,
             RemoteQueueClient? remoteQueue,
             IUiDispatcher? uiDispatcher,
-            INavigationService? navigation)
+            INavigationService? navigation,
+            TimeProvider timeProvider)
         {
             _api = api;
             _session = session;
@@ -80,7 +81,8 @@ namespace Native.Core.ViewModels
                 message => Shell.SetErrorMessage(message),
                 PlaybackSources,
                 CreateQueueTrack,
-                OnRemotePlaybackSessionReset);
+                OnRemotePlaybackSessionReset,
+                timeProvider);
             Player = new PlayerViewModel(Playback);
             Queue = new QueueViewModel(Playback);
             Player.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
