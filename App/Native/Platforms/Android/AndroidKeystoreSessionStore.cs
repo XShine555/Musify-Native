@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 #if ANDROID
 using System.Text;
 using Android.App;
@@ -14,7 +15,7 @@ namespace Native.Platforms.Android
     /// Encrypts the session value with a non-exportable AES-256-GCM key held in the Android Keystore
     /// (hardware-backed where the device supports it) and keeps only the ciphertext in app-private preferences.
     /// </summary>
-    public sealed class AndroidKeystoreSessionStore : ISecureSessionStore
+    public sealed class AndroidKeystoreSessionStore(ILogger<AndroidKeystoreSessionStore> logger) : ISecureSessionStore
     {
         const string KeystoreProvider = "AndroidKeyStore";
 
@@ -64,8 +65,9 @@ namespace Native.Platforms.Android
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     // Key invalidated (lock-screen change, restore to another device) or data corrupted: the session cannot be recovered.
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Musify session store could not decrypt the stored session: {exception.GetType().Name}");
+                    logger.LogWarning(
+                        "Session store could not decrypt the stored session: {ExceptionType}",
+                        exception.GetType().Name);
                     Remove();
                     return ValueTask.FromResult<string?>(null);
                 }
@@ -93,8 +95,9 @@ namespace Native.Platforms.Android
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Musify session store could not save the session: {exception.GetType().Name}");
+                    logger.LogWarning(
+                        "Session store could not save the session: {ExceptionType}",
+                        exception.GetType().Name);
                     Remove();
                     return ValueTask.FromResult(false);
                 }
@@ -111,7 +114,7 @@ namespace Native.Platforms.Android
             return ValueTask.CompletedTask;
         }
 
-        static void Remove()
+        void Remove()
         {
             try
             {
@@ -125,7 +128,7 @@ namespace Native.Platforms.Android
             }
             catch (Exception exception)
             {
-                System.Diagnostics.Debug.WriteLine($"Musify session store cleanup failed: {exception.GetType().Name}");
+                logger.LogWarning("Session store cleanup failed: {ExceptionType}", exception.GetType().Name);
             }
         }
 

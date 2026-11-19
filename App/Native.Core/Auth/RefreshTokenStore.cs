@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Native.Core.Services.Authentication;
 using Native.Core.Services.Session;
 
@@ -8,7 +8,7 @@ namespace Native.Core.Auth
     /// Persists the refresh token through the secure session store. The stored value carries the issuer and client ID,
     /// so a changed configuration never redeems another registration's token.
     /// </summary>
-    sealed class RefreshTokenStore(ISecureSessionStore sessionStore)
+    sealed class RefreshTokenStore(ISecureSessionStore sessionStore, ILogger logger)
     {
         public ValueTask<string?> LoadAsync(CancellationToken cancellationToken) =>
             sessionStore.LoadAsync(cancellationToken);
@@ -21,7 +21,7 @@ namespace Native.Core.Auth
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                Debug.WriteLine($"Musify could not persist the session: {exception.GetType().Name}");
+                logger.LogWarning("Could not persist the session: {ExceptionType}", exception.GetType().Name);
             }
         }
 
@@ -33,7 +33,7 @@ namespace Native.Core.Auth
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                Debug.WriteLine($"Musify could not clear the stored session: {exception.GetType().Name}");
+                logger.LogWarning("Could not clear the stored session: {ExceptionType}", exception.GetType().Name);
             }
         }
 

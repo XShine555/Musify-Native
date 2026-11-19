@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 #if !ANDROID
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -10,7 +11,7 @@ namespace Native.Platforms.Desktop
     /// When the library or a running keyring is missing, saving reports failure instead of writing anything unprotected.
     /// </summary>
     [SupportedOSPlatform("linux")]
-    public sealed class LibsecretSessionStore : ISecureSessionStore
+    public sealed class LibsecretSessionStore(ILogger<LibsecretSessionStore> logger) : ISecureSessionStore
     {
         const string LibsecretName = "libsecret-1.so.0";
 
@@ -132,7 +133,7 @@ namespace Native.Platforms.Desktop
         }
 
         /// <summary>Builds the schema and attribute table, runs the operation, and frees everything. Returns default when libsecret is unavailable.</summary>
-        static T? WithSecret<T>(Func<SecretContext, T?> operation)
+        T? WithSecret<T>(Func<SecretContext, T?> operation)
         {
             var allocations = new List<IntPtr>();
             var hashTable = IntPtr.Zero;
@@ -152,8 +153,9 @@ namespace Native.Platforms.Desktop
             catch (Exception exception)
                 when (exception is DllNotFoundException || exception is EntryPointNotFoundException)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Musify libsecret session store unavailable: {exception.GetType().Name}");
+                logger.LogWarning(
+                    "Libsecret session store unavailable: {ExceptionType}",
+                    exception.GetType().Name);
                 return default;
             }
             finally

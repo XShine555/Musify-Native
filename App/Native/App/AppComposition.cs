@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Microsoft.Extensions.Logging;
 using Native.Core.Api;
 using Native.Core.Auth;
 using Native.Core.PlayBack;
@@ -26,6 +27,8 @@ namespace Native.App
 
         readonly AuthenticationService? _ownedAuthentication;
 
+        readonly ILoggerFactory? _ownedLoggerFactory;
+
         readonly object _lifecycleLock = new object();
 
         AvaloniaDialogService? _dialogService;
@@ -36,11 +39,13 @@ namespace Native.App
 
         bool _disposed;
 
-        AppComposition(HttpClient httpClient, AuthenticationService? ownedAuthentication, SessionState session,
+        AppComposition(HttpClient httpClient, AuthenticationService? ownedAuthentication,
+            ILoggerFactory? ownedLoggerFactory, SessionState session,
             LibraryStore libraryStore, MusifyViewModel viewModel, INavigationService navigationService,
             IUiDispatcher uiDispatcher)
         {
             _ownedAuthentication = ownedAuthentication;
+            _ownedLoggerFactory = ownedLoggerFactory;
             _httpClient = httpClient;
             _session = session;
             _libraryStore = libraryStore;
@@ -64,6 +69,7 @@ namespace Native.App
         public static AppComposition CreateDefault()
         {
             var httpClient = new HttpClient();
+            var loggerFactory = LoggerFactory.Create(builder => builder.AddDebug());
             var navigation = new NavigationService();
             var dispatcher = new AvaloniaUiDispatcher();
             IMediaPlayback? playback = null;
@@ -95,6 +101,7 @@ namespace Native.App
                     return new AppComposition(
                         httpClient,
                         ownedAuthentication: null,
+                        loggerFactory,
                         session,
                         libraryStore,
                         offlineViewModel,
@@ -102,9 +109,10 @@ namespace Native.App
                         dispatcher);
                 }
 
-                authentication = new AuthenticationService(httpClient, null, SecureSessionStoreFactory.Create(),
+                authentication = new AuthenticationService(httpClient, null, SecureSessionStoreFactory.Create(loggerFactory),
                     AuthenticationRedirectFlowFactory.Create(),
-                    TimeProvider.System);
+                    TimeProvider.System,
+                    loggerFactory.CreateLogger<AuthenticationService>());
 
                 session = new SessionState(authentication);
                 var api = new MusifyApiClient(httpClient, options, authentication);
@@ -115,6 +123,7 @@ namespace Native.App
                 return new AppComposition(
                     httpClient,
                     authentication,
+                    loggerFactory,
                     session,
                     libraryStore,
                     viewModel,
@@ -129,6 +138,7 @@ namespace Native.App
                 libraryStore?.Dispose();
                 session?.Dispose();
                 authentication?.Dispose();
+                loggerFactory.Dispose();
                 httpClient.Dispose();
 
                 throw;
@@ -146,6 +156,7 @@ namespace Native.App
             return new AppComposition(
                 ownedHttpClient,
                 ownedAuthentication: null,
+                ownedLoggerFactory: null,
                 session,
                 store,
                 viewModel,
@@ -197,6 +208,7 @@ namespace Native.App
                 _libraryStore.Dispose();
                 _session.Dispose();
                 _ownedAuthentication?.Dispose();
+                _ownedLoggerFactory?.Dispose();
                 _httpClient.Dispose();
             }
         }

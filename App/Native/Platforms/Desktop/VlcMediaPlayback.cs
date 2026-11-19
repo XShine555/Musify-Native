@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using LibVLCSharp.Shared;
+using Native.Core.Localization;
 using Native.Core.PlayBack;
 
 namespace Native.Platforms.Desktop
@@ -90,7 +91,7 @@ namespace Native.Platforms.Desktop
                     return;
 
                 _timer.Stop();
-                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, "No se pudo reproducir el audio."));
+                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.NoSePudoReproducirElAudio));
             });
         }
 

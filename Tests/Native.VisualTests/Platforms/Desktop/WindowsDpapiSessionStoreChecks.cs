@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using Native.Platforms.Desktop;
 
 namespace Native.VisualTests.Platforms.Desktop
@@ -16,7 +17,7 @@ namespace Native.VisualTests.Platforms.Desktop
             var path = Path.Combine(directory, "session.bin");
             try
             {
-                var store = new WindowsDpapiSessionStore(path);
+                var store = new WindowsDpapiSessionStore(path, NullLogger<WindowsDpapiSessionStore>.Instance);
                 Assert(await store.LoadAsync(cancellationToken: CancellationToken.None) == null,
                     "DPAPI store starts empty");
                 Assert(await store.SaveAsync("secret-refresh-token", cancellationToken: CancellationToken.None),

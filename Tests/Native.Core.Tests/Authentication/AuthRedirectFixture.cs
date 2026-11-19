@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Native.Core.Auth;
 using Native.Core.Services.Authentication;
 using Native.Core.Services.Session;
@@ -38,7 +39,7 @@ namespace Native.Core.Tests.Authentication
                 return Task.FromResult(callback.Uri);
             });
 
-            var service = new AuthenticationService(httpClient, _options, store, redirectFlow, TestClock.Create());
+            var service = new AuthenticationService(httpClient, _options, store, redirectFlow, TestClock.Create(), NullLogger<AuthenticationService>.Instance);
             var changeCount = 0;
             service.CurrentUserChanged += (_, _) => changeCount++;
 
@@ -98,7 +99,7 @@ namespace Native.Core.Tests.Authentication
         {
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create());
+            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
             try
             {
                 await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -121,7 +122,7 @@ namespace Native.Core.Tests.Authentication
 
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create());
+            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
             using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
             var canceledWithoutExchange = false;
             try

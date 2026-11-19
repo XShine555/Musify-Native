@@ -202,6 +202,8 @@ namespace Native.Core.Localization
 
         public const string NoFilesAddedYet = "No files added yet";
 
+        public const string NoSePudoReproducirElAudio = "No se pudo reproducir el audio.";
+
         public const string NoSongsMatchYourFilters = "No songs match your filters.";
 
         public const string NoSongsYet = "No songs yet";

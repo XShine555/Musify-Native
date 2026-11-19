@@ -199,6 +199,7 @@ return Result.Success;
 - Code-behind: view initialization and purely visual behavior only. Filtering, validation, saving, and state go in view models.
 - Core view models and services have no Avalonia types. Compose child view models from the parent, not in views.
 - Views never own credentials, endpoints, or persistence. Create services, the `HttpClient`, and loggers in `AppComposition`.
+- Logging: classes receive `ILogger<T>` (Core references only the abstractions). `AppComposition` owns the `ILoggerFactory` (Debug provider) and disposes it. Never use `Debug.WriteLine`.
 - Navigate with `INavigationService.Navigate(NativeRoute.X)`, never with route strings.
 - Reach dialogs, file pickers, and the dispatcher through their interfaces.
 - Closed values are enums (`PlaylistVisibility`, `PlaybackRepeatMode`). Convert API strings at the boundary.
@@ -241,6 +242,7 @@ return Result.Success;
 - Tests are Avalonia-free and deterministic. Wait with gates, not real time: `TaskCompletionSource` holds (`LibraryServer.StreamGates`, `RecordingMediaPlayback.PlayGate`), `WaitForPlayCountAsync`, `QueuedDispatcher.RunPending()`, the injected clock of `ListenTracker`.
 - Use the doubles in `Support/` first: `LibraryServer` (in-memory API, logs `Requests`, `Intercept` forces a response), `ViewModelHost`, `CoordinatorRig`, `CoordinatorHarness`, `RecordingMediaPlayback`, `TestUploadServer`, `TestAuthentication`, `TestData`, `LibrarySeed`, `TestUploads`.
 - New tests use plain `[Fact]`s. Older tests keep the `ScenarioFixture` pattern.
+- Exception: the visual harness (`Tests/Native.VisualTests`) drives Avalonia from one UI thread, so `HarnessTaskExtensions` may block on a task. Do not copy that pattern elsewhere.
 - Mirror the source layout: `Features/<Feature>/`, `PlayBack/`.
 - A known product gap is `[Fact(Skip = "Known gap: ...")]` and is listed in the progress doc. Never encode a bug as expected behavior.
 

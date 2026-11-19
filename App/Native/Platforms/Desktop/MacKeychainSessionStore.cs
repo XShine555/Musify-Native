@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 #if !ANDROID
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -11,7 +12,7 @@ namespace Native.Platforms.Desktop
     /// and never migrated to another device. Uses Security.framework directly so the secret never appears on a command line.
     /// </summary>
     [SupportedOSPlatform("macos")]
-    public sealed class MacKeychainSessionStore : ISecureSessionStore
+    public sealed class MacKeychainSessionStore(ILogger<MacKeychainSessionStore> logger) : ISecureSessionStore
     {
         const string CoreFoundationPath = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
@@ -68,7 +69,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        static string? Read()
+        string? Read()
         {
             var references = new List<IntPtr>();
             try
@@ -110,7 +111,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        static bool Write(string value)
+        bool Write(string value)
         {
             var references = new List<IntPtr>();
             try
@@ -156,7 +157,7 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        static void Delete()
+        void Delete()
         {
             var references = new List<IntPtr>();
             try
@@ -210,8 +211,8 @@ namespace Native.Platforms.Desktop
             }
         }
 
-        static void Log(string detail) =>
-            System.Diagnostics.Debug.WriteLine($"Musify Keychain session store: {detail}");
+        void Log(string detail) =>
+            logger.LogWarning("Keychain session store: {Detail}", detail);
 
         sealed record KeychainConstants(
             IntPtr KeyCallbacks, IntPtr ValueCallbacks, IntPtr True, IntPtr Class, IntPtr ClassGenericPassword,

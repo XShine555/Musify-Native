@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Native.Core.Models.Users;
 using Native.Core.Services.Authentication;
 using Native.Core.Services.Session;
@@ -49,11 +50,12 @@ namespace Native.Core.Auth
             NativeAuthOptions? options,
             ISecureSessionStore? sessionStore,
             IAuthenticationRedirectFlow? redirectFlow,
-            TimeProvider timeProvider)
+            TimeProvider timeProvider,
+            ILogger<AuthenticationService> logger)
         {
             _httpClient = httpClient;
             _timeProvider = timeProvider;
-            _refreshTokenStore = new RefreshTokenStore(sessionStore ?? new NullSessionStore());
+            _refreshTokenStore = new RefreshTokenStore(sessionStore ?? new NullSessionStore(), logger);
             _tokenEndpoint = new TokenEndpointClient(httpClient);
             _userInfo = new UserInfoClient(httpClient);
             _redirectFlow = redirectFlow;

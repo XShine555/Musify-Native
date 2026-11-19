@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 #if !ANDROID
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
@@ -17,8 +18,11 @@ namespace Native.Platforms.Desktop
 
         readonly string _path;
 
-        public WindowsDpapiSessionStore(string? path)
+        readonly ILogger<WindowsDpapiSessionStore> _logger;
+
+        public WindowsDpapiSessionStore(string? path, ILogger<WindowsDpapiSessionStore> logger)
         {
+            _logger = logger;
             _path = path ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Musify", "session.bin");
         }
@@ -41,8 +45,9 @@ namespace Native.Platforms.Desktop
                     || exception is IOException
                     || exception is UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Musify session store could not read the stored session: {exception.GetType().Name}");
+                _logger.LogWarning(
+                    "Session store could not read the stored session: {ExceptionType}",
+                    exception.GetType().Name);
 
                 await ClearAsync(CancellationToken.None);
 
@@ -70,8 +75,9 @@ namespace Native.Platforms.Desktop
                     || exception is IOException
                     || exception is UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Musify session store could not save the session: {exception.GetType().Name}");
+                _logger.LogWarning(
+                    "Session store could not save the session: {ExceptionType}",
+                    exception.GetType().Name);
 
                 TryDelete(temporaryPath);
                 return false;
@@ -86,7 +92,7 @@ namespace Native.Platforms.Desktop
             return ValueTask.CompletedTask;
         }
 
-        static void TryDelete(string path)
+        void TryDelete(string path)
         {
             try
             {
@@ -95,8 +101,9 @@ namespace Native.Platforms.Desktop
             catch (Exception exception)
                 when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Musify session store could not delete a file: {exception.GetType().Name}");
+                _logger.LogWarning(
+                    "Session store could not delete a file: {ExceptionType}",
+                    exception.GetType().Name);
             }
         }
     }
