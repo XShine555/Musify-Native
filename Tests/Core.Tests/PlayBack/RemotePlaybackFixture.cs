@@ -1,0 +1,69 @@
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Tests.Scenarios;
+using Musify.Native.Core.Tests.Support;
+
+namespace Musify.Native.Core.Tests.PlayBack
+{
+    public sealed class RemotePlaybackFixture : ScenarioFixture
+    {
+        protected override async Task RunAsync()
+        {
+            var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
+            var backend = new RemotePlaybackBackend();
+            using var http = new HttpClient(backend);
+            var options = new MusifyApiOptions(new Uri("https://musify.test/api/"));
+            var api = new MusifyApiClient(http, options, auth);
+            var remote = new RemoteQueueClient(http, options, auth);
+            var audio = new RemotePlaybackAudio();
+            await using var host = new MusifyTestComposition(api, audio, auth, remote, dispatcher: null, navigation: null);
+            var viewModel = host.ViewModel;
+
+            await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            Check(!viewModel.HasError, "Remote playback initializes with the catalog");
+            Check(
+                viewModel.Player.CurrentTrack?.Id == RemotePlaybackBackend.TrackId && audio.PlayCalls == 0,
+                "Restoring a shared queue displays its track without starting audio");
+            Check(
+                viewModel.Player.TakeOverPlaybackCommand.CanExecute(null)
+                    && !viewModel.Player.PlayPauseCommand.CanExecute(null),
+                "A different active device requires explicit playback takeover");
+
+            await viewModel.Player.SeekAsync(90, cancellationToken: TestContext.Current.CancellationToken);
+
+            Check(backend.SeekRequests == 0 && audio.SeekCalls == 0, "Seeking cannot change another device's playback");
+
+            await viewModel.Player.TakeOverPlaybackCommand.ExecuteAsync();
+
+            Check(
+                remote.OwnsPlayback && !viewModel.Player.IsPlaying,
+                "Taking over a paused session preserves its paused state");
+            Check(audio.PlayCalls == 0, "Taking over a paused session never briefly starts native audio");
+
+            await viewModel.Player.SeekAsync(34, cancellationToken: TestContext.Current.CancellationToken);
+
+            Check(
+                backend.SeekEntryMismatches == 0 && backend.SeekRequests >= 1,
+                "Seeking is bound to the current queue entry");
+            Check(
+                backend.SeekRequests == 1
+                    && remote.Snapshot?.State.PositionSeconds == 34
+                    && viewModel.Player.PositionSeconds == 34,
+                "Owned seeking updates the authoritative queue and the visible position");
+
+            await viewModel.Player.PlayPauseCommand.ExecuteAsync();
+
+            Check(
+                viewModel.Player.IsPlaying && audio.PlayCalls > 0,
+                "A paused restored session starts real audio when Play is requested");
+
+            await auth.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            Check(
+                viewModel.Player.CurrentTrack == null && viewModel.Queue.Items.Count == 0 && audio.StopCalls > 0,
+                "Signing out cancels remote playback and clears the visible queue");
+        }
+    }
+}

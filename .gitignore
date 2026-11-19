@@ -5,7 +5,7 @@
 *.userosscache
 *.sln.docstates
 *.env
-App/Native/Properties/launchSettings.json
+App/Properties/launchSettings.json
 
 # Native test and review outputs
 /Tests/**/bin/

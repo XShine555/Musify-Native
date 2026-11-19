@@ -28,7 +28,7 @@ The redirect URI must be registered with the identity provider. Desktop sign-in 
 
 Register a public native OIDC client with PKCE; do not embed the WebApp client secret or session secret. Android's registered redirect must be exactly `com.musify.app://oauth/callback`, matching the activity intent filter. Use an HTTPS API and issuer on devices. The default Android network policy does not enable cleartext traffic. Include any deployment-specific API audience in `oidcScope`.
 
-For Windows development with Docker in WSL, copy `App/Native/Properties/launchSettings.example.json` to the ignored `App/Native/Properties/launchSettings.json` and fill in the public Native client ID and API project ID from the local ZITADEL registration. `dotnet run -f net10.0 --launch-profile Musify.Local` loads these process environment variables; no client secret is required. The desktop callback is `http://127.0.0.1:17453/callback`. Keep WSL running while using the app.
+For Windows development with Docker in WSL, copy `App/Properties/launchSettings.example.json` to the ignored `App/Properties/launchSettings.json` and fill in the public Native client ID and API project ID from the local ZITADEL registration. `dotnet run -f net10.0 --launch-profile Musify.Local` loads these process environment variables; no client secret is required. The desktop callback is `http://127.0.0.1:17453/callback`. Keep WSL running while using the app.
 
 `MUSIFY_OIDC_ALLOW_INSECURE_HTTP=true` explicitly permits the local Docker HTTP issuer. This setting is off by default; when enabled, HTTP discovery endpoints must use that issuer's authority. It does not bypass certificate validation or relax callback validation. Use HTTPS and omit this opt-in for deployed environments. To include the backend audience, append `urn:zitadel:iam:org:project:id:<api-project-id>:aud` to `MUSIFY_OIDC_SCOPE`. A Windows user environment setting applies to newly launched processes; the local launch profile also works from an existing terminal. Device builds need their own reachable HTTPS configuration and the Android callback, rather than the desktop profile.
 
@@ -40,24 +40,24 @@ Signed-in playback uses the authoritative, versioned `/playback/queue` API. Nati
 
 Native has four projects, listed in `Native.slnx` under the `App` and `Tests` solution folders:
 
-- `App/Native/Native.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
-- `App/Native.Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
-- `Tests/Native.Core.Tests/`: xUnit v3 tests for `Native.Core`.
-- `Tests/Native.VisualTests/`: a headless harness that renders the real views and writes review captures. `Program.cs` holds only the entry point and mode dispatch; the checks live in `Features/`, `Shell/`, `Controls/` and `Platforms/Desktop/`, shared fixtures and helpers in `Support/`, and the packaged-icon check script in `Scripts/`.
+- `App/App.csproj`: the Avalonia app for `net10.0` (desktop) and `net10.0-android`. Views, the shell, and platform startup live here.
+- `Core/`: a `net10.0` library without Avalonia. It holds the Musify API client, authentication, playback, library state, and the view models.
+- `Tests/Core.Tests/`: xUnit v3 tests for `Musify.Native.Core`.
+- `Tests/VisualTests/`: a headless harness that renders the real views and writes review captures. `Program.cs` holds only the entry point and mode dispatch; the checks live in `Features/`, `Shell/`, `Controls/` and `Platforms/Desktop/`, shared fixtures and helpers in `Support/`, and the packaged-icon check script in `Scripts/`.
 
-Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders under `App/Native/` are `App/`, `Shell/`, `Features/` (one folder per feature, holding the screens and their views), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
+Folder responsibilities, the refactoring rules, and the test conventions are in `AGENTS.md`. The app folders under `App/` are `App/`, `Shell/`, `Features/` (one folder per feature, holding the screens and their views), `Shared/`, `Platforms/`, `Styles/`, `Resources/`, and `Assets/`.
 
 ## Run and verify
 
 Run the following commands from the repository root with the .NET 10 SDK installed:
 
 ```powershell
-dotnet run --project App/Native/Native.csproj -f net10.0
-dotnet build App/Native/Native.csproj -f net10.0
-dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
-dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj
-dotnet format whitespace App/Native/Native.csproj --verify-no-changes --include <touched files>
-dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review
+dotnet run --project App/App.csproj -f net10.0
+dotnet build App/App.csproj -f net10.0
+dotnet build App/App.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
+dotnet test Tests/Core.Tests/Core.Tests.csproj
+dotnet format whitespace App/App.csproj --verify-no-changes --include <touched files>
+dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review
 ```
 
 Add `-p:RuntimeIdentifier=android-arm64` to the Android build when no device is attached, so the build does not query ADB. The `dotnet format` line checks one or more touched files against the project that owns them; the repository is not yet clean repo-wide. Use `dotnet format style` with the same arguments for the style rules.
@@ -66,7 +66,7 @@ The test project covers view models and playback without a window: the in-memory
 
 ### Visual harness modes
 
-`Tests/Native.VisualTests` writes PNG captures and layout JSON to the output directory given as its first argument. The modes come after that argument:
+`Tests/VisualTests` writes PNG captures and layout JSON to the output directory given as its first argument. The modes come after that argument:
 
 | Command after the output directory | What it writes or checks |
 | --- | --- |
@@ -83,15 +83,15 @@ The test project covers view models and playback without a window: the in-memory
 | `profile`, `collections`, `upload` | Profile, collection detail, and upload layouts and flows. |
 | `live` | Read-only replay of a private snapshot at `.artifacts/page-audit/api-snapshot.json`. It needs an explicitly authorized local snapshot and rejects mutation requests. |
 
-Example: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. Check the console output for `FAIL` lines. Captures are review artifacts for the headless renderer, not a production data mode. Keep private snapshots and captures in ignored artifact folders.
+Example: `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. Check the console output for `FAIL` lines. Captures are review artifacts for the headless renderer, not a production data mode. Keep private snapshots and captures in ignored artifact folders.
 
 The contract harness checks API payloads, optional authentication, mutation authorization, listening progress, and asynchronous account/playback isolation using in-process test doubles. The visual harness renders the real views at 390, 768, 1200, and 1360 pixels wide with Avalonia's headless renderer; it neither opens a window nor controls the desktop. It also exercises dialog navigation and pointer input on playback ranges. Its PNGs and layout JSON files are review artifacts, not a production data mode.
 
-Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Native/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
+Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
 
-`node Tests/Native.VisualTests/scripts/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
+`node Tests/VisualTests/scripts/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
 
-Control interaction checks can be run with `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. They exercise pointer and keyboard focus, text replacement, accented and non-Latin input, multiline editing, button states, dropdown selection, and the search debounce. Input and select themes derive from Fluent so native editing and accessibility behavior remain available; their visual states follow the WebApp controls.
+Control interaction checks can be run with `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. They exercise pointer and keyboard focus, text replacement, accented and non-Latin input, multiline editing, button states, dropdown selection, and the search debounce. Input and select themes derive from Fluent so native editing and accessibility behavior remain available; their visual states follow the WebApp controls.
 
 The `pages` harness mode checks navigation, playlist dialogs, album/song editor cancellation, upload navigation, and search using pointer events at phone, narrow desktop and full desktop sizes, including a short desktop window. The `live` mode renders read-only replays from an explicitly authorized local `.artifacts/page-audit/api-snapshot.json`; it rejects mutation requests. Private snapshots and rendered captures belong in ignored artifact directories, never in source control. A failed private-library endpoint preserves the other loaded sections and reports the failure instead of leaving the entire library empty.
 
@@ -99,9 +99,9 @@ Additional visual harness modes are `catalog`, `lists`, `editors`, and `states`.
 
 The `profile`, `collections`, and `upload` modes additionally cover the created-songs preview and full-list/back flow, visitor follow actions, inline playlist name/description editing, and dense upload rows. Failed upload drafts can be removed locally through confirmation while remaining ineligible for automatic resubmission.
 
-Desktop windows wider than 1024 px retain the web's 94 px header, including its greeting, search and account styling, with caption controls appended on the right in the same row. Narrow windows retain a separate 32 px caption above the compact layout. The OS retains the resize frame; Avalonia's non-client roles identify drag areas and caption buttons, with explicit client-area roles for search and account controls. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review window` checks alignment, typing, sign-in routing, responsive transitions, minimize/maximize/restore, and shutdown cleanup with headless dark/light captures. Native OS dragging, snap previews, and multi-monitor resizing require a desktop session to validate.
+Desktop windows wider than 1024 px retain the web's 94 px header, including its greeting, search and account styling, with caption controls appended on the right in the same row. Narrow windows retain a separate 32 px caption above the compact layout. The OS retains the resize frame; Avalonia's non-client roles identify drag areas and caption buttons, with explicit client-area roles for search and account controls. `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review window` checks alignment, typing, sign-in routing, responsive transitions, minimize/maximize/restore, and shutdown cleanup with headless dark/light captures. Native OS dragging, snap previews, and multi-monitor resizing require a desktop session to validate.
 
-Selecting the player cover opens the full-screen Now playing view, matching the web's `/now-playing` route: artwork and metadata on wide windows, plus seek bar, transport controls and the up-next list at 1024 px and below. Escape or the back button closes it. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review now-playing` renders it at 390, 768 and 1360 px.
+Selecting the player cover opens the full-screen Now playing view, matching the web's `/now-playing` route: artwork and metadata on wide windows, plus seek bar, transport controls and the up-next list at 1024 px and below. Escape or the back button closes it. `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifacts/native-review now-playing` renders it at 390, 768 and 1360 px.
 
 The harness also checks remote queue conflicts, timeout retries, account changes, device ownership, and paused-session restoration. These checks do not validate a live OIDC registration, object-storage uploads, or HLS playback against a deployment. Run those checks with the configured services and a target device before release.
 
@@ -110,7 +110,7 @@ Uploads support multiple selected audio files, per-file covers, genres and expli
 For Android, configure the installed Android SDK and JDK 21, then run:
 
 ```powershell
-dotnet build App/Native/Native.csproj -f net10.0-android -t:SignAndroidPackage -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
+dotnet build App/App.csproj -f net10.0-android -t:SignAndroidPackage -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21
 ```
 
-Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `App/Native/bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.
+Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `App/bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.

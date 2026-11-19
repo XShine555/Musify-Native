@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Shell.MainView"
+             behaviors:ViewportClasses.IsSource="True"
+             Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+             FontFamily="{DynamicResource Musify.Typography.FontFamily}"
+             FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <!-- Shell placement. Classes: mobile (not a wide shell), queue-open (desktop queue shown),
+             fullscreen-editor (album or upload editor takes the whole shell). Visibility is set in MainView.axaml.cs. -->
+        <Style Selector="Border.workspace">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="Border.workspace.mobile">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.workspace.queue-open"><Setter Property="Margin" Value="0,0,317,0" /></Style>
+        <Style Selector="Border.workspace.fullscreen-editor">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.RowSpan" Value="5" />
+        </Style>
+        <Style Selector="components|PlayerBar">
+            <Setter Property="Grid.Row" Value="3" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="components|PlayerBar.mobile">
+            <Setter Property="Grid.Row" Value="2" />
+            <Setter Property="Margin" Value="16,0,16,0" />
+        </Style>
+        <Style Selector="ContentControl.track-editor-host">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="ContentControl.track-editor-host.mobile">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.RowSpan" Value="5" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="RootGrid"
+          Background="{DynamicResource Musify.Brush.Background.Base}"
+          ColumnDefinitions="288,*"
+          RowDefinitions="94,*,16,112,16">
+        <components:SideBar x:Name="DesktopNavigation" Grid.Row="1" Grid.RowSpan="4" />
+        <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />
+        <Border x:Name="Workspace" Classes="workspace" Grid.Column="1"
+                ClipToBounds="True">
+            <!-- No busy bar or inline error text here: errors will be shown in a modal in a future change. -->
+            <ContentControl x:Name="PageHost" ClipToBounds="True" />
+        </Border>
+        <!-- Always the desktop layout: it is only shown on wide shells, and ForceWide keeps it wide for its subtree. -->
+        <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"
+                               Width="285" HorizontalAlignment="Right" Margin="0,0,16,0"
+                               behaviors:ViewportClasses.ForceWide="True" IsVisible="False" />
+        <components:PlayerBar x:Name="PlayerBar" Grid.Column="1" />
+        <components:BottomNavigation x:Name="NavigationBar" Grid.Column="1" Grid.Row="4"
+                                     IsVisible="False" />
+        <components:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="5" Grid.ColumnSpan="2"
+                               IsVisible="False" />
+        <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="DialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="TrackEditorHost" Classes="track-editor-host" IsVisible="False" />
+    </Grid>
+</UserControl>

@@ -87,7 +87,7 @@ dotnet_diagnostic.CA1873.severity = none
 
 # Noise for this codebase, not backed by a written rule:
 # CA1708 case-only differences (Native.Core/Localization/UiText.cs keeps ALBUM and Album copy keys apart),
-# CA1716 and CA1711 reserved words and suffixes in names (Native.Core.Shared, Musify.Application.Shared, PlayBackQueue),
+# CA1716 and CA1711 reserved words and suffixes in names (Musify.Native.Core.Shared, Musify.Application.Shared, PlayBackQueue),
 # CA1725 base parameter names (MassTransit Consume(consumeContext); "e" says less than a descriptive name),
 # CA1000 static factories on generic DTOs (BackEnd PageResponse<T>), CA1816 Dispose without finalizers (Native MainView),
 # CA1822 bindable members cannot be static (Native.Core/ViewModels/TrackViewModel.cs AlbumTitle),

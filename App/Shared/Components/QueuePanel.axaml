@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Shared.Components.QueuePanel"
+             x:Name="QueueRoot"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <!-- Layout mode comes from the shell's viewport classes: viewport-compact is the mobile queue.
+             DesktopQueue is forced wide with ViewportClasses.ForceWide, so it never takes these rules. -->
+        <Style Selector="Border.queue-surface"><Setter Property="Padding" Value="16" /></Style>
+        <Style Selector="Border.queue-surface.viewport-compact">
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Control.queue-desktop-only.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Control.queue-mobile-only"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Control.queue-mobile-only.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.queue-up-next-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
+        <Style Selector="Grid.queue-up-next-header.viewport-compact"><Setter Property="Margin" Value="0,24,0,8" /></Style>
+        <Style Selector="TextBlock.queue-up-next-label"><Setter Property="FontSize" Value="12" /></Style>
+        <Style Selector="TextBlock.queue-up-next-label.queue-mobile-only"><Setter Property="FontSize" Value="18" /></Style>
+    </UserControl.Styles>
+    <Border x:Name="QueueSurface" Classes="queue-surface"
+            Background="{DynamicResource Musify.Brush.Background.Surface}"
+            CornerRadius="{DynamicResource Musify.Radius.ShellQueue}"
+            ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
+        <DockPanel>
+            <Grid x:Name="DesktopHeader" Classes="queue-desktop-only" DockPanel.Dock="Top" ColumnDefinitions="*,40" Margin="0,0,0,8"
+                  behaviors:ViewportClasses.IsTracked="True">
+                <TextBlock Text="{x:Static uitext:UiText.NOWPLAYING}" FontSize="14" FontWeight="Medium"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="icon-button" Click="OnCloseClicked"
+                        AutomationProperties.Name="{x:Static uitext:UiText.CloseQueue}" ToolTip.Tip="{x:Static uitext:UiText.CloseQueue}">
+                    <components:MusifyIcon Kind="Close" Size="20"
+                                           Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                </Button>
+            </Grid>
+            <Panel x:Name="DesktopCurrentTrackHost" Classes="queue-desktop-only" DockPanel.Dock="Top"
+                   behaviors:ViewportClasses.IsTracked="True">
+            <StackPanel x:Name="DesktopCurrentTrack" IsVisible="{Binding Player.HasCurrentTrack}" Spacing="16"
+                        Margin="0,0,0,16">
+                <Border Width="247" Height="247" CornerRadius="15" ClipToBounds="True"
+                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                    <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
+                                               Width="247" Height="247" />
+                </Border>
+                <Grid ColumnDefinitions="*,32" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="18" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Player.CurrentTrack.ArtistName}" FontSize="13"
+                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="icon-button"
+                            Command="{Binding Player.CurrentTrack.ToggleLikeCommand}"
+                            IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding Player.HasCurrentTrack}"
+                            AutomationProperties.Name="{x:Static uitext:UiText.LikeCurrentTrack}" ToolTip.Tip="{x:Static uitext:UiText.LikeCurrentTrack}">
+                        <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+            </Panel>
+            <Border x:Name="QueueDivider" Classes="queue-desktop-only" DockPanel.Dock="Top" Height="1" Margin="0,0,0,16"
+                    Background="{DynamicResource Musify.Brush.Border.Subtle}" behaviors:ViewportClasses.IsTracked="True" />
+            <StackPanel x:Name="MobileHeader" Classes="queue-mobile-only" DockPanel.Dock="Top" Orientation="Horizontal"
+                        Spacing="12" Height="60" behaviors:ViewportClasses.IsTracked="True">
+                <Button Classes="icon-button" Width="48" Height="48" Click="OnCloseClicked"
+                        AutomationProperties.Name="{x:Static uitext:UiText.BackToPreviousPage}">
+                    <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%" RenderTransform="rotate(180deg)"
+                                           Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                </Button>
+                <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{x:Static uitext:UiText.Queue}" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static uitext:UiText.SongsUpNext}" FontSize="14"
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock x:Name="MobileNowPlayingLabel" Classes="queue-mobile-only" DockPanel.Dock="Top" Text="{x:Static uitext:UiText.NowPlaying}"
+                       FontSize="12" Margin="0,20,0,13" behaviors:ViewportClasses.IsTracked="True"
+                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+            <Panel x:Name="MobileCurrentTrackHost" Classes="queue-mobile-only" DockPanel.Dock="Top"
+                   behaviors:ViewportClasses.IsTracked="True">
+            <Border x:Name="MobileCurrentTrack" Height="120" Padding="12"
+                    CornerRadius="16" Background="{DynamicResource Musify.Brush.Background.Surface}"
+                    IsVisible="{Binding Player.HasCurrentTrack}">
+                <Grid ColumnDefinitions="96,*" ColumnSpacing="16">
+                    <Border Width="96" Height="96" CornerRadius="12" ClipToBounds="True"
+                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                        <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
+                                                   Width="96" Height="96" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="18"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Player.CurrentTrack.ArtistName}" FontSize="14"
+                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            </Panel>
+            <Grid x:Name="UpNextHeader" Classes="queue-up-next-header" DockPanel.Dock="Top"
+                  ColumnDefinitions="*" behaviors:ViewportClasses.IsTracked="True">
+                <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only" Text="{x:Static uitext:UiText.UPNEXT}" FontWeight="Medium"
+                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
+                <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="{x:Static uitext:UiText.UpNext}" FontWeight="Medium"
+                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
+            </Grid>
+            <ScrollViewer x:Name="QueueScrollViewer" VerticalScrollBarVisibility="Hidden">
+                <ItemsControl ItemsSource="{Binding Queue.Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrackViewModel">
+                            <Grid ColumnDefinitions="*,32" ColumnSpacing="8" Margin="0,0,0,12">
+                                <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">
+                                    <Grid ColumnDefinitions="46,*" ColumnSpacing="10">
+                                        <Border Width="46" Height="46" CornerRadius="8" ClipToBounds="True"
+                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                            <components:ArtworkImage Address="{Binding CoverUrl}"
+                                                                       Width="46" Height="46" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding ArtistName}" FontSize="11"
+                                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="icon-button"
+                                        Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="{x:Static uitext:UiText.RemoveFromQueue}"
+                                        AutomationProperties.Name="{x:Static uitext:UiText.RemoveFromQueue}">
+                                    <components:MusifyIcon Kind="Close" Size="18"
+                                                           Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

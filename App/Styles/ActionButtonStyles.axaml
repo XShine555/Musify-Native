@@ -1,0 +1,96 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.sidebar-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.NavigationItemPadding}" />
+    </Style>
+    <Style Selector="Button.sidebar-item.active">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarSelected}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarHover}" />
+    </Style>
+
+    <Style Selector="TextBlock.collection-card-title">
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
+        <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Size21}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.collection-card-subtitle">
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+        <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.collection-shelf-cover">
+        <Setter Property="Width" Value="{DynamicResource Musify.Size.CollectionShelfCover}" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.CollectionShelfCover}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCover}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!-- Opt-in Musify controls retain Fluent templates and keyboard behavior. -->
+    <Style Selector="Button.musify-button">
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.Button.HeightDefault}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonDefaultPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Button.primary-action">
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.Button.HeightDefault}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonDefaultPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.primary-action:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+
+    <Style Selector="Button.secondary-action">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.Button.HeightDefault}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonDefaultPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.ButtonSecondary}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.secondary-action:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Elevated}" />
+    </Style>
+
+    <Style Selector="Button.icon-button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.IconButtonPadding}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Musify.Size.IconButton.Minimum}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.IconButton.Minimum}" />
+    </Style>
+    <Style Selector="Button.icon-button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+
+</Styles>

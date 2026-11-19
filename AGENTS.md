@@ -13,14 +13,14 @@ Avalonia 12 client for Musify. Targets: desktop `net10.0` and Android `net10.0-a
 
 Solution `Native.slnx`:
 
-- `App/Native`: Avalonia app (views, shell, platform startup).
-- `App/Native.Core`: library without Avalonia (API client, auth, playback, state, view models).
-- `Tests/Native.Core.Tests`: xUnit v3 tests for Core.
-- `Tests/Native.VisualTests`: headless Avalonia harness that renders real views and writes review captures.
+- `App`: Avalonia app (views, shell, platform startup).
+- `Core`: library without Avalonia (API client, auth, playback, state, view models).
+- `Tests/Core.Tests`: xUnit v3 tests for Core.
+- `Tests/VisualTests`: headless Avalonia harness that renders real views and writes review captures.
 
 Dependencies point to Core. The app and the tests reference Core. Core references neither the app nor Avalonia.
 
-`App/Native.Core`:
+`Core`:
 
 - `Api/`: HTTP client. `MusifyApiHttp` is the core, one `*Api` class per resource, `Contracts/` for wire types.
 - `Auth/`: OIDC, PKCE, token endpoint, refresh-token store.
@@ -32,7 +32,7 @@ Dependencies point to Core. The app and the tests reference Core. Core reference
 - `Services/<Area>/`: interfaces and implementations (Navigation, Session, Authentication, Configuration, Ui).
 - `Localization/`: `UiText`, all user-facing copy.
 
-`App/Native`:
+`App`:
 
 - `App/`: `App.axaml`, and `AppComposition.cs` (single `HttpClient`, service graph).
 - `Shell/`: `MainView`, `MainWindow`, Avalonia implementations of the UI services.
@@ -64,8 +64,8 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 
 Follow the standard .NET and Microsoft conventions, which are the ones the wider ecosystem uses. No spaces in any name. Extensions are lowercase.
 
-- .NET code, projects, and the files inside a .NET project (XAML, resources, embedded assets) use PascalCase, and a dot separates parts: `Native.Core.Tests`, `Features/Albums/AlbumsPage.axaml`. A C# file is named after its top-level type, and a folder matches its namespace segment.
-- Non-code files and folders outside a .NET project (documentation, scripts, configuration) use lowercase `kebab-case`: `docs/refactoring-progress.md`, `Tests/Native.VisualTests/scripts/icon-source-check.cjs`.
+- .NET code, projects, and the files inside a .NET project (XAML, resources, embedded assets) use PascalCase, and a dot separates parts: `Musify.Native.Core.Tests`, `Features/Albums/AlbumsPage.axaml`. A C# file is named after its top-level type, and a folder matches its namespace segment.
+- Non-code files and folders outside a .NET project (documentation, scripts, configuration) use lowercase `kebab-case`: `docs/refactoring-progress.md`, `Tests/VisualTests/scripts/icon-source-check.cjs`.
 - Names a tool or convention requires keep their form: `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, `Native.slnx`, leading-dot names, `bin`, `obj`, and generated files.
 - Rename with `git mv`; on Windows a case-only rename takes two steps.
 - Existing files that do not follow this are renamed only when the task touches them, not in a repository-wide rename.
@@ -234,31 +234,31 @@ return Result.Success;
 
 ## Platforms
 
-- Android types live in `Platforms/Android`, desktop types in `Platforms/Desktop`. `Native.csproj` excludes the other platform's sources (and `Program.cs` from Android).
+- Android types live in `Platforms/Android`, desktop types in `Platforms/Desktop`. `App.csproj` excludes the other platform's sources (and `Program.cs` from Android).
 - Shared views and view models never check the platform. Shared XAML never uses a platform-only control, unless it is isolated behind a platform view or service.
 - Condition target-specific package references and compile items on the target framework.
 - A desktop build does not verify Android. The Android build needs a configured Android SDK.
 
 ## Native tests
 
-- Tests are in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platform (`global.json`).
+- Tests are in `Tests/Core.Tests` and run on the Microsoft Testing Platform (`global.json`).
 - Every new view model or service behavior gets a test. One behavior per `[Fact]`; `[Theory]` for tables. Name: `BlankNameIsRejectedBeforeAnyRequest`.
 - Tests are Avalonia-free and deterministic. Wait with gates, not real time: `TaskCompletionSource` holds (`LibraryServer.StreamGates`, `RecordingMediaPlayback.PlayGate`), `WaitForPlayCountAsync`, `QueuedDispatcher.RunPending()`, the injected clock of `ListenTracker`.
 - Use the doubles in `Support/` first: `LibraryServer` (in-memory API, logs `Requests`, `Intercept` forces a response), `ViewModelHost`, `CoordinatorRig`, `CoordinatorHarness`, `RecordingMediaPlayback`, `TestUploadServer`, `TestAuthentication`, `TestData`, `LibrarySeed`, `TestUploads`.
 - New tests use plain `[Fact]`s. Older tests keep the `ScenarioFixture` pattern.
-- Exception: the visual harness (`Tests/Native.VisualTests`) drives Avalonia from one UI thread, so `HarnessTaskExtensions` may block on a task. Do not copy that pattern elsewhere.
+- Exception: the visual harness (`Tests/VisualTests`) drives Avalonia from one UI thread, so `HarnessTaskExtensions` may block on a task. Do not copy that pattern elsewhere.
 - Mirror the source layout: `Features/<Feature>/`, `PlayBack/`.
 - A known product gap is `[Fact(Skip = "Known gap: ...")]` and is listed in the progress doc. Never encode a bug as expected behavior.
 
 ## Verification
 
-- Before finishing, run `dotnet format whitespace --verify-no-changes` and `dotnet format style --severity warn --verify-no-changes` on `Native.slnx`, build Core, the desktop app, Core.Tests and VisualTests, and run `Native.Core.Tests` and the headless visual harness (it fails on any `FAIL` line).
+- Before finishing, run `dotnet format whitespace --verify-no-changes` and `dotnet format style --severity warn --verify-no-changes` on `Native.slnx`, build Core, the desktop app, Core.Tests and VisualTests, and run `Musify.Native.Core.Tests` and the headless visual harness (it fails on any `FAIL` line).
 - Build the Android target too when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`).
 - Focused commands:
-  - `dotnet build App/Native/Native.csproj -f net10.0`
-  - `dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21` (add `-p:RuntimeIdentifier=android-arm64` when no device is attached)
-  - `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`
-  - `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- <absolute output dir>` (modes in the README)
+  - `dotnet build App/App.csproj -f net10.0`
+  - `dotnet build App/App.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21` (add `-p:RuntimeIdentifier=android-arm64` when no device is attached)
+  - `dotnet test Tests/Core.Tests/Core.Tests.csproj`
+  - `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- <absolute output dir>` (modes in the README)
 - A change is done when: both targets build with 0 errors, Core tests pass (skips match known gaps), touched `.cs` files pass `dotnet format`, and, for refactors, the visual harness SHA256 matches the previous reference.
 - Documentation-only changes need no rebuild. Do not commit build artifacts.
 - Say which target you built, and separate a local build from a device test or a real-service check.

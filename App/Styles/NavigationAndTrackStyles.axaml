@@ -1,0 +1,100 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.navigation-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.NavigationItemPadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.navigation-item.active">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarSelected}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+
+    <Style Selector="Button.recent-track">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MaxWidth" Value="{DynamicResource Musify.Size.RecentTrack.Width}" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.RecentTrack.Height}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.RecentTrackPadding}" />
+    </Style>
+    <Style Selector="Button.recent-track:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+
+    <Style Selector="Button.collection-shelf-card">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCard}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.CollectionShelfCardPadding}" />
+    </Style>
+    <Style Selector="Button.collection-shelf-card:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+
+    <Style Selector="Button.text-action">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.TextActionPadding}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
+    </Style>
+
+    <Style Selector="Button.neutral-rounded">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonNeutralPadding}" />
+    </Style>
+    <Style Selector="Button.neutral-rounded:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Elevated}" />
+    </Style>
+
+    <Style Selector="Button.track-table-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
+    </Style>
+    <Style Selector="Button.track-table-row:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" />
+    </Style>
+    <!-- Inside a table row the whole row (Border.row-hover) paints the hover, as the web's td cells do. -->
+    <Style Selector="Button.track-table-row.in-row:pointerover /template/ ContentPresenter, Button.track-table-row.in-row:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Grid.song-table-row:pointerover > Border.row-hover, Grid.song-table-row:focus-within > Border.row-hover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+    </Style>
+    <Style Selector="Grid.song-table-row.compact > Border.row-hover"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Button.song-table-remove"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="Grid.song-table-row:pointerover Button.song-table-remove, Grid.song-table-row:focus-within Button.song-table-remove"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Border.row-hover">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+    </Style>
+
+</Styles>

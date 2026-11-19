@@ -1,4 +1,0 @@
-namespace Native.Core.Models.PlayBack.Starts
-{
-    public sealed record BeginningPlaybackStart() : PlaybackStart;
-}

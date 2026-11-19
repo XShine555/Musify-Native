@@ -23,7 +23,7 @@ Validation results:
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors. `RuntimeIdentifier=android-arm64` avoids device/ADB selection; no device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false`. |
 | Visual checks | Pass: built and ran the headless VisualTests at 390, 768, 1025, 1200, and 1360 px. Output: `.artifacts/refactor/phase-0/visual-final/`. |
-| Formatter | Pass: `dotnet format --verify-no-changes` on `Native.slnx`, `Tests/Native.Tests.csproj`, and `Tests/Visual/Native.VisualTests.csproj`; all exit codes were 0. The test projects were checked directly because `Native.slnx` contains only the app project. |
+| Formatter | Pass: `dotnet format --verify-no-changes` on `Native.slnx`, `Tests/Native.Tests.csproj`, and `Tests/Visual/VisualTests.csproj`; all exit codes were 0. The test projects were checked directly because `Native.slnx` contains only the app project. |
 | Ignore rules | Pass: `Tests/**/bin`, `Tests/**/obj`, and `.artifacts/` resolve to `.gitignore` rules. |
 
 Environment notes:
@@ -43,7 +43,7 @@ Phase 1 changes:
 
 - Convert handwritten C# namespaces to file-scoped namespaces matching their directories and raise the namespace-style diagnostic to warning.
 - Split command types, session-store types, `MediaPlaybackState`, all playback queue DTOs/enums, and API wire records/source-generation context into type-named files. Preserve the polymorphic and JSON source-generation attributes on their original declarations.
-- Merge `Components/` and `Presentation/` into `Shared/Components/` with the `Native.Shared.Components` namespace; update XAML class names, selectors, CLR namespace aliases, and C# references.
+- Merge `Components/` and `Presentation/` into `Shared/Components/` with the `Musify.Native.Shared.Components` namespace; update XAML class names, selectors, CLR namespace aliases, and C# references.
 - Move desktop startup, VLC playback, and desktop session stores to `Platforms/Desktop/`; move Android activity/application, playback, and Keystore session store to `Platforms/Android/`. Keep the playback and session-store factories in their shared responsibility folders and conditionally compile the platform trees.
 - Split top-level test helper types into named files and give test files namespaces matching `Tests/` and `Tests/Visual/`. Normalize click handler names to `OnXClicked`.
 
@@ -55,7 +55,7 @@ Validation results:
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, no device/ADB access. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`. |
 | Visual checks | Pass: built with `-p:TargetFrameworks=net10.0` and ran headless VisualTests at 390, 768, 1025, 1200, and 1360 px. Output: `.artifacts/refactor/phase-1/visual/`. |
-| Formatter | Pass: `dotnet format --verify-no-changes` on `Native.slnx`, `Tests/Native.Tests.csproj`, and `Tests/Visual/Native.VisualTests.csproj`; all exit codes were 0. The solution and VisualTests workspace warn that Android references did not load; the Android target was built separately. |
+| Formatter | Pass: `dotnet format --verify-no-changes` on `Native.slnx`, `Tests/Native.Tests.csproj`, and `Tests/Visual/VisualTests.csproj`; all exit codes were 0. The solution and VisualTests workspace warn that Android references did not load; the Android target was built separately. |
 | Structure | Pass: Roslyn audit covered 181 C# files, found no files with multiple top-level types, and found no namespace/path mismatches. `git diff --check` is clean. |
 | Visual parity | Pass: all 95 phase1 PNGs match the 95 phase0 reference PNGs by SHA256. |
 
@@ -67,7 +67,7 @@ Status: complete; parent review approved.
 
 Phase 2 changes:
 
-- Add `Native.Core`, a `net10.0` AOT-compatible library with the CommunityToolkit.Mvvm 8.4.2 dependency. Move models, API/auth/session services, non-platform playback code, and ViewModels into path-matched `Native.Core.*` namespaces. Move command helpers to `Native.Core/Mvvm/`.
+- Add `Musify.Native.Core`, a `net10.0` AOT-compatible library with the CommunityToolkit.Mvvm 8.4.2 dependency. Move models, API/auth/session services, non-platform playback code, and ViewModels into path-matched `Musify.Native.Core.*` namespaces. Move command helpers to `Native.Core/Mvvm/`.
 - Exclude nested Core sources from the app compile globs and reference Core from the app. Keep `PlaybackFactory`, `SecureSessionStoreFactory`, and platform implementations in the app. Add app, Core, console-test, and VisualTests projects to `Native.slnx`.
 - Link `musify.settings.json` as an embedded resource in Core and remove the app's duplicate resource. Auth configuration tests verify the embedded fallback and environment-variable precedence.
 - Inject `IAuthenticationRedirectFlow` into Core authentication. Keep desktop loopback/browser handling in `Platforms/Desktop/`, Android intent/callback handling and its registered URI validation in `Platforms/Android/`, and create the flow through an app-side factory. Preserve the five-minute timeout, callback redirect/state checks, PKCE S256 exchange, token exchange, and Android `MainActivity` callback dispatch.
@@ -78,15 +78,15 @@ Validation results:
 
 | Gate | Result |
 | --- | --- |
-| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and 0 errors. |
+| Core build | Pass: `dotnet build Native.Core/Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and 0 errors. |
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and 0 errors. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 warnings and 0 errors. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`. Includes fake redirect checks for valid PKCE exchange, rejected redirect/state, cancellation, and embedded configuration fallback/precedence. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
-| Visual checks | Pass: ran `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-2/visual`; all headless checks completed at 390, 768, 1025, 1200, and 1360 px. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| Visual checks | Pass: ran `dotnet Tests/Visual/bin/Debug/net10.0/Musify.Native.VisualTests.dll .artifacts/refactor/phase-2/visual`; all headless checks completed at 390, 768, 1025, 1200, and 1360 px. |
 | Visual parity | Pass: all 95 phase2 PNGs match the 95 phase1 PNGs by SHA256. |
 | Formatter | Pass: `dotnet format Native.slnx --verify-no-changes --no-restore --severity warn`; exit code 0. The workspace reports that Android references did not load; the Android build above passed separately. The solution now includes all four app/Core/test projects. |
-| Boundaries | Pass: Core has no Avalonia, Android, LibVLC, or `Native.Platforms` references; `Tests/Native.Tests.csproj` references Core only. DPAPI coverage runs in the app-referencing VisualTests harness. |
+| Boundaries | Pass: Core has no Avalonia, Android, LibVLC, or `Musify.Native.Platforms` references; `Tests/Native.Tests.csproj` references Core only. DPAPI coverage runs in the app-referencing VisualTests harness. |
 | Diff hygiene | Pass: `git diff --check` is clean. |
 
 Detailed build, test, formatter, and visual comparison output is preserved in `.artifacts/refactor/phase-2/`. Environment notes: the sandbox could not reach NuGet for the new package, so `CommunityToolkit.Mvvm` was restored once through the approved project-scoped restore and is now cached. The desktop-only VisualTests project-reference build needs `-m:1` in this environment; its parallel child-worker negotiation exited with no reported errors. Formatting workspace Android-reference warnings remain an environment limitation, covered by the separate passing Android build. No device, emulator, browser, or real service was used.
@@ -110,7 +110,7 @@ Validation results:
 | Desktop build | Pass: dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false; 0 errors. Two AVLN3001 warnings note that MainView and MainWindow have no public parameterless constructor because they require injected composition. The injected startup path passed the headless window mode; no constructor or warning suppression was added. |
 | Android build | Pass: dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false; 0 errors, same two AVLN3001 warnings. No device or emulator was used. |
 | Console checks | Pass: dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false, including typed navigation checks. |
-| VisualTests build | Pass: dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
+| VisualTests build | Pass: dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
 | Focused visual modes | Pass: window, pages, and interactions modes. These cover injected MainWindow startup/shutdown, typed navigation/editor transitions, and shell interactions. |
 | Full visual checks | Pass: ran headless VisualTests at 390, 768, 1025, 1200, and 1360 px, with output under .artifacts/refactor/phase-3/visual/. |
 | Visual parity | Pass: 95 phase3 PNGs match the 95 phase2 PNGs by SHA256; 0 changed/missing and 0 extra captures. |
@@ -126,8 +126,8 @@ Status: complete; parent review approved.
 
 Changes:
 
-- Extract profile loading, follow/unfollow, request supersession, profile collections, and profile state into `Native.Core/Features/Profile/ProfileViewModel.cs` (`Native.Core.Features.Profile`, 214 lines). The Core feature uses CommunityToolkit async commands and keeps the app's shared error/loading behavior through a narrow callback, plus focused item factories, the current account generation, account ID, and search follow-state callback.
-- Move `UserProfilePage` to `Native/Features/Profile/` (`Native.Features.Profile`) and bind its `DataContext` and compiled XAML bindings to `ProfileViewModel`. Preserve the existing layout and code-behind behavior; responsive layout extraction remains phase 5 work.
+- Extract profile loading, follow/unfollow, request supersession, profile collections, and profile state into `Native.Core/Features/Profile/ProfileViewModel.cs` (`Musify.Native.Core.Features.Profile`, 214 lines). The Core feature uses CommunityToolkit async commands and keeps the app's shared error/loading behavior through a narrow callback, plus focused item factories, the current account generation, account ID, and search follow-state callback.
+- Move `UserProfilePage` to `Native/Features/Profile/` (`Musify.Native.Features.Profile`) and bind its `DataContext` and compiled XAML bindings to `ProfileViewModel`. Preserve the existing layout and code-behind behavior; responsive layout extraction remains phase 5 work.
 - Keep `MusifyViewModel` as a feature composition owner with one `Profile` child property. Remove its profile state, properties, and commands. Search user selection and the shell Account intent now call the child; the profile page receives the child directly.
 - Preserve the account boundary: `OnCurrentUserChanged` increments the private-data generation and invalidates the profile request synchronously before posting UI work. Remote session reset, private-session clear, and disposal also invalidate pending profile requests. Profile responses commit only for the latest request and unchanged account generation.
 - Retain existing global error semantics: a same-account superseded request that fails may still surface its error, while old-account failures remain suppressed by the root generation guard. Console checks separately gate successful stale responses and stale failures for request supersession and account changes before UI dispatch, and verify follow/unfollow count plus `Search.Users` propagation.
@@ -140,7 +140,7 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Two existing AVLN3001 warnings note that the injected `MainView` and `MainWindow` have no public parameterless constructors. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`, including profile request supersession, account-generation invalidation before queued UI dispatch, unchanged stale-error behavior, command parameter validation, and follow/unfollow state propagation. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. The desktop-only target override and single-node build avoid the environment's workload locator/child-worker failures. |
 | Focused visual modes | Pass: `profile`, `library-profile`, `catalog`, and `live`. These cover the moved page at phone/tablet/desktop widths, visitor follow, user-result navigation, and live-payload replay. |
 | Full visual checks | Pass: headless captures at 390, 768, 1025, 1200, and 1360 px under `.artifacts/refactor/phase-4.1/visual/`. |
 | Visual parity | Pass: all 95 phase4.1 PNGs match phase3 by SHA256; 0 changed, missing, or extra captures. |
@@ -155,7 +155,7 @@ Status: implementation and validation complete; awaiting parent review.
 
 Changes:
 
-- Add `Native.Core/Features/Home/HomeViewModel.cs` (`Native.Core.Features.Home`, 219 lines) and the separate `HomeLoadRequest` contract. Home owns recent listening tracks, mixes, listening stats and their display text, the three-item library playlist projection, and the Listen now selection workflow. The Toolkit async command preserves single-flight UI execution.
+- Add `Native.Core/Features/Home/HomeViewModel.cs` (`Musify.Native.Core.Features.Home`, 219 lines) and the separate `HomeLoadRequest` contract. Home owns recent listening tracks, mixes, listening stats and their display text, the three-item library playlist projection, and the Listen now selection workflow. The Toolkit async command preserves single-flight UI execution.
 - Preserve the existing loading order: load up to six mixes during signed-in initialization before catalog search; load up to ten listening-history tracks and stats after search. Errors remain partial-load errors and are aggregated with the library errors in their previous order.
 - Move `HomePage` to `Native/Features/Home/` and bind directly to `HomeViewModel` with matching compiled bindings. The code-behind continues to own width-responsive presentation behavior; moving that view logic remains phase 5 work.
 - Compose one `Home` child in `MusifyViewModel` and remove root-owned Home collections, properties, command, and Listen now workflow. The root continues to orchestrate load timing and supplies narrow track/collection and playback callbacks. `SignInCommand` and `ExploreCommand` are passed as temporary navigation/session actions; phase 4.3 SessionState and Shell navigation contracts are the replacement seam.
@@ -166,11 +166,11 @@ Validation results:
 
 | Gate | Result |
 | --- | --- |
-| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
+| Core build | Pass: `dotnet build Native.Core/Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, with the two existing AVLN3001 injected-constructor warnings for MainView and MainWindow. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`, including Home loading, stale success, account invalidation, and Listen now choices. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and errors. |
 | Focused visual checks | Pass: `catalog` and `states`. The moved Home route is also exercised by the full capture suite at all five viewport widths. |
 | Full visual checks | Pass: headless captures at 390, 768, 1025, 1200, and 1360 px under `.artifacts/refactor/phase-4.2/visual/`. |
 | Visual parity | Pass: 95 phase4.2 PNGs match phase4.1 by SHA256; 0 changed, missing, or extra captures. |
@@ -197,7 +197,7 @@ Validation results:
 
 | Gate | Result |
 | --- | --- |
-| Core build | Pass: `dotnet build Native.Core/Native.Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
+| Core build | Pass: `dotnet build Native.Core/Core.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 warnings and errors. |
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 existing AVLN3001 warnings. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, same 2 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-4.3/console.txt`. |
@@ -228,7 +228,7 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors. |
 | Console checks | Pass: 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-4.4/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
 | Visual checks | Pass: full headless run at 390, 768, 1025, 1200, and 1360 px; output under `.artifacts/refactor/phase-4.4/visual-final/`. |
 | Visual parity | Pass: all 95 phase 4.4 PNGs match phase 4.2 by SHA256 (checked per file with PIL). |
 
@@ -361,7 +361,7 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Warnings: the two existing AVLN3001 injected-constructor warnings and one CS8602 in `LibraryViewModel.cs`, which this slice does not change. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-5c-console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
 | Visual checks | Pass: full headless run, exit 0, with the existing editor, list, music and album checks. Output under `.artifacts/refactor/phase-5c/visual/`. The VisualTests project was not changed. |
 | Visual parity | Pass: all 95 phase 5c PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra captures. Comparison: `.artifacts/refactor/parity-5c.txt` against `.artifacts/refactor/parity-ref-5c.txt`. |
 | Formatter | Not clean repo-wide. Every file changed in this slice passes. The remaining findings predate this slice: files untouched here are LF while `.editorconfig` requires CRLF (for example `Native.Core/Features/Editors/AlbumEditorViewModel.cs`), and `Tests/SessionStateChecks.cs` has three whitespace findings. Output: `.artifacts/refactor/phase-5c-verify.txt`. |
@@ -392,7 +392,7 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The three warnings predate this slice (two AVLN3001 and one CS8602 in `LibraryViewModel.cs`). |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the same two AVLN3001 warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, exit 0. Output: `.artifacts/refactor/phase-5d-console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
 | Visual checks | Pass: full headless run, exit 0. Output: `.artifacts/refactor/phase-5d/visual/`. |
 | Visual parity | Pass: all 95 phase 5d PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5d-final.txt` against the phase 4.2 hashes. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` are clean for every file touched in this slice, including `Tests/Visual/CollectionAuditChecks.cs`. |
@@ -424,8 +424,8 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The three warnings predate this slice (CS8602 in `LibraryViewModel.cs`, two AVLN3001). Output: `.artifacts/refactor/phase-5e-build-desktop.txt`. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false`; 0 errors, the two AVLN3001 warnings. Output: `.artifacts/refactor/phase-5e-build-android.txt`. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS lines, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5e-console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
-| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5e/visual`, exit 0, no failures. Output: `.artifacts/refactor/phase-5e-visual.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings, 0 errors. |
+| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Musify.Native.VisualTests.dll .artifacts/refactor/phase-5e/visual`, exit 0, no failures. Output: `.artifacts/refactor/phase-5e-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5e PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5e.txt` against `.artifacts/refactor/parity-ref-5e.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every `.cs` file touched in this slice (list in `.artifacts/refactor/phase-5e-files.txt`). The XAML files are not checked by `dotnet format`. |
 
@@ -462,8 +462,8 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. The warnings are the pre-existing CS8602 in `LibraryViewModel.cs` and the two AVLN3001 for `MainView.axaml` and `MainWindow.axaml`. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5f-console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
-| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Native.VisualTests.dll .artifacts/refactor/phase-5f/visual`, exit 0, 95 captures rendered. Output: `.artifacts/refactor/phase-5f-visual.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| Visual checks | Pass: `dotnet Tests/Visual/bin/Debug/net10.0/Musify.Native.VisualTests.dll .artifacts/refactor/phase-5f/visual`, exit 0, 95 captures rendered. Output: `.artifacts/refactor/phase-5f-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5f PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing or extra. Comparison: `.artifacts/refactor/parity-5f.txt`. |
 | Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for the `.cs` files touched in this slice. |
 
@@ -553,7 +553,7 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings (AVLN3001 for `MainView.axaml` and `MainWindow.axaml`). |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. |
 | Console checks | Pass: 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-5h-console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. |
 | Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-5h-visual.txt`. |
 | Visual parity | Pass: all 95 phase 5h PNGs match the phase 4.2 PNGs by SHA256; 0 differences. Captures: `.artifacts/refactor/phase-5h/visual`. |
 | Formatter | Pass: `dotnet format whitespace --verify-no-changes` and `dotnet format style --verify-no-changes` exit 0 for the touched `.cs` files. Touched files use CRLF. |
@@ -566,7 +566,7 @@ Status: complete. `Native.Core/Services/AuthenticationService.cs` and `Native.Co
 
 Changes:
 
-- `Native.Core/Auth/` (namespace `Native.Core.Auth`):
+- `Native.Core/Auth/` (namespace `Musify.Native.Core.Auth`):
   - `AuthenticationService` is the orchestrator. It keeps the session state, the token lock, and the order of the sign-in, refresh, and restore steps.
   - `OidcDiscovery` loads the discovery document and validates endpoints (`ReadEndpoint` moved here; the test reference changed).
   - `PkceRequest` creates the state, verifier, and S256 challenge, and builds the authorization URI with the same query order.
@@ -575,15 +575,15 @@ Changes:
   - `RefreshTokenStore` persists the refresh token with the issuer and client ID, and logs persistence failures as before.
   - Small types: `OidcMetadata`, `TokenResponse`, `OidcTokenEndpointException`, `OidcErrorCodes` (error code constants), `OidcJson`.
   - The loopback listener is not in Core. It is the platform redirect flow (`Platforms/Desktop`, `Platforms/Android`), and it stays there because it depends on platform APIs.
-- `Native.Core/Api/` (namespace `Native.Core.Api`):
+- `Native.Core/Api/` (namespace `Musify.Native.Core.Api`):
   - `MusifyApiHttp` (internal) is the shared core: base address, bearer header, JSON source-generated contracts, status-code errors, query building, cover URIs, and storage upload.
   - Resource clients: `TracksApi`, `PlaylistsApi`, `AlbumsApi`, `UsersApi`, `ListeningApi` (listening, likes, mixes), `UploadsApi`. Each method keeps its name, route, auth flag, and return type.
   - `MusifyApiClient` remains as the aggregate. It takes the same constructor and exposes `Tracks`, `Playlists`, `Albums`, `Users`, `Listening`, and `Uploads`. Callers in Core, the app, and the tests now call `api.Tracks.SearchTracksAsync(...)` and similar. The constructor sites are unchanged, which keeps the churn small.
   - `CoverSize` (enum: `Small`, `Medium`, `Large`) replaces the cover size string. The default is `Medium`, which maps to `"medium"` as before. Wire values stay the same.
-  - `Native.Core/Api/Contracts/` (namespace `Native.Core.Api.Contracts`): the request and response records (`TrackSearchPage`, `TrackSearchItem`, `AlbumSearchPage`, `AlbumSearchItem`, `AlbumPlaylistAddResult`, `AddPlaylistTrackRequest`, `CreateTrackRequest`, `ListeningProgressRequest`, `ToggleLikeRequest`, `TrackUploadUrls`, `TrackUploadUrlsRequest`) and `MusifyJsonContext`. The JSON context is unchanged apart from its namespace.
-  - `MusifyApiOptions` and `MusifyApiException` moved to `Native.Core.Api`.
-- Auth interfaces and option types stay in `Native.Core.Services` (`IAuthenticationSession`, `IAuthenticationRedirectFlow`, `ISecureSessionStore`, `NativeAuthOptions`, the session stores, `IAccessTokenProvider`). They are shared with the platform code and the tests, so moving them would add churn without a boundary gain. They are candidates for a later pass.
-- Namespace updates: `App/AppComposition.cs`, `Native.Core` consumers (features, playback, state, view models), `Tests/*`, and `Tests/Visual/*`. Test references to `AuthenticationService.ReadEndpoint` now use `OidcDiscovery.ReadEndpoint`.
+  - `Native.Core/Api/Contracts/` (namespace `Musify.Native.Core.Api.Contracts`): the request and response records (`TrackSearchPage`, `TrackSearchItem`, `AlbumSearchPage`, `AlbumSearchItem`, `AlbumPlaylistAddResult`, `AddPlaylistTrackRequest`, `CreateTrackRequest`, `ListeningProgressRequest`, `ToggleLikeRequest`, `TrackUploadUrls`, `TrackUploadUrlsRequest`) and `MusifyJsonContext`. The JSON context is unchanged apart from its namespace.
+  - `MusifyApiOptions` and `MusifyApiException` moved to `Musify.Native.Core.Api`.
+- Auth interfaces and option types stay in `Musify.Native.Core.Services` (`IAuthenticationSession`, `IAuthenticationRedirectFlow`, `ISecureSessionStore`, `NativeAuthOptions`, the session stores, `IAccessTokenProvider`). They are shared with the platform code and the tests, so moving them would add churn without a boundary gain. They are candidates for a later pass.
+- Namespace updates: `App/AppComposition.cs`, `Musify.Native.Core` consumers (features, playback, state, view models), `Tests/*`, and `Tests/Visual/*`. Test references to `AuthenticationService.ReadEndpoint` now use `OidcDiscovery.ReadEndpoint`.
 - No console check was added. The existing redirect, session-store, auth-config, and remote-playback checks exercise the split paths, and the console count stays at 150 so the gate is unchanged.
 
 Line counts (`wc -l`, HEAD to now):
@@ -604,10 +604,10 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 3 warnings (CS8602 in `LibraryViewModel.cs` and two AVLN3001, all pre-existing). Output: `.artifacts/refactor/phase-6/desktop-build.txt`. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. Output: `.artifacts/refactor/phase-6/android-build.txt`. |
 | Console checks | Pass: 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-6/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 ...`; 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 ...`; 0 errors. |
 | Visual checks | Pass: exit 0, no FAIL lines, 95 captures. Output: `.artifacts/refactor/phase-6/visual.txt`. |
 | Visual parity | Pass: all 95 phase 6 PNGs match the phase 4.2 PNGs by SHA256; 0 changed, missing, or extra. Comparison: `.artifacts/refactor/phase-6/parity.txt` (empty diff). |
-| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every touched `.cs` file in `Native.Core`, `Tests`, and `App`. All touched files use CRLF. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes` exit 0 for every touched `.cs` file in `Musify.Native.Core`, `Tests`, and `App`. All touched files use CRLF. |
 
 ## Phase 7 — XAML and styles
 
@@ -624,7 +624,7 @@ Changes:
   - `Styles/EmptyStateAndLibraryStyles.axaml` (79): empty states, library gallery and shortcuts.
 - Hex colors: the three hex literals outside `Resources/` are tokens. `Musify.Brush.Modal.Scrim` (`PrimitiveColors.axaml`) replaces the confirmation scrim, and `Musify.Elevation.Drawer` (`Brushes.axaml`) replaces the drawer shadow in `TrackEditorPage` and `UploadPage`. Both are theme-independent, so they use `StaticResource`.
 - Dimension tokens added: `Musify.Size.IconButton.Minimum`, `Musify.Size.ScrollBar.Thickness`, `Musify.Size.ProfileMenu.Width`, `Musify.Thickness.InlineHorizontal`, `Musify.Thickness.FlyoutPadding`, `Musify.Typography.LineHeight.Size24`. Literals in the styles that already matched a token now use it (`NavigationItemPadding`, `FontSize.Medium`, `LineHeight.Large`).
-- Text: `Native.Core/Localization/UiText.cs` (`Native.Core.Localization.UiText`, 203 lines) holds one `const string` per distinct user-visible value. The XAML of `Pages/`, `Features/`, `Shared/Components/` and `Shell/` references them with `{x:Static uitext:UiText.Name}`. Constants are compile-time values, so they work with compiled bindings and AOT. The 299 literal `Text`, `Content`, `Header`, `Watermark`, `Title`, `PlaceholderText`, `Description`, `Message`, `ToolTip.Tip` and `AutomationProperties.Name` attributes map to 194 constants. Values keep their characters exactly, including the trailing space in `"Hello, "`, the curly apostrophes and the `&#10;` line break, which is `\n` in the constant.
+- Text: `Native.Core/Localization/UiText.cs` (`Musify.Native.Core.Localization.UiText`, 203 lines) holds one `const string` per distinct user-visible value. The XAML of `Pages/`, `Features/`, `Shared/Components/` and `Shell/` references them with `{x:Static uitext:UiText.Name}`. Constants are compile-time values, so they work with compiled bindings and AOT. The 299 literal `Text`, `Content`, `Header`, `Watermark`, `Title`, `PlaceholderText`, `Description`, `Message`, `ToolTip.Tip` and `AutomationProperties.Name` attributes map to 194 constants. Values keep their characters exactly, including the trailing space in `"Hello, "`, the curly apostrophes and the `&#10;` line break, which is `\n` in the constant.
 
 Literal counts (`grep`/script over `*.axaml`, excluding `Resources/`, `Tests/`, `bin/`, `obj/`; HEAD `git archive` versus working tree):
 
@@ -634,14 +634,14 @@ Literal counts (`grep`/script over `*.axaml`, excluding `Resources/`, `Tests/`, 
 | Literal text attributes in XAML views | 299 | 0 (all `x:Static`) |
 | Numeric attribute lines in `Styles/` | 77 | 61 |
 | Numeric attribute lines in `Pages/`, `Shared/`, `Features/`, `Shell/` | 895 | 895 (unchanged) |
-| C# string literals that look like copy (spaces, rough scan) | about 313 lines in `Pages`, `Shell`, `Shared`, `Features`, `Native.Core` | unchanged |
+| C# string literals that look like copy (spaces, rough scan) | about 313 lines in `Pages`, `Shell`, `Shared`, `Features`, `Musify.Native.Core` | unchanged |
 
 Left as literals, with reasons:
 
 - `Styles/TextStyles.axaml`: switch geometry (52 x 28, thumb 22, radius 14, padding 3), the page-title optical offsets (`RenderTransform`, negative bottom margin) and the `Padding="0,0,0,8"` clip allowance. These are one-off geometry tied to a single control, and naming each one would hide the reason for it.
 - `Styles/ScrollAndMenuStyles.axaml`, `Styles/PlaybackRangeStyles.axaml`: the `Opacity` values and the playback range thumb height (14 and 4 px). The range height matches no existing token and has no other user.
 - Page, shared component and feature XAML (about 900 numeric attribute lines): grid indexes (`Grid.Row`, `Grid.Column`), `Value` and `Opacity` are not design values and are excluded. The rest is layout geometry, and most of it repeats common values (8, 12, 16, 24 spacing; 13, 14, 16 font sizes; 16 and 8 radii). It was not tokenized in this phase. The next pass should map the spacing and radius values to `Musify.Spacing.*` and `Musify.Radius.*` by property, and the font sizes to `Musify.Typography.FontSize.*`.
-- C# copy in code-behind and view models (validation messages, status text, placeholders, accessible names set in code): not moved. Native.Core view models keep their literals. Moving them is the second half of this phase and needs the same `UiText` constants.
+- C# copy in code-behind and view models (validation messages, status text, placeholders, accessible names set in code): not moved. Musify.Native.Core view models keep their literals. Moving them is the second half of this phase and needs the same `UiText` constants.
 - `Pages/AlbumEditorPage.axaml` is 340 lines (339 at HEAD). It is above the 300-line limit before and after this phase. Splitting a XAML view needs a template or a child control, which changes the visual tree, so it is left for a separate change.
 
 Behavior differences: none in the captures. Text, colors and dimensions resolve to the same values as before.
@@ -653,30 +653,30 @@ Validation results:
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors. Warnings are the pre-existing CS8602 in `LibraryViewModel.cs` and two AVLN3001. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android --no-restore -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, the same three warnings. No device or emulator was used. Output: `.artifacts/refactor/phase-7/android-build.txt`. |
 | Console checks | Pass: `dotnet run --project Tests/Native.Tests.csproj --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false`; 150 PASS, 0 FAIL, exit 0. Output: `.artifacts/refactor/phase-7/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Visual/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
+| VisualTests build | Pass: `dotnet build Tests/Visual/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 warnings and 0 errors. |
 | Visual checks | Pass: headless run, exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-7/visual/`, log `.artifacts/refactor/phase-7/visual.txt`. |
 | Visual parity | Pass: all 95 phase 7 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256; 0 changed, missing or extra. |
 | Text mapping | Pass: every literal text attribute at HEAD (299, in 27 files) maps to a `UiText` constant with the same value; no literal remains in those files. |
-| Formatter | Pass: `dotnet format whitespace Native.Core/Native.Core.csproj --verify-no-changes --include Native.Core/Localization/UiText.cs` exit 0. |
+| Formatter | Pass: `dotnet format whitespace Native.Core/Core.csproj --verify-no-changes --include Native.Core/Localization/UiText.cs` exit 0. |
 | Line endings and size | Every touched file is CRLF. `UiText.cs` is 203 lines. `AlbumEditorPage.axaml` remains 340 lines (see above). |
 
 ## Phase 8A — xUnit console checks
 
-Status: complete. The console checks run as xUnit tests in `Tests/Native.Core.Tests`, and the old console project is removed. Phase 8B (ViewModel and `PlaybackCoordinator` tests, AGENTS.md update) is not started.
+Status: complete. The console checks run as xUnit tests in `Tests/Core.Tests`, and the old console project is removed. Phase 8B (ViewModel and `PlaybackCoordinator` tests, AGENTS.md update) is not started.
 
 Changes:
 
-- `Tests/Native.Core.Tests/Native.Core.Tests.csproj` (namespace `Native.Core.Tests`) references `Native.Core` and uses `xunit.v3` 4.0.1, `Microsoft.NET.Test.Sdk` 18.10.1 and `xunit.runner.visualstudio` 4.0.0. These versions were already in the local NuGet cache. Restore succeeded without new downloads.
+- `Tests/Core.Tests/Core.Tests.csproj` (namespace `Musify.Native.Core.Tests`) references `Musify.Native.Core` and uses `xunit.v3` 4.0.1, `Microsoft.NET.Test.Sdk` 18.10.1 and `xunit.runner.visualstudio` 4.0.0. These versions were already in the local NuGet cache. Restore succeeded without new downloads.
 - `global.json` at `Native/` sets `"test": { "runner": "Microsoft.Testing.Platform" }`. The .NET 10 SDK needs it for `dotnet test` with xUnit v3. Without it, `dotnet test` stops with the VSTest error.
 - `Scenarios/ScenarioFixture` runs one ordered multi-step scenario per test class. Each check is recorded by its former PASS message, and one `[Theory]` case per message asserts that the recorded check passed. This keeps the step order and the message names. Stateless checks (navigation, OIDC configuration, API contracts) are `[Fact]`s with xUnit `Assert` calls.
 - Every printed PASS line (146 check lines, after the four banner lines) keeps its message as one test case. Upload batch, session state and session store checks ran silently before, so they now assert their own results, which adds 30 tests. One unconfigured-write check was added in the library store scenario. Total: 146 + 30 + 1 = 177.
 - Four banner lines (Home summary, session summary, Native contract summary, upload batch summary) have no test of their own. Their checks are covered individually.
 - Two messages now lack a dynamic suffix: `Signed-in initialization completes` and `Remote playback initializes with the catalog`. The error text is in the failure output instead.
 - `AuthConfigEnvironment` captures and restores the five `MUSIFY_OIDC_*` variables. Only `AuthConfigTests` changes the process environment.
-- `Tests/Visual` moved to `Tests/Native.VisualTests`. The depth is the same, so `../../Native.csproj` and the output paths are unchanged. The visual sources are unchanged.
-- Removed: `Tests/Native.Tests.csproj`, `Tests/Program.cs`, and the 20 console check and support files they compiled. Their logic now lives in the `Tests/Native.Core.Tests` folders listed above.
-- `Native.slnx` lists the two new test projects. `Native.Core/InternalsVisibleTo.cs` grants `Native.Core.Tests` instead of `Native.Tests`.
-- `README.md` runs `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj` and the visual commands from `Tests/Native.VisualTests`. Earlier phase entries above keep the paths they were recorded with.
+- `Tests/Visual` moved to `Tests/VisualTests`. The depth is the same, so `../../Native.csproj` and the output paths are unchanged. The visual sources are unchanged.
+- Removed: `Tests/Native.Tests.csproj`, `Tests/Program.cs`, and the 20 console check and support files they compiled. Their logic now lives in the `Tests/Core.Tests` folders listed above.
+- `Native.slnx` lists the two new test projects. `Native.Core/InternalsVisibleTo.cs` grants `Musify.Native.Core.Tests` instead of `Native.Tests`.
+- `README.md` runs `dotnet test Tests/Core.Tests/Core.Tests.csproj` and the visual commands from `Tests/VisualTests`. Earlier phase entries above keep the paths they were recorded with.
 
 Test counts by area (177 tests, 0 failed, 0 skipped):
 
@@ -699,7 +699,7 @@ Test counts by area (177 tests, 0 failed, 0 skipped):
 | Upload batch | 6 |
 | Remote playback | 10 |
 
-Files: 59 `.cs` files in `Tests/Native.Core.Tests` (all CRLF, one type per file, at most 300 lines). The largest is `Library/LibraryStoreFixture.cs` at 217 lines. `LibraryWriteChecks.cs` (366 lines) was split into `LibraryCoverWriteFixture`, `AlbumCreateFixture` and `AccountChangeWriteFixture`, each with its own test class.
+Files: 59 `.cs` files in `Tests/Core.Tests` (all CRLF, one type per file, at most 300 lines). The largest is `Library/LibraryStoreFixture.cs` at 217 lines. `LibraryWriteChecks.cs` (366 lines) was split into `LibraryCoverWriteFixture`, `AlbumCreateFixture` and `AccountChangeWriteFixture`, each with its own test class.
 
 Validation results:
 
@@ -707,11 +707,11 @@ Validation results:
 | --- | --- |
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. |
-| xUnit tests | Pass: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`; total 177, passed 177, failed 0, 0 warnings in the test build. Output: `.artifacts/refactor/phase-8a/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. The 3 warnings come from the app project (CS8602 in `LibraryViewModel.cs`, AVLN3001 for `MainView.axaml` and `MainWindow.axaml`). |
-| Visual checks | Pass: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8a/visual>`; exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-8a/visual.txt`. |
+| xUnit tests | Pass: `dotnet test Tests/Core.Tests/Core.Tests.csproj`; total 177, passed 177, failed 0, 0 warnings in the test build. Output: `.artifacts/refactor/phase-8a/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/VisualTests/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors. The 3 warnings come from the app project (CS8602 in `LibraryViewModel.cs`, AVLN3001 for `MainView.axaml` and `MainWindow.axaml`). |
+| Visual checks | Pass: `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8a/visual>`; exit 0, 95 captures, no FAIL lines. Output: `.artifacts/refactor/phase-8a/visual.txt`. |
 | Visual parity | Pass: all 95 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256; the diff is empty. Files: `.artifacts/refactor/phase-8a/ref-hashes.txt`, `new-hashes.txt`, `parity.txt`. |
-| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes`, scoped to `Tests/Native.Core.Tests` and `Native.Core/InternalsVisibleTo.cs`, exit 0. |
+| Formatter | Pass: `dotnet format whitespace` and `dotnet format style --verify-no-changes`, scoped to `Tests/Core.Tests` and `Native.Core/InternalsVisibleTo.cs`, exit 0. |
 
 ## Phase 8B — ViewModel and PlaybackCoordinator tests, documentation
 
@@ -719,9 +719,9 @@ Status: complete. Phase 8 is closed with this entry. Nothing is committed. Three
 
 Changes:
 
-- Test harness in `Tests/Native.Core.Tests/Support`: `LibraryServer` (with `LibraryServer.Writes.cs`) is an in-memory Musify API with a request log, forced responses through `Intercept`, and stream gates. `ViewModelHost` wires the full view-model graph to it. `RecordingMediaPlayback` records engine commands and can hold playback or wait for a play count. `CoordinatorHarness` builds `PlaybackCoordinator` from its delegates. `LibrarySeed`, `TestUploads` and `ServerRequest` are small builders and records. `QueuedDispatcher` gains `RunPending()`.
-- Playback tests in `Tests/Native.Core.Tests/Playback`: `ListenTrackerTests` (injected clock, exact values), `PlaybackCoordinatorLocalTests` (queue building, transport, shuffle, repeat, seek, volume), `PlaybackCoordinatorEngineTests` (engine reports, stream failures, pending-stream ordering, identity change), `PlaybackCoordinatorRemoteTests` (restore, takeover, start, conflicts, next, remove, move, select, checkpoints), `PlaybackCoordinatorDispatchTests` (dispatcher ordering, account reset, restore failures, polling start and stop), `PlaybackCoordinatorListenTests` (listen progress against the stream's listen ID), and `RemoteQueuePollingTests`. `CoordinatorRig` and `PlaybackSnapshotFactory` support them.
-- View-model tests in `Tests/Native.Core.Tests/Features/<Feature>`: `Shell` (busy and error state), `Player`, `Queue`, `Favorites` (filter and numbering), `Music` (genre and status filters, empty states, delete confirmation), `Albums` (playlist targets and add messages), `Search` (`SearchResultsViewModel`: categories, caps, counts and empty states), `Collections` (`CollectionDetailViewModel`: filters, inline validation and saves, deletion), `Profile` (`UserProfilePageViewModel`: sections, counts, follow text), and `Editors` (`PlaylistEditorViewModel`, `AlbumEditorViewModel`, `TrackEditorViewModel`, `UploadViewModel`, `UploadBatchViewModel`, `UploadDraftEditorViewModel`). Failure paths are covered: server errors, zero-byte covers, rejected and thrown uploads, stale account responses, and a missing library album.
+- Test harness in `Tests/Core.Tests/Support`: `LibraryServer` (with `LibraryServer.Writes.cs`) is an in-memory Musify API with a request log, forced responses through `Intercept`, and stream gates. `ViewModelHost` wires the full view-model graph to it. `RecordingMediaPlayback` records engine commands and can hold playback or wait for a play count. `CoordinatorHarness` builds `PlaybackCoordinator` from its delegates. `LibrarySeed`, `TestUploads` and `ServerRequest` are small builders and records. `QueuedDispatcher` gains `RunPending()`.
+- Playback tests in `Tests/Core.Tests/Playback`: `ListenTrackerTests` (injected clock, exact values), `PlaybackCoordinatorLocalTests` (queue building, transport, shuffle, repeat, seek, volume), `PlaybackCoordinatorEngineTests` (engine reports, stream failures, pending-stream ordering, identity change), `PlaybackCoordinatorRemoteTests` (restore, takeover, start, conflicts, next, remove, move, select, checkpoints), `PlaybackCoordinatorDispatchTests` (dispatcher ordering, account reset, restore failures, polling start and stop), `PlaybackCoordinatorListenTests` (listen progress against the stream's listen ID), and `RemoteQueuePollingTests`. `CoordinatorRig` and `PlaybackSnapshotFactory` support them.
+- View-model tests in `Tests/Core.Tests/Features/<Feature>`: `Shell` (busy and error state), `Player`, `Queue`, `Favorites` (filter and numbering), `Music` (genre and status filters, empty states, delete confirmation), `Albums` (playlist targets and add messages), `Search` (`SearchResultsViewModel`: categories, caps, counts and empty states), `Collections` (`CollectionDetailViewModel`: filters, inline validation and saves, deletion), `Profile` (`UserProfilePageViewModel`: sections, counts, follow text), and `Editors` (`PlaylistEditorViewModel`, `AlbumEditorViewModel`, `TrackEditorViewModel`, `UploadViewModel`, `UploadBatchViewModel`, `UploadDraftEditorViewModel`). Failure paths are covered: server errors, zero-byte covers, rejected and thrown uploads, stale account responses, and a missing library album.
 - `AGENTS.md` is rewritten for the current structure: folder responsibilities, the refactoring rules from the plan, test conventions and the shared doubles, and verification commands with acceptance criteria. Its folder table matches the repository, and it names the places that still differ (`Pages/`, `ViewModels/`).
 - `README.md` gains a project-structure section, the build, test, format and Android commands, and a table of the VisualTests modes and what each writes or checks.
 - Removed two empty folders left by earlier phases, `Components/` and `Presentation/`. They contained no files.
@@ -765,7 +765,7 @@ The VisualTests harness predates the limit and was not split: `Program.cs` 467, 
 
 Structural exceptions: `Pages/` still holds 12 screens. Seven source files contain private nested helper types, which the rules allow: `ListenTracker`, `FavoriteTrackOverrides`, `LibraryPageLoader`, `MacKeychainSessionStore`, `MusifyIcon`, `AvaloniaDialogService`, and `LibsecretSessionStore`. The phase 7 items remain open: dimension literals in views and user-visible C# strings.
 
-Formatting: the 33 touched `.cs` files verify clean with `dotnet format whitespace` and `dotnet format style --verify-no-changes --include`. Two files that this phase did not touch still fail whitespace verification: `Tests/Native.Core.Tests/Session/SessionStateFixture.cs` (three findings) and `Tests/Native.Core.Tests/Contracts/MusifyApiContractTests.cs` (line-ending finding on line 1). Repository-wide formatting was not checked in this phase.
+Formatting: the 33 touched `.cs` files verify clean with `dotnet format whitespace` and `dotnet format style --verify-no-changes --include`. Two files that this phase did not touch still fail whitespace verification: `Tests/Core.Tests/Session/SessionStateFixture.cs` (three findings) and `Tests/Core.Tests/Contracts/MusifyApiContractTests.cs` (line-ending finding on line 1). Repository-wide formatting was not checked in this phase.
 
 Validation results:
 
@@ -773,16 +773,16 @@ Validation results:
 | --- | --- |
 | Desktop build | Pass: `dotnet build Native.csproj -f net10.0 -p:UseSharedCompilation=false -p:NuGetAudit=false`; 0 errors, 2 warnings. Log: `.artifacts/refactor/phase-8b/build-desktop.txt`. |
 | Android build | Pass: `dotnet build Native.csproj -f net10.0-android -p:UseSharedCompilation=false -p:RuntimeIdentifier=android-arm64 -p:AndroidSdkDirectory=../.tools/android-sdk -p:JavaSdkDirectory=../.tools/jdk-21 -p:NuGetAudit=false --no-incremental`; 0 errors, 3 warnings. No device or emulator was used. Log: `build-android.txt`. |
-| xUnit tests | Pass with 3 documented skips: `dotnet test Tests/Native.Core.Tests/Native.Core.Tests.csproj`; total 360, passed 357, failed 0, skipped 3. Log: `.artifacts/refactor/phase-8b/console.txt`. |
-| VisualTests build | Pass: `dotnet build Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors, 3 warnings (from the app project). Log: `visual-build.txt`. |
-| Visual checks | Pass: `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8b/visual>`; exit 0, 95 PNG captures, no FAIL lines. Log: `visual.txt`. |
+| xUnit tests | Pass with 3 documented skips: `dotnet test Tests/Core.Tests/Core.Tests.csproj`; total 360, passed 357, failed 0, skipped 3. Log: `.artifacts/refactor/phase-8b/console.txt`. |
+| VisualTests build | Pass: `dotnet build Tests/VisualTests/VisualTests.csproj -f net10.0 -p:TargetFrameworks=net10.0 --no-restore --no-incremental -p:UseSharedCompilation=false -p:NuGetAudit=false -m:1`; 0 errors, 3 warnings (from the app project). Log: `visual-build.txt`. |
+| Visual checks | Pass: `dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 --no-build -- <absolute .artifacts/refactor/phase-8b/visual>`; exit 0, 95 PNG captures, no FAIL lines. Log: `visual.txt`. |
 | Visual parity | Pass: all 95 PNGs match `.artifacts/refactor/phase-4.2/visual` by SHA256. Output: `.artifacts/refactor/phase-8b/parity.txt`. |
 | Formatter | Pass for touched files: `dotnet format whitespace` and `dotnet format style` with `--verify-no-changes --include` over the 33 touched files; exit 0. Logs: `format-whitespace.txt`, `format-style.txt`, `touched-files.txt`. |
 | Size and encoding | Pass: every touched `.cs` file is 300 lines or fewer, with CRLF line endings. The largest is `Playback/PlaybackCoordinatorRemoteTests.cs` at 288 lines. |
 
 Refactor summary (phases 0 to 8):
 
-- Phases 0 to 3: baseline, mechanical standardization, `Native.Core` separated from Avalonia, and `AppComposition`, typed navigation and UI services.
+- Phases 0 to 3: baseline, mechanical standardization, `Musify.Native.Core` separated from Avalonia, and `AppComposition`, typed navigation and UI services.
 - Phase 4: `MusifyViewModel` moved into feature view models. It went from 1,861 lines to 478. Its remaining responsibilities are the exceptions listed above. Editors, playback (`PlaybackCoordinator`), player, queue and shell state each have their own type.
 - Phase 5: code-behind is minimal in the migrated views, and layout rules moved into viewport classes and styles. Phase 5 is still open: the `CollectionDetailPage`, `UserProfilePage`, `HomePage` and `UploadPage` layouts, and an audit of `BottomNavigation`.
 - Phase 6: `AuthenticationService` and `MusifyApiClient` were split into focused types.
@@ -793,9 +793,9 @@ What remains: the open Phase 5 page layouts and Phase 7 literals; the file-size 
 
 ## Repository reorganization
 
-The solution is now grouped under `App/` and `Tests/`. The Avalonia project and its source folders moved from the repository root to `App/Native/`, so the former `App/` folder is `App/Native/App/`. `Native.Core` moved to `App/Native.Core/`, and the test projects stayed in `Tests/`. `Native.slnx` uses the `/App/` and `/Tests/` solution folders. The moves were made with `git mv` to keep file history.
+The solution is now grouped under `App/` and `Tests/`. The Avalonia project and its source folders moved from the repository root to `App/`, so the former `App/` folder is `App/App/`. `Musify.Native.Core` moved to `Core/`, and the test projects stayed in `Tests/`. `Native.slnx` uses the `/App/` and `/Tests/` solution folders. The moves were made with `git mv` to keep file history.
 
-Only path references changed: the `Native.Core` embedded settings file now comes from `App/Native/musify.settings.json` under the same resource name, the visual harness and icon check locate the app assets under `App/Native/Assets`, and the build and run commands in `AGENTS.md` and `README.md` use the new project paths. Phase entries above keep the paths they were written with.
+Only path references changed: the `Musify.Native.Core` embedded settings file now comes from `App/musify.settings.json` under the same resource name, the visual harness and icon check locate the app assets under `App/Assets`, and the build and run commands in `AGENTS.md` and `README.md` use the new project paths. Phase entries above keep the paths they were written with.
 
 ## Namespace and folder reorganization
 
@@ -803,16 +803,16 @@ Folders now match their namespaces, and the large folders are grouped by area. A
 
 - `Native.Core/Models` is split into category folders: `PlayBack` (with `Operations`, `Contexts`, `Starts` and `Settings`), `Albums`, `Playlists`, `Tracks`, `Uploads`, `Users`, `Mixes` and `Shared`. `Native.Core/Mvvm` is now `Native.Core/Shared`.
 - `Native.Core/Services` has `Navigation`, `Session`, `Authentication`, `Configuration` and `Ui` folders; `Services/GlobalUsings.cs` moved to the project root. `Native.Core/State` has `Library` and `Session` folders.
-- `App/Native/Pages` is gone. Each screen moved to `App/Native/Features/<Feature>` under namespace `Native.Features.<Feature>`.
-- `Tests/Native.Core.Tests`: `Playback` is now `PlayBack` (namespace `Native.Core.Tests.PlayBack`), and `Home` and `Profile` moved under `Features/`.
+- `App/Pages` is gone. Each screen moved to `App/Features/<Feature>` under namespace `Musify.Native.Features.<Feature>`.
+- `Tests/Core.Tests`: `Playback` is now `PlayBack` (namespace `Musify.Native.Core.Tests.PlayBack`), and `Home` and `Profile` moved under `Features/`.
 
 Only namespaces, `using` directives, XAML `x:Class` and `xmlns` values changed. No global usings were added.
 
-Verification: `Native.Core`, desktop and Android app, and visual test builds succeed (desktop: 2 AVLN3001 warnings, as before). `Native.Core.Tests` reports 364 total, 361 passed, 3 skipped. The visual harness exits 0 with 95 PNG captures and no FAIL lines. Every `.cs` file under `App/Native.Core`, `App/Native` and `Tests/Native.Core.Tests` declares the namespace its folder implies, except `InternalsVisibleTo.cs`, which has no namespace. `Tests/Native.VisualTests` declares `Native.Tests.Visual` and was not changed here.
+Verification: `Musify.Native.Core`, desktop and Android app, and visual test builds succeed (desktop: 2 AVLN3001 warnings, as before). `Musify.Native.Core.Tests` reports 364 total, 361 passed, 3 skipped. The visual harness exits 0 with 95 PNG captures and no FAIL lines. Every `.cs` file under `Core`, `App/Native` and `Tests/Core.Tests` declares the namespace its folder implies, except `InternalsVisibleTo.cs`, which has no namespace. `Tests/VisualTests` declares `Native.Tests.Visual` and was not changed here.
 
 ## Visual harness reorganization
 
-`Tests/Native.VisualTests` now follows the same namespace and folder rules as the other projects. Namespaces are `Native.VisualTests` plus the folder path, and all moves used `git mv`. Behavior is unchanged: no check logic, thresholds, captured sizes or expected values were edited.
+`Tests/VisualTests` now follows the same namespace and folder rules as the other projects. Namespaces are `Musify.Native.VisualTests` plus the folder path, and all moves used `git mv`. Behavior is unchanged: no check logic, thresholds, captured sizes or expected values were edited.
 
 - `Program.cs` keeps the entry point, the mode dispatch and the output directory logic. The full route walk and the state captures moved to `Shell/RouteCaptureChecks.cs`, and the `text-raster` mode moved to `Controls/TextRasterChecks.cs`.
 - `Support/VisualHarness.cs` holds the helpers that several checks shared: `Show`, `Close`, `Pump`, `WaitUntilIdle`, `Navigate`, `ClickTaggedButton` and `Capture`. Eighteen files use its `Pump`. `ListAuditChecks` and `ProfileAuditChecks` keep their own `Pump`, which omits the render-timer tick, so replacing it would change those checks.
@@ -821,10 +821,10 @@ Verification: `Native.Core`, desktop and Android app, and visual test builds suc
 - `icon-source-check.cjs` moved to `Scripts/`. Its native root is now `path.resolve(__dirname, '../../..')`, which resolves to the same `Native/` folder as before.
 - Style fixes applied across the project: `is null`/`is not null` became `== null`/`!= null`; eleven private static fields in `VisualFixture` took the `_camelCase` names; positional booleans in calls became named arguments; one statement body that shared a line with its `if` moved to its own line; one line with several statements was split; the empty one-line accessors were expanded; and all `.cs` files use CRLF line endings.
 
-Verification: the `Native.slnx` build has 0 errors. A non-incremental build reports the same warnings as the baseline: AVLN3001 (8), CS8602 (2), xUnit2029 (10) and xUnit2031 (2). `Native.Core.Tests` reports 364 total, 361 passed and 3 skipped. The full visual run exits 0 with 95 PNG and 95 JSON files, no FAIL lines, and the same file names and SHA256 hashes as the previous reference. The `icons`, `interactions` and `text-raster` modes each exit 0 with no FAIL lines. `icon-source-check.cjs` runs without `--write` and exits 0.
+Verification: the `Native.slnx` build has 0 errors. A non-incremental build reports the same warnings as the baseline: AVLN3001 (8), CS8602 (2), xUnit2029 (10) and xUnit2031 (2). `Musify.Native.Core.Tests` reports 364 total, 361 passed and 3 skipped. The full visual run exits 0 with 95 PNG and 95 JSON files, no FAIL lines, and the same file names and SHA256 hashes as the previous reference. The `icons`, `interactions` and `text-raster` modes each exit 0 with no FAIL lines. `icon-source-check.cjs` runs without `--write` and exits 0.
 
 ## Brace-delimited namespaces
 
-The handwritten `.cs` files in `App/Native` (55), `App/Native.Core` (183), `Tests/Native.Core.Tests` (90) and `Tests/Native.VisualTests` (32) now declare namespaces with the brace form `namespace X { ... }` instead of the file-scoped `namespace X;`. Usings stay above the namespace, the body is indented one level, and each namespace still equals its folder path. `GlobalUsings.cs` and `InternalsVisibleTo.cs` have no namespace and are unchanged. `.editorconfig` now sets `csharp_style_namespace_declarations = block_scoped:warning`, and `AGENTS.md` requires the brace form.
+The handwritten `.cs` files in `App/Native` (55), `Core` (183), `Tests/Core.Tests` (90) and `Tests/VisualTests` (32) now declare namespaces with the brace form `namespace X { ... }` instead of the file-scoped `namespace X;`. Usings stay above the namespace, the body is indented one level, and each namespace still equals its folder path. `GlobalUsings.cs` and `InternalsVisibleTo.cs` have no namespace and are unchanged. `.editorconfig` now sets `csharp_style_namespace_declarations = block_scoped:warning`, and `AGENTS.md` requires the brace form.
 
 The conversion changed only indentation and namespace syntax. Raw string literals (10 in six test files) were indented with their closing delimiter, so their values are unchanged. No verbatim string spans more than one line, so no string content was re-indented. Line endings and byte order marks were kept per file.

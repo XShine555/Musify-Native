@@ -1,0 +1,30 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Musify.Native.App.App"
+             RequestedThemeVariant="Dark"> <!-- Dark only for now; no UI switches the theme. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Musify.Native/Resources/Colors.axaml" />
+                <ResourceInclude Source="avares://Musify.Native/Resources/Dimensions.axaml" />
+                <ResourceInclude Source="avares://Musify.Native/Resources/Typography.axaml" />
+                <ResourceInclude Source="avares://Musify.Native/Resources/Brushes.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Musify.Native/Styles/TextStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/ActionButtonStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/InputStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/ScrollAndMenuStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/NavigationAndTrackStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/EmptyStateAndLibraryStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/ButtonInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/InputInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/SelectInteractionStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/AlbumContextMenuStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/PlaybackRangeStyles.axaml" />
+    </Application.Styles>
+</Application>

@@ -1,0 +1,233 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Tests.Support;
+
+namespace Musify.Native.Core.Tests.Contracts
+{
+    public sealed class MusifyApiContractTests
+    {
+        static readonly Guid _trackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
+
+        static readonly Guid _playlistId = Guid.Parse("10000000-0000-0000-0000-000000000002");
+
+        const string TrackSearchJson = """
+            {"items":[{"track":{"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","title":"Test song","artist":"Artist","audioStatus":"Completed","duration":123,"listensCount":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","ownerUserId":"owner","tags":[],"isExplicit":false}}],"pageNumber":2,"pageSize":50,"pageCount":2,"totalItemCount":51,"hasPreviousPage":true,"hasNextPage":false}
+            """;
+
+        static (RecordingHandler Handler, MusifyApiClient Api) CreateAuthenticatedClient()
+        {
+            var handler = new RecordingHandler { Response = TrackSearchJson };
+            var http = new HttpClient(handler);
+
+            return (handler, new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), new TokenProvider()));
+        }
+
+        [Fact(DisplayName = "Search wrapper deserialization")]
+        public async Task SearchWrapperDeserializes()
+        {
+            var (_, api) = CreateAuthenticatedClient();
+
+            var page = await api.Tracks.SearchTracksAsync(
+                "a & b",
+                pageNumber: 2,
+                cancellationToken: TestContext.Current.CancellationToken,
+                genre: null,
+                pageSize: MusifyApiHttp.DefaultPageSize);
+
+            Assert.True(page.Items.Single().Id == _trackId && page.PageNumber == 2);
+        }
+
+        [Fact(DisplayName = "Search URL encoding and base path")]
+        public async Task SearchUrlEncodingAndBasePath()
+        {
+            var (handler, api) = CreateAuthenticatedClient();
+
+            await api.Tracks.SearchTracksAsync(
+                "a & b",
+                pageNumber: 2,
+                cancellationToken: TestContext.Current.CancellationToken,
+                genre: null,
+                pageSize: MusifyApiHttp.DefaultPageSize);
+
+            Assert.True(
+                handler.Address!.AbsolutePath == "/api/tracks"
+                    && handler.Address.Query.Contains("name=a%20%26%20b"));
+        }
+
+        [Fact(DisplayName = "Optional-auth catalog request carries session")]
+        public async Task OptionalAuthCatalogRequestCarriesSession()
+        {
+            var (handler, api) = CreateAuthenticatedClient();
+
+            await api.Tracks.SearchTracksAsync(
+                "a & b",
+                pageNumber: 2,
+                cancellationToken: TestContext.Current.CancellationToken,
+                genre: null,
+                pageSize: MusifyApiHttp.DefaultPageSize);
+
+            Assert.Equal("Bearer test-token", handler.Authorization);
+        }
+
+        [Fact(DisplayName = "Like JSON contract")]
+        public async Task LikeJsonContract()
+        {
+            var handler = new RecordingHandler { Response = "true" };
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            await api.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken);
+
+            Assert.True(handler.Method == HttpMethod.Post && handler.Body == $"{{\"trackId\":\"{_trackId}\"}}");
+        }
+
+        [Fact(DisplayName = "Album playlist endpoint, empty body, authentication and response contract")]
+        public async Task AlbumPlaylistEndpointContract()
+        {
+            var handler = new RecordingHandler { Response = "{\"addedCount\":3}" };
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            var addedCount = await api.Playlists.AddAlbumToPlaylistAsync(
+                _playlistId,
+                _trackId,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(addedCount == 3 && handler.Method == HttpMethod.Post && handler.Body == null &&
+                handler.Address!.AbsolutePath == $"/api/playlists/{_playlistId:D}/albums/{_trackId:D}" &&
+                handler.Authorization == "Bearer test-token");
+        }
+
+        [Fact(DisplayName = "Playlist creation supports the API's optional cover")]
+        public async Task PlaylistCreationSupportsOptionalCover()
+        {
+            var handler = new RecordingHandler
+            {
+                Response = """{"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","name":"Coverless playlist","visibility":"Private","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","coverTrackIds":[]}"""
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            await api.Playlists.CreatePlaylistAsync(
+                new PlaylistWriteRequest("Coverless playlist", null, "Private", null),
+                TestContext.Current.CancellationToken);
+
+            using var request = JsonDocument.Parse(handler.Body!);
+            Assert.Equal(JsonValueKind.Null, request.RootElement.GetProperty("pictureIntentId").ValueKind);
+        }
+
+        [Fact(DisplayName = "Playback stream contract")]
+        public async Task PlaybackStreamContract()
+        {
+            var handler = new RecordingHandler
+            {
+                Response = """{"manifestUrl":"https://media.test/audio/index.m3u8","ticket":"signed-ticket","expiresInSeconds":60,"listenId":null,"previewDurationSeconds":30}"""
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            var stream = await api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken);
+
+            Assert.True(stream.PreviewDurationSeconds == 30 && stream.ManifestUrl.Scheme == "https");
+        }
+
+        [Fact(DisplayName = "Anonymous mutation rejected before HTTP")]
+        public async Task AnonymousMutationIsRejectedBeforeHttp()
+        {
+            var handler = new RecordingHandler { Response = "true" };
+            var anonymous = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                tokenProvider: null);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => anonymous.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken));
+
+            Assert.Equal(0, handler.RequestCount);
+        }
+
+        [Fact(DisplayName = "Upstream diagnostics are not exposed")]
+        public async Task UpstreamDiagnosticsAreNotExposed()
+        {
+            var handler = new RecordingHandler
+            {
+                Status = HttpStatusCode.Forbidden,
+                Response = "private upstream diagnostic"
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            var error = await Assert.ThrowsAsync<MusifyApiException>(() => api.Tracks.SearchTracksAsync(
+                null,
+                cancellationToken: TestContext.Current.CancellationToken,
+                genre: null,
+                pageNumber: 1,
+                pageSize: MusifyApiHttp.DefaultPageSize));
+
+            Assert.DoesNotContain("private upstream diagnostic", error.Message);
+        }
+
+        [Fact(DisplayName = "Listening progress excludes seeks and paused time")]
+        public async Task ListeningProgressExcludesSeeksAndPausedTime()
+        {
+            double clockSeconds = 0;
+            double reportedSeconds = 0;
+            var tracker = new ListenTracker((_, seconds) =>
+            {
+                reportedSeconds = seconds;
+                return Task.CompletedTask;
+            }, elapsedSeconds: () => clockSeconds, reportError: null);
+
+            tracker.Begin(_trackId);
+            tracker.Observe(new MediaPlaybackState(IsPlaying: true, 0, 300, Error: null));
+            clockSeconds = 1;
+            tracker.Observe(new MediaPlaybackState(IsPlaying: true, 1, 300, Error: null));
+            tracker.Interrupt();
+            clockSeconds = 2;
+            tracker.Observe(new MediaPlaybackState(IsPlaying: true, 200, 300, Error: null));
+            clockSeconds = 3;
+            tracker.Observe(new MediaPlaybackState(IsPlaying: false, 201, 300, Error: null));
+            clockSeconds = 4;
+            tracker.Observe(new MediaPlaybackState(IsPlaying: true, 201, 300, Error: null));
+            clockSeconds = 5;
+            tracker.Observe(new MediaPlaybackState(IsPlaying: true, 202, 300, Error: null));
+            await tracker.FlushAsync();
+
+            Assert.Equal(2d, reportedSeconds);
+        }
+
+        [Fact(DisplayName = "Invalid media URL rejected.")]
+        public async Task InvalidMediaUrlIsRejected()
+        {
+            var handler = new RecordingHandler
+            {
+                Response = """{"manifestUrl":"file:///private/audio","ticket":"signed-ticket","expiresInSeconds":60}"""
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions(new Uri("https://musify.test/api/")),
+                new TokenProvider());
+
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken));
+        }
+    }
+}

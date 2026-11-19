@@ -1,10 +1,10 @@
 <Solution>
   <Folder Name="/App/">
-    <Project Path="App/Native/Native.csproj" />
-    <Project Path="App/Native.Core/Native.Core.csproj" />
+    <Project Path="App/App.csproj" />
+    <Project Path="Core/Core.csproj" />
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="Tests/Native.Core.Tests/Native.Core.Tests.csproj" />
-    <Project Path="Tests/Native.VisualTests/Native.VisualTests.csproj" />
+    <Project Path="Tests/Core.Tests/Core.Tests.csproj" />
+    <Project Path="Tests/VisualTests/VisualTests.csproj" />
   </Folder>
 </Solution>
