@@ -22,5 +22,4 @@ dotnet test Tests/Core.Tests/Core.Tests.csproj
 | API URL, sign-in (OIDC) and settings | [docs/configuration.md](docs/configuration.md) |
 | The four projects and their folders | [docs/project-structure.md](docs/project-structure.md) |
 | Build, Android, tests and the visual harness | [docs/development.md](docs/development.md) |
-| Refactoring progress | [docs/refactoring-progress.md](docs/refactoring-progress.md) |
 | Repository rules | [AGENTS.md](AGENTS.md) |
