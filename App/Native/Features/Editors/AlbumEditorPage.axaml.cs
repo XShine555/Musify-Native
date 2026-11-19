@@ -58,17 +58,13 @@ namespace Native.Features.Editors
 
         void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var track = (sender as Button)?.Tag as TrackViewModel;
-            var viewModel = DataContext as LibraryViewModel;
-            if (track != null && viewModel != null)
+            if (sender is Button button && button.Tag is TrackViewModel track && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Album.AddSong(track);
         }
 
         void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var track = (sender as Button)?.Tag as TrackViewModel;
-            var viewModel = DataContext as LibraryViewModel;
-            if (track != null && viewModel != null)
+            if (sender is Button button && button.Tag is TrackViewModel track && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Album.RemoveSong(track);
         }
 
@@ -83,8 +79,7 @@ namespace Native.Features.Editors
             if (filePicker == null)
                 return;
 
-            var viewModel = DataContext as LibraryViewModel;
-            if (viewModel == null)
+            if (DataContext is not LibraryViewModel viewModel)
                 return;
 
             _filePickerCancellation?.Cancel();

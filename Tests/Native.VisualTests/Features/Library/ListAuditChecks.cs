@@ -89,7 +89,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<MusicPage>(view);
             var rows = page.FindControl<ItemsControl>("DesktopTracks")!.GetVisualDescendants().OfType<Grid>()
                 .Where(grid => grid.Name == "MusicTrackSummary" && grid.IsEffectivelyVisible
-                               && (grid.DataContext as TrackViewModel) != null)
+                               && grid.DataContext is TrackViewModel)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .ToArray();
             Require(rows.Length >= 80, "Long desktop music fixture creates enough rows to scroll");
@@ -117,7 +117,7 @@ namespace Native.VisualTests.Features.Library
                 .Single(control => control.Name == "InlineEditorHost"
                                    && (control.DataContext as TrackViewModel)?.Id
                                    == ((TrackViewModel)rows[^1].DataContext!).Id);
-            Require(inlineHost.IsVisible && (inlineHost.Content as TrackEditorPage) != null && !rows[^1].IsVisible,
+            Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage && !rows[^1].IsVisible,
                 "The last desktop Music row opens its inline editor by pointer at 1025px");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             Pump(window);
@@ -137,7 +137,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<FavoritesPage>(view);
             var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
             var lastRow = page.FindControl<ItemsControl>("MobileTracks")!.GetVisualDescendants().OfType<Grid>()
-                .Where(grid => (grid.DataContext as TrackViewModel) != null)
+                .Where(grid => grid.DataContext is TrackViewModel)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .Last();
             VerifyLastRowReachable(window, scroll, lastRow);
@@ -451,8 +451,9 @@ namespace Native.VisualTests.Features.Library
         }
 
         static T Page<T>(MainView view) where T : Control =>
-            (view.FindControl<ContentControl>("PageHost")!.Content as T)
-            ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
+            view.FindControl<ContentControl>("PageHost")!.Content is T page
+                ? page
+                : throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
         static Window Show(MainView view, int width, int height)
         {

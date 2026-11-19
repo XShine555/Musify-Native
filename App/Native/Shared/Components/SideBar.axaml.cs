@@ -43,17 +43,15 @@ namespace Native.Shared.Components
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var destination = (sender as Button)?.Tag as NativeRoute?;
-            if (destination != null)
+            if (sender is Button button && button.Tag is NativeRoute destination)
             {
-                PageRequested?.Invoke(destination.Value);
+                PageRequested?.Invoke(destination);
             }
         }
 
         void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var collection = (sender as Button)?.Tag as Native.Core.ViewModels.CollectionViewModel;
-            if (collection != null)
+            if (sender is Button button && button.Tag is Native.Core.ViewModels.CollectionViewModel collection)
             {
                 collection.OpenCommand.Execute(null);
             }

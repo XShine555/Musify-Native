@@ -41,14 +41,12 @@ namespace Native.Shared.Components
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var button = sender as Button;
-            var page = button?.Tag as NativeRoute?;
-            if (button == null || page == null)
+            if (sender is not Button button || button.Tag is not NativeRoute page)
             {
                 return;
             }
 
-            PageRequested?.Invoke(page.Value);
+            PageRequested?.Invoke(page);
         }
 
         void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)

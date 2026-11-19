@@ -19,8 +19,7 @@ namespace Native.Shell
             if (trackEditor == null)
                 return;
 
-            var musicPage = PageHost.Content as MusicPage;
-            if (isDesktop && musicPage != null)
+            if (isDesktop && PageHost.Content is MusicPage musicPage)
             {
                 if (!ReferenceEquals(musicPage.InlineEditor, trackEditor))
                 {
@@ -34,8 +33,7 @@ namespace Native.Shell
             }
             else
             {
-                var compactMusicPage = PageHost.Content as MusicPage;
-                if (compactMusicPage != null)
+                if (PageHost.Content is MusicPage compactMusicPage)
                     compactMusicPage.UnmountInlineEditor(trackEditor);
                 if (!ReferenceEquals(TrackEditorHost.Content, trackEditor))
                     TrackEditorHost.Content = trackEditor;

@@ -113,8 +113,7 @@ namespace Native.Features.Albums
 
         void OnAlbumMenuClosed(object? sender, EventArgs eventArgs)
         {
-            var menu = sender as ContextMenu;
-            if (menu == null)
+            if (sender is not ContextMenu menu)
                 return;
 
             foreach (var item in GetMenuItems(menu.Items))
@@ -135,8 +134,7 @@ namespace Native.Features.Albums
 
         void OnPlaylistMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
         {
-            var item = sender as MenuItem;
-            if (item == null
+            if (sender is not MenuItem item
                 || !item.IsSubMenuOpen
                 || eventArgs.Property != MenuItem.IsSubMenuOpenProperty)
                 return;
@@ -147,8 +145,7 @@ namespace Native.Features.Albums
                     return;
 
                 var popup = item.GetVisualDescendants().OfType<Popup>().FirstOrDefault(candidate => candidate.IsOpen);
-                var surface = popup?.Child as Border;
-                if (surface != null)
+                if (popup?.Child is Border surface)
                     surface.Classes.Add("musify-album-playlist-submenu-surface");
             }, DispatcherPriority.Input);
         }
@@ -231,7 +228,7 @@ namespace Native.Features.Albums
 
         void OnAlbumCardContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
         {
-            if ((sender as Button) == null)
+            if (sender is not Button)
                 return;
 
             eventArgs.Handled = true;

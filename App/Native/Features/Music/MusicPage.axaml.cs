@@ -65,8 +65,9 @@ namespace Native.Features.Music
                 .OfType<ContentControl>()
                 .FirstOrDefault(control =>
                 {
-                    var track = control.DataContext as TrackViewModel;
-                    return control.Name == "InlineEditorHost" && track != null && track.Id == selectedTrack.Id;
+                    return control.Name == "InlineEditorHost"
+                        && control.DataContext is TrackViewModel track
+                        && track.Id == selectedTrack.Id;
                 });
             var row = host?.GetVisualAncestors().OfType<Grid>().FirstOrDefault(grid => grid.Name == "MusicTrackRow");
             var summary = row == null ? null : GetActiveSummary(row);
@@ -74,8 +75,7 @@ namespace Native.Features.Music
             if (host == null || row == null || summary == null)
                 return false;
 
-            var previousHost = editor.Parent as ContentControl;
-            if (previousHost != null && !ReferenceEquals(previousHost, host))
+            if (editor.Parent is ContentControl previousHost && !ReferenceEquals(previousHost, host))
                 previousHost.Content = null;
             host.Content = editor;
             host.IsVisible = true;
@@ -121,8 +121,7 @@ namespace Native.Features.Music
                 DesktopTracksScroll.Margin = wideTable
                     ? new Avalonia.Thickness(-12, 0, -12, 0)
                     : new Avalonia.Thickness(12, 4, 12, 0);
-                var libraryGrid = DesktopTrackLibrary.Child as Grid;
-                if (libraryGrid != null && libraryGrid.RowDefinitions.Count > 2)
+                if (DesktopTrackLibrary.Child is Grid libraryGrid && libraryGrid.RowDefinitions.Count > 2)
                     libraryGrid.RowDefinitions[2].Height = new Avalonia.Controls.GridLength(headerHeight);
             }
 
@@ -201,8 +200,7 @@ namespace Native.Features.Music
             try
             {
                 var genres = _music.GenreOptions;
-                var current = GenreFilter.ItemsSource as ComboBoxItem[];
-                if (current == null || !current.Select(item => item.Tag as string).SequenceEqual(genres))
+                if (GenreFilter.ItemsSource is not ComboBoxItem[] current || !current.Select(item => item.Tag as string).SequenceEqual(genres))
                 {
                     GenreFilter.ItemsSource = genres
                         .Select(genre => new ComboBoxItem
@@ -254,21 +252,18 @@ namespace Native.Features.Music
 
         void OnDeleteTrackClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
         {
-            var track = (sender as Button)?.Tag as TrackViewModel;
-            if (track != null)
+            if (sender is Button button && button.Tag is TrackViewModel track)
                 _music?.RequestDelete(track);
         }
 
         void OnTrackRowPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
         {
-            var summary = sender as Grid;
             if (eventArgs.InitialPressMouseButton != MouseButton.Left
                 || IsInteractiveTrackSource(eventArgs.Source)
-                || (summary != null && IsDisabledDeleteTarget(summary, eventArgs.GetPosition(summary))))
+                || (sender is Grid summary && IsDisabledDeleteTarget(summary, eventArgs.GetPosition(summary))))
                 return;
 
-            var track = (sender as Grid)?.DataContext as TrackViewModel;
-            if (track != null && track.CanPlay)
+            if (sender is Grid senderGrid && senderGrid.DataContext is TrackViewModel track && track.CanPlay)
                 _ = track.PlayCommand.ExecuteAsync();
         }
 
@@ -277,8 +272,7 @@ namespace Native.Features.Music
             if ((eventArgs.Key != Key.Enter && eventArgs.Key != Key.Space) || IsInteractiveTrackSource(eventArgs.Source))
                 return;
 
-            var track = (sender as Grid)?.DataContext as TrackViewModel;
-            if (track != null && track.CanPlay)
+            if (sender is Grid senderGrid && senderGrid.DataContext is TrackViewModel track && track.CanPlay)
             {
                 eventArgs.Handled = true;
                 _ = track.PlayCommand.ExecuteAsync();
@@ -287,8 +281,7 @@ namespace Native.Features.Music
 
         static bool IsInteractiveTrackSource(object? source)
         {
-            var control = source as Control;
-            if (control == null)
+            if (source is not Control control)
                 return false;
 
             return IsEditableControl(control)
@@ -296,7 +289,7 @@ namespace Native.Features.Music
         }
 
         static bool IsEditableControl(Visual visual) =>
-            (visual as Button) != null || (visual as TextBox) != null || (visual as ComboBox) != null;
+            visual is Button || visual is TextBox || visual is ComboBox;
 
         static bool IsDisabledDeleteTarget(Grid summary, Point position)
         {

@@ -28,8 +28,7 @@ namespace Native.Features.Home
                     ? Math.Min(0, (HeroGrid.Bounds.Height - contentHeight) / 2)
                     : 0;
 
-                var transform = HeroIntroduction.RenderTransform as Avalonia.Media.TranslateTransform;
-                if (transform == null || Math.Abs(transform.Y - offset) > 0.1)
+                if (HeroIntroduction.RenderTransform is not Avalonia.Media.TranslateTransform transform || Math.Abs(transform.Y - offset) > 0.1)
                     HeroIntroduction.RenderTransform = new Avalonia.Media.TranslateTransform(0, offset);
             };
 
@@ -106,8 +105,7 @@ namespace Native.Features.Home
 
         void UpdateRecentLayout()
         {
-            var panel = RecentItems.ItemsPanelRoot as WrapPanel;
-            if (panel == null || Bounds.Width <= 0)
+            if (RecentItems.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
                 return;
 
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
@@ -140,8 +138,7 @@ namespace Native.Features.Home
 
         void UpdateCollectionLayout(ItemsControl items, bool isMix)
         {
-            var panel = items.ItemsPanelRoot as WrapPanel;
-            if (panel == null || Bounds.Width <= 0)
+            if (items.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
                 return;
 
             var width = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width;

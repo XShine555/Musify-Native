@@ -115,7 +115,7 @@ namespace Native.Shared.Components
         public void SetPage(NativeRoute page)
         {
             _page = page;
-            SubtitleText.Text = GetSubtitle(page, (DataContext as MusifyViewModel)?.IsSignedIn == true);
+            SubtitleText.Text = GetSubtitle(page, DataContext is MusifyViewModel viewModel && viewModel.IsSignedIn);
         }
 
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -163,8 +163,7 @@ namespace Native.Shared.Components
 
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
-            var viewModel = DataContext as MusifyViewModel;
-            if (viewModel != null)
+            if (DataContext is MusifyViewModel viewModel)
             {
                 viewModel.PropertyChanged += OnViewModelPropertyChanged;
                 UpdateAccountInitials(viewModel.AccountName);
@@ -174,8 +173,7 @@ namespace Native.Shared.Components
 
         void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
-            var viewModel = sender as MusifyViewModel;
-            if (viewModel != null
+            if (sender is MusifyViewModel viewModel
                 && (eventArgs.PropertyName == nameof(MusifyViewModel.AccountName)
                     || eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn)))
             {

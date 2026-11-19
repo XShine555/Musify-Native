@@ -76,7 +76,7 @@ namespace Native.Shell.Services
                         _dispatcher.Post(request.Cleanup);
                     }
                     catch (Exception error)
-                        when ((error as InvalidOperationException) != null || (error as ObjectDisposedException) != null)
+                        when (error is InvalidOperationException || error is ObjectDisposedException)
                     {
                         request.Abandon();
                         Forget(request);
@@ -113,7 +113,7 @@ namespace Native.Shell.Services
                 _dispatcher.Post(request.Cleanup);
             }
             catch (Exception error)
-                when ((error as InvalidOperationException) != null || (error as ObjectDisposedException) != null)
+                when (error is InvalidOperationException || error is ObjectDisposedException)
             {
                 request.Abandon();
                 Forget(request);

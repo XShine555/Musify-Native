@@ -56,8 +56,9 @@ namespace Native.VisualTests.Support
             if (width <= 1024 && (destination == "Favorites" || destination == "Music" || destination == "Albums"))
             {
                 ClickTaggedButton(view.FindControl<BottomNavigation>("NavigationBar")!, "Library");
-                var library = view.FindControl<ContentControl>("PageHost")?.Content as UserControl
-                    ?? throw new InvalidOperationException("Library navigation did not open a page.");
+                if (view.FindControl<ContentControl>("PageHost")?.Content is not UserControl library)
+                    throw new InvalidOperationException("Library navigation did not open a page.");
+
                 ClickTaggedButton(library, destination);
                 Dispatcher.UIThread.RunJobs();
                 return;
@@ -93,8 +94,7 @@ namespace Native.VisualTests.Support
                 Thread.Sleep(8);
             }
 
-            var failed = (window.Content as MainView)?.DataContext as MusifyViewModel;
-            if (failed != null && failed.HasError)
+            if (window.Content is MainView mainView && mainView.DataContext is MusifyViewModel failed && failed.HasError)
                 throw new InvalidOperationException(name + ": " + failed.ErrorMessage);
 
             for (var frameIndex = 0; frameIndex < 3; frameIndex++)

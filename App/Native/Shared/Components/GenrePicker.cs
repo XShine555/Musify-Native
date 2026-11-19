@@ -101,8 +101,7 @@ namespace Native.Shared.Components
             }
 
             object addContent = IconOnly ? new MusifyIcon { Kind = "Plus", Size = 16 } : "+ Add";
-            var plusIcon = addContent as MusifyIcon;
-            if (plusIcon != null)
+            if (addContent is MusifyIcon plusIcon)
                 plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
 
             var add = new Button

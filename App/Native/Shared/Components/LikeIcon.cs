@@ -134,8 +134,7 @@ namespace Native.Shared.Components
             _animation?.Dispose();
             _animation = null;
 
-            var transform = _icon.RenderTransform as ScaleTransform;
-            if (transform != null)
+            if (_icon.RenderTransform is ScaleTransform transform)
                 transform.ScaleX = transform.ScaleY = 1;
         }
 

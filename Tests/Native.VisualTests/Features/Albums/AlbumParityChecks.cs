@@ -71,7 +71,7 @@ namespace Native.VisualTests.Features.Albums
                 "Desktop create tile cover is 185 square");
 
             var cards = page.FindControl<ItemsControl>("AlbumGallery")!.GetVisualDescendants().OfType<Button>()
-                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
+                .Where(button => button.DataContext is CollectionViewModel).ToArray();
             Require(cards.Length == 8, "Desktop gallery renders all eight albums");
             var lastCard = cards.Single(button => ((CollectionViewModel)button.DataContext!).Title == "Parity album 8");
             Require(lastCard.Bounds.Width == 205 && lastCard.Bounds.Height >= 282,
@@ -104,7 +104,7 @@ namespace Native.VisualTests.Features.Albums
         static void CheckMobileGallery(Window window, AlbumsPage page, ScrollViewer scroll)
         {
             var cards = page.FindControl<ItemsControl>("MobileAlbumGallery")!.GetVisualDescendants().OfType<Button>()
-                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
+                .Where(button => button.DataContext is CollectionViewModel).ToArray();
             Require(cards.Length == 8, "Mobile gallery renders all eight albums");
             var lastCard = cards.Single(button => ((CollectionViewModel)button.DataContext!).Title == "Parity album 8");
             Require(lastCard.Bounds.Height == 88, "Mobile album row is 88 pixels tall");
@@ -145,8 +145,9 @@ namespace Native.VisualTests.Features.Albums
         }
 
         static T Page<T>(MainView view) where T : Control =>
-            (view.FindControl<ContentControl>("PageHost")!.Content as T)
-            ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
+            view.FindControl<ContentControl>("PageHost")!.Content is T page
+                ? page
+                : throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
         static void Wait(Window window, Func<bool> ready)
         {

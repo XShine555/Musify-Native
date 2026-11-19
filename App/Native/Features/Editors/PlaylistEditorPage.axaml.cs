@@ -37,8 +37,7 @@ namespace Native.Features.Editors
 
             KeyDown += (_, eventArgs) =>
             {
-                var viewModel = DataContext as LibraryViewModel;
-                if (eventArgs.Key == Key.Escape && viewModel != null && viewModel.IsLoading == false)
+                if (eventArgs.Key == Key.Escape && DataContext is LibraryViewModel viewModel && viewModel.IsLoading == false)
                 {
                     viewModel.Editor.CancelEditorCommand.Execute(null);
                     eventArgs.Handled = true;
@@ -84,8 +83,7 @@ namespace Native.Features.Editors
             if (filePicker == null)
                 return;
 
-            var viewModel = DataContext as LibraryViewModel;
-            if (viewModel == null)
+            if (DataContext is not LibraryViewModel viewModel)
                 return;
 
             _filePickerCancellation?.Cancel();

@@ -60,8 +60,7 @@ namespace Native.VisualTests.Controls
                 throw new InvalidOperationException($"The headless pointer did not hover the {page} row at {width}px.");
 
             var presenter = target.GetVisualDescendants().OfType<ContentPresenter>().First();
-            var brush = presenter.Background as ISolidColorBrush;
-            if (brush != null && brush.Color.A != 0)
+            if (presenter.Background is ISolidColorBrush brush && brush.Color.A != 0)
                 throw new InvalidOperationException($"{page} at {width}px paints a hover background {brush.Color} on its title button.");
 
             window.Close();

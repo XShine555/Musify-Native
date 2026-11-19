@@ -142,7 +142,7 @@ namespace Native.Core.PlayBack
 
                     var current = GetSnapshotForEpoch(epoch);
                     var requestDto = new PlaybackCommandRequest(Guid.NewGuid(), current?.Version ?? 0, DeviceId, operation);
-                    var endpoint = (operation as CheckpointPlaybackOperation) != null
+                    var endpoint = operation is CheckpointPlaybackOperation
                         ? $"{QueuePath}/Checkpoint"
                         : $"{QueuePath}/Commands";
 
@@ -339,7 +339,7 @@ namespace Native.Core.PlayBack
                 catch (Exception exception)
                     when (attempt == 0
                         && !cancellationToken.IsCancellationRequested
-                        && ((exception as HttpRequestException) != null || (exception as IOException) != null))
+                        && (exception is HttpRequestException || exception is IOException))
                 {
                     // Preserve the request ID and payload when retrying an uncertain commit.
                 }
@@ -347,9 +347,9 @@ namespace Native.Core.PlayBack
         }
 
         static bool IsSafeToRetry(PlaybackOperation operation) =>
-            (operation as SetPlayingPlaybackOperation) != null
-            || (operation as SeekPlaybackOperation) != null
-            || (operation as SettingsPlaybackOperation) != null;
+            operation is SetPlayingPlaybackOperation
+            || operation is SeekPlaybackOperation
+            || operation is SettingsPlaybackOperation;
 
         static Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {

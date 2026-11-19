@@ -37,9 +37,9 @@ namespace Native.Platforms.Desktop
                 return Encoding.UTF8.GetString(plaintext);
             }
             catch (Exception exception)
-                when ((exception as CryptographicException) != null
-                    || (exception as IOException) != null
-                    || (exception as UnauthorizedAccessException) != null)
+                when (exception is CryptographicException
+                    || exception is IOException
+                    || exception is UnauthorizedAccessException)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Musify session store could not read the stored session: {exception.GetType().Name}");
@@ -66,9 +66,9 @@ namespace Native.Platforms.Desktop
                 return true;
             }
             catch (Exception exception)
-                when ((exception as CryptographicException) != null
-                    || (exception as IOException) != null
-                    || (exception as UnauthorizedAccessException) != null)
+                when (exception is CryptographicException
+                    || exception is IOException
+                    || exception is UnauthorizedAccessException)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Musify session store could not save the session: {exception.GetType().Name}");
@@ -93,7 +93,7 @@ namespace Native.Platforms.Desktop
                 File.Delete(path);
             }
             catch (Exception exception)
-                when ((exception as IOException) != null || (exception as UnauthorizedAccessException) != null)
+                when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Musify session store could not delete a file: {exception.GetType().Name}");

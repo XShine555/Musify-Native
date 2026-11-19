@@ -43,8 +43,7 @@ namespace Native.Shared.Components
             if (_disposed)
                 return;
 
-            var source = eventArgs.Source as Visual;
-            if (eventArgs.Handled || source == null)
+            if (eventArgs.Handled || eventArgs.Source is not Visual source)
                 return;
 
             if (!TryResolveTarget(source, out var anchor, out var track, out var collection))
@@ -94,20 +93,17 @@ namespace Native.Shared.Components
         {
             for (Visual? visual = source; visual != null; visual = visual.GetVisualParent())
             {
-                var control = visual as Control;
-                if (control == null)
+                if (visual is not Control control)
                     continue;
 
-                var foundTrack = control.DataContext as TrackViewModel;
-                if (foundTrack != null)
+                if (control.DataContext is TrackViewModel foundTrack)
                 {
                     (anchor, track, collection) = (control, foundTrack, null);
                     return true;
                 }
 
                 // Albums keep their own menu on the albums gallery; mixes and playlists use this one.
-                var foundCollection = control.DataContext as CollectionViewModel;
-                if (foundCollection != null && foundCollection.IsAlbum == false)
+                if (control.DataContext is CollectionViewModel foundCollection && foundCollection.IsAlbum == false)
                 {
                     (anchor, track, collection) = (control, null, foundCollection);
                     return true;

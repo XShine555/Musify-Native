@@ -149,8 +149,7 @@ namespace Native.Features.Profile
                 .OfType<Button>()
                 .Where(button => button.Classes.Contains("created-song-card")))
             {
-                var track = songCard.DataContext as TrackViewModel;
-                var index = track != null
+                var index = songCard.DataContext is TrackViewModel track
                     ? _viewModel?.Profile.ProfileTracks.IndexOf(track) ?? -1
                     : -1;
                 songCard.IsVisible = ShowingAllSongs || (compactSongs ? index == 0 : index >= 0 && index < 4);

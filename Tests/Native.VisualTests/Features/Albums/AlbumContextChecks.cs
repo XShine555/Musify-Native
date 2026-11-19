@@ -61,7 +61,7 @@ namespace Native.VisualTests.Features.Albums
                                   button.Classes.Contains("library-gallery-card"));
 
             Click(window, card);
-            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
+            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Clicking an album card opens its actions menu without navigating to album details");
             var contextMenu = card.ContextMenu;
             Check(contextMenu != null && contextMenu.IsOpen, "Clicking an album card opens its context menu");
@@ -126,7 +126,7 @@ namespace Native.VisualTests.Features.Albums
             menuTopLevel.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             VisualHarness.Pump(window);
             Check(!contextMenu.IsOpen, "Escape closes the album context menu");
-            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
+            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Escape leaves the user on the album gallery");
             Check(fixture.ViewModel.Library.SelectedCollection == null,
                 "Opening and dismissing an album menu does not open an album collection");
@@ -187,7 +187,7 @@ namespace Native.VisualTests.Features.Albums
             Wait(window, () => fixture.AlbumPlaylistWrites.Count == 1 && !fixture.ViewModel.IsLoading);
             Check(fixture.AlbumPlaylistWrites.Single() == new AlbumPlaylistWrite(playlist.Id, album.Id),
                 "Adding an album calls the fixture's playlist-album endpoint with the selected IDs");
-            Check((view.FindControl<ContentControl>("PageHost")!.Content as AlbumsPage) != null,
+            Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Adding an album to a playlist leaves the album gallery open");
 
             window.Close();
@@ -274,7 +274,7 @@ namespace Native.VisualTests.Features.Albums
             {
                 FocusedElement = focused?.GetType().Name,
                 FocusedName = (focused as Control)?.Name,
-                FocusedIsMenuItem = (focused as MenuItem) != null,
+                FocusedIsMenuItem = focused is MenuItem,
                 MenuOpen = menu.IsOpen,
                 MenuIsFocused = menu.IsFocused,
                 MenuTopLevelType = topLevel?.GetType().Name,

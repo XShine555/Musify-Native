@@ -171,11 +171,11 @@ namespace Native.Shared.Components
                 Source = bitmap;
             }
             catch (Exception error)
-                when ((error as HttpRequestException) != null
-                    || (error as OperationCanceledException) != null
-                    || (error as ArgumentException) != null
-                    || (error as IOException) != null
-                    || (error as NotSupportedException) != null)
+                when (error is HttpRequestException
+                    || error is OperationCanceledException
+                    || error is ArgumentException
+                    || error is IOException
+                    || error is NotSupportedException)
             {
                 // Covers are optional. Keep the surrounding catalog placeholder on failure.
             }

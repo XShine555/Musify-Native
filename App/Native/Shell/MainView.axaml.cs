@@ -107,8 +107,7 @@ namespace Native.Shell
             var trackEditor = _activeTrackEditor;
             if (trackEditor != null)
             {
-                var musicPage = PageHost.Content as MusicPage;
-                if (musicPage != null)
+                if (PageHost.Content is MusicPage musicPage)
                     musicPage.UnmountInlineEditor(trackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, trackEditor))
                     TrackEditorHost.Content = null;
@@ -143,8 +142,7 @@ namespace Native.Shell
 
         void CloseNowPlaying()
         {
-            var page = NowPlayingHost.Content as NowPlayingPage;
-            if (page == null)
+            if (NowPlayingHost.Content is not NowPlayingPage page)
                 return;
 
             page.CloseRequested -= CloseNowPlaying;
@@ -200,10 +198,9 @@ namespace Native.Shell
                 FullscreenQueue.IsVisible = false;
             }
 
-            var uploadPage = PageHost.Content as UploadPage;
             var fullScreenEditor = !isDesktop
                 && (_navigation.CurrentRoute == NativeRoute.AlbumEditor
-                    || (uploadPage != null && uploadPage.HasFiles));
+                    || (PageHost.Content is UploadPage uploadPage && uploadPage.HasFiles));
             var queueOpen = isDesktop && _isQueueOpen && hasPlayer && _viewModel.IsSignedIn && !isFullScreenQueue;
 
             RootGrid.ColumnDefinitions[0].Width = isDesktop ? new GridLength(288) : new GridLength(0);

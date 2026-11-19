@@ -43,8 +43,7 @@ namespace Native.Features.Editors
 
         async Task LoadGenreOptionsAsync()
         {
-            var root = DataContext as LibraryViewModel;
-            if (root == null)
+            if (DataContext is not LibraryViewModel root)
                 return;
 
             await root.LoadAvailableGenresAsync();
@@ -93,8 +92,7 @@ namespace Native.Features.Editors
             InlineDesktopEditor.IsVisible = !_isCompact && _isInlineDesktop;
             DesktopEditor.IsVisible = !_isCompact && !_isInlineDesktop;
 
-            var viewModel = DataContext as LibraryViewModel;
-            if (viewModel != null)
+            if (DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Track.IsInlineLayout = _isInlineDesktop && !_isCompact;
         }
 
@@ -153,8 +151,7 @@ namespace Native.Features.Editors
             if (filePicker == null)
                 return;
 
-            var viewModel = DataContext as LibraryViewModel;
-            if (viewModel == null)
+            if (DataContext is not LibraryViewModel viewModel)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -198,8 +195,7 @@ namespace Native.Features.Editors
 
         void InitializeFields()
         {
-            var viewModel = DataContext as LibraryViewModel;
-            if (viewModel == null || viewModel.Editor.SelectedTrack == null)
+            if (DataContext is not LibraryViewModel viewModel || viewModel.Editor.SelectedTrack == null)
                 return;
 
             var editor = viewModel.Editor.Track;
@@ -218,9 +214,7 @@ namespace Native.Features.Editors
         // The genre pickers are imperative controls; each one's selection is mirrored into the shared editor state.
         void OnGenresChanged(object? sender, EventArgs eventArgs)
         {
-            var picker = sender as GenrePicker;
-            var viewModel = DataContext as LibraryViewModel;
-            if (picker != null && viewModel != null)
+            if (sender is GenrePicker picker && DataContext is LibraryViewModel viewModel)
                 viewModel.Editor.Track.Tags = picker.SelectedGenres;
         }
 

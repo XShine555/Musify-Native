@@ -38,9 +38,8 @@ namespace Native.Features.Library
 
         void OnShortcutClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var page = (sender as Button)?.Tag as NativeRoute?;
-            if (page != null)
-                PageRequested?.Invoke(page.Value);
+            if (sender is Button button && button.Tag is NativeRoute page)
+                PageRequested?.Invoke(page);
         }
 
         /// <summary>Card widths, margins and cover sizes depend on the measured content width and the column count it implies.</summary>

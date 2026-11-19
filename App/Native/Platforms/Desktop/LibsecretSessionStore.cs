@@ -150,7 +150,7 @@ namespace Native.Platforms.Desktop
                 return operation(new SecretContext(schema, hashTable));
             }
             catch (Exception exception)
-                when ((exception as DllNotFoundException) != null || (exception as EntryPointNotFoundException) != null)
+                when (exception is DllNotFoundException || exception is EntryPointNotFoundException)
             {
                 System.Diagnostics.Debug.WriteLine(
                     $"Musify libsecret session store unavailable: {exception.GetType().Name}");

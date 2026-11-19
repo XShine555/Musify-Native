@@ -234,9 +234,9 @@ namespace Native.Core.Auth
                     return;
                 }
                 catch (Exception exception)
-                    when ((exception as HttpRequestException) != null
-                        || (exception as InvalidDataException) != null
-                        || (exception as JsonException) != null)
+                    when (exception is HttpRequestException
+                        || exception is InvalidDataException
+                        || exception is JsonException)
                 {
                     // Offline or provider outage: stay signed out for now but keep the stored token for the next launch.
                     ResetTokens();

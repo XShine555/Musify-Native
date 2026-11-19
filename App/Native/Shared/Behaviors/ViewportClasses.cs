@@ -61,7 +61,7 @@ namespace Native.Shared.Behaviors
 
         static void OnIsTrackedChanged(Control control, AvaloniaPropertyChangedEventArgs eventArgs)
         {
-            if ((eventArgs.NewValue as bool?) == true)
+            if (eventArgs.NewValue is bool isTracked && isTracked)
             {
                 control.AttachedToVisualTree += OnAttachedToVisualTree;
                 control.DetachedFromVisualTree += OnDetachedFromVisualTree;
@@ -79,15 +79,13 @@ namespace Native.Shared.Behaviors
 
         static void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
-            var control = sender as Control;
-            if (control != null)
+            if (sender is Control control)
                 Subscribe(control);
         }
 
         static void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
         {
-            var control = sender as Control;
-            if (control != null)
+            if (sender is Control control)
                 Unsubscribe(control);
         }
 

@@ -119,13 +119,13 @@ namespace Native.Core.Tests.Library
             failAlbums = true;
             var partialError = await store.RefreshAsync(lease);
 
-            Check((partialError as AggregateException) != null && store.Snapshot.Albums.Single().Id == album.Id,
+            Check(partialError is AggregateException && store.Snapshot.Albums.Single().Id == album.Id,
                 "A failed album endpoint reports partial failure and preserves the same-account album section");
 
             failPlaylistEndpoint = true;
             var playlistEndpointError = await store.RefreshAsync(lease);
 
-            Check((playlistEndpointError as AggregateException) != null
+            Check(playlistEndpointError is AggregateException
                   && store.Snapshot.Playlists.Single().Playlist.Id == playlist.Id,
                 "A failed playlist endpoint preserves the same-account playlist section");
 
@@ -134,7 +134,7 @@ namespace Native.Core.Tests.Library
             failPlaylistDetails = playlist.Id;
             var detailError = await store.RefreshAsync(lease);
 
-            Check((detailError as AggregateException) != null && store.Snapshot.Playlists.Select(item => item.Playlist.Id)
+            Check(detailError is AggregateException && store.Snapshot.Playlists.Select(item => item.Playlist.Id)
                       .SequenceEqual([secondPlaylist.Id]),
                 "A playlist whose detail request fails is omitted while other refreshed summaries remain");
 

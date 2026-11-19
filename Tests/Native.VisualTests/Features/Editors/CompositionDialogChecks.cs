@@ -64,7 +64,7 @@ namespace Native.VisualTests.Features.Editors
             back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.Pump(window);
             Check(fixture.Composition.NavigationService.CurrentRoute == NativeRoute.Explore &&
-                  (view.FindControl<ContentControl>("PageHost")!.Content as ExplorePage) != null && !fullscreenQueue.IsVisible,
+                  view.FindControl<ContentControl>("PageHost")!.Content is ExplorePage && !fullscreenQueue.IsVisible,
                 "Closing the compact queue restores the previous typed route");
 
             var disposedRequest = fixture.Composition.DialogService.ConfirmAsync(

@@ -94,7 +94,7 @@ namespace Native.VisualTests.Features.Library
                 .First(button => button.Classes.Contains("library-gallery-card"));
             PageInteractionChecks.Click(window, playlistCard);
             Wait(window, () => !fixture.ViewModel.IsBusy
-                              && (view.FindControl<ContentControl>("PageHost")!.Content as CollectionDetailPage) != null);
+                              && view.FindControl<ContentControl>("PageHost")!.Content is CollectionDetailPage);
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var delete = page.FindControl<Button>("DeleteCollectionButton")!;

@@ -169,13 +169,13 @@ namespace Native.Features.Editors
                         || control.Classes.Contains("draft-mobile-background"))
                         control.IsVisible = compact;
                     if (control.Classes.Contains("draft-mobile-remove"))
-                        control.IsVisible = compact && (control.DataContext as UploadDraftViewModel)?.Stage == "Error";
-                    if ((control as Button) != null && control.Classes.Contains("upload-cover"))
+                        control.IsVisible = compact && control.DataContext is UploadDraftViewModel draft && draft.Stage == "Error";
+                    if (control is Button && control.Classes.Contains("upload-cover"))
                         control.Margin = new Thickness(compact ? 12 : coverInset, 0, 0, 0);
                     if (!compact
                         && (control.Classes.Contains("draft-author")
                             || control.Classes.Contains("draft-status")
-                            || (control as GenrePicker) != null))
+                            || control is GenrePicker))
                         control.Margin = new Thickness(
                             metaInset,
                             control.Margin.Top,
@@ -185,7 +185,7 @@ namespace Native.Features.Editors
                         || control.Classes.Contains("draft-author")
                         || control.Classes.Contains("draft-status")
                         || control.Classes.Contains("draft-actions")
-                        || (control as GenrePicker) != null)
+                        || control is GenrePicker)
                         control.IsVisible = !compact;
                 }
             }
@@ -223,8 +223,7 @@ namespace Native.Features.Editors
 
             foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
             {
-                var draft = picker.Tag as UploadDraftViewModel;
-                if (draft == null || !_preparedPickers.Add(picker))
+                if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker))
                     continue;
                 picker.SetOptions(viewModel.Library.AvailableGenres);
                 picker.SetSelected(draft.Tags);
@@ -236,8 +235,7 @@ namespace Native.Features.Editors
                 .OfType<Image>()
                 .Where(image => image.Classes.Contains("draft-cover-preview")))
             {
-                var draft = image.DataContext as UploadDraftViewModel;
-                if (draft != null && _previews.TryGetValue(draft, out var bitmap))
+                if (image.DataContext is UploadDraftViewModel draft && _previews.TryGetValue(draft, out var bitmap))
                     image.Source = bitmap;
             }
 
@@ -246,8 +244,7 @@ namespace Native.Features.Editors
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("draft-status")))
             {
-                var draft = status.DataContext as UploadDraftViewModel;
-                var tone = draft != null
+                var tone = status.DataContext is UploadDraftViewModel draft
                     ? draft.Stage == "Error"
                         ? "error"
                         : draft.Stage == "Processing"
@@ -372,8 +369,7 @@ namespace Native.Features.Editors
                 return;
             }
 
-            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
-            if (draft != null)
+            if (sender is Control senderControl && senderControl.Tag is UploadDraftViewModel draft)
                 await ChooseCoverAsync(draft);
         }
 
@@ -391,9 +387,11 @@ namespace Native.Features.Editors
 
         void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
             var viewModel = Vm;
-            if (draft == null || viewModel == null || !viewModel.OpenEditor(draft))
+            if (sender is not Control senderControl
+                || senderControl.Tag is not UploadDraftViewModel draft
+                || viewModel == null
+                || !viewModel.OpenEditor(draft))
                 return;
 
             EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
@@ -431,8 +429,7 @@ namespace Native.Features.Editors
 
         void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var draft = (sender as Control)?.Tag as UploadDraftViewModel;
-            if (draft != null)
+            if (sender is Control senderControl && senderControl.Tag is UploadDraftViewModel draft)
                 Vm?.RequestRemoval(draft);
         }
 

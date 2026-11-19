@@ -300,8 +300,7 @@ namespace Native.VisualTests.Controls
                 return direct;
 
             var popup = comboBox.GetVisualDescendants().OfType<Popup>().FirstOrDefault();
-            var child = popup?.Child as Control;
-            return child != null
+            return popup?.Child is Control child
                 ? child.GetVisualDescendants().OfType<ComboBoxItem>()
                 : [];
         }

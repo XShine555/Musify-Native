@@ -97,9 +97,8 @@ namespace Native.Core.Tests.Features.Home
             var remoteRequest = remoteHome.BeginLoad(localLease);
             await remoteHome.LoadListeningDataAsync(remoteRequest, localLease);
             await remoteHome.ListenNowCommand.ExecuteAsync(null);
-            var remoteSelection = remoteContext as SelectionPlaybackContext;
 
-            Check(remoteSelection != null && remoteSelection.TrackIds.Count == 10,
+            Check(remoteContext is SelectionPlaybackContext remoteSelection && remoteSelection.TrackIds.Count == 10,
                 "Listen now starts remote playback with the loaded recent-track selection");
 
             localHome.ClearForViewerChange();

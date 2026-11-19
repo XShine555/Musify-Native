@@ -19,13 +19,11 @@ namespace Native.App
 
         public override void OnFrameworkInitializationCompleted()
         {
-            var desktop = ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
-            var activity = ApplicationLifetime as IActivityApplicationLifetime;
-            if (desktop != null)
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 desktop.MainWindow = new MainWindow(AppComposition.CreateDefault());
             }
-            else if (activity != null)
+            else if (ApplicationLifetime is IActivityApplicationLifetime activity)
             {
                 activity.MainViewFactory = () => new MainView(AppComposition.CreateDefault());
             }

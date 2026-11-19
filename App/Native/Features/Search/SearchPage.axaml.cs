@@ -65,8 +65,7 @@ namespace Native.Features.Search
 
         void OnCategoryClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var category = (sender as Button)?.Tag as string;
-            if (category == null || _results == null)
+            if (sender is not Button button || button.Tag is not string category || _results == null)
                 return;
 
             _results.SelectCategory(category);
@@ -85,8 +84,7 @@ namespace Native.Features.Search
 
             var available = Math.Max(0, Bounds.Width - 48);
 
-            var panel = SongResults.ItemsPanelRoot as WrapPanel;
-            if (panel != null)
+            if (SongResults.ItemsPanelRoot is WrapPanel panel)
             {
                 var columns = compact
                     ? 1
@@ -176,8 +174,7 @@ namespace Native.Features.Search
                 .Where(border => border.Classes.Contains("search-album-cover")))
                 cover.Width = cover.Height = albumWidth - 20;
 
-            var userPanel = UserResults.ItemsPanelRoot as WrapPanel;
-            if (userPanel != null)
+            if (UserResults.ItemsPanelRoot is WrapPanel userPanel)
             {
                 var width = (available + 16) / (compact ? 1 : 4);
                 UserResults.Width = available + 16;

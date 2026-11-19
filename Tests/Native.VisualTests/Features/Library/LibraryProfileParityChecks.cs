@@ -43,7 +43,7 @@ namespace Native.VisualTests.Features.Library
             var scroll = page.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
             var cards = gallery.GetVisualDescendants().OfType<Button>()
-                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
+                .Where(button => button.DataContext is CollectionViewModel).ToArray();
             var lastCard = cards.Single(button =>
                 ((CollectionViewModel)button.DataContext!).Title == "Desktop parity playlist 20");
 
@@ -77,13 +77,13 @@ namespace Native.VisualTests.Features.Library
             var shortcuts = page.FindControl<UniformGrid>("MobileShortcuts")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
             var cards = gallery.GetVisualDescendants().OfType<Button>()
-                .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
+                .Where(button => button.DataContext is CollectionViewModel).ToArray();
 
             Require(shortcuts.IsVisible && shortcuts.Columns >= 3,
                 "Tablet Library shortcuts expand to fit at least three columns");
             var contentWidth = page.FindControl<StackPanel>("PageContent")!.Bounds.Width;
             var expectedColumns = Math.Max(1, (int)Math.Floor((contentWidth + 16) / 216));
-            Require((gallery.ItemsPanelRoot as WrapPanel) != null,
+            Require(gallery.ItemsPanelRoot is WrapPanel,
                 "Tablet playlist cards flow into responsive rows");
             var firstCardY = cards[0].TranslatePoint(default, gallery).GetValueOrDefault().Y;
             var firstRowCount = cards.Count(card =>
@@ -129,7 +129,7 @@ namespace Native.VisualTests.Features.Library
             var availableWidth = page.FindControl<StackPanel>("PageContent")!.Bounds.Width;
             var expectedColumns = Math.Max(1, (int)Math.Floor((availableWidth + 16) / 236));
 
-            Require((playlistGallery.ItemsPanelRoot as WrapPanel) != null && (albumGallery.ItemsPanelRoot as WrapPanel) != null,
+            Require(playlistGallery.ItemsPanelRoot is WrapPanel && albumGallery.ItemsPanelRoot is WrapPanel,
                 "Tablet profile collections flow into responsive rows");
             Require(playlistCards.Any(card => ((CollectionViewModel)card.DataContext!).Title
                                                   .StartsWith("Tablet profile playlist 8", StringComparison.Ordinal)) &&
@@ -174,7 +174,7 @@ namespace Native.VisualTests.Features.Library
             var page = Page<UserProfilePage>(view);
             var playlistGrid = page.FindControl<ItemsControl>("PlaylistsGallery")!.ItemsPanelRoot;
             var playlistCards = CollectionCards(page.FindControl<ItemsControl>("PlaylistsGallery")!);
-            Require((playlistGrid as WrapPanel) != null && playlistCards.Length >= 8,
+            Require(playlistGrid is WrapPanel && playlistCards.Length >= 8,
                 "Phone profile remains a single-column collection list");
             var firstCard = playlistCards[0];
             var cover = firstCard.GetVisualDescendants().OfType<Border>()
@@ -247,7 +247,7 @@ namespace Native.VisualTests.Features.Library
         }
 
         static Button[] CollectionCards(ItemsControl gallery) => gallery.GetVisualDescendants().OfType<Button>()
-            .Where(button => (button.DataContext as CollectionViewModel) != null).ToArray();
+            .Where(button => button.DataContext is CollectionViewModel).ToArray();
 
         static void AddPlaylists(System.Collections.ObjectModel.ObservableCollection<CollectionViewModel> target,
             int count, string prefix, bool longTitles)
@@ -313,8 +313,9 @@ namespace Native.VisualTests.Features.Library
         }
 
         static T Page<T>(MainView view) where T : Control =>
-            (view.FindControl<ContentControl>("PageHost")!.Content as T)
-            ?? throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
+            view.FindControl<ContentControl>("PageHost")!.Content is T page
+                ? page
+                : throw new InvalidOperationException($"Expected {typeof(T).Name} in the page host.");
 
         static Window Show(MainView view, int width, int height)
         {

@@ -107,7 +107,7 @@ Pattern matching is not allowed to compare values or `null`. Compare with `==` a
 
 Forbidden: `is null`, `is not null`, `is A or B`, `is not (A or B)`, `is { } x`, and constant, property, and relational patterns.
 
-Allowed: a type check that declares the converted variable, for a generic `T` or a known type: `is T value`, `is not T value`, `is Track track`, `is not Track track`.
+Allowed, and required for type checks: a type pattern that declares the converted variable, for a generic `T` or a known type: `is T value`, `is not T value`, `is Track track`, `is not Track track`. Use `is T` or `is not T` without a variable when you only need the check. Never use `as` plus a null check for a type check.
 
 ```csharp
 // Wrong
@@ -125,8 +125,13 @@ if (playlist == null)
 if (command.Type == OperationType.Start || command.Type == OperationType.TakeOver)
     Run(command);
 
+// Wrong: type check with as and null
+var person = value as Person;
+if (person == null)
+    return;
+
 // Right: type check with a declared variable
-if (parameter is not T value)
+if (value is not Person person)
     return;
 
 if (item is Track track)

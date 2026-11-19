@@ -97,9 +97,9 @@ namespace Native.Platforms.Desktop
                 return Encoding.UTF8.GetString(bytes);
             }
             catch (Exception exception)
-                when ((exception as DllNotFoundException) != null
-                    || (exception as EntryPointNotFoundException) != null
-                    || (exception as ArgumentException) != null)
+                when (exception is DllNotFoundException
+                    || exception is EntryPointNotFoundException
+                    || exception is ArgumentException)
             {
                 Log(exception.GetType().Name);
                 return null;
@@ -143,9 +143,9 @@ namespace Native.Platforms.Desktop
                 return status == Success;
             }
             catch (Exception exception)
-                when ((exception as DllNotFoundException) != null
-                    || (exception as EntryPointNotFoundException) != null
-                    || (exception as ArgumentException) != null)
+                when (exception is DllNotFoundException
+                    || exception is EntryPointNotFoundException
+                    || exception is ArgumentException)
             {
                 Log(exception.GetType().Name);
                 return false;
@@ -169,9 +169,9 @@ namespace Native.Platforms.Desktop
                 }
             }
             catch (Exception exception)
-                when ((exception as DllNotFoundException) != null
-                    || (exception as EntryPointNotFoundException) != null
-                    || (exception as ArgumentException) != null)
+                when (exception is DllNotFoundException
+                    || exception is EntryPointNotFoundException
+                    || exception is ArgumentException)
             {
                 Log(exception.GetType().Name);
             }

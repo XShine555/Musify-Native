@@ -34,14 +34,12 @@ namespace Native.Shell
     {
         bool CanNavigate(NativeRoute route)
         {
-            var uploadPage = PageHost.Content as UploadPage;
-
             var isUploadBusy = _viewModel.IsSignedIn
                 && _navigation.CurrentRoute == NativeRoute.Upload
-                && uploadPage != null
+                && PageHost.Content is UploadPage uploadPage
                 && uploadPage.Batch?.IsBusy == true;
 
-            return (DialogHost.Content as ConfirmationPanel) == null && !isUploadBusy;
+            return DialogHost.Content is not ConfirmationPanel && !isUploadBusy;
         }
 
         void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
@@ -68,8 +66,7 @@ namespace Native.Shell
             var previousTrackEditor = _activeTrackEditor;
             if (previousTrackEditor != null)
             {
-                var musicPage = PageHost.Content as MusicPage;
-                if (musicPage != null)
+                if (PageHost.Content is MusicPage musicPage)
                     musicPage.UnmountInlineEditor(previousTrackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
                 {
@@ -106,8 +103,7 @@ namespace Native.Shell
                 };
                 _activeTrackEditor = editor;
 
-                var musicPage = PageHost.Content as MusicPage;
-                if (Bounds.Width > 1024 && musicPage != null && musicPage.MountInlineEditor(editor))
+                if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
                 {
                     TrackEditorHost.Content = null;
                     TrackEditorHost.IsVisible = false;
@@ -169,18 +165,15 @@ namespace Native.Shell
 
             PageHost.Content = page;
 
-            var uploadPage = page as UploadPage;
-            if (uploadPage != null)
+            if (page is UploadPage uploadPage)
                 uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
 
-            var queuePage = page as QueuePanel;
-            if (queuePage != null)
+            if (page is QueuePanel queuePage)
             {
                 queuePage.CloseRequested += CloseQueuePage;
             }
 
-            var explorePage = page as ExplorePage;
-            if (explorePage != null)
+            if (page is ExplorePage explorePage)
             {
                 explorePage.GenreSelected += genre =>
                 {
@@ -191,8 +184,7 @@ namespace Native.Shell
                 };
             }
 
-            var libraryPage = page as LibraryPage;
-            if (libraryPage != null)
+            if (page is LibraryPage libraryPage)
             {
                 libraryPage.PageRequested += RequestNavigation;
             }

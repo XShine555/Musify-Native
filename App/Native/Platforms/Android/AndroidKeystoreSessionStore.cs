@@ -61,7 +61,7 @@ namespace Native.Platforms.Android
                     var plaintext = cipher.DoFinal(Convert.FromBase64String(ciphertextText))!;
                     return ValueTask.FromResult<string?>(Encoding.UTF8.GetString(plaintext));
                 }
-                catch (Exception exception) when ((exception as OperationCanceledException) == null)
+                catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     // Key invalidated (lock-screen change, restore to another device) or data corrupted: the session cannot be recovered.
                     System.Diagnostics.Debug.WriteLine(
@@ -91,7 +91,7 @@ namespace Native.Platforms.Android
 
                     return ValueTask.FromResult(true);
                 }
-                catch (Exception exception) when ((exception as OperationCanceledException) == null)
+                catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     System.Diagnostics.Debug.WriteLine(
                         $"Musify session store could not save the session: {exception.GetType().Name}");
