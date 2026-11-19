@@ -8,7 +8,7 @@ These instructions apply to the Native project. Keep the application clear, acce
 - Keep shared screens platform-independent where possible. Put platform startup and integration in the existing platform-specific files instead of spreading platform checks through views.
 - Treat `WebApp` as a visual and product reference only. Native owns its XAML, resources, assets, and release configuration; do not add a project or runtime dependency on WebApp.
 - Implement only product behavior and visual states supported by an existing design or an explicit user request. Do not invent API behavior, placeholder data presented as real data, or unsupported actions.
-- Use the existing `Native` root namespace. The shared C# rules below describe naming, language, and comments.
+- Use the existing `Native` root namespace. The code rules below describe naming, language, and comments.
 
 ## Solution structure
 
@@ -59,232 +59,64 @@ Dependencies point toward `Native.Core`. The app references it; the tests refere
 - Create files and abstractions for a real responsibility or reuse. Avoid forwarding-only layers, duplicated models, and large view models that combine unrelated features.
 - Keep dependencies flowing toward application and domain services. Views should not own credentials, endpoint configuration, or persistence details.
 
-## General rules
+## Code rules
 
-Base rules for every repository and every language. Language, framework, and infrastructure rules add to them. If two rules conflict, the more specific one wins, then the project's own `AGENTS.md`.
+Apply to new and touched code only. Generated code (EF migrations, API clients) is never edited by hand. Do not start repository-wide rewrites unless the task asks.
 
-Apply the rules to new and touched code. Do not rewrite untouched files unless the task asks for it. Never edit generated files by hand.
+### General
 
-### Language and text
-
-- Write all technical text in English: code, comments, docs, logs, errors, scripts, commit messages.
-- User-facing copy follows the product's localization. The language of the chat does not change the language of the repository.
-- Keep official framework, tool, and API names unchanged.
-- Use `-`, never the em dash.
-
-### Code quality
-
-- One responsibility per function, file, and component. Split validation, data access, transformation, state changes, and presentation.
-- Create files, folders, and abstractions only for a real responsibility or real reuse. No empty scaffolding, no layer that only forwards calls.
-- Use descriptive names. Booleans read as conditions. Add units when unclear.
-
-  | Avoid | Use |
-  | --- | --- |
-  | `tmp`, `obj`, `res`, `cfg` | `pendingUpload`, `userProfile`, `response`, `retryOptions` |
-  | `loading`, `notEnabled` | `isLoading`, `isDisabled` |
-  | `timeout`, `size` | `timeoutMilliseconds`, `sizeBytes` |
-
-- Name meaningful limits and durations (`maxRetries = 3`). Do not extract trivial literals.
-- Return early on invalid input:
-
-  ```ts
-  // Wrong
-  if (user) {
-      if (user.isActive) {
-          save(user);
-      }
-  }
-
-  // Right
-  if (!user || !user.isActive) {
-      return;
-  }
-
-  save(user);
-  ```
-
-- Do not mutate arguments or shared data unless that is the function's job.
-- Handle errors at the right layer and keep the diagnostic detail. Never swallow them:
-
-  ```ts
-  // Wrong
-  try { return load(id); } catch { return []; }
-
-  // Right: recover only when you can, otherwise let it reach the layer that can.
-  ```
-
-- Keep one style per repository. A different pattern needs a documented reason.
-- Never commit secrets, keys, tokens, `.env` files, or real connection strings. Use placeholders. Never log credentials.
-
-### Data modeling
-
-- Required data is non-nullable. Use `null` only for real absence (no current item, lookup found nothing).
-- Do not replace `null` with `""`, an empty id, a fake object, or a null-forgiving assertion (`!`).
-- One payload per operation. Do not build one type with many optional fields:
-
-  ```ts
-  // Wrong
-  type Command = { kind: string; trackId?: string; position?: number; volume?: number };
-
-  // Right
-  type Command =
-      | { kind: 'Play'; trackId: string }
-      | { kind: 'Seek'; position: number }
-      | { kind: 'SetVolume'; volume: number };
-  ```
-
-- A closed set (state, mode, kind, source) is an enum or a union of literals, never a free string. Convert wire values at one boundary and validate external input.
-- A partial update marks "unchanged" and "cleared" explicitly. Do not make every field nullable.
-- Use a named type or record instead of a tuple. Do not use optional parameters to hide cases.
-
-### Comments
-
-- Comment only a decision, constraint, or workaround that the code and its names cannot show.
-- Never narrate the next line. A comment does not replace a good name or a blank line.
-
-### Logging
-
-| Level | Use | Example |
-| --- | --- | --- |
-| Debug | Development detail | request flow, state change |
-| Information | Expected, significant event | sign-in, upload completed |
-| Warning | Recoverable problem | retry, fallback, stale response |
-| Error | Failure the user sees or data loss, with the exception | save failed |
-
-- Use templates with named placeholders, not string interpolation: `"Playlist {PlaylistId} not found"`.
-- Never log tokens, passwords, or other secrets.
-
-### Blocks and formatting
-
-A formatter fixes whitespace. It does not decide which statements belong together. You do, in every change.
-
-- One statement per line.
-- One blank line between steps: read input, validate, load, check, change, save, return.
-- Keep the statements of one step together. No blank line between every statement.
-- Blank line after a closing `}` when more code follows. `else`, `catch`, `finally` stay attached.
-- Blank line after a guard clause and before the final `return` (unless the function has one step).
-- No double blank lines, none after `{` or before `}`.
-- Long argument lists, conditions, and chains go one item per line.
-- Before finishing, reread each touched function as a whole.
-
-```ts
-// Wrong
-const user = await loadUser(id);
-if (!user) return;
-user.name = name; await save(user);
-return user;
-
-// Right
-const user = await loadUser(id);
-
-if (!user) {
-    return;
-}
-
-user.name = name;
-await save(user);
-
-return user;
-```
+- Write all technical text in English: code, comments, docs, logs, errors, commit messages. Use `-`, never the em dash.
+- One responsibility per method and file. No empty scaffolding, no layers that only forward calls.
+- Descriptive names. Booleans read as conditions (`isLoading`). Add units (`timeoutMilliseconds`, `sizeBytes`). Name meaningful limits (`MaxRetries`), not trivial literals.
+- Return early on invalid input. Do not mutate arguments unless that is the method's job.
+- Handle errors at the right layer and keep the detail. Never catch only to ignore, and never return empty data for a failure.
+- Comment only a decision, constraint, or workaround the code cannot show. Never narrate the next line.
+- Never commit secrets, keys, tokens, `.env` files, or real connection strings. Never log credentials.
 
 ### Paths
 
-Every folder and file name is PascalCase, with a lowercase extension. The only exception is everything inside `Src/`, `static/`, and `public/` of a web project, which follows the framework's convention.
+Every folder and file name is PascalCase with a lowercase extension: `Docs/Architecture.md`, `Scripts/Verify.sh`, `Musify.Api.Tests/PlaylistServiceTests.cs`. No hyphens, underscores, or spaces. A dot separates parts (`Api.Tests`).
 
-```text
-Docs/ConnectedDevelopment.md
-Compose/Overlays/Production.yml
-Scripts/Verify.sh
-Api.Tests/PlaylistServiceTests.cs
-Src/routes/user-settings/+page.svelte        (web project, inside Src/)
-Src/lib/components/PlayerBar.svelte
-Src/lib/stores/audio-player.svelte.ts
-```
-
-| Wrong | Right |
-| --- | --- |
-| `docs/connected-development.md` | `Docs/ConnectedDevelopment.md` |
-| `compose_overlays/prod.yml` | `Compose/Overlays/Production.yml` |
-| `my script.sh` | `MyScript.sh` |
-| `Verify.SH` | `Verify.sh` |
-
-Rules:
-
-- No hyphens, underscores, or spaces. A dot separates PascalCase parts: `Api.Tests`, `Api.ConnectedDevelopment.Dockerfile`.
-- A numeric prefix is allowed where order matters: `00-Common.conf`, `01-Default.conf` (two digits, hyphen, PascalCase).
-- Tool-mandated names stay as the tool requires:
-  - Leading-dot names and everything inside a leading-dot folder (`.gitea`, `.vscode`, `.env`, `.gitignore`).
-  - `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `compose.yml`, `package.json`, `tsconfig.json`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, lock files, and `<tool>.config.<ext>` (`vite.config.ts`).
-  - Folders `node_modules`, `static`, `public`, `bin`, `obj`.
-  - Compound extensions that tools pair by name: `Page.axaml.cs`, `Name.test.ts`, `Name.d.ts`.
-- Generated files (EF Core migrations, generated API clients) keep the generator's names.
-- Document any other justified exception in this file, with the reason.
-
-Web projects, inside `Src/`, `static/`, and `public/`:
-
-| What | Convention | Example |
-| --- | --- | --- |
-| Route folders | lowercase kebab-case (URL segments) | `Src/routes/user-settings` |
-| Route special files | framework names | `+page.svelte`, `+layout.ts`, `+server.ts` |
-| Components | PascalCase | `PlayerBar.svelte` |
-| Modules, styles, assets, other folders | kebab-case | `audio-player.svelte.ts`, `theme-tokens.css`, `logo-dark.svg` |
-
-The source root itself is named `Src/` (SvelteKit: `kit.files.src = 'Src'`); everything below it follows the table. Outside `Src/` a web project follows the general rule: `Docs/`, `Scripts/`, `Tests/`.
-
-Rename with `git mv`. On a case-insensitive file system a case-only rename takes two steps (`git mv a a.tmp && git mv a.tmp A`).
-
-### Types and files
-
-- One top-level type per file, named after the file. Records, DTOs, interfaces, and enums with their own meaning get their own file. No catch-all `Models` or `Contracts` files.
-- Small types used by one consumer (props, local shapes) stay beside it.
-
-### Asynchronous work
-
-- Never block on async work (`.Result`, `.Wait()`, a sync wrapper).
-- Every task or promise has an owner: awaited, returned, or observed with its failures handled. No fire-and-forget.
-- Run independent work in parallel. Keep dependent work sequential.
-
-### Tooling
-
-- If a tool can check a rule (`.editorconfig`, analyzer, ESLint, Prettier), the tool enforces it. The text gives the reason and an example.
-- Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`, `.editorconfig`: `end_of_line = lf`).
-
-## C# rules
-
-For handwritten C# code and tests. Generated code keeps its generator's style. Apply to new and touched code only.
+Exceptions: names a tool requires (`README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, leading-dot names, `bin`, `obj`) and generated files. Rename with `git mv`; on Windows a case-only rename takes two steps.
 
 ### Naming
 
-Follow [Microsoft's naming conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/identifier-names), plus:
-
 | Element | Style | Example |
 | --- | --- | --- |
-| Types, namespaces, methods, properties, events, enum members, constants | `PascalCase` | `TrackRepository`, `MaxRetries` |
-| Parameters, locals, primary-constructor parameters | `camelCase` | `trackId` |
-| Private or internal fields (not constants) | `_camelCase` | `_trackRepository` |
+| Types, namespaces, methods, properties, events, enum members, constants | `PascalCase` | `TrackRepository` |
+| Parameters, locals | `camelCase` | `trackId` |
+| Private or internal fields | `_camelCase` | `_trackRepository` |
 | Positional record parameters | `PascalCase` | `record Track(Guid Id, string Title)` |
-| Flag enums plural, other enums singular | | `Permissions`, `OperationType` |
+| Enums | singular; flags plural | `OperationType`, `Permissions` |
 
-- No `_` prefix on properties, parameters, or locals. No double underscores.
-- Pass boolean arguments by name:
+Name event handlers `OnXClicked`. Pass boolean arguments by name: `GetUrlAsync(key, preventOverwrite: true, cancellationToken)`.
 
-  ```csharp
-  await storage.GetUploadUrlAsync(bucket, key, preventOverwrite: true, cancellationToken);
-  ```
+### Files
 
-### Namespaces and files
-
-- Brace-delimited namespaces (`namespace X { }`), never file-scoped.
-- Namespace = folder path under the project's root namespace. One top-level type per file, named after the file.
-- Enums, records, DTOs, and interfaces each get their own file.
-- Several types in one file only for a private helper or test double used by one consumer. Explain any other case.
+- Brace-delimited namespaces (`namespace X { }`), never file-scoped. The namespace equals the folder path.
+- One top-level type per file, named after the file. Enums, records, DTOs, and interfaces get their own files. A private helper or test double may stay with its only consumer.
 - Order `using` as `System`, packages, project. Remove unused ones.
+
+### Data modeling
+
+- Required data is non-nullable. Nullable reference types are on, warnings are errors, and `!` is never used to silence them.
+- `null` means real absence (no current entry, lookup found nothing). Never use empty GUIDs, empty strings, or fake objects instead.
+- One payload per operation, not one type with many optional fields. Use a small envelope plus specific payloads (`Start`, `Seek`, `SetPlaying`).
+- A closed set (`Type`, `Mode`, state, source) is an enum, never a string. One enum per concept, one file each, `Unknown = 0` first. Validate enum values from clients, and keep wire values when replacing a string contract.
+- Use a `record`, not a tuple.
+
+```csharp
+ErrorOr<Success> result = command.Type switch
+{
+    OperationType.Start => Start(state, command),
+    OperationType.TakeOver => TakeOver(state, command.DeviceId),
+    _ => Error.Validation(description: "Unknown operation type.")
+};
+```
 
 ### Conditions
 
-Pattern matching is not allowed in conditions. Compare explicitly with `==` and `!=`, and join with `&&` and `||`.
-
-Forbidden: `is`, `is not`, `is null`, `is not null`, `is A or B`, `is not (A or B)`, `is { } x`, `is Type x`, relational and property patterns.
+Pattern matching is not allowed in conditions: no `is`, `is not`, `is null`, `is A or B`, `is { } x`, or type, property, and relational patterns. Compare with `==` and `!=`, join with `&&` and `||`, and group with parentheses. For a type check use a cast, or `as` plus a `null` comparison.
 
 ```csharp
 // Wrong
@@ -303,153 +135,52 @@ if (command.Type == OperationType.Start || command.Type == OperationType.TakeOve
     Run(command);
 ```
 
-For a type check, use a cast or `as` plus a `null` comparison. Group mixed conditions with parentheses:
+### Statements and blocks
+
+- The body never shares a line with its header. One statement goes on the next line without braces; several use a block.
+- One blank line between members of a type (interfaces too).
+- One blank line between steps of a method: read input, validate, load, check, change, save, return. Keep one step's statements together. Blank line after a closing `}` when code follows, and after a guard clause.
+- One statement per line. Wrap lines over about 120 characters, one argument per line.
+- No target-typed `new()` (`var tracks = new List<Track>();`). Omit `private`.
+- Reread each touched method as a whole. A formatter does not decide the blocks.
 
 ```csharp
-if (command.Type != OperationType.Start
-    && command.Type != OperationType.TakeOver
-    && state.ActiveDeviceId != command.DeviceId)
-    return Error.Conflict(description: "Another device owns the operation.");
+// Wrong
+if (item == null) return Error.NotFound();
+item.Title = command.Title; await database.SaveChangesAsync(cancellationToken);
+return Result.Success;
+
+// Right
+if (item == null)
+    return Error.NotFound();
+
+item.Title = command.Title;
+
+await database.SaveChangesAsync(cancellationToken);
+
+return Result.Success;
 ```
-
-### Closed sets as enums
-
-- A `Type` or `Mode` property is not a string when the application controls its values. Use an enum, one per concept, one per file, with `Unknown = 0` first.
-- Validate enum values from clients (undefined numbers, bad defaults).
-- Changing a string contract to an enum keeps the wire values (explicit mapping), updates OpenAPI, and regenerates clients.
-
-```csharp
-ErrorOr<Success> result = command.Type switch
-{
-    OperationType.Start => Start(state, command),
-    OperationType.TakeOver => TakeOver(state, command.DeviceId),
-    _ => Error.Validation(description: "Unknown operation type.")
-};
-```
-
-### Nullability
-
-- Nullable reference types are on and warnings are errors. Never silence them with `!`.
-- Required data is non-nullable. `null` means real absence (empty queue has no current entry; a lookup found nothing). Never use empty GUIDs, empty strings, or fake objects instead.
-- A request with a discriminator and many optional fields allows invalid combinations. Split it: a small envelope (id, version, device) plus one payload per operation (`Start`, `Seek`, `SetPlaying`), each with only its required data.
-- A compatibility adapter may read an old optional format and map it to the specific model. It must not bring back the generic nullable record.
-- No tuples (`(string Name, int Count)`) in parameters, returns, fields, or locals. Use a `record`.
-
-### Statements and members
-
-- The body never shares a line with its header (`if`, `else`, `for`, `foreach`, `while`, `using`, `lock`, methods, lambdas with blocks). One statement goes on the next line without braces. Several statements use a block.
-
-  ```csharp
-  // Wrong
-  if (track == null) return;
-  foreach (var item in items) collection.Add(item);
-
-  // Right
-  if (track == null)
-      return;
-
-  foreach (var item in items)
-      collection.Add(item);
-  ```
-
-- One blank line between members of a type, interfaces included:
-
-  ```csharp
-  public interface IMediaPlayback
-  {
-      event Action? Ended;
-
-      void Pause();
-
-      void Resume();
-  }
-  ```
-
-- No target-typed `new()`. Write `var tracks = new List<Track>();`.
-- Omit `private`. Write a modifier only when it changes visibility.
 
 ### Parameters
 
-- No optional parameters. Every caller passes every argument.
-- No nullable parameter when a plain value means "none". Use `double previewSeconds` and pass `0`.
-- `CancellationToken` is always required, never `= default`.
-
-```csharp
-// Wrong
-Task PlayAsync(Uri uri, double? previewSeconds = null, CancellationToken cancellationToken = default);
-
-// Right
-Task PlayAsync(Uri uri, double previewSeconds, CancellationToken cancellationToken);
-```
+- No optional parameters. No nullable parameter when a plain value means "none" (`double previewSeconds`, pass `0`).
+- `CancellationToken` is always required, never `= default`, and passed through every async call.
 
 ### Async
 
-- Pass the `CancellationToken` through every async call.
-- No `async void`, except where the signature forces it (event handler, `ICommand.Execute`). Then catch and report every exception inside.
 - No `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()`. No unowned fire-and-forget.
-- No `ConfigureAwait(false)` by default. Use it only in context-free library code.
-- Read time through an injected `TimeProvider`, not `DateTime.Now` or `UtcNow`.
+- No `async void`, except where the signature forces it (event handler, `ICommand.Execute`). Then catch and report every exception inside.
+- No `ConfigureAwait(false)` by default. Read time through `TimeProvider`, not `DateTime.Now` or `UtcNow`.
 
 ### Dependencies and logging
 
-- Constructor injection (primary constructors are fine). No service locators or mutable static singletons.
-- Log with `ILogger<T>` and templates, at the levels in the general rules. Replace `Debug.WriteLine` and `Console.WriteLine` in code you touch.
-
-### Blocks
-
-The general block rules apply. In C#, wrap lines over about 120 characters, one argument or clause per line.
-
-```csharp
-// Wrong
-public async ValueTask<ErrorOr<Success>> Handle(RenameCommand command, CancellationToken cancellationToken)
-{
-    var item = await database.Items.FirstOrDefaultAsync(x => x.Id == command.Id, cancellationToken);
-    if (item == null)
-        return Error.NotFound();
-    if (item.OwnerId != command.UserId)
-        return Error.Forbidden();
-    item.Title = command.Title; await database.SaveChangesAsync(cancellationToken);
-    return Result.Success;
-}
-
-// Right
-public async ValueTask<ErrorOr<Success>> Handle(RenameCommand command, CancellationToken cancellationToken)
-{
-    var item = await database.Items.FirstOrDefaultAsync(
-        x => x.Id == command.Id,
-        cancellationToken);
-
-    if (item == null)
-        return Error.NotFound();
-
-    if (item.OwnerId != command.UserId)
-        return Error.Forbidden();
-
-    item.Title = command.Title;
-
-    await database.SaveChangesAsync(cancellationToken);
-
-    return Result.Success;
-}
-```
-
-The example leaves out logging and error handling that real code needs.
+- Constructor injection. No service locators or mutable static singletons.
+- Log with `ILogger<T>` and named placeholders (`"Playlist {PlaylistId} not found"`), never interpolation. Levels: `Debug` for development detail, `Information` for significant events, `Warning` for recoverable problems, `Error` (with the exception) for failures the user sees or data loss. Never log secrets. No `Console.WriteLine` or `Debug.WriteLine`.
 
 ### Tests
 
-- Same rules as production code.
-- xUnit: `[Fact]` for one behavior, `[Theory]` with `[InlineData]` for a table. Name methods as a short sentence: `RenameItem_ReturnsForbidden_WhenUserIsNotOwner`.
-- Deterministic: no `Thread.Sleep`, no real network (except explicit integration tests), no assertion that wall-clock time can break.
-
-### Review before finishing
-
-- String discriminators that should be enums. Any pattern matching (`is`, `is not`, `is A or B`) in conditions.
-- Body on the header line. Missing blank lines between members and steps.
-- Optional parameters, `CancellationToken = default`. Boolean arguments without names.
-- Nullable fields whose absence means "another operation does not use this". Hidden sentinels.
-- Enum validation and wire compatibility.
-- Casing and `_` prefix.
-- Do not copy existing violations.
+- Same rules as production code. xUnit: `[Fact]` for one behavior, `[Theory]` with `[InlineData]` for a table. Name methods as a sentence: `Rename_ReturnsForbidden_WhenUserIsNotOwner`.
+- Deterministic: no `Thread.Sleep`, no real network outside explicit integration tests.
 
 ## Refactoring rules
 
@@ -520,7 +251,7 @@ These rules keep new code from drifting back toward the previous monolithic layo
 
 Tests live in `Tests/Native.Core.Tests` and run on the Microsoft Testing Platform (`global.json` at the repository root selects it).
 
-- Follow the shared C# test rules. Name methods with a short English sentence describing the behavior, such as `BlankNameIsRejectedBeforeAnyRequest`. Core tests do not depend on Avalonia or the real network, and every new view model or service behavior comes with a test. Prefer one behavior per `[Fact]` and `[Theory]` for tables of cases.
+- Follow the C# test rules above. Name methods with a short English sentence describing the behavior, such as `BlankNameIsRejectedBeforeAnyRequest`. Core tests do not depend on Avalonia or the real network, and every new view model or service behavior comes with a test. Prefer one behavior per `[Fact]` and `[Theory]` for tables of cases.
 - Tests are Avalonia-free and deterministic. Use the gates that exist instead of waiting on real time: `TaskCompletionSource` holds (`LibraryServer.StreamGates`, `RecordingMediaPlayback.PlayGate`), `RecordingMediaPlayback.WaitForPlayCountAsync`, `QueuedDispatcher.RunPending()`, and the injected clock of `ListenTracker`. A test that depends on wall-clock time must assert only what that time cannot change.
 - Use the shared doubles in `Support/` before writing new ones:
   - `LibraryServer` is an in-memory Musify API. Its collections are plain lists, every request is logged in `Requests`, and `Intercept` forces any response.
