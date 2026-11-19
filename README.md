@@ -89,7 +89,7 @@ The contract harness checks API payloads, optional authentication, mutation auth
 
 Native packages static DM Sans weights and local Iconify geometry matching the WebApp assets, with their licenses under `App/Native/Assets`. The dark theme is the only active theme, matching the WebApp default; theme switching is intentionally disabled for now. Fonts and icons have no WebApp runtime dependency.
 
-`node Tests/Native.VisualTests/Scripts/IconSourceCheck.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
+`node Tests/Native.VisualTests/scripts/icon-source-check.cjs` compares packaged icon paths with the exact Iconify modules imported by the local WebApp reference. `--write` regenerates the asset map, including runtime-selected variants. This is a developer-only check; Native runtime uses its own packaged assets. SVG fill rules and path-centered artwork transforms are preserved. `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review icons` renders the icon atlas and checks player icon state changes.
 
 Control interaction checks can be run with `dotnet run --project Tests/Native.VisualTests/Native.VisualTests.csproj -f net10.0 -- .artifacts/native-review interactions`. They exercise pointer and keyboard focus, text replacement, accented and non-Latin input, multiline editing, button states, dropdown selection, and the search debounce. Input and select themes derive from Fluent so native editing and accessibility behavior remain available; their visual states follow the WebApp controls.
 
@@ -114,7 +114,3 @@ dotnet build App/Native/Native.csproj -f net10.0-android -t:SignAndroidPackage -
 ```
 
 Desktop audio uses LibVLC; Windows native binaries are packaged by the project. Linux and macOS require their platform LibVLC runtime. Android audio uses the platform media player. The Android command above produces a development-signed APK containing the application assemblies in `App/Native/bin/Debug/net10.0-android`; a build does not verify playback, browser authentication, device lifecycle, or release signing on a physical device.
-
-## Verification
-
-Run `bash Scripts/Verify.sh` from the repository root before finishing a change. See `AGENTS.md` for the list of steps.

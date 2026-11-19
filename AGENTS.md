@@ -44,7 +44,7 @@ Dependencies point to Core. The app and the tests reference Core. Core reference
 - `Styles/`: one file per control family. `Resources/`: design tokens. `Assets/`: fonts, icons, licenses.
 - `Properties/`: `AndroidManifest.xml`, `launchSettings.example.json` (the local `launchSettings.json` is ignored).
 
-Other: `Docs/RefactoringProgress.md` is the phase log with documented exceptions.
+Other: `docs/refactoring-progress.md` is the phase log with documented exceptions.
 
 ## Code rules
 
@@ -62,9 +62,13 @@ Apply to new and touched code only. Generated code (EF migrations, API clients) 
 
 ### Paths
 
-Every folder and file name is PascalCase with a lowercase extension: `Docs/Architecture.md`, `Scripts/Verify.sh`, `Musify.Api.Tests/PlaylistServiceTests.cs`. No hyphens, underscores, or spaces. A dot separates parts (`Api.Tests`).
+Follow the standard .NET and Microsoft conventions, which are the ones the wider ecosystem uses. No spaces in any name. Extensions are lowercase.
 
-Exceptions: names a tool requires (`README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `compose.yml`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, leading-dot names, `bin`, `obj`) and generated files. Rename with `git mv`; on Windows a case-only rename takes two steps.
+- .NET code, projects, and the files inside a .NET project (XAML, resources, embedded assets) use PascalCase, and a dot separates parts: `Native.Core.Tests`, `Features/Albums/AlbumsPage.axaml`. A C# file is named after its top-level type, and a folder matches its namespace segment.
+- Non-code files and folders outside a .NET project (documentation, scripts, configuration) use lowercase `kebab-case`: `docs/refactoring-progress.md`, `Tests/Native.VisualTests/scripts/icon-source-check.cjs`.
+- Names a tool or convention requires keep their form: `README.md`, `AGENTS.md`, `LICENSE`, `Dockerfile`, `appsettings.json`, `launchSettings.json`, `global.json`, `nuget.config`, `Directory.*.props`, `Native.slnx`, leading-dot names, `bin`, `obj`, and generated files.
+- Rename with `git mv`; on Windows a case-only rename takes two steps.
+- Existing files that do not follow this are renamed only when the task touches them, not in a repository-wide rename.
 
 ### Naming
 
@@ -248,11 +252,8 @@ return Result.Success;
 
 ## Verification
 
-- Run `bash Scripts/Verify.sh` from `Native/` before finishing. It runs, and reports every failed step at the end:
-  - `dotnet format whitespace` and `dotnet format style --severity warn` with `--verify-no-changes` on `Native.slnx`.
-  - Builds of Core, the desktop app, Core.Tests, and VisualTests.
-  - The Android build, only when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`).
-  - `Native.Core.Tests`, and the headless visual harness (fails on any `FAIL` line).
+- Before finishing, run `dotnet format whitespace --verify-no-changes` and `dotnet format style --severity warn --verify-no-changes` on `Native.slnx`, build Core, the desktop app, Core.Tests and VisualTests, and run `Native.Core.Tests` and the headless visual harness (it fails on any `FAIL` line).
+- Build the Android target too when an Android SDK is found (`AndroidSdkDirectory`, `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or `../.tools/android-sdk`).
 - Focused commands:
   - `dotnet build App/Native/Native.csproj -f net10.0`
   - `dotnet build App/Native/Native.csproj -f net10.0-android -p:AndroidSdkDirectory=../../../.tools/android-sdk -p:JavaSdkDirectory=../../../.tools/jdk-21` (add `-p:RuntimeIdentifier=android-arm64` when no device is attached)
