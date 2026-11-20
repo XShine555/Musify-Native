@@ -31,8 +31,6 @@
                 <Setter Property="Opacity" Value="1" />
             </Style>
         </ControlTheme>
-        <!-- Keep the Fluent ComboBox template, selection, and keyboard behavior. Replace only
-             template state visuals that differ from the WebApp dropdown trigger. -->
         <ControlTheme x:Key="Musify.ComboBoxTheme"
                       TargetType="ComboBox"
                       BasedOn="{StaticResource {x:Type ComboBox}}">
@@ -54,7 +52,6 @@
                 <Setter Property="IsVisible" Value="False" />
                 <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
             </Style>
-            <!-- Web Dropdown: chevron flips when open; the menu opens below the trigger on a flat dropdown surface. -->
             <Style Selector="^ /template/ PathIcon#DropDownGlyph">
                 <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 <Setter Property="RenderTransformOrigin" Value="50%,50%" />
@@ -80,7 +77,6 @@
         <Setter Property="Theme" Value="{StaticResource Musify.ComboBoxTheme}" />
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>
-    <!-- Web Dropdown option: 40 px row, small radius, 4 px between rows. -->
     <Style Selector="ComboBoxItem">
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.MenuItemHeight}" />
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />

@@ -10,11 +10,12 @@ namespace Musify.Native.Core.Tests.Authentication
 {
     public sealed class AuthRedirectFixture : ScenarioFixture
     {
-        static readonly NativeAuthOptions _options = new NativeAuthOptions(
-            new Uri("https://idp.test/"),
-            "native-client",
-            new Uri("http://127.0.0.1:17453/callback"),
-            "openid profile email offline_access", AllowInsecureHttp: false);
+        static readonly NativeAuthOptions _options = new NativeAuthOptions
+        {
+            Issuer = new Uri("https://idp.test/"),
+            ClientId = "native-client",
+            RedirectUri = new Uri("http://127.0.0.1:17453/callback")
+        };
 
         protected override async Task RunAsync()
         {
@@ -39,7 +40,7 @@ namespace Musify.Native.Core.Tests.Authentication
                 return Task.FromResult(callback.Uri);
             });
 
-            var service = new AuthenticationService(httpClient, _options, store, redirectFlow, TestClock.Create(), NullLogger<AuthenticationService>.Instance);
+            var service = AuthenticationServiceFactory.Create(httpClient, _options, store, redirectFlow);
             var changeCount = 0;
             service.CurrentUserChanged += (_, _) => changeCount++;
 
@@ -99,7 +100,7 @@ namespace Musify.Native.Core.Tests.Authentication
         {
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            var service = AuthenticationServiceFactory.Create(httpClient, _options, new MemorySessionStore(), redirectFlow);
             try
             {
                 await service.SignInAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -122,7 +123,7 @@ namespace Musify.Native.Core.Tests.Authentication
 
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
-            var service = new AuthenticationService(httpClient, _options, redirectFlow: redirectFlow, sessionStore: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            var service = AuthenticationServiceFactory.Create(httpClient, _options, new MemorySessionStore(), redirectFlow);
             using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
             var canceledWithoutExchange = false;
             try

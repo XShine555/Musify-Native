@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Static DM Sans weights are packaged locally because Avalonia 12 does not load the WebApp variable font. -->
     <FontFamily x:Key="Musify.Typography.FontFamily">avares://Musify.Native/Assets/Fonts#DM Sans</FontFamily>
 
     <FontWeight x:Key="Musify.Typography.Weight.Regular">Normal</FontWeight>

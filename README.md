@@ -10,7 +10,7 @@ not depend on the WebApp server.
 Requires the .NET 10 SDK. From the repository root:
 
 ```powershell
-$env:MUSIFY_API_BASE_URL = "<the deployment's API URL>"
+$env:MUSIFY_Api__BaseAddress = "<the deployment's API URL>"
 dotnet run --project App/App.csproj -f net10.0
 dotnet test Tests/Core.Tests/Core.Tests.csproj
 ```

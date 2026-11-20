@@ -10,8 +10,8 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Features.Explore;
-using Musify.Native.Features.Music;
+using Musify.Native.Pages.Explore;
+using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Controls

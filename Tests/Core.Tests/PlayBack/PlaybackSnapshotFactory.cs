@@ -8,10 +8,6 @@ using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>
-    /// Builds valid queue snapshots for scripted remote responses. Entry <c>n</c> plays track <c>n</c>, so tests can
-    /// refer to both by one number. Every track is 123 seconds long.
-    /// </summary>
     static class PlaybackSnapshotFactory
     {
         public const double TrackDuration = 123;
@@ -58,7 +54,6 @@ namespace Musify.Native.Core.Tests.PlayBack
                 JsonSerializer.Serialize(snapshot, PlaybackJsonContext.Default.PlaybackSnapshot),
                 statusCode: HttpStatusCode.OK);
 
-        /// <summary>The JSON type of a command body, such as "Seek" or "Checkpoint".</summary>
         public static string OperationType(string? body)
         {
             using var document = JsonDocument.Parse(body!);

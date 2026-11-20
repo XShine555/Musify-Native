@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
@@ -7,7 +8,6 @@ using static Musify.Native.Core.Tests.PlayBack.PlaybackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>The polling loop that keeps another device's changes visible, and how it reports failures.</summary>
     public sealed class RemoteQueuePollingTests
     {
         [Fact]
@@ -44,8 +44,9 @@ namespace Musify.Native.Core.Tests.PlayBack
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             await using var remote = new RemoteQueueClient(
                 http,
-                new Musify.Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
-                authentication);
+                new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLogger<RemoteQueueClient>.Instance);
             var errors = new List<Exception>();
             remote.Error += errors.Add;
             using var cancellation = new CancellationTokenSource();
@@ -67,8 +68,9 @@ namespace Musify.Native.Core.Tests.PlayBack
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             await using var remote = new RemoteQueueClient(
                 http,
-                new Musify.Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
-                authentication);
+                new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLogger<RemoteQueueClient>.Instance);
 
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
                 () => remote.StartPollingAsync(TimeSpan.Zero, cancellationToken: TestContext.Current.CancellationToken));
@@ -83,8 +85,9 @@ namespace Musify.Native.Core.Tests.PlayBack
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             await using var remote = new RemoteQueueClient(
                 http,
-                new Musify.Native.Core.Api.MusifyApiOptions(new Uri("https://musify.test/api/")),
-                authentication);
+                new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLogger<RemoteQueueClient>.Instance);
 
             await Assert.ThrowsAsync<ArgumentNullException>(
                 () => remote.ExecuteAsync(null!, cancellationToken: TestContext.Current.CancellationToken));

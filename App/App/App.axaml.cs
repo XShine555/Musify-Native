@@ -3,32 +3,66 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Microsoft.Extensions.Configuration;
+using Musify.Native.Core.Services.Authentication;
+using Musify.Native.Services;
 using Musify.Native.Shell;
 
 namespace Musify.Native.App
 {
     public partial class App : Application
     {
+        // One flow per app run: the platform callback entry point and the sign-in service share this instance.
+        public IAuthenticationRedirectFlow AuthenticationRedirectFlow { get; } =
+            AuthenticationRedirectFlowFactory.Create();
+
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
-            // Apply the web's grayscale text edges to windows and detached popup roots.
             Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
                 TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
         }
 
         public override void OnFrameworkInitializationCompleted()
         {
+            var configuration = AppConfiguration.Build();
+
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                desktop.MainWindow = new MainWindow(AppComposition.CreateDefault());
+                desktop.MainWindow = CreateDesktopWindow(configuration);
             }
             else if (ApplicationLifetime is IActivityApplicationLifetime activity)
             {
-                activity.MainViewFactory = () => new MainView(AppComposition.CreateDefault());
+                activity.MainViewFactory = () => CreateMobileRoot(configuration);
             }
 
             base.OnFrameworkInitializationCompleted();
+        }
+
+        Window CreateDesktopWindow(IConfiguration configuration)
+        {
+            var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
+
+            if (result is StartUpResult.Started started)
+                return new MainWindow(started.Composition);
+
+            if (result is StartUpResult.Misconfigured misconfigured)
+                return new SetupWindow(SetUpComposition.Create(misconfigured));
+
+            throw new InvalidOperationException("Unknown startup result.");
+        }
+
+        Control CreateMobileRoot(IConfiguration configuration)
+        {
+            var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
+
+            if (result is StartUpResult.Started started)
+                return new MainView(started.Composition);
+
+            if (result is StartUpResult.Misconfigured misconfigured)
+                return new SetupView(SetUpComposition.Create(misconfigured).ViewModel);
+
+            throw new InvalidOperationException("Unknown startup result.");
         }
     }
 }

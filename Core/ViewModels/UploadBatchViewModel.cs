@@ -4,7 +4,8 @@ using Musify.Native.Core.Models.Uploads;
 
 namespace Musify.Native.Core.ViewModels
 {
-    public sealed class UploadBatchViewModel(Func<TrackUploadRequest, Task<string?>> upload) : ObservableObject
+    public sealed class UploadBatchViewModel(
+        Func<TrackUploadRequest, CancellationToken, Task<string?>> upload) : ObservableObject
     {
         bool _isBusy;
 
@@ -30,7 +31,7 @@ namespace Musify.Native.Core.ViewModels
 
         public string UploadButtonText => $"Upload {ReadyCount} ready";
 
-        public string Summary => $"{Drafts.Count} {(Drafts.Count == 1 ? "file" : "files")} · {ReadyCount} ready · {Drafts.Count(draft => draft.Stage == "Error" || draft.IsEditable && !draft.IsReady)} to fix · {Drafts.Count(draft => draft.Stage == "Processing")} processing";
+        public string Summary => $"{Drafts.Count} {(Drafts.Count == 1 ? "file" : "files")} · {ReadyCount} ready · {Drafts.Count(draft => draft.Stage == UploadStage.Error || draft.IsEditable && !draft.IsReady)} to fix · {Drafts.Count(draft => draft.Stage == UploadStage.Processing)} processing";
 
         public UploadDraftViewModel Add(UploadAsset audio)
         {
@@ -48,14 +49,14 @@ namespace Musify.Native.Core.ViewModels
 
         public void Remove(UploadDraftViewModel draft)
         {
-            if (!IsBusy && draft.Stage != "Processing")
+            if (!IsBusy && draft.Stage != UploadStage.Processing)
             {
                 Drafts.Remove(draft);
                 NotifySummary();
             }
         }
 
-        public async Task UploadReadyAsync()
+        public async Task UploadReadyAsync(CancellationToken cancellationToken)
         {
             if (!CanUpload)
                 return;
@@ -71,43 +72,47 @@ namespace Musify.Native.Core.ViewModels
                         Title: draft.Title.Trim(),
                         Tags: (IReadOnlyList<string>)draft.Tags.ToArray(),
                         draft.IsExplicit,
-                        Cover: draft.Cover!))
+                        draft.Cover))
                     .ToArray();
 
                 foreach (var item in pending)
                 {
                     var draft = item.Draft;
-                    draft.Stage = "Processing";
+                    var cover = item.Cover;
+                    if (cover == null)
+                        continue;
+
+                    draft.Stage = UploadStage.Processing;
 
                     try
                     {
-                        var cover = item.Cover;
                         await using var audioStream = await draft.Audio.OpenRead();
                         await using var coverStream = await cover.OpenRead();
 
-                        var failure = await upload(new TrackUploadRequest(
-                            item.Title,
-                            item.Tags,
-                            item.IsExplicit,
-                            cover.FileType,
-                            cover.ContentType,
-                            cover.SizeBytes,
-                            coverStream,
-                            draft.Audio.FileType,
-                            draft.Audio.ContentType,
-                            draft.Audio.SizeBytes,
-                            audioStream));
+                        var failure = await upload(
+                            new TrackUploadRequest(
+                                item.Title,
+                                item.Tags,
+                                item.IsExplicit,
+                                cover.FileType,
+                                cover.ContentType,
+                                cover.SizeBytes,
+                                coverStream,
+                                draft.Audio.FileType,
+                                draft.Audio.ContentType,
+                                draft.Audio.SizeBytes,
+                                audioStream),
+                            cancellationToken);
 
                         draft.Error = failure;
-                        draft.Stage = failure == null ? "Uploaded" : "Error";
+                        draft.Stage = failure == null ? UploadStage.Uploaded : UploadStage.Error;
                         if (failure != null)
                             break;
                     }
                     catch (Exception exception)
                     {
-                        // A failed create may have reached the server; never submit it again automatically.
                         draft.Error = exception.Message;
-                        draft.Stage = "Error";
+                        draft.Stage = UploadStage.Error;
                         break;
                     }
                 }

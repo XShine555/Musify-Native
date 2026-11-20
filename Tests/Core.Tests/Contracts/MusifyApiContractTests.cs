@@ -1,15 +1,19 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Contracts
 {
     public sealed class MusifyApiContractTests
     {
+        static BackgroundWork CreateBackground() => new(NullLogger<BackgroundWork>.Instance);
+
         static readonly Guid _trackId = Guid.Parse("ad2175f7-c6b8-48f0-97ac-a3b78e162176");
 
         static readonly Guid _playlistId = Guid.Parse("10000000-0000-0000-0000-000000000002");
@@ -23,7 +27,7 @@ namespace Musify.Native.Core.Tests.Contracts
             var handler = new RecordingHandler { Response = TrackSearchJson };
             var http = new HttpClient(handler);
 
-            return (handler, new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), new TokenProvider()));
+            return (handler, new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, new TokenProvider(), NullLogger<MusifyApiClient>.Instance));
         }
 
         [Fact(DisplayName = "Search wrapper deserialization")]
@@ -79,8 +83,8 @@ namespace Musify.Native.Core.Tests.Contracts
             var handler = new RecordingHandler { Response = "true" };
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             await api.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken);
 
@@ -93,8 +97,8 @@ namespace Musify.Native.Core.Tests.Contracts
             var handler = new RecordingHandler { Response = "{\"addedCount\":3}" };
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             var addedCount = await api.Playlists.AddAlbumToPlaylistAsync(
                 _playlistId,
@@ -116,15 +120,58 @@ namespace Musify.Native.Core.Tests.Contracts
 
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             await api.Playlists.CreatePlaylistAsync(
-                new PlaylistWriteRequest("Coverless playlist", null, "Private", null),
+                new PlaylistWriteRequest("Coverless playlist", null, PlaylistVisibility.Private, null),
                 TestContext.Current.CancellationToken);
 
             using var request = JsonDocument.Parse(handler.Body!);
             Assert.Equal(JsonValueKind.Null, request.RootElement.GetProperty("pictureIntentId").ValueKind);
+        }
+
+        [Fact(DisplayName = "Playlist visibility travels as the API enum name")]
+        public async Task PlaylistVisibilityTravelsAsTheApiEnumName()
+        {
+            var handler = new RecordingHandler
+            {
+                Response = """{"id":"ad2175f7-c6b8-48f0-97ac-a3b78e162176","name":"Shared playlist","visibility":"Public","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","coverTrackIds":[]}"""
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
+
+            var playlist = await api.Playlists.CreatePlaylistAsync(
+                new PlaylistWriteRequest("Shared playlist", null, PlaylistVisibility.Public, null),
+                TestContext.Current.CancellationToken);
+
+            using var request = JsonDocument.Parse(handler.Body!);
+            Assert.Equal("Public", request.RootElement.GetProperty("visibility").GetString());
+            Assert.Equal(PlaylistVisibility.Public, playlist.Visibility);
+        }
+
+        [Fact(DisplayName = "Track audio status rejects values the API does not send")]
+        public async Task TrackAudioStatusRejectsUnknownValues()
+        {
+            var handler = new RecordingHandler
+            {
+                Response = TrackSearchJson.Replace("\"audioStatus\":\"Completed\"", "\"audioStatus\":\"Done\"", StringComparison.Ordinal)
+            };
+
+            var api = new MusifyApiClient(
+                new HttpClient(handler),
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
+
+            await Assert.ThrowsAsync<JsonException>(() => api.Tracks.SearchTracksAsync(
+                "a",
+                pageNumber: 1,
+                cancellationToken: TestContext.Current.CancellationToken,
+                genre: null,
+                pageSize: MusifyApiHttp.DefaultPageSize));
         }
 
         [Fact(DisplayName = "Playback stream contract")]
@@ -137,8 +184,8 @@ namespace Musify.Native.Core.Tests.Contracts
 
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             var stream = await api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken);
 
@@ -151,8 +198,8 @@ namespace Musify.Native.Core.Tests.Contracts
             var handler = new RecordingHandler { Response = "true" };
             var anonymous = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                tokenProvider: null);
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                tokenProvider: null, NullLogger<MusifyApiClient>.Instance);
 
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => anonymous.Listening.ToggleLikeAsync(_trackId, TestContext.Current.CancellationToken));
@@ -171,8 +218,8 @@ namespace Musify.Native.Core.Tests.Contracts
 
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             var error = await Assert.ThrowsAsync<MusifyApiException>(() => api.Tracks.SearchTracksAsync(
                 null,
@@ -189,7 +236,7 @@ namespace Musify.Native.Core.Tests.Contracts
         {
             double clockSeconds = 0;
             double reportedSeconds = 0;
-            var tracker = new ListenTracker((_, seconds) =>
+            var tracker = new ListenTracker(CreateBackground(), (_, seconds) =>
             {
                 reportedSeconds = seconds;
                 return Task.CompletedTask;
@@ -223,8 +270,8 @@ namespace Musify.Native.Core.Tests.Contracts
 
             var api = new MusifyApiClient(
                 new HttpClient(handler),
-                new MusifyApiOptions(new Uri("https://musify.test/api/")),
-                new TokenProvider());
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
 
             await Assert.ThrowsAsync<InvalidDataException>(
                 () => api.Tracks.GetTrackStreamAsync(_trackId, TestContext.Current.CancellationToken));

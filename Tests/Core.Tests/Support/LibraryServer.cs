@@ -8,11 +8,6 @@ using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    /// <summary>
-    /// An in-memory Musify API for view-model tests. Its collections are plain lists that tests mutate between steps,
-    /// every request is recorded, and <see cref="Intercept"/> can force any response. Reads, writes and streams are
-    /// split across this file and <see cref="LibraryServer.Writes"/>.
-    /// </summary>
     public sealed partial class LibraryServer : HttpMessageHandler
     {
         public const string OwnerId = "owner";
@@ -21,26 +16,20 @@ namespace Musify.Native.Core.Tests.Support
 
         public List<ServerRequest> Requests { get; } = [];
 
-        /// <summary>Returns a response instead of routing the request. Return null to let the server handle it.</summary>
         public Func<HttpRequestMessage, HttpResponseMessage?>? Intercept { get; set; }
 
-        /// <summary>Holds stream responses for the given track until the task completes.</summary>
         public Dictionary<Guid, Task> StreamGates { get; } = [];
 
         public Guid? ListenId { get; set; }
 
         public double? PreviewDurationSeconds { get; set; }
 
-        /// <summary>Absolute URL that picture and audio reservations point at. Tests set it to a local upload listener.</summary>
         public string StorageUploadUrl { get; set; } = "https://storage.test/object";
 
-        /// <summary>Result returned by the like toggle endpoint.</summary>
         public bool LikeResult { get; set; } = true;
 
-        /// <summary>Count returned when an album is added to a playlist.</summary>
         public int AlbumAddCount { get; set; } = 1;
 
-        /// <summary>Page size used by the search and list endpoints. Small values exercise pagination.</summary>
         public int PageSize { get; set; } = 50;
 
         public List<Track> Likes { get; } = [];

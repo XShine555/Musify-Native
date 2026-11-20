@@ -1,0 +1,39 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.ViewModels;
+
+namespace Musify.Native.Core.Pages.Albums
+{
+    public sealed class AlbumsViewModel : ObservableObject
+    {
+        readonly LibraryViewModel _library;
+
+        public AlbumsViewModel(LibraryViewModel library)
+        {
+            _library = library;
+            _library.PropertyChanged += OnLibraryPropertyChanged;
+        }
+
+        public ObservableCollection<CollectionViewModel> Items => _library.Albums;
+
+        public bool HasAlbums => _library.HasAlbums;
+
+        public IReadOnlyList<AlbumPlaylistTarget> PlaylistTargets() => _library.Playlists
+            .Select(item => item.Playlist)
+            .OfType<Playlist>()
+            .Select(playlist => new AlbumPlaylistTarget(playlist.Id, playlist.Name))
+            .ToArray();
+
+        public Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId, CancellationToken cancellationToken) =>
+            _library.AddAlbumToPlaylistAsync(albumId, playlistId, token: cancellationToken);
+
+        void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(LibraryViewModel.HasAlbums))
+                OnPropertyChanged(nameof(HasAlbums));
+        }
+    }
+}

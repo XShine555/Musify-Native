@@ -7,8 +7,7 @@ using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>Listening history and progress, likes, and mixes.</summary>
-    public sealed class ListeningApi
+    public sealed class ListeningApi : IListeningApi
     {
         readonly MusifyApiHttp _http;
 

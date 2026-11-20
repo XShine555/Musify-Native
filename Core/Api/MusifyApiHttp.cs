@@ -1,15 +1,12 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>
-    /// Shared transport for the Musify resource clients: base address, bearer token, source-generated JSON contracts,
-    /// and status-code errors. Each request method is generic over its contract, so no reflection is involved.
-    /// </summary>
     sealed class MusifyApiHttp
     {
         public const int DefaultPageSize = 50;
@@ -20,16 +17,26 @@ namespace Musify.Native.Core.Api
 
         readonly HttpClient _httpClient;
 
+        readonly Uri _baseAddress;
+
         readonly IAccessTokenProvider? _tokenProvider;
 
-        public MusifyApiHttp(HttpClient httpClient, MusifyApiOptions options, IAccessTokenProvider? tokenProvider)
+        readonly ILogger<MusifyApiClient> _logger;
+
+        public MusifyApiHttp(
+            HttpClient httpClient,
+            MusifyApiOptions options,
+            IAccessTokenProvider? tokenProvider,
+            ILogger<MusifyApiClient> logger)
         {
             _httpClient = httpClient;
-            _httpClient.BaseAddress = options.BaseAddress;
+            _baseAddress = options.BaseAddress;
+            _httpClient.BaseAddress = _baseAddress;
             _tokenProvider = tokenProvider;
+            _logger = logger;
         }
 
-        public Uri BaseAddress => _httpClient.BaseAddress!;
+        public Uri BaseAddress => _baseAddress;
 
         public Uri GetCoverUri(string collection, Guid id, CoverSize size) =>
             new Uri(BaseAddress, $"{collection}/{id:D}/cover?size={ToSizeValue(size)}");
@@ -37,7 +44,6 @@ namespace Musify.Native.Core.Api
         public Task<T> GetAsync<T>(string path, bool authenticated, CancellationToken cancellationToken) =>
             ReadAsync<T>(HttpMethod.Get, path, authenticated, EmptyBodyMessage, cancellationToken);
 
-        /// <summary>Sends a request without a body and reads the JSON response. A null body raises <paramref name="emptyBodyMessage"/>.</summary>
         public async Task<T> ReadAsync<T>(
             HttpMethod method,
             string path,
@@ -90,7 +96,7 @@ namespace Musify.Native.Core.Api
         public Task DeleteAsync(string path, bool authenticated, CancellationToken cancellationToken) =>
             SendNoContentAsync(HttpMethod.Delete, path, authenticated, cancellationToken);
 
-        public static async Task PutStorageObjectAsync(
+        public async Task PutStorageObjectAsync(
             string uploadUrl,
             string contentType,
             Stream content,
@@ -115,11 +121,20 @@ namespace Musify.Native.Core.Api
             await EnsureSuccessAsync(response, cancellationToken);
         }
 
-        public static string BuildQuery(params (string Key, string? Value)[] values) =>
-            string.Join(
-                "&",
-                values.Where(value => value.Value != null)
-                    .Select(value => $"{Uri.EscapeDataString(value.Key)}={Uri.EscapeDataString(value.Value!)}"));
+        public static string BuildQuery(params (string Key, string? Value)[] values)
+        {
+            var parts = new List<string>();
+
+            foreach (var (key, value) in values)
+            {
+                if (value == null)
+                    continue;
+
+                parts.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(value)}");
+            }
+
+            return string.Join("&", parts);
+        }
 
         async Task<T> SendJsonForResultAsync<T>(
             HttpMethod method,
@@ -187,13 +202,14 @@ namespace Musify.Native.Core.Api
             }
         }
 
-        static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             if (response.IsSuccessStatusCode)
             {
                 return;
             }
 
+            _logger.LogWarning("Musify request failed with HTTP {StatusCode}.", (int)response.StatusCode);
             throw new MusifyApiException(
                 response.StatusCode,
                 $"Musify request failed with HTTP {(int)response.StatusCode}.");
@@ -207,6 +223,13 @@ namespace Musify.Native.Core.Api
             _ => throw new ArgumentOutOfRangeException(nameof(size), size, null)
         };
 
-        static JsonTypeInfo<T> TypeInfo<T>() => (JsonTypeInfo<T>)MusifyJsonContext.Default.GetTypeInfo(typeof(T))!;
+        static JsonTypeInfo<T> TypeInfo<T>()
+        {
+            var typeInfo = MusifyJsonContext.Default.GetTypeInfo(typeof(T));
+            if (typeInfo is JsonTypeInfo<T> typed)
+                return typed;
+
+            throw new InvalidOperationException($"No JSON metadata is registered for {typeof(T).Name}.");
+        }
     }
 }

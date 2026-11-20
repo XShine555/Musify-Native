@@ -10,7 +10,6 @@ namespace Musify.Native.Core.PlayBack
 
         event Action? Ended;
 
-        // previewDurationSeconds of 0 or less plays the whole track.
         Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken);
 
         void Pause();

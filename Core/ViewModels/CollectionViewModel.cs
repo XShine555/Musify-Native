@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Playlists;
@@ -9,9 +10,7 @@ namespace Musify.Native.Core.ViewModels
 {
     public sealed class CollectionViewModel : ObservableObject
     {
-        readonly Func<CollectionViewModel, Task> _open;
-
-        readonly Func<CollectionViewModel, Task> _play;
+        readonly ICollectionActions _actions;
 
         readonly string? _coverUrl;
 
@@ -19,8 +18,7 @@ namespace Musify.Native.Core.ViewModels
             string title,
             string? subtitle,
             int? trackCount,
-            Func<CollectionViewModel, Task> open,
-            Func<CollectionViewModel, Task> play,
+            ICollectionActions actions,
             Playlist? playlist,
             Album? album,
             Mix? mix,
@@ -35,11 +33,12 @@ namespace Musify.Native.Core.ViewModels
             Album = album;
             Mix = mix;
             _coverUrl = coverUrl;
-            _open = open;
-            _play = play;
+            _actions = actions;
 
-            OpenCommand = new AsyncRelayCommand(() => _open(this), canExecute: null);
-            PlayCommand = new AsyncRelayCommand(() => _play(this), canExecute: null);
+            OpenCommand = new AsyncRelayCommand(
+                cancellationToken => _actions.OpenAsync(this, cancellationToken));
+            PlayCommand = new AsyncRelayCommand(
+                cancellationToken => _actions.PlayAsync(this, cancellationToken));
         }
 
         public string Title { get; }

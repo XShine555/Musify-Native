@@ -1,0 +1,19 @@
+using Musify.Native.Core.ViewModels;
+
+namespace Musify.Native.Core.Tests.Support
+{
+    public sealed class InertViewModelActions : ITrackActions, ICollectionActions
+    {
+        public bool CanSelectQueueEntry => true;
+
+        public Task PlayAsync(TrackViewModel track) => Task.CompletedTask;
+
+        public Task ToggleLikeAsync(TrackViewModel track, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SelectQueueEntryAsync(Guid queueEntryId) => Task.CompletedTask;
+
+        public Task OpenAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

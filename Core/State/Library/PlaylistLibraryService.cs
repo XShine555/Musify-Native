@@ -5,7 +5,7 @@ using Musify.Native.Core.State.Session;
 
 namespace Musify.Native.Core.State.Library
 {
-    public sealed class PlaylistLibraryService(MusifyApiClient? api, SessionState session, LibraryStore library)
+    public sealed class PlaylistLibraryService(IMusifyApi api, SessionState session, LibraryStore library)
         : LibraryWriteService(api, session, library)
     {
         public async Task<PlaylistWriteResult> CreateAsync(SessionLease lease, PlaylistWriteRequest request)
@@ -24,7 +24,7 @@ namespace Musify.Native.Core.State.Library
             SessionLease lease,
             string name,
             string? description,
-            string visibility,
+            PlaylistVisibility visibility,
             PictureUploadRequest picture,
             Stream content)
         {
@@ -57,7 +57,6 @@ namespace Musify.Native.Core.State.Library
             return await RefreshAfterChangeAsync(lease, playlist);
         }
 
-        /// <summary>Uploads the picture, saves the full metadata, then attaches the picture with a separate PATCH.</summary>
         public async Task<PlaylistWriteResult> ChangeWithCoverAsync(
             SessionLease lease,
             Guid playlistId,

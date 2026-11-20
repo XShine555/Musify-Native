@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Tracks;
@@ -11,7 +12,7 @@ namespace Musify.Native.Core.ViewModels
 {
     public sealed class SearchViewModel : ObservableObject
     {
-        readonly MusifyApiClient? _api;
+        readonly IMusifyApi _api;
 
         readonly SessionState _session;
 
@@ -54,7 +55,7 @@ namespace Musify.Native.Core.ViewModels
         int _userResultCount;
 
         public SearchViewModel(
-            MusifyApiClient? api,
+            IMusifyApi api,
             SessionState session,
             Func<Track, TrackViewModel> createTrack,
             Func<Album, CollectionViewModel> createAlbum,
@@ -68,21 +69,21 @@ namespace Musify.Native.Core.ViewModels
             _reportError = reportError;
             _clearError = clearError;
 
-            SearchCommand = new AsyncRelayCommand(SearchAsync, () => _api != null && !IsLoading);
-            BrowseGenresCommand = new AsyncRelayCommand(LoadGenresAsync, () => _api != null && !IsLoading);
-            SearchUsersCommand = new AsyncRelayCommand(SearchUsersAsync, () => _api != null && !IsLoading);
+            SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading);
+            BrowseGenresCommand = new AsyncRelayCommand(LoadGenresAsync, () => !IsLoading);
+            SearchUsersCommand = new AsyncRelayCommand(SearchUsersAsync, () => !IsLoading);
             LoadMoreTracksCommand = new AsyncRelayCommand(
                 LoadMoreTracksAsync,
-                () => _api != null && !IsLoading && HasMoreTracks);
+                () => !IsLoading && HasMoreTracks);
             LoadMoreAlbumsCommand = new AsyncRelayCommand(
                 LoadMoreAlbumsAsync,
-                () => _api != null && !IsLoading && HasMoreAlbums);
+                () => !IsLoading && HasMoreAlbums);
             LoadMoreUsersCommand = new AsyncRelayCommand(
                 LoadMoreUsersAsync,
-                () => _api != null && !IsLoading && HasMoreUsers);
+                () => !IsLoading && HasMoreUsers);
         }
 
-        public event Action<string>? UserProfileRequested;
+        public event EventHandler<UserProfileRequestEventArgs>? UserProfileRequested;
 
         public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
@@ -202,10 +203,8 @@ namespace Musify.Native.Core.ViewModels
 
         public AsyncRelayCommand LoadMoreUsersCommand { get; }
 
-        public async Task SearchAsync()
+        public async Task SearchAsync(CancellationToken cancellationToken)
         {
-            if (_api == null)
-                return;
 
             var generation = Interlocked.Increment(ref _searchGeneration);
             var query = NormalizeQuery(Query);
@@ -230,10 +229,10 @@ namespace Musify.Native.Core.ViewModels
                 TrackResultCount = tracksPage.TotalItemCount;
                 AlbumResultCount = albumsPage.TotalItemCount;
                 UserResultCount = usersPage.TotalItemCount;
-                Replace(Tracks, tracksPage.Items.Select(_createTrack));
+                Tracks.Replace(tracksPage.Items.Select(_createTrack));
                 OnPropertyChanged(nameof(HasTracks));
-                Replace(Albums, albumsPage.Items.Select(_createAlbum));
-                Replace(Users, usersPage.Items);
+                Albums.Replace(albumsPage.Items.Select(_createAlbum));
+                Users.Replace(usersPage.Items);
 
                 _trackPage = tracksPage.PageNumber;
                 _albumPage = albumsPage.PageNumber;
@@ -245,24 +244,23 @@ namespace Musify.Native.Core.ViewModels
                 HasMoreTracks = tracksPage.HasNextPage;
                 HasMoreAlbums = albumsPage.HasNextPage;
                 HasMoreUsers = usersPage.HasNextPage;
-            });
+            }, cancellationToken);
         }
 
-        public async Task LoadGenresAsync()
+        public async Task LoadGenresAsync(CancellationToken cancellationToken)
         {
-            if (_api == null)
-                return;
 
             await RunAsync(async token =>
             {
                 var genres = await _api.Tracks.GetPopulatedGenresAsync(token);
-                Replace(Genres, genres);
-            });
+                Genres.Replace(genres);
+            }, cancellationToken);
         }
 
-        public Task SearchUsersAsync() => SearchAsync();
+        public Task SearchUsersAsync(CancellationToken cancellationToken) => SearchAsync(cancellationToken);
 
-        public void OpenUserProfile(UserSummary user) => UserProfileRequested?.Invoke(user.Id);
+        public void OpenUserProfile(UserSummary user) =>
+            UserProfileRequested?.Invoke(this, new UserProfileRequestEventArgs(user.Id));
 
         public void InvalidateSessionRequests() => Interlocked.Increment(ref _searchGeneration);
 
@@ -275,57 +273,57 @@ namespace Musify.Native.Core.ViewModels
                     Users[index] = Users[index] with { IsFollowedByViewer = false };
         }
 
-        public async Task LoadMoreTracksAsync() => await RunAsync(async token =>
+        public async Task LoadMoreTracksAsync(CancellationToken cancellationToken) => await RunAsync(async token =>
         {
             var generation = Volatile.Read(ref _searchGeneration);
-            var page = await _api!.Tracks.SearchTracksAsync(_committedQuery, _committedGenre, _trackPage + 1, 50, token);
+            var page = await _api.Tracks.SearchTracksAsync(_committedQuery, _committedGenre, _trackPage + 1, 50, token);
 
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Append(Tracks, page.Items.Select(_createTrack));
+            Tracks.Append(page.Items.Select(_createTrack));
             OnPropertyChanged(nameof(HasTracks));
 
             _trackPage = page.PageNumber;
             HasMoreTracks = page.HasNextPage;
-        });
+        }, cancellationToken);
 
-        public async Task LoadMoreAlbumsAsync() => await RunAsync(async token =>
+        public async Task LoadMoreAlbumsAsync(CancellationToken cancellationToken) => await RunAsync(async token =>
         {
             var generation = Volatile.Read(ref _searchGeneration);
-            var page = await _api!.Albums.SearchAlbumsAsync(_committedQuery, _albumPage + 1, 50, token);
+            var page = await _api.Albums.SearchAlbumsAsync(_committedQuery, _albumPage + 1, 50, token);
 
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Append(Albums, page.Items.Select(_createAlbum));
+            Albums.Append(page.Items.Select(_createAlbum));
 
             _albumPage = page.PageNumber;
             HasMoreAlbums = page.HasNextPage;
-        });
+        }, cancellationToken);
 
-        public async Task LoadMoreUsersAsync() => await RunAsync(async token =>
+        public async Task LoadMoreUsersAsync(CancellationToken cancellationToken) => await RunAsync(async token =>
         {
             var generation = Volatile.Read(ref _searchGeneration);
-            var page = await _api!.Users.SearchUsersAsync(_committedQuery, _userPage + 1, 24, token);
+            var page = await _api.Users.SearchUsersAsync(_committedQuery, _userPage + 1, 24, token);
 
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Append(Users, page.Items);
+            Users.Append(page.Items);
 
             _userPage = page.PageNumber;
             HasMoreUsers = page.HasNextPage;
-        });
+        }, cancellationToken);
 
-        async Task RunAsync(Func<CancellationToken, Task> action)
+        async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
         {
             if (!IsLoading)
                 _clearError();
 
             IsLoading = true;
 
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken: CancellationToken.None);
+            using var lease = _session.Capture(requireSignedIn: false, cancellationToken: cancellationToken);
             try
             {
                 await action(lease.Token);
@@ -344,19 +342,6 @@ namespace Musify.Native.Core.ViewModels
             {
                 IsLoading = false;
             }
-        }
-
-        static void Replace<T>(ObservableCollection<T> destination, IEnumerable<T> items)
-        {
-            destination.Clear();
-            foreach (var item in items)
-                destination.Add(item);
-        }
-
-        static void Append<T>(ObservableCollection<T> destination, IEnumerable<T> items)
-        {
-            foreach (var item in items)
-                destination.Add(item);
         }
 
         void NotifySearchContextChanged()

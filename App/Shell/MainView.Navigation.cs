@@ -4,32 +4,29 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Musify.Native.App;
-using Musify.Native.Core.Features.Collections;
-using Musify.Native.Core.Features.Editors;
-using Musify.Native.Core.Features.Player;
-using Musify.Native.Core.Features.Profile;
+using Musify.Native.Core.Pages.Collections;
+using Musify.Native.Core.Pages.Editors;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Features.Albums;
-using Musify.Native.Features.Collections;
-using Musify.Native.Features.Editors;
-using Musify.Native.Features.Explore;
-using Musify.Native.Features.Favorites;
-using Musify.Native.Features.Home;
-using Musify.Native.Features.Library;
-using Musify.Native.Features.Music;
-using Musify.Native.Features.Profile;
-using Musify.Native.Features.Search;
+using Musify.Native.Pages.Albums;
+using Musify.Native.Pages.Collections;
+using Musify.Native.Pages.Editors;
+using Musify.Native.Pages.Explore;
+using Musify.Native.Pages.Favorites;
+using Musify.Native.Pages.Home;
+using Musify.Native.Pages.Library;
+using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Profile;
+using Musify.Native.Pages.Search;
 using Musify.Native.PlayBack;
+using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.Shell
 {
-    /// <summary>
-    /// Route rendering: page creation, page hosts, dialog and navigation guard. Kept apart from the layout state in
-    /// <c>MainView.axaml.cs</c>.
-    /// </summary>
     public partial class MainView
     {
         bool CanNavigate(NativeRoute route)
@@ -42,6 +39,12 @@ namespace Musify.Native.Shell
             return DialogHost.Content is not ConfirmationPanel && !isUploadBusy;
         }
 
+        void AttachBackgroundTasks(Control view)
+        {
+            if (view is IBackgroundTaskView backgroundView)
+                backgroundView.AttachBackgroundTasks(_viewModel.Background);
+        }
+
         void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
 
         void OnNavigationRequested(NativeRoute route)
@@ -50,9 +53,11 @@ namespace Musify.Native.Shell
             {
                 var userId = _viewModel.CurrentAccountId;
                 if (userId != null)
-                    _ = _viewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: CancellationToken.None);
+                    _viewModel.Background.Run(
+                        token => _viewModel.Profile.LoadUserProfileAsync(userId, cancellationToken: token),
+                        "Load user profile");
                 else
-                    _ = _viewModel.SignInCommand.ExecuteAsync();
+                    _viewModel.SignInCommand.Execute(null);
                 return;
             }
 
@@ -80,11 +85,13 @@ namespace Musify.Native.Shell
 
             if (pageRoute == NativeRoute.PlaylistEditor)
             {
-                DialogHost.Content = new PlaylistEditorPage
+                var playlistEditor = new PlaylistEditorPage
                 {
-                    FilePickerService = _composition.FilePickerService,
+                    FilePickerService = _shellServices.FilePickerService,
                     DataContext = _viewModel.Library
                 };
+                AttachBackgroundTasks(playlistEditor);
+                DialogHost.Content = playlistEditor;
                 DialogHost.IsVisible = true;
                 SetDialogBackgroundState(isOpen: true);
                 return;
@@ -98,9 +105,10 @@ namespace Musify.Native.Shell
             {
                 var editor = new TrackEditorPage
                 {
-                    FilePickerService = _composition.FilePickerService,
+                    FilePickerService = _shellServices.FilePickerService,
                     DataContext = _viewModel.Library
                 };
+                AttachBackgroundTasks(editor);
                 _activeTrackEditor = editor;
 
                 if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
@@ -143,13 +151,15 @@ namespace Musify.Native.Shell
                 NativeRoute.Library => new LibraryPage(),
                 NativeRoute.Favorites => new FavoritesPage(),
                 NativeRoute.Music => new MusicPage(),
-                NativeRoute.Upload => new UploadPage { FilePickerService = _composition.FilePickerService },
-                NativeRoute.AlbumEditor => new AlbumEditorPage { FilePickerService = _composition.FilePickerService },
+                NativeRoute.Upload => new UploadPage { FilePickerService = _shellServices.FilePickerService },
+                NativeRoute.AlbumEditor => new AlbumEditorPage { FilePickerService = _shellServices.FilePickerService },
                 NativeRoute.Collection => new CollectionDetailPage(),
                 NativeRoute.Queue => new QueuePanel(),
                 NativeRoute.UserProfile => new UserProfilePage(),
                 _ => new HomePage()
             };
+
+            AttachBackgroundTasks(page);
             page.DataContext = page switch
             {
                 UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
@@ -159,7 +169,10 @@ namespace Musify.Native.Shell
                     _viewModel.ExploreCommand),
                 HomePage => _viewModel.Home,
                 UploadPage => new UploadViewModel(_viewModel.Library),
-                LibraryPage or AlbumEditorPage or PlaylistEditorPage or TrackEditorPage => _viewModel.Library,
+                LibraryPage => _viewModel.Library,
+                AlbumEditorPage => _viewModel.Library,
+                PlaylistEditorPage => _viewModel.Library,
+                TrackEditorPage => _viewModel.Library,
                 _ => _viewModel
             };
 

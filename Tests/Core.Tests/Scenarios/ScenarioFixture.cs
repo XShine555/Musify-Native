@@ -1,7 +1,5 @@
 namespace Musify.Native.Core.Tests.Scenarios
 {
-    // A scenario runs one ordered sequence of steps once per test class. Each named check is recorded,
-    // and one [Theory] case per check asserts that the recorded result passed.
     public abstract class ScenarioFixture : IAsyncLifetime
     {
         readonly List<ScenarioResult> _results = [];

@@ -5,11 +5,11 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 
 namespace Musify.Native.Shared.Components
 {
-    /// <summary>Native genre pills backed by the server's available and incompatible genre pairs.</summary>
     public sealed class GenrePicker : UserControl
     {
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
@@ -27,7 +27,6 @@ namespace Musify.Native.Shared.Components
 
         public bool IconOnly { get; set; }
 
-        /// <summary>Resource key for the selected-genre pill background; rows on a lighter surface pass a lighter brush.</summary>
         public string PillBackgroundResource { get; set; } = "Musify.Brush.Background.Raised";
 
         public GenrePicker()
@@ -51,7 +50,6 @@ namespace Musify.Native.Shared.Components
 
         void Rebuild()
         {
-            // The icon-only picker is a single table-cell control; the 42 px minimum is for editor forms with pills.
             MinHeight = IconOnly && _selected.Count == 0 ? 24 : 42;
             _panel.Children.Clear();
 
@@ -120,7 +118,7 @@ namespace Musify.Native.Shared.Components
             };
             add.Classes.Add("text-action");
             add.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Secondary"));
-            AutomationProperties.SetName(add, "Add genre");
+            AutomationProperties.SetName(add, UiText.AddGenre);
             _panel.Children.Add(add);
         }
 

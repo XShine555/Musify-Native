@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
@@ -7,10 +8,6 @@ using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>
-    /// Wires a <see cref="CoordinatorHarness"/> to an in-memory API and, optionally, a scripted remote queue. Anonymous
-    /// and signed-in variants share one shape so tests read the same way for both.
-    /// </summary>
     sealed class CoordinatorRig : IAsyncDisposable
     {
         readonly HttpClient? _remoteHttp;
@@ -21,7 +18,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             MusifyApiClient api,
             TestAuthentication authentication,
             SessionState session,
-            RemoteQueueClient? remote,
+            IRemoteQueue remote,
             HttpClient? remoteHttp,
             CoordinatorHarness harness)
         {
@@ -45,7 +42,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
         public SessionState Session { get; }
 
-        public RemoteQueueClient? Remote { get; }
+        public IRemoteQueue Remote { get; }
 
         public CoordinatorHarness Harness { get; }
 
@@ -53,7 +50,6 @@ namespace Musify.Native.Core.Tests.PlayBack
 
         public RecordingMediaPlayback Playback => Harness.Playback;
 
-        /// <summary>Creates the graph. Pass <paramref name="queueHandler"/> to give the coordinator a scripted remote queue.</summary>
         public static CoordinatorRig Create(bool signedIn, RemoteQueueHandler? queueHandler,
             IUiDispatcher? dispatcher, LibraryServer? server)
         {
@@ -61,16 +57,20 @@ namespace Musify.Native.Core.Tests.PlayBack
             var http = new HttpClient(server);
             var authentication = new TestAuthentication(
                 signedIn ? new AuthenticatedUser(LibraryServer.OwnerId, "Owner") : null);
-            var options = new MusifyApiOptions(new Uri("https://musify.test/api/"));
-            var api = new MusifyApiClient(http, options, authentication);
+            var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
+            var api = new MusifyApiClient(http, options, authentication, NullLogger<MusifyApiClient>.Instance);
             var session = new SessionState(authentication);
 
             HttpClient? remoteHttp = null;
-            RemoteQueueClient? remote = null;
+            IRemoteQueue remote = new LocalOnlyQueue();
             if (queueHandler != null)
             {
                 remoteHttp = new HttpClient(queueHandler);
-                remote = new RemoteQueueClient(remoteHttp, options, authentication);
+                remote = new RemoteQueueClient(
+                    remoteHttp,
+                    options,
+                    authentication,
+                    NullLogger<RemoteQueueClient>.Instance);
             }
 
             var harness = new CoordinatorHarness(api, new RecordingMediaPlayback(), session, remote, dispatcher);

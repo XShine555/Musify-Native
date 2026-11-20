@@ -1,0 +1,198 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library" xmlns:components="using:Musify.Native.Shared.Components" xmlns:editors="using:Musify.Native.Core.Pages.Editors" xmlns:behaviors="using:Musify.Native.Shared.Behaviors" xmlns:converters="using:Musify.Native.Shared.Converters" x:Class="Musify.Native.Pages.Editors.UploadPage" x:Name="UploadRoot" x:DataType="editors:UploadViewModel">
+    <UserControl.Resources>
+        <converters:TableInsetConverter x:Key="CoverInsetConverter" Scale="0.02" MinInsetPx="12" MaxInsetPx="32" />
+        <converters:TableInsetConverter x:Key="MetaInsetConverter" Scale="0.01" MinInsetPx="8" MaxInsetPx="16" />
+        <converters:TableInsetConverter x:Key="MetaInsetPickerConverter" Scale="0.01" MinInsetPx="8" MaxInsetPx="16" VerticalPx="8" />
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Button#EditorCoverButton"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
+                <Style Selector="Button#MobileUploadButton:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" /><Setter Property="Opacity" Value="1" /></Style>
+        <Style Selector="Button#UploadAllButton:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" /><Setter Property="Opacity" Value="1" /></Style>
+        <Style Selector="Border.upload-review-surface"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Padding" Value="12,12,12,24" /></Style>
+                <Style Selector="Border.upload-editor-surface">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="MaxWidth" Value="500" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+                <Style Selector="Button.upload-cover"><Setter Property="Margin"><Setter.Value><MultiBinding Converter="{StaticResource CoverInsetConverter}"><Binding Path="Bounds.Width" ElementName="ReviewSurface" /><Binding Path="Padding" ElementName="ReviewSurface" /></MultiBinding></Setter.Value></Setter><Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" /><Setter Property="Padding" Value="0" /><Setter Property="BorderThickness" Value="0" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" /></Style>
+        <Style Selector="TextBlock.upload-label"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
+        <Style Selector="Border.row-pill"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
+        <Style Selector="Grid.upload-row:pointerover Border.row-pill, Grid.upload-row:focus-within Border.row-pill"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" /></Style>
+        <Style Selector="Grid.upload-row:pointerover > Border.desktop-row-hover, Grid.upload-row:focus-within > Border.desktop-row-hover"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
+                <Style Selector="Grid.upload-row TextBox.draft-title"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
+        <Style Selector="Grid.upload-row:pointerover TextBox.draft-title, Grid.upload-row:focus-within TextBox.draft-title"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" /></Style>
+        <Style Selector="Grid.upload-row:pointerover Button.upload-cover, Grid.upload-row:focus-within Button.upload-cover"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" /></Style>
+        <Style Selector="Button.draft-edit"><Setter Property="Opacity" Value="0" /></Style>
+        <Style Selector="Grid.upload-row:pointerover Button.draft-edit"><Setter Property="Opacity" Value="1" /></Style>
+        <Style Selector="Border.draft-status.pending TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Queued}" /></Style>
+        <Style Selector="Border.draft-status.ready TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
+        <Style Selector="Border.draft-status.error TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" /></Style>
+        <Style Selector="Border.draft-status.processing TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
+        <Style Selector="Border.draft-status.pending Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Queued}" /></Style>
+        <Style Selector="Border.draft-status.ready Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
+        <Style Selector="Border.draft-status.error Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Error}" /></Style>
+        <Style Selector="Border.draft-status.processing Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
+        <Style Selector="Button.upload-add-author:disabled /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" /></Style>
+        <Style Selector="Grid.upload-content"><Setter Property="Margin" Value="24" /></Style>
+        <Style Selector="components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
+        <Style Selector="components|EmptyState.upload-empty">
+            <Setter Property="Description" Value="{x:Static uitext:UiText.UploadAudioFilesToReviewAnd}" />
+            <Setter Property="BadgeTone" Value="on-raised" />
+        </Style>
+        <Style Selector="StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-mobile-actions"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-mobile-heading"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-table-columns"><Setter Property="behaviors:GridDefinitions.Columns" Value="7.98*,26.04*,20*,24*,14*,7.98*" /></Style>
+        <Style Selector="Grid#MobileEditorHeading"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid#EditorLayout"><Setter Property="RowSpacing" Value="16" /></Style>
+        <Style Selector="StackPanel#EditorBody"><Setter Property="Spacing" Value="16" /></Style>
+        <Style Selector="Panel.upload-genres-host"><Setter Property="MinHeight" Value="42" /></Style>
+        <Style Selector="Button#EditorCoverButton"><Setter Property="Width" Value="136" /><Setter Property="Height" Value="136" /></Style>
+        <Style Selector="TextBlock.upload-header-cover">
+            <Setter Property="Margin"><Setter.Value><MultiBinding Converter="{StaticResource CoverInsetConverter}"><Binding Path="Bounds.Width" ElementName="ReviewSurface" /><Binding Path="Padding" ElementName="ReviewSurface" /></MultiBinding></Setter.Value></Setter>
+        </Style>
+        <Style Selector="TextBlock.upload-header-meta">
+            <Setter Property="Margin"><Setter.Value><MultiBinding Converter="{StaticResource MetaInsetConverter}"><Binding Path="Bounds.Width" ElementName="ReviewSurface" /><Binding Path="Padding" ElementName="ReviewSurface" /></MultiBinding></Setter.Value></Setter>
+        </Style>
+        <Style Selector="Grid.upload-row">
+            <Setter Property="MinHeight" Value="72" />
+        </Style>
+        <Style Selector="Grid.draft-author, Border.draft-status">
+            <Setter Property="Margin"><Setter.Value><MultiBinding Converter="{StaticResource MetaInsetConverter}"><Binding Path="Bounds.Width" ElementName="ReviewSurface" /><Binding Path="Padding" ElementName="ReviewSurface" /></MultiBinding></Setter.Value></Setter>
+        </Style>
+        <Style Selector="components|GenrePicker.draft-genres">
+            <Setter Property="Margin"><Setter.Value><MultiBinding Converter="{StaticResource MetaInsetPickerConverter}"><Binding Path="Bounds.Width" ElementName="ReviewSurface" /><Binding Path="Padding" ElementName="ReviewSurface" /></MultiBinding></Setter.Value></Setter>
+        </Style>
+        <Style Selector="Border.draft-mobile-background"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.draft-mobile-main"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.draft-mobile-remove"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Border.upload-review-surface.upload-table-narrow Grid.upload-table-columns"><Setter Property="behaviors:GridDefinitions.Columns" Value="10*,24*,18*,22*,18*,8*" /></Style>
+        <Style Selector="Grid.upload-page.has-files StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.has-files components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadBatchSubtitle}" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-content"><Setter Property="Margin" Value="24,16,24,24" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-content"><Setter Property="Margin" Value="24" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadCompactEmptySubtitle}" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files components|PageHeader.upload-header"><Setter Property="Subtitle" Value="" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact components|EmptyState.upload-empty">
+            <Setter Property="Description" Value="{x:Static uitext:UiText.UploadCompactEmptyDescription}" />
+            <Setter Property="BadgeTone" Value="Raised" />
+        </Style>
+        <Style Selector="Grid.upload-page.viewport-compact StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-mobile-actions"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-mobile-heading"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-main-heading"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-table-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Border.upload-review-surface">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row">
+            <Setter Property="Height" Value="64" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="72,*,0,0,0,0" />
+        </Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row > Border.desktop-row-hover"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Border.draft-mobile-background"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Button.draft-mobile-main"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Button.draft-mobile-remove.draft-failed"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row Button.upload-cover"><Setter Property="Margin" Value="12,0,0,0" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row TextBox.draft-title"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row Grid.draft-author"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row Border.draft-status"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row StackPanel.draft-actions"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-row components|GenrePicker.draft-genres"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Border.upload-editor-surface">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="24,0,24,32" />
+            <Setter Property="MaxWidth" Value="Infinity" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Grid.upload-page.viewport-compact Border.upload-editor-surface Button#EditorCoverButton">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="Width" Value="128" />
+            <Setter Property="Height" Value="128" />
+            <Setter Property="Margin" Value="0,39,0,32" />
+        </Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid#DesktopEditorHeading"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid#MobileEditorHeading"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid#EditorLayout"><Setter Property="RowSpacing" Value="0" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact StackPanel#EditorBody"><Setter Property="Spacing" Value="0" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Panel.upload-genres-host"><Setter Property="MinHeight" Value="52" /></Style>
+    </UserControl.Styles>
+    <Grid Classes="upload-page" behaviors:ViewPortClasses.IsTracked="True" Classes.has-files="{Binding Batch.HasDrafts}">
+        <Grid x:Name="PageContent" Classes="upload-content" RowDefinitions="60,*" RowSpacing="16">
+            <Grid x:Name="MainHeading" Classes="upload-main-heading" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <components:PageHeader x:Name="UploadHeader" Classes="upload-header" Title="{x:Static uitext:UiText.UploadSongs}" />
+                <StackPanel x:Name="HeaderActions" Classes="upload-header-actions" Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Button x:Name="AddMoreButton" Content="{x:Static uitext:UiText.AddMoreFiles}" Classes="text-action" Foreground="{DynamicResource Musify.Brush.Text.Primary}" IsEnabled="{Binding Batch.CanAddFiles}" Click="OnChooseAudioClicked" />
+                    <Button x:Name="UploadAllButton" Content="{x:Static uitext:UiText.UploadAll}" Classes="primary-action" IsEnabled="{Binding Batch.CanUpload}" Command="{Binding UploadCommand}" />
+                </StackPanel>
+            </Grid>
+            <Grid x:Name="MobileReviewHeading" Classes="upload-mobile-heading" ColumnDefinitions="48,*" ColumnSpacing="12" Height="60"><Button Content="{x:Static uitext:UiText.ChevronLeft}" FontSize="26" Background="Transparent" BorderThickness="0" Command="{Binding Library.Editor.CancelEditorCommand}" HorizontalContentAlignment="Center" /><StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="{x:Static uitext:UiText.ReviewFiles}" FontSize="26" FontWeight="SemiBold" LineHeight="40" /><TextBlock x:Name="MobileSummary" Classes="page-subtitle" FontSize="13" Text="{Binding Batch.Summary}" /></StackPanel></Grid>
+            <Border x:Name="EmptyPanel" Grid.Row="1" IsVisible="{Binding !Batch.HasDrafts}" CornerRadius="16" Padding="24" Background="{DynamicResource Musify.Brush.Background.Raised}">
+                <components:EmptyState x:Name="UploadEmpty" Classes="upload-empty" Title="{x:Static uitext:UiText.NoFilesAddedYet}"
+                    IconKind="UploadCloud" ActionLabel="Upload songs" Centered="True" ContentSized="True" />
+            </Border>
+            <Grid x:Name="ReviewPanel" Grid.Row="1" IsVisible="{Binding Batch.HasDrafts}" RowDefinitions="0,*,Auto">
+                <TextBlock x:Name="BatchSummary" Classes="page-subtitle" Text="{Binding Batch.Summary}" IsVisible="False" />
+                <Border x:Name="ReviewSurface" Classes="upload-review-surface" behaviors:ContainerWidthClass.ClassName="upload-table-narrow" behaviors:ContainerWidthClass.AtMostWidth="824" Grid.Row="1" CornerRadius="16">
+                    <ScrollViewer x:Name="ReviewScroll" VerticalScrollBarVisibility="Auto"><StackPanel>
+                        <Grid x:Name="TableHeader" Classes="upload-table-columns upload-table-header" Height="40">
+                            <TextBlock Text="{x:Static uitext:UiText.Cover}" Classes="upload-label upload-header-cover" VerticalAlignment="Center" /><TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.SongTitle}" Classes="upload-label" VerticalAlignment="Center" Margin="12,0,0,0" /><TextBlock Grid.Column="2" Text="{x:Static uitext:UiText.Authors}" Classes="upload-label upload-header-meta" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Genres}" Classes="upload-label upload-header-meta" VerticalAlignment="Center" HorizontalAlignment="Right" /><TextBlock Grid.Column="4" Text="{x:Static uitext:UiText.Status}" Classes="upload-label upload-header-meta" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ItemsControl x:Name="DraftItems" ItemsSource="{Binding Batch.Drafts}" IsEnabled="{Binding !Batch.IsBusy}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:UploadDraftViewModel">
+                            <Grid Classes="upload-row upload-table-columns" Margin="0,0,0,8" Background="Transparent">
+                                <Border Grid.ColumnSpan="6" Classes="row-hover desktop-row-hover" IsHitTestVisible="False" />
+                                <Border Grid.ColumnSpan="6" Classes="draft-mobile-background" Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="12" />
+                                <Button Classes="upload-cover" Tag="{Binding}" Click="OnRowCoverClicked" HorizontalAlignment="Left" IsEnabled="{Binding IsEditable}" AutomationProperties.Name="{x:Static uitext:UiText.ChangeCover}"><Grid><components:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid></Button>
+                                <TextBox Grid.Column="1" Classes="draft-title" Text="{Binding Title, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}" MaxLength="200" Height="36" MinHeight="36" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" VerticalContentAlignment="Center" Padding="12,0" IsEnabled="{Binding IsEditable}" />
+                                <Button Grid.Column="1" Classes="draft-mobile-main track-table-row in-row" IsEnabled="{Binding IsEditable}" Tag="{Binding}" Click="OnEditDraftClicked" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><StackPanel Spacing="4"><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Status}" Classes="page-subtitle" FontSize="11" /></StackPanel></Button>
+                                <Button Grid.Column="1" Classes="icon-button draft-mobile-remove" Classes.draft-failed="{Binding HasFailed}" Tag="{Binding}" Click="OnRemoveDraftClicked" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="{x:Static uitext:UiText.RemoveFailedFile}"><components:MusifyIcon Kind="ClosePlain" Size="18" /></Button>
+                                <Grid Grid.Column="2" Classes="draft-author" ColumnDefinitions="Auto,20" ColumnSpacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <Border Classes="row-pill" CornerRadius="20" Padding="12,6"><TextBlock Text="{Binding #UploadRoot.DataContext.AccountName}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></Border>
+                                    <Button Grid.Column="1" Classes="icon-button upload-add-author" Width="20" Height="20" MinWidth="20" MinHeight="20" Padding="0" IsEnabled="False" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.AddAuthorNotSupported}"><components:MusifyIcon Kind="Plus" Size="14" /></Button>
+                                </Grid>
+                                <components:GenrePicker Classes="draft-genres" IconOnly="True" PillBackgroundResource="Musify.Brush.Background.OnRaised" HorizontalAlignment="Right" Grid.Column="3" Tag="{Binding}" VerticalAlignment="Center" IsEnabled="{Binding IsEditable}" />
+                                <Border Grid.Column="4" Classes="draft-status pending" Background="Transparent" CornerRadius="8" Padding="0,6" HorizontalAlignment="Right" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="{DynamicResource Musify.Brush.Status.Queued}" /><TextBlock Text="{Binding Status}" FontSize="13" FontWeight="Medium" TextWrapping="NoWrap" /></StackPanel></Border>
+                                <StackPanel Grid.Column="5" Classes="draft-actions" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <Button Classes="icon-button" Width="32" Height="32" Tag="{Binding}" Click="OnRemoveDraftClicked" AutomationProperties.Name="{x:Static uitext:UiText.RemoveFile}"><components:MusifyIcon Kind="ClosePlain" Size="16" /></Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    </StackPanel></ScrollViewer>
+                </Border>
+                <Grid x:Name="MobileActions" Classes="upload-mobile-actions" Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
+                    <Button x:Name="MobileAddButton" Content="{x:Static uitext:UiText.AddMoreFiles}" Classes="secondary-action" IsEnabled="{Binding Batch.CanAddFiles}" Click="OnChooseAudioClicked" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="48" CornerRadius="24" FontSize="14" />
+                    <Button x:Name="MobileUploadButton" Grid.Column="1" Content="{Binding Batch.UploadButtonText}" Classes="primary-action" IsEnabled="{Binding Batch.CanUpload}" Command="{Binding UploadCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="48" />
+                </Grid>
+            </Grid>
+        </Grid>
+        <Border x:Name="DraftEditor" Classes="upload-editor-surface" IsVisible="{Binding Editor.IsOpen}" BoxShadow="{StaticResource Musify.Elevation.Drawer}">
+            <Grid x:Name="EditorLayout" RowDefinitions="Auto,*,Auto">
+                <Grid x:Name="DesktopEditorHeading" ColumnDefinitions="*,Auto" Height="60"><StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.EditSong}" FontSize="22" FontWeight="SemiBold" /><TextBlock x:Name="EditorFileCount" Classes="page-subtitle" Text="{Binding Editor.FileCountText}" /></StackPanel><Button Grid.Column="1" Content="{x:Static uitext:UiText.Close}" Command="{Binding Editor.CloseCommand}" Classes="text-action" /></Grid>
+                <Grid x:Name="MobileEditorHeading" ColumnDefinitions="56,*,56" Height="80"><Button Content="{x:Static uitext:UiText.Cancel}" Command="{Binding Editor.CloseCommand}" Background="Transparent" BorderThickness="0" Padding="0" FontSize="13" VerticalContentAlignment="Center" /><TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.FileDetails}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" /></Grid>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="EditorBody">
+                    <Button x:Name="EditorCoverButton" Click="OnEditorCoverClicked" Padding="0" HorizontalAlignment="Center" CornerRadius="16"><Grid><TextBlock Text="{x:Static uitext:UiText.AddCover}" FontSize="14" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" HorizontalAlignment="Center" /><Image x:Name="EditorCoverPreview" Stretch="UniformToFill" /></Grid></Button>
+                    <Border x:Name="EditorFields" CornerRadius="16" Padding="16" Background="{DynamicResource Musify.Brush.Background.Surface}"><StackPanel Spacing="16">
+                        <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.SongTitle}" Classes="upload-label" /><TextBox x:Name="EditorTitle" Text="{Binding Editor.Title, Mode=TwoWay}" MaxLength="200" Height="48" /></StackPanel>
+                        <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.Artists}" Classes="upload-label" /><Border Background="{DynamicResource Musify.Brush.Background.Raised}" Height="48" CornerRadius="10" Padding="24,0"><StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center"><TextBlock Text="{Binding AccountName}" FontSize="12" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBlock Text="{x:Static uitext:UiText.PlusAdd}" FontSize="13" /></StackPanel></Border></StackPanel>
+                        <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="upload-label" /><Panel Classes="upload-genres-host"><components:GenrePicker x:Name="EditorGenres" /></Panel></StackPanel>
+                        <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.ExplicitContent}" Classes="upload-label" /><Border Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="10" Padding="16,4" MinHeight="48"><Grid ColumnDefinitions="*,52" ColumnSpacing="8"><TextBlock Text="{x:Static uitext:UiText.SpecifyWhetherTheSongContainsExplicit}" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><ToggleButton x:Name="EditorExplicit" Grid.Column="1" Classes="musify-switch" IsChecked="{Binding Editor.IsExplicit, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" /></Grid></Border></StackPanel>
+                    </StackPanel></Border>
+                    <TextBlock x:Name="EditorError" Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" Text="{Binding Editor.ValidationMessage}" IsVisible="{Binding Editor.HasValidationMessage}" />
+                </StackPanel></ScrollViewer>
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <Button Content="{x:Static uitext:UiText.SaveChanges}" Click="OnSaveEditorClicked" Classes="primary-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="48" />
+                    <Button Content="{x:Static uitext:UiText.RemoveFile}" Command="{Binding RequestRemovalCommand}" CommandParameter="{Binding Editor.Draft}" Background="{DynamicResource Musify.Brush.Status.Error}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" CornerRadius="24" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="48" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="ValidationMessage" Text="{Binding ErrorMessage}" IsVisible="{Binding IsErrorVisible}" Foreground="{DynamicResource Musify.Brush.Status.Error}" Background="{DynamicResource Musify.Brush.Background.Surface}" Padding="16" TextWrapping="Wrap" VerticalAlignment="Bottom" />
+        <components:ConfirmationPanel x:Name="RemoveConfirmation" ConfirmLabel="Remove file" Message="{Binding RemovalMessage}" IsOpen="{Binding IsRemovalOpen, Mode=TwoWay}" />
+    </Grid>
+</UserControl>

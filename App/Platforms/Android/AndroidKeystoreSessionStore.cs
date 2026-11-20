@@ -11,10 +11,6 @@ using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Platforms.Android
 {
-    /// <summary>
-    /// Encrypts the session value with a non-exportable AES-256-GCM key held in the Android Keystore
-    /// (hardware-backed where the device supports it) and keeps only the ciphertext in app-private preferences.
-    /// </summary>
     public sealed class AndroidKeystoreSessionStore(ILogger<AndroidKeystoreSessionStore> logger) : ISecureSessionStore
     {
         const string KeystoreProvider = "AndroidKeyStore";
@@ -31,11 +27,11 @@ namespace Musify.Native.Platforms.Android
 
         const int TagLengthBits = 128;
 
-        static readonly object Gate = new object();
+        static readonly Lock _gate = new Lock();
 
         public ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
         {
-            lock (Gate)
+            lock (_gate)
             {
                 try
                 {
@@ -54,17 +50,16 @@ namespace Musify.Native.Platforms.Android
                         return ValueTask.FromResult<string?>(null);
                     }
 
-                    var cipher = Cipher.GetInstance(Transformation)!;
+                    var cipher = Required(Cipher.GetInstance(Transformation), "Cipher.GetInstance");
                     cipher.Init(
                         CipherMode.DecryptMode,
                         key,
                         new GCMParameterSpec(TagLengthBits, Convert.FromBase64String(ivText)));
-                    var plaintext = cipher.DoFinal(Convert.FromBase64String(ciphertextText))!;
+                    var plaintext = Required(cipher.DoFinal(Convert.FromBase64String(ciphertextText)), "Cipher.DoFinal");
                     return ValueTask.FromResult<string?>(Encoding.UTF8.GetString(plaintext));
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    // Key invalidated (lock-screen change, restore to another device) or data corrupted: the session cannot be recovered.
                     logger.LogWarning(
                         "Session store could not decrypt the stored session: {ExceptionType}",
                         exception.GetType().Name);
@@ -76,20 +71,20 @@ namespace Musify.Native.Platforms.Android
 
         public ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken)
         {
-            lock (Gate)
+            lock (_gate)
             {
                 try
                 {
-                    var key = GetKey(createIfMissing: true)!;
-                    var cipher = Cipher.GetInstance(Transformation)!;
+                    var key = Required(GetKey(createIfMissing: true), "KeyStore key creation");
+                    var cipher = Required(Cipher.GetInstance(Transformation), "Cipher.GetInstance");
                     cipher.Init(CipherMode.EncryptMode, key);
-                    var iv = cipher.GetIV()!;
-                    var ciphertext = cipher.DoFinal(Encoding.UTF8.GetBytes(value))!;
+                    var iv = Required(cipher.GetIV(), "Cipher.GetIV");
+                    var ciphertext = Required(cipher.DoFinal(Encoding.UTF8.GetBytes(value)), "Cipher.DoFinal");
 
-                    GetPreferences().Edit()!
-                        .PutString(CiphertextKey, Convert.ToBase64String(ciphertext))!
-                        .PutString(IvKey, Convert.ToBase64String(iv))!
-                        .Commit();
+                    var editor = Required(GetPreferences().Edit(), "ISharedPreferences.Edit");
+                    editor.PutString(CiphertextKey, Convert.ToBase64String(ciphertext));
+                    editor.PutString(IvKey, Convert.ToBase64String(iv));
+                    editor.Commit();
 
                     return ValueTask.FromResult(true);
                 }
@@ -106,7 +101,7 @@ namespace Musify.Native.Platforms.Android
 
         public ValueTask ClearAsync(CancellationToken cancellationToken)
         {
-            lock (Gate)
+            lock (_gate)
             {
                 Remove();
             }
@@ -119,7 +114,7 @@ namespace Musify.Native.Platforms.Android
             try
             {
                 ClearPreferences();
-                var keyStore = KeyStore.GetInstance(KeystoreProvider)!;
+                var keyStore = Required(KeyStore.GetInstance(KeystoreProvider), "KeyStore.GetInstance");
                 keyStore.Load(null);
                 if (keyStore.ContainsAlias(KeyAlias))
                 {
@@ -132,14 +127,21 @@ namespace Musify.Native.Platforms.Android
             }
         }
 
-        static void ClearPreferences() => GetPreferences().Edit()!.Clear()!.Commit();
+        static void ClearPreferences()
+        {
+            var editor = Required(GetPreferences().Edit(), "ISharedPreferences.Edit");
+            editor.Clear();
+            editor.Commit();
+        }
 
         static ISharedPreferences GetPreferences() =>
-            Application.Context.GetSharedPreferences(PreferencesName, FileCreationMode.Private)!;
+            Required(
+                Application.Context.GetSharedPreferences(PreferencesName, FileCreationMode.Private),
+                "Application.Context.GetSharedPreferences");
 
         static IKey? GetKey(bool createIfMissing)
         {
-            var keyStore = KeyStore.GetInstance(KeystoreProvider)!;
+            var keyStore = Required(KeyStore.GetInstance(KeystoreProvider), "KeyStore.GetInstance");
             keyStore.Load(null);
             if (keyStore.ContainsAlias(KeyAlias))
             {
@@ -151,15 +153,21 @@ namespace Musify.Native.Platforms.Android
                 return null;
             }
 
-            var generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, KeystoreProvider)!;
-            var spec = new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
-                .SetBlockModes(KeyProperties.BlockModeGcm)!
-                .SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)!
-                .SetKeySize(256)!
-                .Build()!;
-            generator.Init(spec);
+            var generator = Required(
+                KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, KeystoreProvider),
+                "KeyGenerator.GetInstance");
+            var builder = new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt);
+            builder.SetBlockModes(KeyProperties.BlockModeGcm);
+            builder.SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone);
+            builder.SetKeySize(256);
+            generator.Init(Required(builder.Build(), "KeyGenParameterSpec.Builder.Build"));
             return generator.GenerateKey();
         }
+
+        // Android bindings annotate some platform results as nullable. A null here means the platform broke its
+        // contract, so the operation fails with a message instead of passing null into the cipher or preferences.
+        static T Required<T>(T? value, string operation) where T : class =>
+            value ?? throw new InvalidOperationException($"Android returned no value from {operation}.");
     }
 #endif
 }

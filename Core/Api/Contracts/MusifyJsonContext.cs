@@ -11,7 +11,9 @@ using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Api.Contracts
 {
-    [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+    [JsonSourceGenerationOptions(
+        PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+        Converters = [typeof(JsonStringEnumConverter<TrackAudioStatus>), typeof(JsonStringEnumConverter<PlaylistVisibility>)])]
     [JsonSerializable(typeof(Track))]
     [JsonSerializable(typeof(Album))]
     [JsonSerializable(typeof(Playlist))]

@@ -6,10 +6,6 @@ using static Musify.Native.Core.Tests.PlayBack.PlaybackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>
-    /// Remote updates reach the coordinator through the UI dispatcher, account changes reset it, and polling and
-    /// errors are reported without starting audio.
-    /// </summary>
     public sealed class PlaybackCoordinatorDispatchTests
     {
         [Fact]
@@ -38,7 +34,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 server: null);
 
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, dispatcher.PendingCount);
             Assert.Empty(rig.Coordinator.Queue);
@@ -73,7 +69,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 dispatcher: dispatcher,
                 signedIn: true,
                 server: null);
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
             dispatcher.RunPending();
 
             rig.Authentication.SetUser(new AuthenticatedUser("second-owner", "Second"));
@@ -104,7 +100,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 server: null);
 
             var error = await Assert.ThrowsAsync<HttpRequestException>(
-                () => rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken));
+                () => rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.Empty(rig.Harness.Errors);
 

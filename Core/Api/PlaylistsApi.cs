@@ -6,8 +6,7 @@ using Musify.Native.Core.Models.Tracks;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>Playlist reads and writes, including track and album membership.</summary>
-    public sealed class PlaylistsApi
+    public sealed class PlaylistsApi : IPlaylistsApi
     {
         readonly MusifyApiHttp _http;
 

@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Tracks;
@@ -136,7 +137,7 @@ namespace Musify.Native.Core.Tests.Library
 
             var http = new HttpClient(handler);
             var session = new SessionState(authentication);
-            var store = new LibraryStore(CreateApi(http, authentication), session);
+            var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using (var loadLease = session.Capture(
                        requireSignedIn: true,
                        cancellationToken: TestContext.Current.CancellationToken))

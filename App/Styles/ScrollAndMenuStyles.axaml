@@ -1,7 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components">
-    <!-- Scrollbars are hidden everywhere; wheel, touch and keyboard scrolling keep working. -->
     <Style Selector="ScrollBar">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="IsHitTestVisible" Value="False" />
@@ -15,7 +14,6 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- Web ProfileMenu: 200 px flat dropdown surface, 40 px rows. -->
     <Style Selector="FlyoutPresenter.profile-menu">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -42,7 +40,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
 
-    <!-- Pointer cursor for every interactive control, as on the web. -->
     <Style Selector="Button:not(:disabled), ToggleButton:not(:disabled), RepeatButton:not(:disabled), CheckBox:not(:disabled), RadioButton:not(:disabled), ComboBox:not(:disabled), ComboBoxItem:not(:disabled), MenuItem:not(:disabled), Slider:not(:disabled), TabItem:not(:disabled), ListBoxItem:not(:disabled)">
         <Setter Property="Cursor" Value="Hand" />
     </Style>

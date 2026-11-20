@@ -7,10 +7,6 @@ using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Platforms.Desktop
 {
-    /// <summary>
-    /// Protects the session value with Windows DPAPI (current-user scope) and stores the blob under %LOCALAPPDATA%.
-    /// The blob can only be decrypted by the same Windows user on the same machine.
-    /// </summary>
     [SupportedOSPlatform("windows")]
     public sealed class WindowsDpapiSessionStore : ISecureSessionStore
     {
@@ -49,6 +45,7 @@ namespace Musify.Native.Platforms.Desktop
                     "Session store could not read the stored session: {ExceptionType}",
                     exception.GetType().Name);
 
+                // An unreadable session is discarded here; the cleanup must finish or every launch retries the same bad data.
                 await ClearAsync(CancellationToken.None);
 
                 return null;
@@ -60,7 +57,8 @@ namespace Musify.Native.Platforms.Desktop
             var temporaryPath = _path + ".tmp";
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+                Directory.CreateDirectory(
+                    Path.GetDirectoryName(_path) ?? throw new InvalidOperationException("The session path has no directory."));
                 var protectedBytes = ProtectedData.Protect(
                     Encoding.UTF8.GetBytes(value),
                     _entropy,

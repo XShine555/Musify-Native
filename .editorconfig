@@ -37,6 +37,13 @@ csharp_style_allow_embedded_statements_on_same_line_experimental = false:error
 dotnet_style_allow_multiple_blank_lines_experimental = false:error
 dotnet_style_allow_statement_immediately_after_block_experimental = false:error
 
+# Dependency injection registrations (enforced in review: no analyzer checks this).
+# - Register by constructor: services.AddSingleton<MusifyViewModel>(), not a factory lambda that resolves every argument.
+# - A factory lambda is only for a value the container cannot build. Name its parameter provider (never sp, s, or p)
+#   and keep the registered type inferred from the lambda result instead of repeating it in angle brackets.
+# - Names are never abbreviated to a few letters: services, provider, composition, not sp or svc.
+# - Run dotnet format whitespace and style on AppComposition.cs after every change.
+
 # Explicit comparisons (== and !=) instead of is, is not, and pattern shortcuts.
 dotnet_diagnostic.IDE0019.severity = none
 dotnet_diagnostic.IDE0020.severity = none
@@ -81,22 +88,21 @@ dotnet_diagnostic.VSTHRD103.severity = error
 dotnet_diagnostic.CA2007.severity = none
 
 # Logging: our rule asks for structured templates with named placeholders, not LoggerMessage source generators.
-# CA1848 and CA1873 would force a generated partial method for every log call (BackEnd Application/Albums/AddTrackToAlbum.cs).
+# CA1848 and CA1873 would force a generated partial method for every log call.
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
 
 # Noise for this codebase, not backed by a written rule:
-# CA1708 case-only differences (Native.Core/Localization/UiText.cs keeps ALBUM and Album copy keys apart),
-# CA1716 and CA1711 reserved words and suffixes in names (Musify.Native.Core.Shared, Musify.Application.Shared, PlayBackQueue),
-# CA1725 base parameter names (MassTransit Consume(consumeContext); "e" says less than a descriptive name),
-# CA1000 static factories on generic DTOs (BackEnd PageResponse<T>), CA1816 Dispose without finalizers (Native MainView),
-# CA1822 bindable members cannot be static (Native.Core/ViewModels/TrackViewModel.cs AlbumTitle),
-# CA1859 concrete return types instead of interfaces (Native MusifyIcon.CreateBrandBrush returns IBrush), CA1852 sealing Program.
+# CA1708 case-only differences (Core/Localization/UiText.cs keeps ALBUM and Album copy keys apart),
+# CA1716 and CA1711 reserved words and suffixes in names (Musify.Native.Core.Shared, PlayBackQueue),
+# CA1725 base parameter names (Avalonia overrides use eventArgs; "e" says less than a descriptive name),
+# CA1816 Dispose without finalizers (MainView),
+# CA1822 bindable members cannot be static (Core/ViewModels/TrackViewModel.cs AlbumTitle),
+# CA1859 concrete return types instead of interfaces (MusifyIcon.CreateBrandBrush returns IBrush), CA1852 sealing Program.
 dotnet_diagnostic.CA1708.severity = none
 dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.CA1711.severity = none
 dotnet_diagnostic.CA1725.severity = none
-dotnet_diagnostic.CA1000.severity = none
 dotnet_diagnostic.CA1816.severity = none
 dotnet_diagnostic.CA1822.severity = none
 dotnet_diagnostic.CA1859.severity = none
@@ -144,22 +150,10 @@ dotnet_naming_style.pascal_case.capitalization = pascal_case
 
 dotnet_naming_style.camel_case.capitalization = camel_case
 
-# Tests: the xUnit naming convention Method_Scenario_Result uses underscores (BackEnd Tests/Musify.Api.Tests/Authentication/CurrentUserTests.cs),
+# Tests: the xUnit naming convention Method_Scenario_Result uses underscores,
 # and constant arrays, new JsonSerializerOptions and LINQ on indexable lists are harmless in test setup code.
 [Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1869.severity = none
 dotnet_diagnostic.CA1826.severity = none
-
-# Minimal API handlers and SignalR hub methods: the method name is the endpoint name, the OpenAPI operation id and the
-# hub method name clients call (BackEnd Hosts/Musify.Api/Endpoints/AlbumEndpoints.cs GetAlbums), so no Async suffix.
-[**/Musify.Api/Endpoints/*.cs]
-dotnet_diagnostic.VSTHRD200.severity = none
-
-[**/Musify.Api/PlayBack/PlayBackHub.cs]
-dotnet_diagnostic.VSTHRD200.severity = none
-
-# EF Core migrations are generated: they keep the generator's layout and are not analyzed.
-[**/Migrations/*.cs]
-generated_code = true

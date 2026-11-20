@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Musify.Native.App;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Shell
@@ -54,8 +55,8 @@ namespace Musify.Native.Shell
             MaximizeGlyph.Data = Geometry.Parse(maximized
                 ? "M4.5,2.5 L11.5,2.5 L11.5,9.5 M2.5,4.5 L9.5,4.5 L9.5,11.5 L2.5,11.5 Z"
                 : "M2.5,2.5 L11.5,2.5 L11.5,11.5 L2.5,11.5 Z");
-            AutomationProperties.SetName(MaximizeButton, maximized ? "Restore window" : "Maximize window");
-            ToolTip.SetTip(MaximizeButton, maximized ? "Restore" : "Maximize");
+            AutomationProperties.SetName(MaximizeButton, maximized ? UiText.RestoreWindow : UiText.MaximizeWindow);
+            ToolTip.SetTip(MaximizeButton, maximized ? UiText.Restore : UiText.Maximize);
 
             TitleBar.IsVisible = WindowState != WindowState.FullScreen;
             var integrated = Bounds.Width > 1024;
@@ -94,7 +95,6 @@ namespace Musify.Native.Shell
         {
             try
             {
-                // Give listening progress a bounded opportunity to finish before the desktop lifetime ends.
                 await _view.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
             }
             finally

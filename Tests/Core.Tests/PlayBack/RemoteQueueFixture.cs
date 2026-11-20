@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Operations;
@@ -19,8 +20,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             var authentication = new TestAuthentication(new AuthenticatedUser("first-user", "User"));
             var handler = new RemoteQueueHandler();
             using var http = new HttpClient(handler);
-            var options = new MusifyApiOptions(new Uri("https://musify.test/api/"));
-            await using var client = new RemoteQueueClient(http, options, authentication);
+            var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
+            await using var client = new RemoteQueueClient(http, options, authentication, NullLogger<RemoteQueueClient>.Instance);
             handler.Handle = (_, _, _) => Task.FromResult(Respond(Create(1, deviceId: null)));
 
             await client.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);

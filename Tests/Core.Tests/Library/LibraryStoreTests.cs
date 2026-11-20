@@ -5,8 +5,8 @@ namespace Musify.Native.Core.Tests.Library
     public sealed class LibraryStoreTests(LibraryStoreFixture fixture) : IClassFixture<LibraryStoreFixture>
     {
         [Theory]
-        [InlineData("An unconfigured anonymous library publishes an empty snapshot without an API client")]
-        [InlineData("Unconfigured track write is rejected before any request")]
+        [InlineData("A signed-out library publishes an empty snapshot without calling the API")]
+        [InlineData("A signed-out track write is rejected before any request")]
         [InlineData("Complete library refresh has no section error")]
         [InlineData("Owned tracks exclude coauthored tracks with another owner")]
         [InlineData("Favorite refresh preserves the API order")]

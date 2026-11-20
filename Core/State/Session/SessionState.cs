@@ -6,9 +6,9 @@ namespace Musify.Native.Core.State.Session
 {
     public sealed class SessionState : IDisposable
     {
-        readonly object _sync = new object();
+        readonly Lock _sync = new Lock();
 
-        readonly IAuthenticationSession? _authentication;
+        readonly IAuthenticationSession _authentication;
 
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
@@ -20,18 +20,14 @@ namespace Musify.Native.Core.State.Session
 
         bool _disposed;
 
-        public SessionState(IAuthenticationSession? authentication)
+        public SessionState(IAuthenticationSession authentication)
         {
             _authentication = authentication;
             _accountScope = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-
-            if (_authentication != null)
+            _authentication.CurrentUserChanged += OnCurrentUserChanged;
+            lock (_sync)
             {
-                _authentication.CurrentUserChanged += OnCurrentUserChanged;
-                lock (_sync)
-                {
-                    _currentUser = _authentication.CurrentUser;
-                }
+                _currentUser = _authentication.CurrentUser;
             }
         }
 
@@ -62,7 +58,7 @@ namespace Musify.Native.Core.State.Session
             }
         }
 
-        public bool IsConfigured => _authentication?.IsConfigured == true;
+        public bool IsConfigured => _authentication.IsConfigured;
 
         public event Action<SessionChange>? Changed;
 
@@ -84,10 +80,7 @@ namespace Musify.Native.Core.State.Session
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication != null)
-            {
-                await _authentication.SignInAsync(transition.Token);
-            }
+            await _authentication.SignInAsync(transition.Token);
 
             transition.Token.ThrowIfCancellationRequested();
         }
@@ -95,10 +88,7 @@ namespace Musify.Native.Core.State.Session
         public async Task RestoreSessionAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication != null)
-            {
-                await _authentication.RestoreSessionAsync(transition.Token);
-            }
+            await _authentication.RestoreSessionAsync(transition.Token);
 
             transition.Token.ThrowIfCancellationRequested();
         }
@@ -106,10 +96,7 @@ namespace Musify.Native.Core.State.Session
         public async Task SignOutAsync(CancellationToken cancellationToken)
         {
             using var transition = CreateTransitionCancellation(cancellationToken);
-            if (_authentication != null)
-            {
-                await _authentication.SignOutAsync(transition.Token);
-            }
+            await _authentication.SignOutAsync(transition.Token);
 
             transition.Token.ThrowIfCancellationRequested();
         }
@@ -144,10 +131,7 @@ namespace Musify.Native.Core.State.Session
                 accountScope = _accountScope;
             }
 
-            if (_authentication != null)
-            {
-                _authentication.CurrentUserChanged -= OnCurrentUserChanged;
-            }
+            _authentication.CurrentUserChanged -= OnCurrentUserChanged;
 
             CancelAndDispose(accountScope);
             CancelAndDispose(_lifetime);
@@ -174,7 +158,7 @@ namespace Musify.Native.Core.State.Session
 
                 var previousAccountId = _currentUser?.Id;
                 previousScope = _accountScope;
-                _currentUser = _authentication?.CurrentUser;
+                _currentUser = _authentication.CurrentUser;
                 _generation = checked(_generation + 1);
                 _accountScope = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
 

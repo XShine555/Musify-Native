@@ -5,7 +5,7 @@ using Musify.Native.Core.State.Session;
 
 namespace Musify.Native.Core.State.Library
 {
-    sealed class LibraryPageLoader(MusifyApiClient api)
+    sealed class LibraryPageLoader(IMusifyApi api)
     {
         public const int PageSize = 50;
 
@@ -51,14 +51,14 @@ namespace Musify.Native.Core.State.Library
             LibraryPlaylistSummaryResult? playlistSummaries = null;
             if (playlists.Error == null)
             {
-                playlistSummaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!);
+                playlistSummaries = await LoadPlaylistSummariesAsync(lease, playlists.RequireValue());
                 lease.ThrowIfStale();
             }
 
             return new LibraryReadResult(
                 favorites.Error == null ? favorites.Value : null,
                 favorites.Error,
-                ownedTracks.Error == null ? ownedTracks.Value!.Where(track => track.OwnerUserId == userId).ToArray() : null,
+                ownedTracks.Value?.Where(track => track.OwnerUserId == userId).ToArray(),
                 ownedTracks.Error,
                 playlistSummaries?.Summaries,
                 playlistSummaries?.Errors ?? [],
@@ -85,7 +85,7 @@ namespace Musify.Native.Core.State.Library
             if (playlists.Error != null)
                 return new LibraryPlaylistReadResult(null, false, playlists.Error);
 
-            var summaries = await LoadPlaylistSummariesAsync(lease, playlists.Value!);
+            var summaries = await LoadPlaylistSummariesAsync(lease, playlists.RequireValue());
             lease.ThrowIfStale();
 
             var error = summaries.Errors.Count == 0

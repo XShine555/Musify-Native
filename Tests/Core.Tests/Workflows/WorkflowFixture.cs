@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -19,15 +21,15 @@ namespace Musify.Native.Core.Tests.Workflows
             using var http = new HttpClient(handler);
             var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             var audio = new TestPlayback();
-            var api = new MusifyApiClient(http, new MusifyApiOptions(new Uri("https://musify.test/api/")), auth);
+            var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, auth, NullLogger<MusifyApiClient>.Instance);
             var navigation = new NavigationService();
             await using var host = new MusifyTestComposition(
                 api,
                 audio,
                 auth,
                 navigation: navigation,
-                remoteQueue: null,
-                dispatcher: null);
+                remoteQueue: new LocalOnlyQueue(),
+                dispatcher: new ImmediateUiDispatcher());
             var viewModel = host.ViewModel;
             await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -50,8 +52,10 @@ namespace Musify.Native.Core.Tests.Workflows
 
             Check(navigation.CurrentRoute == NativeRoute.Library,
                 "Cancelling playlist creation still returns to the library");
-            Check(StatusLabel("Pending") == "Queued" && StatusLabel("Processing") == "Processing" &&
-                  StatusLabel("Completed") == "Processed" && StatusLabel("Failed") == "Errors",
+            Check(StatusLabel(TrackAudioStatus.Pending) == "Queued"
+                  && StatusLabel(TrackAudioStatus.Processing) == "Processing"
+                  && StatusLabel(TrackAudioStatus.Completed) == "Processed"
+                  && StatusLabel(TrackAudioStatus.Failed) == "Errors",
                 "Track processing labels preserve every API status enum");
 
             handler.FailAlbumLibrary = true;
@@ -70,7 +74,7 @@ namespace Musify.Native.Core.Tests.Workflows
             ownedTrack.IsAlbumTrackSelected = true;
             var ownedTrackCollectionChanges = 0;
             viewModel.Library.MyTracks.CollectionChanged += (_, _) => ownedTrackCollectionChanges++;
-            await viewModel.ExploreTracks[0].ToggleLikeCommand.ExecuteAsync();
+            await viewModel.ExploreTracks[0].ToggleLikeCommand.ExecuteAsync(null);
 
             Check(ownedTrackCollectionChanges == 0 && viewModel.Library.MyTracks[0].IsAlbumTrackSelected,
                 "Like-only library snapshots preserve owned-track row identity and album selection without collection resets");
@@ -80,11 +84,11 @@ namespace Musify.Native.Core.Tests.Workflows
             Check(viewModel.Library.FavoriteTracks.Count == 1, "Favorite result uses backend state");
 
             handler.RejectNextSearch = true;
-            await viewModel.Search.SearchAsync();
+            await viewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
             Check(viewModel.HasError, "A rejected search surfaces its failure");
 
-            await viewModel.Search.SearchAsync();
+            await viewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
             Check(!viewModel.HasError, "A successful retry clears the previous search failure");
 
@@ -117,11 +121,24 @@ namespace Musify.Native.Core.Tests.Workflows
 
             var delayedStream = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.StreamDelay = delayedStream.Task;
-            var playTask = viewModel.ExploreTracks[0].PlayCommand.ExecuteAsync();
+            var playTask = viewModel.ExploreTracks[0].PlayCommand.ExecuteAsync(null);
             await handler.StreamRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+            // The session change is handled on its own loop, so sign-out can return before the private playback
+            // state is cleared. The queue is only emptied by that reset, which then raises CommandsChanged.
+            var playbackReset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnCommandsChanged()
+            {
+                if (viewModel.Player.CurrentTrack == null && viewModel.Queue.Items.Count == 0)
+                    playbackReset.TrySetResult();
+            }
+
+            viewModel.Playback.CommandsChanged += OnCommandsChanged;
             await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedStream.SetResult();
             await playTask;
+            await playbackReset.Task.WaitAsync(TestContext.Current.CancellationToken);
+            viewModel.Playback.CommandsChanged -= OnCommandsChanged;
 
             Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
             Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 &&
@@ -163,15 +180,15 @@ namespace Musify.Native.Core.Tests.Workflows
             var delayedHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var accountHandler = new WorkflowRoutingHandler { ListeningHistoryDelay = delayedHistory.Task };
             using var accountHttp = new HttpClient(accountHandler);
-            var accountApi = new MusifyApiClient(accountHttp, new MusifyApiOptions(new Uri("https://musify.test/api/")), accountAuth);
+            var accountApi = new MusifyApiClient(accountHttp, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, accountAuth, NullLogger<MusifyApiClient>.Instance);
             var queuedDispatcher = new QueuedDispatcher();
             await using var accountHost = new MusifyTestComposition(
                 accountApi,
                 new TestPlayback(),
                 accountAuth,
                 dispatcher: queuedDispatcher,
-                remoteQueue: null,
-                navigation: null);
+                remoteQueue: new LocalOnlyQueue(),
+                navigation: new NavigationService());
             var accountViewModel = accountHost.ViewModel;
 
             var accountLoad = accountViewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -184,7 +201,7 @@ namespace Musify.Native.Core.Tests.Workflows
                 "Account change invalidates a successful Home response before its UI-dispatched handler runs");
         }
 
-        static string StatusLabel(string status)
+        static string StatusLabel(TrackAudioStatus status)
         {
             var track = new Track(
                 Guid.NewGuid(),
@@ -201,13 +218,8 @@ namespace Musify.Native.Core.Tests.Workflows
 
             return new TrackViewModel(
                 track,
-                _ => Task.CompletedTask,
-                _ => Task.CompletedTask,
-                isLiked: false,
-                coverUrl: null,
-                queueEntryId: null,
-                selectQueueEntry: null,
-                canSelectQueueEntry: null).AudioStatusText;
+                new InertViewModelActions(),
+                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null)).AudioStatusText;
         }
     }
 }

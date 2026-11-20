@@ -1,22 +1,19 @@
-using Musify.Native.Core.Services.Configuration;
-
 namespace Musify.Native.Core.Api
 {
-    public sealed record MusifyApiOptions(Uri BaseAddress)
+    public sealed class MusifyApiOptions
     {
-        public static MusifyApiOptions FromEnvironment()
+        public const string SectionName = "Api";
+
+        public required Uri BaseAddress { get; set; }
+
+        // Relative request paths resolve under the base address only when it ends with a slash.
+        // Runs before validation, which reports an unset or relative address.
+        public void EnsureTrailingSlash()
         {
-            var configuredAddress = NativeConfiguration.GetValue("MUSIFY_API_BASE_URL", "apiBaseUrl");
+            if (BaseAddress == null || !BaseAddress.IsAbsoluteUri)
+                return;
 
-            if (!Uri.TryCreate(configuredAddress, UriKind.Absolute, out var baseAddress) ||
-                (baseAddress.Scheme != Uri.UriSchemeHttp && baseAddress.Scheme != Uri.UriSchemeHttps) ||
-                !string.IsNullOrEmpty(baseAddress.UserInfo))
-            {
-                throw new InvalidOperationException(
-                    "Set MUSIFY_API_BASE_URL to the configured Musify API HTTP(S) base URL.");
-            }
-
-            return new MusifyApiOptions(new Uri(baseAddress.AbsoluteUri.TrimEnd('/') + "/"));
+            BaseAddress = new Uri(BaseAddress.AbsoluteUri.TrimEnd('/') + "/");
         }
     }
 }

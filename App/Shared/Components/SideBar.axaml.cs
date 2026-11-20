@@ -22,7 +22,8 @@ namespace Musify.Native.Shared.Components
             page = page switch
             {
                 NativeRoute.AlbumEditor => NativeRoute.Albums,
-                NativeRoute.Upload or NativeRoute.TrackEditor => NativeRoute.Music,
+                NativeRoute.Upload => NativeRoute.Music,
+                NativeRoute.TrackEditor => NativeRoute.Music,
                 NativeRoute.Search => NativeRoute.Explore,
                 NativeRoute.PlaylistEditor => NativeRoute.Library,
                 _ => page
@@ -32,7 +33,7 @@ namespace Musify.Native.Shared.Components
 
             foreach (var button in NavigationStack.GetVisualDescendants().OfType<Button>())
             {
-                var isActive = (button.Tag as NativeRoute?) == page;
+                var isActive = button.Tag is NativeRoute route && route == page;
                 button.Classes.Set("active", isActive);
 
                 var icon = button.GetVisualDescendants().OfType<NavigationIcon>().FirstOrDefault();

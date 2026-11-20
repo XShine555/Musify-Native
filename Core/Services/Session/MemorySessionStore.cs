@@ -1,6 +1,5 @@
 namespace Musify.Native.Core.Services.Session
 {
-    /// <summary>Store that persists nothing. Used on platforms without a supported secure store and in tests.</summary>
     public sealed class MemorySessionStore : ISecureSessionStore
     {
         string? _value;

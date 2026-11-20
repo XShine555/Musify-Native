@@ -1,0 +1,76 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Musify.Native;
+using Musify.Native.Shared.Components;
+
+namespace Musify.Native.VisualTests.Pages.Player
+{
+    static class ProgressTrackChecks
+    {
+        public static void Run(string directory)
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            var view = new MainView(fixture.Composition);
+            var window = new Window { Width = 1360, Height = 844, Content = view };
+            window.Show();
+            VisualHarness.Pump(window);
+
+            fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
+                .CompleteSynchronously();
+            VisualHarness.Pump(window);
+            var slider = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<PlayBackRange>("ProgressSlider")!;
+
+            Report("rest", slider);
+            var left = slider.TranslatePoint(new Point(slider.Bounds.Width * 0.3, slider.Bounds.Height / 2), window)!.Value;
+            var right = slider.TranslatePoint(
+                new Point(slider.Bounds.Width * 0.8, slider.Bounds.Height / 2),
+                window)!.Value;
+            window.MouseMove(left);
+            VisualHarness.Pump(window);
+            Report("hover-left", slider);
+            window.MouseMove(right);
+            VisualHarness.Pump(window);
+            Report("hover-right", slider);
+            window.MouseDown(right, MouseButton.Left);
+            VisualHarness.Pump(window);
+            Report("pressed", slider);
+            window.MouseUp(right, MouseButton.Left);
+            VisualHarness.Pump(window);
+            Report("released", slider);
+
+            Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+            VisualHarness.Pump(window);
+            Report("light", slider);
+            Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            VisualHarness.Pump(window);
+            Report("dark-again", slider);
+
+            view.FindControl<PlayerBar>("PlayerBar")!.IsEnabled = false;
+            VisualHarness.Pump(window);
+            Report("disabled", slider);
+            VisualHarness.Capture(window, directory, "native-progress-track");
+            window.Close();
+            view.DisposeAsync().CompleteSynchronously();
+        }
+
+        sealed record RepeatButtonPart(double Width, string Fill);
+
+        static void Report(string state, PlayBackRange slider)
+        {
+            var parts = slider.GetVisualDescendants().OfType<RepeatButton>()
+                .Select(button => new RepeatButtonPart(
+                    button.Bounds.Width,
+                    (button.GetVisualDescendants().OfType<Border>().FirstOrDefault()?.Background as ISolidColorBrush)
+                        ?.Color.ToString() ?? "none"))
+                .ToArray();
+            Console.WriteLine($"{state}: value={slider.Value:0.0}/{slider.Maximum:0.0} enabled={slider.IsEnabled} " +
+                              string.Join(" | ", parts.Select(part => $"w={part.Width:0} fill={part.Fill}")));
+        }
+    }
+}

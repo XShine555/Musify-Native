@@ -6,8 +6,7 @@ using Musify.Native.Core.Models.Tracks;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>Track search and catalog reads, track metadata edits, streams, and genres.</summary>
-    public sealed class TracksApi
+    public sealed class TracksApi : ITracksApi
     {
         readonly MusifyApiHttp _http;
 

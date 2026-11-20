@@ -103,7 +103,6 @@ namespace Musify.Native.Core.Tests.Navigation
             navigation.Navigate(NativeRoute.Queue, recordHistory: true);
             navigation.Navigate(editor, recordHistory: true);
 
-            // Editor dismissal is an explicit route request; return to the queue before testing its back action.
             navigation.Navigate(NativeRoute.Queue, recordHistory: false);
 
             Assert.True(navigation.GoBack() && navigation.CurrentRoute == NativeRoute.Music,

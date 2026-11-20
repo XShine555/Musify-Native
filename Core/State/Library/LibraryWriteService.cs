@@ -6,11 +6,11 @@ namespace Musify.Native.Core.State.Library
 {
     public abstract class LibraryWriteService
     {
-        readonly MusifyApiClient? _api;
+        readonly IMusifyApi _api;
 
         readonly SessionState _session;
 
-        protected LibraryWriteService(MusifyApiClient? api, SessionState session, LibraryStore library)
+        protected LibraryWriteService(IMusifyApi api, SessionState session, LibraryStore library)
         {
             _api = api;
             _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -19,8 +19,7 @@ namespace Musify.Native.Core.State.Library
 
         protected LibraryStore Library { get; }
 
-        protected MusifyApiClient Api =>
-            _api ?? throw new InvalidOperationException("Musify service configuration is missing.");
+        protected IMusifyApi Api => _api;
 
         protected void EnsureWriteLease(SessionLease lease)
         {
@@ -28,8 +27,6 @@ namespace Musify.Native.Core.State.Library
             lease.ThrowIfStale();
             if (!ReferenceEquals(lease.Owner, _session))
                 throw new InvalidOperationException("The session lease belongs to a different SessionState.");
-            if (_api == null)
-                throw new InvalidOperationException("Musify service configuration is missing.");
             if (string.IsNullOrWhiteSpace(lease.UserId))
                 throw new InvalidOperationException("Sign in to use this feature.");
             lease.ThrowIfStale();

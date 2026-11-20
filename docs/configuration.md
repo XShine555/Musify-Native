@@ -1,26 +1,26 @@
 # Configuration
 
-Settings come from environment variables or an embedded `Musify.Settings.json`. Environment variables win. The app never chooses a service host or client registration: an empty value is unconfigured.
+Settings use the standard .NET configuration system with two layers: the embedded `Musify.Settings.json`, then environment variables with the `MUSIFY_` prefix, which win. Nested keys use a double underscore, so `Api:BaseAddress` is `MUSIFY_Api__BaseAddress`. The app never chooses a service host or client registration: an unset value is unconfigured.
 
 ```json
 {
-  "apiBaseUrl": "",
-  "oidcIssuer": "",
-  "oidcClientId": "",
-  "oidcRedirectUri": "",
-  "oidcScope": ""
+  "Api": { "BaseAddress": null },
+  "Auth": { "Issuer": null, "ClientId": null, "RedirectUri": null }
 }
 ```
 
+Each section binds to an options class (`MusifyApiOptions`, `NativeAuthOptions`) with a `SectionName` and an `IValidateOptions<T>` validator, the same shape as the backend. The values are validated once when the app starts, and consumers inject the options class and not `IOptions<T>`. Validators are written by hand and binding uses the configuration source generator, because the desktop build is published with Native AOT.
+
 ## API
 
-- `MUSIFY_API_BASE_URL` (or `apiBaseUrl`): the deployment's API base URL. Desktop builds set it in the launch environment, Android builds in the embedded settings.
-- A missing URL disables API requests, writes a developer diagnostic and leaves the anonymous Home available.
+- `Api:BaseAddress` (`MUSIFY_Api__BaseAddress`): the deployment's API base URL, an absolute HTTP(S) URL without user info. Desktop builds set it in the launch environment, Android builds in the embedded settings.
+- A missing or invalid value shows the setup screen with the reason. Nothing else starts until it is fixed.
 - Use an HTTPS API and issuer on devices. The default Android network policy does not allow cleartext traffic.
 
 ## Sign-in (optional)
 
-- `MUSIFY_OIDC_ISSUER`, `MUSIFY_OIDC_CLIENT_ID`, `MUSIFY_OIDC_REDIRECT_URI`, and optionally `MUSIFY_OIDC_SCOPE` (default `openid profile email offline_access`). Add the backend audience with `urn:zitadel:iam:org:project:id:<api-project-id>:aud`.
+- The `Auth` section is optional. With no value in it the app runs anonymously and sign-in is unavailable. Once any value is set, `Auth:Issuer`, `Auth:ClientId` and `Auth:RedirectUri` are all required, and a mistake shows the setup screen with the reason.
+- `MUSIFY_Auth__Issuer`, `MUSIFY_Auth__ClientId`, `MUSIFY_Auth__RedirectUri`, and optionally `MUSIFY_Auth__Scope` (default `openid profile email offline_access`). Add the backend audience with `urn:zitadel:iam:org:project:id:<api-project-id>:aud`.
 - Register a public native OIDC client with PKCE. Never embed the WebApp client secret or session secret.
 - The redirect URI must be registered with the identity provider. Desktop uses an HTTP loopback redirect on a fixed port (`http://127.0.0.1:17453/callback`) and opens the system browser. Android uses `com.musify.app://oauth/callback`, which must match the activity intent filter and is forwarded to `AuthenticationService.HandleCallback`.
 - The access token stays in memory. The refresh token is persisted in an OS-protected store: Android Keystore (AES-256-GCM), Windows DPAPI (`%LOCALAPPDATA%\Musify\session.bin`), macOS login Keychain, Linux Secret Service through libsecret. Without the library or keyring the session stays in memory and is never written unprotected. The macOS and Linux stores have only been compiled, not run.
@@ -28,8 +28,8 @@ Settings come from environment variables or an embedded `Musify.Settings.json`. 
 
 ## Local development with Docker in WSL
 
-- Copy `App/Properties/launchSettings.example.json` to the ignored `App/Properties/launchSettings.json` and fill in the public Native client id and the API project id from the local ZITADEL registration. Run `dotnet run -f net10.0 --launch-profile Musify.Local`. No client secret is needed. Keep WSL running.
-- `MUSIFY_OIDC_ALLOW_INSECURE_HTTP=true` permits the local HTTP issuer. It is off by default, does not bypass certificate validation or callback checks, and must not be used in deployed environments.
+- Copy `App/Properties/launchSettings.example.json` to the ignored `App/Properties/launchSettings.json` and fill in the public Native client id and the API project id from the local ZITADEL registration. Run `dotnet run -f net10.0 --launch-profile Run`. No client secret is needed. Keep WSL running.
+- `MUSIFY_Auth__AllowInsecureHttp=true` permits the local HTTP issuer. It is off by default, does not bypass certificate validation or callback checks, and must not be used in deployed environments.
 - A Windows user environment variable applies only to newly launched processes; the launch profile also works from an existing terminal. Device builds need their own reachable HTTPS configuration.
 
 ## Playback

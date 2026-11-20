@@ -4,7 +4,6 @@ using Musify.Native.Core.Services.Authentication;
 
 namespace Musify.Native.Core.Auth
 {
-    /// <summary>One authorization request: the anti-forgery state and the PKCE verifier and challenge (RFC 7636, S256).</summary>
     sealed record PkceRequest(string State, string CodeVerifier, string CodeChallenge)
     {
         public static PkceRequest Create()

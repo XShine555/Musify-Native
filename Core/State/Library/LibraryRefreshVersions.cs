@@ -11,9 +11,9 @@ namespace Musify.Native.Core.State.Library
         long _albums;
 
         public LibraryRefreshRequest BeginFull() =>
-            new(++_ownedTracks, ++_favorites, ++_playlists, ++_albums);
+            new LibraryRefreshRequest(++_ownedTracks, ++_favorites, ++_playlists, ++_albums);
 
-        public LibraryRefreshRequest BeginPlaylists() => new(-1, -1, ++_playlists, -1);
+        public LibraryRefreshRequest BeginPlaylists() => new LibraryRefreshRequest(-1, -1, ++_playlists, -1);
 
         public void InvalidateOwnedTracks() => _ownedTracks++;
 

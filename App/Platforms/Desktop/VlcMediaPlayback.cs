@@ -8,7 +8,6 @@ using Musify.Native.Core.PlayBack;
 
 namespace Musify.Native.Platforms.Desktop
 {
-    /// <summary>Audio-only LibVLC playback, including the gateway's HLS streams.</summary>
     public sealed class VlcMediaPlayback : IMediaPlayback
     {
         LibVLC? _library;
@@ -45,37 +44,39 @@ namespace Musify.Native.Platforms.Desktop
                 throw new ArgumentException("A valid HTTP media URL is required.", nameof(streamUri));
             }
 
-            EnsurePlayer();
-            _player!.Stop();
+            var (library, player) = EnsurePlayer();
+            player.Stop();
             _pendingSeekSeconds = null;
             _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
 
-            using var media = new Media(_library!, streamUri);
+            using var media = new Media(library, streamUri);
             media.AddOption(":no-video");
-            if (!_player.Play(media))
+            if (!player.Play(media))
             {
                 throw new InvalidOperationException("The audio stream could not be opened.");
             }
 
-            _player.Volume = (int)(_volume * 100);
+            player.Volume = (int)(_volume * 100);
             _timer.Start();
             return Task.CompletedTask;
         }
 
-        void EnsurePlayer()
+        (LibVLC Library, MediaPlayer Player) EnsurePlayer()
         {
-            if (_player != null)
+            if (_library != null && _player != null)
             {
-                return;
+                return (_library, _player);
             }
 
             LibVLCSharp.Shared.Core.Initialize();
-            _library = new LibVLC("--no-video", "--quiet");
-            _player = new MediaPlayer(_library);
-            _player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
-            _player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
+            var library = new LibVLC("--no-video", "--quiet");
+            var player = new MediaPlayer(library);
+            _library = library;
+            _player = player;
+            player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
+            player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
 
-            _player.EndReached += (_, _) => Dispatcher.UIThread.Post(() =>
+            player.EndReached += (_, _) => Dispatcher.UIThread.Post(() =>
             {
                 if (_disposed)
                     return;
@@ -85,7 +86,7 @@ namespace Musify.Native.Platforms.Desktop
                 Ended?.Invoke();
             });
 
-            _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() =>
+            player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() =>
             {
                 if (_disposed)
                     return;
@@ -93,6 +94,8 @@ namespace Musify.Native.Platforms.Desktop
                 _timer.Stop();
                 StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.NoSePudoReproducirElAudio));
             });
+
+            return (library, player);
         }
 
         public void Pause()

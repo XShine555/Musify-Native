@@ -6,7 +6,6 @@ using Musify.Native;
 
 namespace Musify.Native.VisualTests.Shell
 {
-    /// <summary>Reports, per page, whether a ScrollViewer has more content than its viewport.</summary>
     static class ScrollExtentChecks
     {
         public static void Run(VisualState state)
@@ -27,7 +26,7 @@ namespace Musify.Native.VisualTests.Shell
                     foreach (var scroll in host.GetVisualDescendants().OfType<ScrollViewer>())
                         Console.WriteLine($"{state} {page} {width}: extent={scroll.Extent.Height:0.#} viewport={scroll.Viewport.Height:0.#} overflow={scroll.Extent.Height - scroll.Viewport.Height:0.#} name={scroll.Name}");
 
-                    var home = host.Content as Musify.Native.Features.Home.HomePage;
+                    var home = host.Content as Musify.Native.Pages.Home.HomePage;
                     var content = home?.FindControl<StackPanel>("PageContent");
                     if (content != null)
                         foreach (var child in content.Children)

@@ -8,13 +8,13 @@ using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Features.Albums;
-using Musify.Native.Features.Collections;
-using Musify.Native.Features.Editors;
-using Musify.Native.Features.Favorites;
-using Musify.Native.Features.Library;
-using Musify.Native.Features.Music;
-using Musify.Native.Features.Search;
+using Musify.Native.Pages.Albums;
+using Musify.Native.Pages.Collections;
+using Musify.Native.Pages.Editors;
+using Musify.Native.Pages.Favorites;
+using Musify.Native.Pages.Library;
+using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Search;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Controls

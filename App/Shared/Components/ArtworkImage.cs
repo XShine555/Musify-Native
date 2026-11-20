@@ -1,20 +1,18 @@
-using System.Net.Http;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Musify.Native.Services;
 
 namespace Musify.Native.Shared.Components
 {
-    /// <summary>Loads catalog artwork without blocking layout or retaining unbounded image caches.</summary>
     public sealed class ArtworkImage : Control
     {
-        const int MaximumArtworkBytes = 8 * 1024 * 1024;
-
-        static readonly HttpClient _client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-
         public static readonly StyledProperty<string?> AddressProperty =
             AvaloniaProperty.Register<ArtworkImage, string?>(nameof(Address));
+
+        public static readonly AttachedProperty<ArtworkLoader?> LoaderProperty =
+            AvaloniaProperty.RegisterAttached<ArtworkImage, Control, ArtworkLoader?>("Loader", inherits: true);
 
         public static readonly StyledProperty<string> CoverKindProperty =
             AvaloniaProperty.Register<ArtworkImage, string>(nameof(CoverKind), "Song");
@@ -23,6 +21,10 @@ namespace Musify.Native.Shared.Components
             AvaloniaProperty.Register<ArtworkImage, IBrush?>(nameof(PlaceholderForeground), Brushes.White);
 
         CancellationTokenSource? _request;
+
+        string? _requestedAddress;
+
+        bool _isAttached;
 
         Bitmap? _bitmap;
 
@@ -55,6 +57,10 @@ namespace Musify.Native.Shared.Components
             get => GetValue(PlaceholderForegroundProperty);
             set => SetValue(PlaceholderForegroundProperty, value);
         }
+
+        public static ArtworkLoader? GetLoader(Control control) => control.GetValue(LoaderProperty);
+
+        public static void SetLoader(Control control, ArtworkLoader? loader) => control.SetValue(LoaderProperty, loader);
 
         static ArtworkImage() => AffectsRender<ArtworkImage>(CoverKindProperty, PlaceholderForegroundProperty);
 
@@ -93,92 +99,74 @@ namespace Musify.Native.Shared.Components
         {
             base.OnPropertyChanged(change);
 
-            if (change.Property == AddressProperty)
-            {
-                _ = LoadArtworkAsync(Address);
-            }
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
-        {
-            base.OnDetachedFromVisualTree(eventArgs);
-
-            _request?.Cancel();
-            Source = null;
-            _bitmap?.Dispose();
-            _bitmap = null;
+            if (change.Property == AddressProperty || change.Property == LoaderProperty)
+                StartLoad();
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
         {
             base.OnAttachedToVisualTree(eventArgs);
 
-            _ = LoadArtworkAsync(Address);
+            _isAttached = true;
+            StartLoad();
         }
 
-        async Task LoadArtworkAsync(string? address)
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
         {
-            _request?.Cancel();
-            _request?.Dispose();
+            base.OnDetachedFromVisualTree(eventArgs);
+
+            _isAttached = false;
+            ReleaseArtwork();
+        }
+
+        void StartLoad()
+        {
+            if (!_isAttached)
+                return;
+
+            var address = Address;
+            if (_request != null && _requestedAddress == address)
+                return;
+
+            ReleaseArtwork();
+            _requestedAddress = address;
+
+            var loader = GetValue(LoaderProperty);
+            if (loader == null || string.IsNullOrWhiteSpace(address))
+                return;
+
             var request = new CancellationTokenSource();
-            var cancellationToken = request.Token;
             _request = request;
+            loader.Load(address, bitmap => ShowArtwork(request, bitmap), request.Token);
+        }
+
+        void ShowArtwork(CancellationTokenSource request, Bitmap bitmap)
+        {
+            if (!ReferenceEquals(request, _request))
+            {
+                bitmap.Dispose();
+                return;
+            }
+
+            _bitmap = bitmap;
+            Source = bitmap;
+        }
+
+        void ReleaseArtwork()
+        {
+            var request = _request;
+            _request = null;
+            _requestedAddress = null;
+
+            if (request != null)
+            {
+                request.Cancel();
+                request.Dispose();
+            }
 
             Source = null;
             _bitmap?.Dispose();
             _bitmap = null;
-
-            if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)
-                || (uri.Scheme != "http" && uri.Scheme != "https")
-                || uri.UserInfo.Length > 0)
-            {
-                return;
-            }
-
-            try
-            {
-                using var response = await _client.GetAsync(
-                    uri,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken);
-                response.EnsureSuccessStatusCode();
-                if (response.Content.Headers.ContentLength > MaximumArtworkBytes)
-                    return;
-
-                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-                using var buffer = new MemoryStream();
-                var bytes = new byte[16384];
-
-                int read;
-                while ((read = await stream.ReadAsync(bytes, cancellationToken)) > 0)
-                {
-                    if (buffer.Length + read > MaximumArtworkBytes)
-                        return;
-                    await buffer.WriteAsync(bytes.AsMemory(0, read), cancellationToken);
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
-                buffer.Position = 0;
-                var bitmap = Bitmap.DecodeToWidth(buffer, 512);
-
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    bitmap.Dispose();
-                    return;
-                }
-
-                _bitmap = bitmap;
-                Source = bitmap;
-            }
-            catch (Exception error)
-                when (error is HttpRequestException
-                    || error is OperationCanceledException
-                    || error is ArgumentException
-                    || error is IOException
-                    || error is NotSupportedException)
-            {
-                // Covers are optional. Keep the surrounding catalog placeholder on failure.
-            }
         }
     }
 }

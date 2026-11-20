@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
@@ -16,17 +17,17 @@ namespace Musify.Native.Core.Tests.Library
     {
         protected override async Task RunAsync()
         {
-            await CheckUnconfiguredFallbackAsync();
+            await CheckSignedOutFallbackAsync();
             await CheckSectionsAndLikesAsync();
             await CheckLikeDuringFullRefreshAsync();
             await CheckDelayedResponseAfterAccountChangeAsync();
         }
 
-        async Task CheckUnconfiguredFallbackAsync()
+        async Task CheckSignedOutFallbackAsync()
         {
             var authentication = new TestAuthentication(null);
             using var session = new SessionState(authentication);
-            using var store = new LibraryStore(null, session);
+            using var store = new LibraryStore(UnreachableMusifyApi.Create(), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
                 cancellationToken: TestContext.Current.CancellationToken,
                 requireSignedIn: false);
@@ -34,21 +35,21 @@ namespace Musify.Native.Core.Tests.Library
 
             Check(error == null && store.Snapshot.IsLoaded && store.Snapshot.AccountId == null &&
                   store.Snapshot.OwnedTracks.Count == 0 && store.Snapshot.FavoriteTracks.Count == 0,
-                "An unconfigured anonymous library publishes an empty snapshot without an API client");
+                "A signed-out library publishes an empty snapshot without calling the API");
 
-            var tracks = new TrackLibraryService(null, session, store);
+            var tracks = new TrackLibraryService(UnreachableMusifyApi.Create(), session, store);
             var rejected = false;
             try
             {
                 await tracks.DeleteAsync(lease, Guid.Empty);
             }
             catch (InvalidOperationException exception)
-                when (exception.Message.Contains("configuration is missing", StringComparison.Ordinal))
+                when (exception.Message.Contains("Sign in to use this feature.", StringComparison.Ordinal))
             {
                 rejected = true;
             }
 
-            Check(rejected, "Unconfigured track write is rejected before any request");
+            Check(rejected, "A signed-out track write is rejected before any request");
         }
 
         async Task CheckSectionsAndLikesAsync()
@@ -99,7 +100,7 @@ namespace Musify.Native.Core.Tests.Library
 
             using var http = new HttpClient(handler);
             using var session = new SessionState(authentication);
-            using var store = new LibraryStore(CreateApi(http, authentication), session);
+            using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -205,7 +206,7 @@ namespace Musify.Native.Core.Tests.Library
 
             using var http = new HttpClient(handler);
             using var session = new SessionState(authentication);
-            using var store = new LibraryStore(CreateApi(http, authentication), session);
+            using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -254,7 +255,7 @@ namespace Musify.Native.Core.Tests.Library
 
             using var http = new HttpClient(handler);
             using var session = new SessionState(authentication);
-            using var store = new LibraryStore(CreateApi(http, authentication), session);
+            using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);

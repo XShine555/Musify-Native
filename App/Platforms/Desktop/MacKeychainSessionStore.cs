@@ -7,10 +7,6 @@ using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Platforms.Desktop
 {
-    /// <summary>
-    /// Stores the session value as a generic password in the macOS login Keychain, readable only while the device is unlocked
-    /// and never migrated to another device. Uses Security.framework directly so the secret never appears on a command line.
-    /// </summary>
     [SupportedOSPlatform("macos")]
     public sealed class MacKeychainSessionStore(ILogger<MacKeychainSessionStore> logger) : ISecureSessionStore
     {
@@ -35,6 +31,7 @@ namespace Musify.Native.Platforms.Desktop
             await _gate.WaitAsync(cancellationToken);
             try
             {
+                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(Read, cancellationToken);
             }
             finally
@@ -48,6 +45,7 @@ namespace Musify.Native.Platforms.Desktop
             await _gate.WaitAsync(cancellationToken);
             try
             {
+                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(() => Write(value), cancellationToken);
             }
             finally
@@ -61,6 +59,7 @@ namespace Musify.Native.Platforms.Desktop
             await _gate.WaitAsync(cancellationToken);
             try
             {
+                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 await Task.Run(Delete, cancellationToken);
             }
             finally
@@ -219,22 +218,18 @@ namespace Musify.Native.Platforms.Desktop
             IntPtr Service, IntPtr Account, IntPtr ValueData, IntPtr ReturnData, IntPtr MatchLimit, IntPtr MatchLimitOne,
             IntPtr Accessible, IntPtr AccessibleWhenUnlockedThisDeviceOnly)
         {
-            static KeychainConstants? _cached;
+            static readonly Lazy<KeychainConstants> _cached = new Lazy<KeychainConstants>(LoadConstants);
 
-            public static KeychainConstants Load()
+            public static KeychainConstants Load() => _cached.Value;
+
+            static KeychainConstants LoadConstants()
             {
-                if (_cached != null)
-                {
-                    return _cached;
-                }
-
                 var coreFoundation = NativeLibrary.Load(CoreFoundationPath);
                 var security = NativeLibrary.Load(SecurityPath);
 
-                // The framework constants are exported pointer variables; the callback tables are passed by address.
                 IntPtr Value(IntPtr library, string name) => Marshal.ReadIntPtr(NativeLibrary.GetExport(library, name));
 
-                return _cached = new KeychainConstants(
+                return new KeychainConstants(
                     NativeLibrary.GetExport(coreFoundation, "kCFTypeDictionaryKeyCallBacks"),
                     NativeLibrary.GetExport(coreFoundation, "kCFTypeDictionaryValueCallBacks"),
                     Value(coreFoundation, "kCFBooleanTrue"),

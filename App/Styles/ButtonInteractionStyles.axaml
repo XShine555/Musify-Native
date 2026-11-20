@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
         <Thickness x:Key="Musify.FocusRing.Thickness">2</Thickness>
-        <!-- Focus adorners are shown by Avalonia for keyboard navigation, not pointer focus. -->
         <FocusAdornerTemplate x:Key="Musify.FocusAdorner">
             <Border BorderBrush="{DynamicResource Musify.Brush.Accent.Primary}"
                     BorderThickness="{DynamicResource Musify.FocusRing.Thickness}"
@@ -51,8 +50,6 @@
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>
 
-    <!-- Fluent templates animate their state presenters. These controls have no matching
-         WebApp hover or pressed treatment, so keep their presenters bound to the owner. -->
     <Style Selector="Button.primary-action:pointerover /template/ ContentPresenter, Button.primary-action:pressed /template/ ContentPresenter,
                     Button.secondary-action:pointerover /template/ ContentPresenter, Button.secondary-action:pressed /template/ ContentPresenter,
                     Button.icon-button:pointerover /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter,
@@ -76,7 +73,6 @@
         <Setter Property="Transitions" Value="{x:Null}" />
     </Style>
 
-    <!-- Disabled buttons remain inert but retain their authored colors in the WebApp. -->
     <Style Selector="Button.primary-action:disabled /template/ ContentPresenter, Button.secondary-action:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
         <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />

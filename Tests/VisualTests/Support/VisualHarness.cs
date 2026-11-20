@@ -83,6 +83,15 @@ namespace Musify.Native.VisualTests.Support
             Dispatcher.UIThread.RunJobs();
         }
 
+        // Raising Click alone does not run a Command, so the harness runs the bound command the way a click does.
+        internal static void Click(Button button)
+        {
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            if (button.Command?.CanExecute(button.CommandParameter) == true)
+                button.Command.Execute(button.CommandParameter);
+        }
+
         internal static void Capture(Window window, string directory, string name)
         {
             window.FocusManager?.Focus(null, NavigationMethod.Unspecified, KeyModifiers.None);

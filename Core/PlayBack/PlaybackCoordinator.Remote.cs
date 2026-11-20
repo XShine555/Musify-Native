@@ -10,7 +10,7 @@ namespace Musify.Native.Core.PlayBack
     {
         public async Task StartRemotePlaybackAsync(PlaybackContext context, PlaybackStart start)
         {
-            if (_remoteQueue == null)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             var activeDeviceId = _remoteQueue.Snapshot?.State.ActiveDeviceId;
@@ -41,12 +41,12 @@ namespace Musify.Native.Core.PlayBack
                 }
 
                 await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
         public async Task TakeOverPlaybackAsync()
         {
-            if (_remoteQueue == null)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -62,12 +62,12 @@ namespace Musify.Native.Core.PlayBack
 
                 if (_remoteQueue.OwnsPlayback)
                     await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: false, token);
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
         public async Task SelectRemoteQueueEntryAsync(Guid entryId)
         {
-            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback)
+            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayback)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -82,14 +82,14 @@ namespace Musify.Native.Core.PlayBack
                 ApplyRemoteSnapshot(snapshot);
 
                 await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
         public async Task RemoveQueueEntryAsync(TrackViewModel track)
         {
             var entryId = track.QueueEntryId;
 
-            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback || entryId == null)
+            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayback || entryId == null)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -107,12 +107,12 @@ namespace Musify.Native.Core.PlayBack
 
                 if (snapshot.State.CurrentEntryId != previousCurrent)
                     await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
         public async Task MoveQueueEntryAsync(QueueEntryMoveRequest request)
         {
-            if (_remoteQueue == null || !_remoteQueue.OwnsPlayback)
+            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayback)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -126,12 +126,12 @@ namespace Musify.Native.Core.PlayBack
 
                 if (snapshot != null)
                     ApplyRemoteSnapshot(snapshot);
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
         public void StartRemotePolling(CancellationToken cancellationToken)
         {
-            if (_remoteQueue == null)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             _remotePollingCancellation?.Cancel();
@@ -182,7 +182,7 @@ namespace Musify.Native.Core.PlayBack
             {
                 _preparedPlaybackEntryId = null;
                 _playback.Stop();
-                _listenTracker?.Interrupt();
+                _listenTracker.Interrupt();
                 return;
             }
 
@@ -213,7 +213,7 @@ namespace Musify.Native.Core.PlayBack
             PlaybackOperation operation,
             CancellationToken cancellationToken)
         {
-            if (_remoteQueue == null)
+            if (!_remoteQueue.IsRemoteSession)
                 return false;
 
             if (await _remoteQueue.ExecuteAsync(operation, cancellationToken))

@@ -8,7 +8,6 @@ using static Musify.Native.Core.Tests.PlayBack.PlaybackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>Remote queue ownership: restoring another device's queue, takeover, starting, and command conflicts.</summary>
     public sealed class PlaybackCoordinatorRemoteTests
     {
         static readonly Guid _otherDevice = Guid.Parse("0d000000-0000-0000-0000-000000000001");
@@ -38,7 +37,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 dispatcher: null,
                 server: null);
 
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             var coordinator = rig.Coordinator;
             Assert.Equal(new[] { TrackId(1), TrackId(2) }, coordinator.CurrentQueue.Select(track => track.Id).ToArray());
@@ -76,7 +75,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 dispatcher: null,
                 server: null);
 
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(42, rig.Coordinator.PositionSeconds);
         }
@@ -105,7 +104,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             rig.Coordinator.ApplyRemoteSnapshot(
                 Create(
@@ -186,7 +185,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                         repeat: PlaybackRepeatMode.Off));
             };
 
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.TakeOverPlaybackAsync();
 
@@ -236,7 +235,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                         repeat: PlaybackRepeatMode.Off));
             };
 
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.TakeOverPlaybackAsync();
 
@@ -277,7 +276,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            await rig.Remote!.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             await rig.Coordinator.StartRemotePlaybackAsync(
                 new TrackPlaybackContext(TrackId(1)),
@@ -332,7 +331,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = (request, _, _) =>
             {
                 if (request.Method == HttpMethod.Get)
@@ -371,7 +370,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = async (request, _, token) =>
             {
                 if (request.Method == HttpMethod.Get)
@@ -420,7 +419,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = async (request, _, token) =>
             {
                 if (request.Method == HttpMethod.Get)
@@ -469,7 +468,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = async (request, _, token) =>
             {
                 if (request.Method == HttpMethod.Get)
@@ -520,7 +519,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = async (request, _, token) =>
             {
                 if (request.Method == HttpMethod.Get)
@@ -569,7 +568,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 dispatcher: null,
                 server: null);
-            var me = rig.Remote!.DeviceId;
+            var me = rig.Remote.DeviceId;
             handler.Handle = async (request, _, token) =>
             {
                 if (request.Method == HttpMethod.Get)

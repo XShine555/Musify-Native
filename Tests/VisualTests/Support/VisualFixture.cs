@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.App;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Features.Home;
-using Musify.Native.Core.Features.Profile;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.PlayBack;
@@ -12,6 +12,8 @@ using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Pages.Home;
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Session;
@@ -40,15 +42,15 @@ namespace Musify.Native.VisualTests.Support
             _playback = new FixturePlayback();
             _handler = new FixtureApiHandler(isFilled);
             _httpClient = new HttpClient(_handler);
-            var options = new MusifyApiOptions(new Uri("http://127.0.0.1:1/api/"));
-            var api = new MusifyApiClient(_httpClient, options, authentication);
+            var options = new MusifyApiOptions { BaseAddress = new Uri("http://127.0.0.1:1/api/") };
+            var api = new MusifyApiClient(_httpClient, options, authentication, NullLogger<MusifyApiClient>.Instance);
             var navigation = new NavigationService();
             var dispatcher = new AvaloniaUiDispatcher();
             Composition = AppComposition.CreateForTesting(
                 api,
                 _playback,
                 authentication,
-                null,
+                new LocalOnlyQueue(),
                 _httpClient,
                 navigation,
                 dispatcher);
@@ -141,7 +143,10 @@ namespace Musify.Native.VisualTests.Support
                 .Select((name, index) => TrackOf(701 + index, name, "Marina Solís", 0))
                 .ToArray();
 
-            static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                Converters = { new JsonStringEnumConverter() }
+            };
 
             static readonly SearchSong[] _searchSongs =
             [
@@ -522,7 +527,16 @@ namespace Musify.Native.VisualTests.Support
                     ["Alternative rock"],
                     ["Pop"]
                 ];
-                string[] statuses = ["Completed", "Completed", "Pending", "Failed", "Completed", "Pending", "Completed"];
+                TrackAudioStatus[] statuses =
+                [
+                    TrackAudioStatus.Completed,
+                    TrackAudioStatus.Completed,
+                    TrackAudioStatus.Pending,
+                    TrackAudioStatus.Failed,
+                    TrackAudioStatus.Completed,
+                    TrackAudioStatus.Pending,
+                    TrackAudioStatus.Completed
+                ];
                 var userTracks = _libraryTracks
                     .Select((track, index) => track with { AudioStatus = statuses[index], Tags = tags[index] })
                     .Concat([TrackOf(999, "Raging Wolf", "ZITADEL Admin", 166)])
@@ -616,7 +630,7 @@ namespace Musify.Native.VisualTests.Support
                 GuidFor(id),
                 title,
                 artist,
-                "Completed",
+                TrackAudioStatus.Completed,
                 duration,
                 7,
                 _fixtureDate.UtcDateTime,
@@ -632,7 +646,7 @@ namespace Musify.Native.VisualTests.Support
                 null,
                 null,
                 null,
-                id == 201 ? "Private" : "Public",
+                id == 201 ? PlaylistVisibility.Private : PlaylistVisibility.Public,
                 _fixtureDate.UtcDateTime,
                 _fixtureDate.UtcDateTime,
                 Array.Empty<Guid>());

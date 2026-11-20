@@ -6,8 +6,6 @@
              x:Class="Musify.Native.Shared.Components.SongTableRow"
              x:Name="RowRoot"
              x:DataType="vm:TrackViewModel">
-    <!-- The web renders favorites, playlists and mixes with one SongTable component, so every size, spacing and
-         hover is shared. This control is the Native counterpart of one of its desktop rows. -->
     <Grid x:Name="RowGrid" Classes="song-table-row collection-row" ColumnDefinitions="4*,36*,38*,11.5*,10.5*"
           Height="72" Margin="0,0,0,8" Background="Transparent">
         <Border Classes="row-hover" Grid.ColumnSpan="5" IsHitTestVisible="False" />

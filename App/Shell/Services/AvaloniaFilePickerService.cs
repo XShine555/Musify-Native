@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Services.Ui;
 
@@ -28,9 +29,9 @@ namespace Musify.Native.Shell.Services
 
             var files = await OpenFilePickerAsync(storageProvider, new FilePickerOpenOptions
             {
-                Title = "Choose songs",
+                Title = UiText.ChooseSongs,
                 AllowMultiple = true,
-                FileTypeFilter = [new FilePickerFileType("Audio files") { Patterns = _audioPatterns }]
+                FileTypeFilter = [new FilePickerFileType(UiText.AudioFiles) { Patterns = _audioPatterns }]
             }, cancellationToken);
 
             foreach (var file in files)
@@ -51,7 +52,7 @@ namespace Musify.Native.Shell.Services
             {
                 Title = GetDialogTitle(purpose),
                 AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Image files") { Patterns = _imagePatterns }]
+                FileTypeFilter = [new FilePickerFileType(UiText.ImageFiles) { Patterns = _imagePatterns }]
             }, cancellationToken);
 
             if (files.Count == 0)
@@ -89,8 +90,8 @@ namespace Musify.Native.Shell.Services
 
         static void ObserveAbandonedOperation(Task operation)
         {
-            // The picker keeps running after the caller stops waiting; reading the exception keeps it observed.
-            // The continuation must run even when the caller was cancelled, so it uses no token.
+            // The caller has stopped waiting, but the abandoned result must still be observed so its exception is not left unobserved.
+            // The observer takes no token: a cancelled observer would leave the exception unobserved, and it does no I/O.
             _ = operation.ContinueWith(
                 static abandoned => _ = abandoned.Exception,
                 CancellationToken.None,
@@ -112,7 +113,7 @@ namespace Musify.Native.Shell.Services
                 || isImage != contentType.StartsWith("image/", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    isImage ? GetImageValidationMessage(purpose) : "Choose a supported file with readable content.");
+                    isImage ? GetImageValidationMessage(purpose) : UiText.ChooseSupportedFileWithReadableContent);
             }
 
             if (isImage && sizeBytes > MaximumImageSizeBytes)
@@ -125,26 +126,27 @@ namespace Musify.Native.Shell.Services
 
         static string GetDialogTitle(ImagePickerPurpose purpose) => purpose switch
         {
-            ImagePickerPurpose.UploadCover => "Choose cover",
-            ImagePickerPurpose.PlaylistCover => "Choose a playlist cover",
-            ImagePickerPurpose.AlbumCover => "Choose an album cover",
-            ImagePickerPurpose.TrackCover => "Choose a new song cover",
+            ImagePickerPurpose.UploadCover => UiText.ChooseCover,
+            ImagePickerPurpose.PlaylistCover => UiText.ChooseAPlaylistCover,
+            ImagePickerPurpose.AlbumCover => UiText.ChooseAnAlbumCover,
+            ImagePickerPurpose.TrackCover => UiText.ChooseANewSongCover,
             _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported image picker purpose.")
         };
 
         static string GetImageValidationMessage(ImagePickerPurpose? purpose) =>
             purpose == ImagePickerPurpose.UploadCover
-                ? "Choose a supported file with readable content."
-                : "Choose a cover smaller than 10 MB with readable content.";
+                ? UiText.ChooseSupportedFileWithReadableContent
+                : UiText.ChooseReadableCoverSmallerThanTenMegabytes;
 
         static string GetOversizedImageMessage(ImagePickerPurpose? purpose) =>
             purpose == ImagePickerPurpose.UploadCover
-                ? "Choose a cover smaller than 10 MB."
-                : "Choose a cover smaller than 10 MB with readable content.";
+                ? UiText.ChooseCoverSmallerThanTenMegabytes
+                : UiText.ChooseReadableCoverSmallerThanTenMegabytes;
 
         static string GetContentType(string extension) => extension switch
         {
-            "jpg" or "jpeg" => "image/jpeg",
+            "jpg" => "image/jpeg",
+            "jpeg" => "image/jpeg",
             "png" => "image/png",
             "webp" => "image/webp",
             "mp3" => "audio/mpeg",
@@ -152,10 +154,12 @@ namespace Musify.Native.Shell.Services
             "flac" => "audio/flac",
             "m4a" => "audio/mp4",
             "aac" => "audio/aac",
-            "ogg" or "oga" => "audio/ogg",
+            "ogg" => "audio/ogg",
+            "oga" => "audio/ogg",
             "opus" => "audio/opus",
             "wma" => "audio/x-ms-wma",
-            "aiff" or "aif" => "audio/aiff",
+            "aiff" => "audio/aiff",
+            "aif" => "audio/aiff",
             _ => string.Empty
         };
     }

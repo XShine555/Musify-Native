@@ -6,7 +6,6 @@ using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Core.Auth
 {
-    /// <summary>Signs the user in with OIDC and PKCE, keeps the access token current, and restores a saved session.</summary>
     public sealed class AuthenticationService : IAuthenticationSession, IDisposable
     {
         static readonly TimeSpan _callbackTimeout = TimeSpan.FromMinutes(5);
@@ -15,13 +14,15 @@ namespace Musify.Native.Core.Auth
 
         const int MinimumTokenLifetimeSeconds = 30;
 
-        readonly HttpClient _httpClient;
+        readonly NativeAuthOptions _options;
 
-        readonly NativeAuthOptions? _options;
+        readonly ILogger<AuthenticationService> _logger;
 
-        readonly string? _configurationError;
+        readonly IAuthenticationRedirectFlow _redirectFlow;
 
-        readonly IAuthenticationRedirectFlow? _redirectFlow;
+        readonly OidcDiscovery _discovery;
+
+        readonly AuthorizationCallBack _authorizationCallBack;
 
         readonly RefreshTokenStore _refreshTokenStore;
 
@@ -46,57 +47,47 @@ namespace Musify.Native.Core.Auth
         PkceRequest? _pendingRequest;
 
         public AuthenticationService(
-            HttpClient httpClient,
-            NativeAuthOptions? options,
-            ISecureSessionStore? sessionStore,
-            IAuthenticationRedirectFlow? redirectFlow,
+            NativeAuthOptions options,
+            OidcDiscovery discovery,
+            AuthorizationCallBack authorizationCallBack,
+            RefreshTokenStore refreshTokenStore,
+            TokenEndpointClient tokenEndpoint,
+            UserInfoClient userInfo,
+            IAuthenticationRedirectFlow redirectFlow,
             TimeProvider timeProvider,
             ILogger<AuthenticationService> logger)
         {
-            _httpClient = httpClient;
             _timeProvider = timeProvider;
-            _refreshTokenStore = new RefreshTokenStore(sessionStore ?? new NullSessionStore(), logger);
-            _tokenEndpoint = new TokenEndpointClient(httpClient);
-            _userInfo = new UserInfoClient(httpClient);
+            _discovery = discovery;
+            _authorizationCallBack = authorizationCallBack;
+            _refreshTokenStore = refreshTokenStore;
+            _tokenEndpoint = tokenEndpoint;
+            _userInfo = userInfo;
             _redirectFlow = redirectFlow;
-
-            if (options != null)
-            {
-                _options = options;
-            }
-            else
-            {
-                try
-                {
-                    _options = NativeAuthOptions.FromEnvironment();
-                }
-                catch (InvalidOperationException exception)
-                {
-                    _configurationError = exception.Message;
-                }
-            }
+            _options = options;
+            _logger = logger;
         }
 
         public void Dispose() => _tokenLock.Dispose();
 
         public AuthenticatedUser? CurrentUser { get; private set; }
 
-        public bool IsConfigured => _options != null;
+        public bool IsConfigured => true;
 
         public event EventHandler? CurrentUserChanged;
 
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
-            EnsureConfigured();
+            _redirectFlow.ValidateRedirectUri(_options.RedirectUri);
 
             await _tokenLock.WaitAsync(cancellationToken);
             try
             {
-                _metadata ??= await OidcDiscovery.LoadAsync(_httpClient, _options!, cancellationToken);
+                _metadata ??= await _discovery.LoadAsync(cancellationToken);
 
                 var pending = PkceRequest.Create();
                 _pendingRequest = pending;
-                var authorizeUri = pending.BuildAuthorizationUri(_metadata.AuthorizationEndpoint, _options!);
+                var authorizeUri = pending.BuildAuthorizationUri(_metadata.AuthorizationEndpoint, _options);
 
                 await LaunchBrowserAndWaitForCallbackAsync(authorizeUri, cancellationToken);
             }
@@ -114,7 +105,7 @@ namespace Musify.Native.Core.Auth
                 ResetTokens();
                 _pendingRequest = null;
 
-                await _refreshTokenStore.ClearAsync();
+                await _refreshTokenStore.ClearAsync(cancellationToken);
             }
             finally
             {
@@ -126,7 +117,7 @@ namespace Musify.Native.Core.Auth
 
         public async ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken)
         {
-            if (_options == null || string.IsNullOrWhiteSpace(_accessToken))
+            if (string.IsNullOrWhiteSpace(_accessToken))
             {
                 return null;
             }
@@ -146,11 +137,11 @@ namespace Musify.Native.Core.Auth
 
                 if (string.IsNullOrWhiteSpace(_refreshToken))
                 {
-                    await ClearSessionAsync();
+                    await ClearSessionAsync(cancellationToken);
                     return null;
                 }
 
-                _metadata ??= await OidcDiscovery.LoadAsync(_httpClient, _options, cancellationToken);
+                _metadata ??= await _discovery.LoadAsync(cancellationToken);
                 var refreshed = await _tokenEndpoint.RequestAsync(_metadata.TokenEndpoint, new Dictionary<string, string>
                 {
                     ["grant_type"] = "refresh_token",
@@ -159,13 +150,13 @@ namespace Musify.Native.Core.Auth
                 }, cancellationToken);
 
                 ApplyTokens(refreshed);
-                await PersistRefreshTokenAsync();
+                await PersistRefreshTokenAsync(cancellationToken);
 
                 return _accessToken;
             }
             catch (OidcTokenEndpointException exception) when (exception.ErrorCode == OidcErrorCodes.InvalidGrant)
             {
-                await ClearSessionAsync();
+                await ClearSessionAsync(cancellationToken);
                 return null;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -178,13 +169,9 @@ namespace Musify.Native.Core.Auth
             }
         }
 
-        /// <summary>
-        /// Restores a previous session by redeeming the refresh token saved in the secure store. Runs at most once.
-        /// A rejected token is discarded; a transient failure keeps it for the next launch.
-        /// </summary>
         public async Task RestoreSessionAsync(CancellationToken cancellationToken)
         {
-            if (_options == null || _restoreAttempted || !string.IsNullOrWhiteSpace(_accessToken))
+            if (_restoreAttempted || !string.IsNullOrWhiteSpace(_accessToken))
             {
                 return;
             }
@@ -200,21 +187,19 @@ namespace Musify.Native.Core.Auth
                 _restoreAttempted = true;
 
                 var stored = await _refreshTokenStore.LoadAsync(cancellationToken);
-                var refreshToken = RefreshTokenStore.ReadRefreshToken(stored, _options);
 
-                if (refreshToken == null)
+                if (stored == null)
+                    return;
+
+                if (!_refreshTokenStore.TryGetRefreshToken(stored, out var refreshToken))
                 {
-                    if (stored != null)
-                    {
-                        await _refreshTokenStore.ClearAsync();
-                    }
-
+                    await _refreshTokenStore.ClearAsync(cancellationToken);
                     return;
                 }
 
                 try
                 {
-                    _metadata ??= await OidcDiscovery.LoadAsync(_httpClient, _options, cancellationToken);
+                    _metadata ??= await _discovery.LoadAsync(cancellationToken);
                     var tokens = await _tokenEndpoint.RequestAsync(_metadata.TokenEndpoint, new Dictionary<string, string>
                     {
                         ["grant_type"] = "refresh_token",
@@ -229,14 +214,14 @@ namespace Musify.Native.Core.Auth
                         _metadata.UserInfoEndpoint,
                         tokens.AccessToken,
                         cancellationToken);
-                    await PersistRefreshTokenAsync();
+                    await PersistRefreshTokenAsync(cancellationToken);
                 }
                 catch (OidcTokenEndpointException exception)
                     when (exception.ErrorCode == OidcErrorCodes.InvalidGrant
                         || exception.ErrorCode == OidcErrorCodes.InvalidClient)
                 {
                     ResetTokens();
-                    await _refreshTokenStore.ClearAsync();
+                    await _refreshTokenStore.ClearAsync(cancellationToken);
                     return;
                 }
                 catch (Exception exception)
@@ -244,7 +229,7 @@ namespace Musify.Native.Core.Auth
                         || exception is InvalidDataException
                         || exception is JsonException)
                 {
-                    // Offline or provider outage: stay signed out for now but keep the stored token for the next launch.
+                    _logger.LogWarning(exception, "The stored sign-in could not be restored and was cleared.");
                     ResetTokens();
                     return;
                 }
@@ -259,12 +244,9 @@ namespace Musify.Native.Core.Auth
 
         async Task LaunchBrowserAndWaitForCallbackAsync(Uri authorizeUri, CancellationToken cancellationToken)
         {
-            var redirectFlow = _redirectFlow
-                ?? throw new InvalidOperationException("An authentication redirect flow is not configured.");
-
-            var callbackUri = await redirectFlow.WaitForCallbackAsync(
+            var callbackUri = await _redirectFlow.WaitForCallbackAsync(
                 authorizeUri,
-                _options!.RedirectUri,
+                _options.RedirectUri,
                 _callbackTimeout,
                 cancellationToken);
             await CompleteSignInAsync(callbackUri, cancellationToken);
@@ -274,18 +256,18 @@ namespace Musify.Native.Core.Auth
         {
             var pending = _pendingRequest;
 
-            if (pending == null || !AuthorizationCallback.IsRedirect(callbackUri, _options!.RedirectUri))
+            if (pending == null || !_authorizationCallBack.IsRedirect(callbackUri))
             {
                 throw new InvalidOperationException("The OIDC callback does not match the pending sign-in request.");
             }
 
-            var code = AuthorizationCallback.ReadAuthorizationCode(callbackUri, pending.State);
-            _metadata ??= await OidcDiscovery.LoadAsync(_httpClient, _options!, cancellationToken);
+            var code = _authorizationCallBack.ReadAuthorizationCode(callbackUri, pending.State);
+            _metadata ??= await _discovery.LoadAsync(cancellationToken);
             var tokens = await _tokenEndpoint.RequestAsync(_metadata.TokenEndpoint, new Dictionary<string, string>
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = _options!.RedirectUri.AbsoluteUri,
+                ["redirect_uri"] = _options.RedirectUri.AbsoluteUri,
                 ["client_id"] = _options.ClientId,
                 ["code_verifier"] = pending.CodeVerifier
             }, cancellationToken);
@@ -298,11 +280,12 @@ namespace Musify.Native.Core.Auth
                     _metadata.UserInfoEndpoint,
                     tokens.AccessToken,
                     cancellationToken);
-                await PersistRefreshTokenAsync();
+                await PersistRefreshTokenAsync(cancellationToken);
             }
             catch
             {
-                await ClearSessionAsync();
+                // The failure can be a cancellation, and the half-applied session must still be cleared.
+                await ClearSessionAsync(CancellationToken.None);
                 throw;
             }
 
@@ -318,10 +301,10 @@ namespace Musify.Native.Core.Auth
                 Math.Max(tokens.ExpiresInSeconds, MinimumTokenLifetimeSeconds));
         }
 
-        async Task ClearSessionAsync()
+        async Task ClearSessionAsync(CancellationToken cancellationToken)
         {
             ResetTokens();
-            await _refreshTokenStore.ClearAsync();
+            await _refreshTokenStore.ClearAsync(cancellationToken);
 
             CurrentUserChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -334,30 +317,14 @@ namespace Musify.Native.Core.Auth
             CurrentUser = null;
         }
 
-        async Task PersistRefreshTokenAsync()
+        async Task PersistRefreshTokenAsync(CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(_refreshToken) || _options == null)
+            if (string.IsNullOrWhiteSpace(_refreshToken))
             {
                 return;
             }
 
-            await _refreshTokenStore.SaveAsync(_refreshToken, _options);
-        }
-
-        void EnsureConfigured()
-        {
-            if (_options == null)
-            {
-                throw new InvalidOperationException(
-                    _configurationError ?? "Configure the public OIDC issuer, client ID, and registered redirect URI to sign in.");
-            }
-
-            if (_redirectFlow == null)
-            {
-                throw new InvalidOperationException("An authentication redirect flow is not configured.");
-            }
-
-            _redirectFlow.ValidateRedirectUri(_options.RedirectUri);
+            await _refreshTokenStore.SaveAsync(_refreshToken, cancellationToken);
         }
     }
 }

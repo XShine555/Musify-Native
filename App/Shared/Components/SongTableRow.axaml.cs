@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
@@ -27,6 +28,7 @@ namespace Musify.Native.Shared.Components
         public SongTableRow()
         {
             InitializeComponent();
+            Classes.CollectionChanged += (_, _) => IsCompact = Classes.Contains(ViewPortClasses.CompactClass);
             ApplyLayout();
         }
 
@@ -60,7 +62,6 @@ namespace Musify.Native.Shared.Components
             set => SetValue(IsRemoveVisibleProperty, value);
         }
 
-        /// <summary>Phone/tablet layout: only cover and title remain, as in the web's compact list.</summary>
         public bool IsCompact
         {
             get => GetValue(IsCompactProperty);

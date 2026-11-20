@@ -2,8 +2,7 @@ using System.Text.Json;
 
 namespace Musify.Native.Core.Auth
 {
-    /// <summary>Posts to the OIDC token endpoint for authorization-code and refresh-token grants.</summary>
-    sealed class TokenEndpointClient(HttpClient httpClient)
+    public sealed class TokenEndpointClient(HttpClient httpClient)
     {
         const int DefaultExpiresInSeconds = 300;
 
@@ -26,11 +25,11 @@ namespace Musify.Native.Core.Auth
                     using var errorDocument = await JsonDocument.ParseAsync(
                         await response.Content.ReadAsStreamAsync(cancellationToken),
                         cancellationToken: cancellationToken);
-                    errorCode = OidcJson.ReadString(errorDocument.RootElement, "error");
+                    errorCode = errorDocument.RootElement.ReadString("error");
                 }
                 catch (JsonException)
                 {
-                    // The error body is optional; the status code still reaches the caller.
+                    // A non-JSON error body leaves errorCode null; the status code still describes the failure.
                 }
 
                 throw new OidcTokenEndpointException(response.StatusCode, errorCode);
@@ -40,7 +39,7 @@ namespace Musify.Native.Core.Auth
                 await response.Content.ReadAsStreamAsync(cancellationToken),
                 cancellationToken: cancellationToken);
             var root = document.RootElement;
-            var accessToken = OidcJson.ReadString(root, "access_token");
+            var accessToken = root.ReadString("access_token");
             var expiresIn = root.TryGetProperty("expires_in", out var expiresProperty)
                 && expiresProperty.TryGetInt32(out var expires)
                     ? expires
@@ -51,7 +50,7 @@ namespace Musify.Native.Core.Auth
                 throw new InvalidDataException("The OIDC token response did not include an access token.");
             }
 
-            return new TokenResponse(accessToken, OidcJson.ReadString(root, "refresh_token"), expiresIn);
+            return new TokenResponse(accessToken, root.ReadString("refresh_token"), expiresIn);
         }
     }
 }

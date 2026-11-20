@@ -82,7 +82,6 @@
     <Style Selector="Button.track-table-row:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" />
     </Style>
-    <!-- Inside a table row the whole row (Border.row-hover) paints the hover, as the web's td cells do. -->
     <Style Selector="Button.track-table-row.in-row:pointerover /template/ ContentPresenter, Button.track-table-row.in-row:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>

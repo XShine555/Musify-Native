@@ -6,14 +6,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
-    public partial class TopBar : UserControl
+    public partial class TopBar : View<MusifyViewModel>
     {
         NativeRoute _page = NativeRoute.Home;
 
@@ -40,12 +40,11 @@ namespace Musify.Native.Shared.Components
                 _searchDebounce = null;
             };
 
-            // The layout mode arrives as the viewport-compact class; re-apply the grid definitions and window roles when it changes.
             TopBarGrid.Classes.CollectionChanged += (_, _) => ApplyLayout();
             ApplyLayout();
         }
 
-        bool IsCompact => TopBarGrid.Classes.Contains(ViewportClasses.CompactClass);
+        bool IsCompact => TopBarGrid.Classes.Contains(ViewPortClasses.CompactClass);
 
         public void SetDesktopHeader(bool integrated, double captionInset)
         {
@@ -54,10 +53,6 @@ namespace Musify.Native.Shared.Components
             ApplyLayout();
         }
 
-        /// <summary>
-        /// Applies what styles cannot express: grid column widths (ColumnDefinition sizes are not styleable), the right
-        /// margin that depends on the runtime window caption inset, and the window decoration roles for an integrated header.
-        /// </summary>
         void ApplyLayout()
         {
             var isCompact = IsCompact;
@@ -85,8 +80,6 @@ namespace Musify.Native.Shared.Components
 
         void FitDesktopSearch()
         {
-            // Sizes the search field from the measured greeting and actions width. This is a measured-content rule
-            // that no breakpoint style can express, so it stays in code and is skipped in the compact layout.
             if (IsCompact || TopBarGrid.Bounds.Width <= 0)
                 return;
 
@@ -115,7 +108,7 @@ namespace Musify.Native.Shared.Components
         public void SetPage(NativeRoute page)
         {
             _page = page;
-            SubtitleText.Text = GetSubtitle(page, DataContext is MusifyViewModel viewModel && viewModel.IsSignedIn);
+            SubtitleText.Text = GetSubtitle(page, ViewModel != null && ViewModel.IsSignedIn);
         }
 
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -133,7 +126,7 @@ namespace Musify.Native.Shared.Components
 
         void ScheduleSearch()
         {
-            EventTask.RunTraced(nameof(ScheduleSearch), ScheduleSearchAsync);
+            BackgroundTasks.Run(_ => ScheduleSearchAsync(), nameof(ScheduleSearch));
         }
 
         async Task ScheduleSearchAsync()
@@ -163,11 +156,11 @@ namespace Musify.Native.Shared.Components
 
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
-            if (DataContext is MusifyViewModel viewModel)
+            if (ViewModel != null)
             {
-                viewModel.PropertyChanged += OnViewModelPropertyChanged;
-                UpdateAccountInitials(viewModel.AccountName);
-                UpdateGreeting(viewModel.IsSignedIn);
+                ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+                UpdateAccountInitials(ViewModel.AccountName);
+                UpdateGreeting(ViewModel.IsSignedIn);
             }
         }
 
@@ -198,19 +191,19 @@ namespace Musify.Native.Shared.Components
 
         static string GetSubtitle(NativeRoute page, bool isSignedIn) => page switch
         {
-            NativeRoute.Home when !isSignedIn => "Explora música nueva y encuentra tus próximos favoritos.",
-            NativeRoute.Home => "Your soundtrack starts here.",
-            NativeRoute.Explore => "Explore new sounds and find your next favorite song.",
-            NativeRoute.Search => "Find songs, albums, playlists and users.",
-            NativeRoute.Favorites => "Your favorite songs, always close at hand.",
-            NativeRoute.Albums => "All your albums in one place.",
-            NativeRoute.AlbumEditor => "Shape your new album.",
-            NativeRoute.Library => "Your playlists, organized in one place.",
-            NativeRoute.Music => "Organize your songs and keep your music close at hand.",
-            NativeRoute.Upload => "Review your files before continuing.",
-            NativeRoute.UserProfile => "Discover their playlists, favorites and original music.",
-            NativeRoute.Collection => "Enjoy the songs in this playlist.",
-            _ => "Your soundtrack starts here."
+            NativeRoute.Home when !isSignedIn => UiText.HomeSignedOutSubtitle,
+            NativeRoute.Home => UiText.YourSoundtrackStartsHere,
+            NativeRoute.Explore => UiText.ExploreSubtitle,
+            NativeRoute.Search => UiText.SearchSubtitle,
+            NativeRoute.Favorites => UiText.FavoritesSubtitle,
+            NativeRoute.Albums => UiText.AlbumsSubtitle,
+            NativeRoute.AlbumEditor => UiText.AlbumEditorSubtitle,
+            NativeRoute.Library => UiText.LibrarySubtitle,
+            NativeRoute.Music => UiText.MusicSubtitle,
+            NativeRoute.Upload => UiText.UploadSubtitle,
+            NativeRoute.UserProfile => UiText.UserProfileSubtitle,
+            NativeRoute.Collection => UiText.CollectionSubtitle,
+            _ => UiText.YourSoundtrackStartsHere
         };
     }
 }

@@ -1,10 +1,10 @@
 global using Musify.Native.Shell;
 global using Musify.Native.VisualTests.Controls;
-global using Musify.Native.VisualTests.Features.Albums;
-global using Musify.Native.VisualTests.Features.Editors;
-global using Musify.Native.VisualTests.Features.Library;
-global using Musify.Native.VisualTests.Features.Music;
-global using Musify.Native.VisualTests.Features.Player;
-global using Musify.Native.VisualTests.Features.Profile;
+global using Musify.Native.VisualTests.Pages.Albums;
+global using Musify.Native.VisualTests.Pages.Editors;
+global using Musify.Native.VisualTests.Pages.Library;
+global using Musify.Native.VisualTests.Pages.Music;
+global using Musify.Native.VisualTests.Pages.Player;
+global using Musify.Native.VisualTests.Pages.Profile;
 global using Musify.Native.VisualTests.Shell;
 global using Musify.Native.VisualTests.Support;

@@ -5,7 +5,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components
 {
-    /// <summary>Matches the sidebar's 220 ms outline-to-filled icon crossfade.</summary>
     public sealed class NavigationIcon : Grid
     {
         public static readonly StyledProperty<string> KindProperty =

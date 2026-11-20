@@ -1,10 +1,13 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Background;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>Listen progress rules with an injected clock, so every elapsed time is exact.</summary>
     public sealed class ListenTrackerTests
     {
+        static BackgroundWork CreateBackground() => new(NullLogger<BackgroundWork>.Instance);
+
         static readonly Guid _listenId = Guid.Parse("11000000-0000-0000-0000-000000000001");
 
         [Fact]
@@ -12,7 +15,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<(Guid Id, double Seconds)>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (id, seconds) =>
                 {
                     submitted.Add((id, seconds));
@@ -42,7 +45,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -66,7 +69,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -90,7 +93,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -120,7 +123,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var attempts = new List<double>();
             var errors = new List<Exception>();
             var fail = true;
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     attempts.Add(seconds);
@@ -151,7 +154,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -175,7 +178,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -200,7 +203,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);
@@ -226,7 +229,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var clock = 0d;
             var submitted = new List<double>();
-            var tracker = new ListenTracker(
+            var tracker = new ListenTracker(CreateBackground(),
                 (_, seconds) =>
                 {
                     submitted.Add(seconds);

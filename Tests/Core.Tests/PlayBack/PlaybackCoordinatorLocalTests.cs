@@ -1,8 +1,8 @@
+using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>Local (no remote queue) playback: queue building, transport, seeking, volume and engine reports.</summary>
     public sealed class PlaybackCoordinatorLocalTests
     {
         [Fact]
@@ -13,7 +13,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 queueHandler: null,
                 dispatcher: null,
                 server: null);
-            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            var track = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
 
             await rig.Coordinator.PlayTrackAsync(track);
 
@@ -33,7 +33,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 dispatcher: null,
                 server: null);
 
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: "Processing", duration: 200));
+            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Processing, duration: 200));
 
             Assert.Empty(rig.Playback.PlayedUris);
             Assert.Null(rig.Coordinator.CurrentTrack);
@@ -46,9 +46,9 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task SignedInPlayQueuesPlayableRowsFromTheSourceAndStartsTheChosenOne()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-            var pending = CoordinatorHarness.Row(2, status: "Pending", duration: 200);
-            var third = CoordinatorHarness.Row(3, status: "Completed", duration: 200);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var pending = CoordinatorHarness.Row(2, status: TrackAudioStatus.Pending, duration: 200);
+            var third = CoordinatorHarness.Row(3, status: TrackAudioStatus.Completed, duration: 200);
             rig.Harness.Sources.Add(new[] { first, pending, third });
 
             await rig.Coordinator.PlayTrackAsync(third);
@@ -62,8 +62,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task SignedInPlayWithoutAMatchingSourceQueuesOnlyTheTrack()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var lone = CoordinatorHarness.Row(4, status: "Completed", duration: 200);
-            rig.Harness.Sources.Add(new[] { CoordinatorHarness.Row(5, status: "Completed", duration: 200) });
+            var lone = CoordinatorHarness.Row(4, status: TrackAudioStatus.Completed, duration: 200);
+            rig.Harness.Sources.Add(new[] { CoordinatorHarness.Row(5, status: TrackAudioStatus.Completed, duration: 200) });
 
             await rig.Coordinator.PlayTrackAsync(lone);
 
@@ -75,8 +75,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task NextStopsAtTheEndOfTheQueueUnlessRepeating()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
             await rig.Coordinator.PlayTracksAsync([first, second]);
             await rig.Coordinator.PlayNextAsync();
 
@@ -95,8 +95,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task RepeatWrapsNextToTheFirstTrack()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
             await rig.Coordinator.PlayTracksAsync([first, second]);
             await rig.Coordinator.ToggleRepeatAsync();
 
@@ -112,8 +112,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task PreviousClampsAtTheFirstTrackAndRestartsIt()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
             await rig.Coordinator.PlayTracksAsync([first, second]);
             await rig.Coordinator.PlayNextAsync();
             await rig.Coordinator.PlayPreviousAsync();
@@ -132,9 +132,9 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
             var tracks = new[]
             {
-                CoordinatorHarness.Row(1, status: "Completed", duration: 200),
-                CoordinatorHarness.Row(2, status: "Completed", duration: 200),
-                CoordinatorHarness.Row(3, status: "Completed", duration: 200)
+                CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200),
+                CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200),
+                CoordinatorHarness.Row(3, status: TrackAudioStatus.Completed, duration: 200)
             };
 
             await rig.Coordinator.PlayTracksAsync(tracks);
@@ -157,8 +157,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
             var tracks = new[]
             {
-                CoordinatorHarness.Row(1, status: "Completed", duration: 200),
-                CoordinatorHarness.Row(2, status: "Completed", duration: 200)
+                CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200),
+                CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200)
             };
 
             await rig.Coordinator.PlayTracksAsync(tracks);
@@ -174,7 +174,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task TogglePauseThenResumeUsesTheEngineAndFlipsPlayingState()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: "Completed", duration: 200)]);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200)]);
             rig.Playback.Advance(10);
 
             Assert.True(rig.Coordinator.IsPlaying);
@@ -197,7 +197,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task ToggleAfterStopRestartsTheCurrentTrackFromTheBeginning()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            var track = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
             await rig.Coordinator.PlayTracksAsync([track]);
             rig.Playback.Stop();
 
@@ -226,7 +226,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Assert.Empty(rig.Playback.Seeks);
 
-            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: "Completed")]);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: TrackAudioStatus.Completed)]);
             await rig.Coordinator.SeekAsync(999, cancellationToken: TestContext.Current.CancellationToken);
             await rig.Coordinator.SeekAsync(-5, cancellationToken: TestContext.Current.CancellationToken);
 

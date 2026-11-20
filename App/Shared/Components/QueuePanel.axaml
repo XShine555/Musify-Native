@@ -8,8 +8,6 @@
              x:Name="QueueRoot"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
-        <!-- Layout mode comes from the shell's viewport classes: viewport-compact is the mobile queue.
-             DesktopQueue is forced wide with ViewportClasses.ForceWide, so it never takes these rules. -->
         <Style Selector="Border.queue-surface"><Setter Property="Padding" Value="16" /></Style>
         <Style Selector="Border.queue-surface.viewport-compact">
             <Setter Property="Padding" Value="24" />
@@ -27,10 +25,10 @@
     <Border x:Name="QueueSurface" Classes="queue-surface"
             Background="{DynamicResource Musify.Brush.Background.Surface}"
             CornerRadius="{DynamicResource Musify.Radius.ShellQueue}"
-            ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
+            ClipToBounds="True" behaviors:ViewPortClasses.IsTracked="True">
         <DockPanel>
             <Grid x:Name="DesktopHeader" Classes="queue-desktop-only" DockPanel.Dock="Top" ColumnDefinitions="*,40" Margin="0,0,0,8"
-                  behaviors:ViewportClasses.IsTracked="True">
+                  behaviors:ViewPortClasses.IsTracked="True">
                 <TextBlock Text="{x:Static uitext:UiText.NOWPLAYING}" FontSize="14" FontWeight="Medium"
                            VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="icon-button" Click="OnCloseClicked"
@@ -40,7 +38,7 @@
                 </Button>
             </Grid>
             <Panel x:Name="DesktopCurrentTrackHost" Classes="queue-desktop-only" DockPanel.Dock="Top"
-                   behaviors:ViewportClasses.IsTracked="True">
+                   behaviors:ViewPortClasses.IsTracked="True">
             <StackPanel x:Name="DesktopCurrentTrack" IsVisible="{Binding Player.HasCurrentTrack}" Spacing="16"
                         Margin="0,0,0,16">
                 <Border Width="247" Height="247" CornerRadius="15" ClipToBounds="True"
@@ -66,9 +64,9 @@
             </StackPanel>
             </Panel>
             <Border x:Name="QueueDivider" Classes="queue-desktop-only" DockPanel.Dock="Top" Height="1" Margin="0,0,0,16"
-                    Background="{DynamicResource Musify.Brush.Border.Subtle}" behaviors:ViewportClasses.IsTracked="True" />
+                    Background="{DynamicResource Musify.Brush.Border.Subtle}" behaviors:ViewPortClasses.IsTracked="True" />
             <StackPanel x:Name="MobileHeader" Classes="queue-mobile-only" DockPanel.Dock="Top" Orientation="Horizontal"
-                        Spacing="12" Height="60" behaviors:ViewportClasses.IsTracked="True">
+                        Spacing="12" Height="60" behaviors:ViewPortClasses.IsTracked="True">
                 <Button Classes="icon-button" Width="48" Height="48" Click="OnCloseClicked"
                         AutomationProperties.Name="{x:Static uitext:UiText.BackToPreviousPage}">
                     <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%" RenderTransform="rotate(180deg)"
@@ -81,10 +79,10 @@
                 </StackPanel>
             </StackPanel>
             <TextBlock x:Name="MobileNowPlayingLabel" Classes="queue-mobile-only" DockPanel.Dock="Top" Text="{x:Static uitext:UiText.NowPlaying}"
-                       FontSize="12" Margin="0,20,0,13" behaviors:ViewportClasses.IsTracked="True"
+                       FontSize="12" Margin="0,20,0,13" behaviors:ViewPortClasses.IsTracked="True"
                        Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
             <Panel x:Name="MobileCurrentTrackHost" Classes="queue-mobile-only" DockPanel.Dock="Top"
-                   behaviors:ViewportClasses.IsTracked="True">
+                   behaviors:ViewPortClasses.IsTracked="True">
             <Border x:Name="MobileCurrentTrack" Height="120" Padding="12"
                     CornerRadius="16" Background="{DynamicResource Musify.Brush.Background.Surface}"
                     IsVisible="{Binding Player.HasCurrentTrack}">
@@ -105,13 +103,13 @@
             </Border>
             </Panel>
             <Grid x:Name="UpNextHeader" Classes="queue-up-next-header" DockPanel.Dock="Top"
-                  ColumnDefinitions="*" behaviors:ViewportClasses.IsTracked="True">
+                  ColumnDefinitions="*" behaviors:ViewPortClasses.IsTracked="True">
                 <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only" Text="{x:Static uitext:UiText.UPNEXT}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
+                           VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
                 <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="{x:Static uitext:UiText.UpNext}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
+                           VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
             </Grid>
             <ScrollViewer x:Name="QueueScrollViewer" VerticalScrollBarVisibility="Hidden">
                 <ItemsControl ItemsSource="{Binding Queue.Items}">

@@ -1,7 +1,10 @@
 {
-  "apiBaseUrl": "",
-  "oidcIssuer": "",
-  "oidcClientId": "",
-  "oidcRedirectUri": "",
-  "oidcScope": "openid profile email offline_access"
+  "Api": {
+    "BaseAddress": null
+  },
+  "Auth": {
+    "Issuer": null,
+    "ClientId": null,
+    "RedirectUri": null
+  }
 }

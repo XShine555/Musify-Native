@@ -1,18 +1,19 @@
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>
-    /// Entry point for the Musify API. It owns the shared HTTP core and one client per resource, so the view-model and
-    /// state layers can take a single client and reach the resource they need through its property.
-    /// </summary>
-    public sealed class MusifyApiClient
+    public sealed class MusifyApiClient : IMusifyApi
     {
         readonly MusifyApiHttp _http;
 
-        public MusifyApiClient(HttpClient httpClient, MusifyApiOptions options, IAccessTokenProvider? tokenProvider)
+        public MusifyApiClient(
+            HttpClient httpClient,
+            MusifyApiOptions options,
+            IAccessTokenProvider? tokenProvider,
+            ILogger<MusifyApiClient> logger)
         {
-            _http = new MusifyApiHttp(httpClient, options, tokenProvider);
+            _http = new MusifyApiHttp(httpClient, options, tokenProvider, logger);
 
             Tracks = new TracksApi(_http);
             Playlists = new PlaylistsApi(_http);
@@ -24,16 +25,16 @@ namespace Musify.Native.Core.Api
 
         public Uri BaseAddress => _http.BaseAddress;
 
-        public TracksApi Tracks { get; }
+        public ITracksApi Tracks { get; }
 
-        public PlaylistsApi Playlists { get; }
+        public IPlaylistsApi Playlists { get; }
 
-        public AlbumsApi Albums { get; }
+        public IAlbumsApi Albums { get; }
 
-        public UsersApi Users { get; }
+        public IUsersApi Users { get; }
 
-        public ListeningApi Listening { get; }
+        public IListeningApi Listening { get; }
 
-        public UploadsApi Uploads { get; }
+        public IUploadsApi Uploads { get; }
     }
 }

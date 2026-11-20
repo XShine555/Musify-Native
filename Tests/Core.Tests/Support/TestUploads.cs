@@ -2,7 +2,6 @@ using Musify.Native.Core.Models.Uploads;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    /// <summary>Picker results with readable in-memory content. A size of zero models a file with no readable bytes.</summary>
     public static class TestUploads
     {
         public static UploadAsset Audio(string name, long size) =>

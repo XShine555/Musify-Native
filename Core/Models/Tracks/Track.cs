@@ -4,7 +4,7 @@ namespace Musify.Native.Core.Models.Tracks
         Guid Id,
         string Title,
         string? Artist,
-        string AudioStatus,
+        TrackAudioStatus AudioStatus,
         double Duration,
         int ListensCount,
         DateTime CreatedAt,

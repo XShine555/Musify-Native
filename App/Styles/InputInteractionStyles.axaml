@@ -11,8 +11,6 @@
             </Style>
         </ControlTheme>
     </Styles.Resources>
-    <!-- Preserve Fluent's editing, IME, selection and clipboard implementation.
-         Only its visual states change: web fields keep their surface and insets while typing. -->
     <Style Selector="TextBox">
         <Setter Property="Theme" Value="{StaticResource Musify.Theme.TextBox}" />
         <Setter Property="MinWidth" Value="0" />

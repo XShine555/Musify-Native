@@ -38,9 +38,9 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Navigate(view, width, "Library");
             VisualHarness.Capture(window, outputDirectory, $"native-library-{width}");
 
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
+            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             var collectionHost = view.FindControl<ContentControl>("PageHost")!;
-            if (collectionHost.Content is not Musify.Native.Features.Collections.CollectionDetailPage ||
+            if (collectionHost.Content is not Musify.Native.Pages.Collections.CollectionDetailPage ||
                 !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
             {
                 throw new InvalidOperationException(
@@ -52,7 +52,7 @@ namespace Musify.Native.VisualTests.Shell
                 VerifyListViewport(view, "CollectionScroll", 0);
 
             fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
-            if (view.FindControl<ContentControl>("DialogHost")!.Content is not Musify.Native.Features.Editors.PlaylistEditorPage)
+            if (view.FindControl<ContentControl>("DialogHost")!.Content is not Musify.Native.Pages.Editors.PlaylistEditorPage)
                 throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
             VisualHarness.Capture(window, outputDirectory, $"native-playlist-editor-{width}");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
@@ -64,7 +64,7 @@ namespace Musify.Native.VisualTests.Shell
             if (width <= 1024)
             {
                 VerifyListViewport(view, "MobileTracksScroll", 24);
-                var favorites = (Musify.Native.Features.Favorites.FavoritesPage)view.FindControl<ContentControl>("PageHost")!
+                var favorites = (Musify.Native.Pages.Favorites.FavoritesPage)view.FindControl<ContentControl>("PageHost")!
                     .Content!;
                 var tracks = fixture.ViewModel.Favorites.DisplayedTracks.ToArray();
                 while (fixture.ViewModel.Favorites.DisplayedTracks.Count > 1)
@@ -89,7 +89,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-track-editor-{width}");
             if (width == 390)
             {
-                var editor = (Musify.Native.Features.Editors.TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!
+                var editor = (Musify.Native.Pages.Editors.TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!
                     .Content!;
                 editor.FindControl<TextBox>("MobileTitleInput")!.Text = "Unsaved mobile title";
                 editor.SetResponsiveMode(isCompact: false);
@@ -105,7 +105,7 @@ namespace Musify.Native.VisualTests.Shell
             fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
             VisualHarness.Capture(window, outputDirectory, $"native-upload-{width}");
-            var uploadPage = (Musify.Native.Features.Editors.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
+            var uploadPage = (Musify.Native.Pages.Editors.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             foreach (var title in new[] { "Midnight City", "Space Song", "Sunset Lover" })
             {
                 var draft = uploadPage.Batch!.Add(new Musify.Native.Core.Models.Uploads.UploadAsset(
@@ -126,7 +126,7 @@ namespace Musify.Native.VisualTests.Shell
                     && (width <= 1024
                         ? button.Classes.Contains("draft-mobile-main")
                         : button.Classes.Contains("icon-button")));
-            editFile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            VisualHarness.Click(editFile);
             VisualHarness.Capture(window, outputDirectory, $"native-upload-editor-{width}");
             uploadPage.GetVisualDescendants()
                 .OfType<Button>()
@@ -149,7 +149,7 @@ namespace Musify.Native.VisualTests.Shell
             searchInput.Focus();
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             var searchStarted = Environment.TickCount64;
-            while (view.GetVisualDescendants().OfType<Musify.Native.Features.Search.SearchPage>().FirstOrDefault() == null
+            while (view.GetVisualDescendants().OfType<Musify.Native.Pages.Search.SearchPage>().FirstOrDefault() == null
                 && Environment.TickCount64 - searchStarted < 5000)
             {
                 Dispatcher.UIThread.RunJobs();
@@ -160,8 +160,8 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-search-{width}");
             var songsFilter = view.GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => button.Tag as string == "songs" && button.Name == "SongsCategory");
-            songsFilter.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                .Single(button => button.Name == "SongsCategory");
+            VisualHarness.Click(songsFilter);
             VisualHarness.Capture(window, outputDirectory, $"native-search-songs-{width}");
 
             fixture.PrepareProfile();
@@ -225,7 +225,7 @@ namespace Musify.Native.VisualTests.Shell
         {
             var referenceTrack = viewModel.Library.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
                 ?? throw new InvalidOperationException("The filled fixture is missing its initial player track.");
-            var playTask = referenceTrack.PlayCommand.ExecuteAsync();
+            var playTask = referenceTrack.PlayCommand.ExecuteAsync(null);
             var started = Environment.TickCount64;
             while (!playTask.IsCompleted && Environment.TickCount64 - started < 5000)
             {
@@ -236,7 +236,7 @@ namespace Musify.Native.VisualTests.Shell
             playTask.CompleteSynchronously();
             viewModel.Library.MyTracks.Remove(referenceTrack);
             viewModel.Player.Volume = 0.67;
-            viewModel.Player.Seek(19);
+            viewModel.Player.SeekAsync(19, CancellationToken.None).CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
         }
     }

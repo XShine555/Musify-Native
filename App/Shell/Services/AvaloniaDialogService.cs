@@ -6,7 +6,7 @@ namespace Musify.Native.Shell.Services
 {
     public sealed class AvaloniaDialogService : IDialogService, IDisposable
     {
-        readonly object _sync = new object();
+        readonly Lock _sync = new Lock();
 
         readonly ContentControl _host;
 
@@ -25,21 +25,24 @@ namespace Musify.Native.Shell.Services
             _setBackgroundState = setBackgroundState;
         }
 
-        public Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
+        public async Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)
-                return Task.FromResult(false);
+                return false;
 
             ConfirmationRequest request;
             lock (_sync)
             {
                 if (_disposed || _active != null || _host.Content != null)
-                    return Task.FromResult(false);
+                    return false;
 
-                var panel = new ConfirmationPanel { Message = message };
+                var panel = new ConfirmationPanel
+                {
+                    Message = message
+                };
                 request = new ConfirmationRequest(panel);
-                request.ConfirmedHandler = (_, _) => Finish(request, confirmed: true);
-                request.CancelledHandler = (_, _) => Finish(request, confirmed: false);
+                request.ConfirmedHandler = (sender, args) => Finish(request, confirmed: true);
+                request.CancelledHandler = (sender, args) => Finish(request, confirmed: false);
                 request.OnCleaned = () =>
                 {
                     lock (_sync)
@@ -86,8 +89,11 @@ namespace Musify.Native.Shell.Services
                 request.SetRegistration(registration);
             }
 
-#pragma warning disable VSTHRD003 // The request completes this task from its own panel and cancellation callbacks.
-            return request.Result.Task;
+            // Cancellation and disposal resolve the request to false through the same Result task, so no exception escapes.
+            // The analyzer cannot see that Result is completed by the dialog's own UI handlers; RunContinuationsAsynchronously
+            // keeps the awaiting continuation from running inline on the thread that resolves the dialog.
+#pragma warning disable VSTHRD003 // reason: awaits a TaskCompletionSource resolved by this dialog's UI handlers, not by foreign work
+            return await request.Result.Task;
 #pragma warning restore VSTHRD003
         }
 
@@ -148,7 +154,8 @@ namespace Musify.Native.Shell.Services
 
             public ConfirmationPanel Panel { get; } = panel;
 
-            public TaskCompletionSource<bool> Result { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public TaskCompletionSource<bool> Result { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public EventHandler? ConfirmedHandler { get; set; }
 
@@ -195,11 +202,10 @@ namespace Musify.Native.Shell.Services
                 if (Interlocked.Exchange(ref _released, 1) != 0)
                     return;
 
-                if (ConfirmedHandler != null)
-                    Panel.Confirmed -= ConfirmedHandler;
-                if (CancelledHandler != null)
-                    Panel.Cancelled -= CancelledHandler;
+                Panel.Confirmed -= ConfirmedHandler;
                 ConfirmedHandler = null;
+
+                Panel.Cancelled -= CancelledHandler;
                 CancelledHandler = null;
 
                 if (_hasRegistration)

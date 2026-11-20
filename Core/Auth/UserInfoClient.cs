@@ -4,8 +4,7 @@ using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Auth
 {
-    /// <summary>Reads the signed-in user's subject and display name from the OIDC userinfo endpoint.</summary>
-    sealed class UserInfoClient(HttpClient httpClient)
+    public sealed class UserInfoClient(HttpClient httpClient)
     {
         public async Task<AuthenticatedUser> GetCurrentUserAsync(
             Uri userInfoEndpoint,
@@ -21,7 +20,7 @@ namespace Musify.Native.Core.Auth
                 using var errorDocument = await JsonDocument.ParseAsync(
                     await response.Content.ReadAsStreamAsync(cancellationToken),
                     cancellationToken: cancellationToken);
-                var errorCode = OidcJson.ReadString(errorDocument.RootElement, "error");
+                var errorCode = errorDocument.RootElement.ReadString("error");
                 throw new OidcTokenEndpointException(response.StatusCode, errorCode);
             }
 
@@ -29,14 +28,14 @@ namespace Musify.Native.Core.Auth
                 await response.Content.ReadAsStreamAsync(cancellationToken),
                 cancellationToken: cancellationToken);
             var root = document.RootElement;
-            var subject = OidcJson.ReadString(root, "sub");
+            var subject = root.ReadString("sub");
 
             if (string.IsNullOrWhiteSpace(subject))
             {
                 throw new InvalidDataException("The OIDC userinfo response did not include a subject.");
             }
 
-            var name = OidcJson.ReadString(root, "name") ?? OidcJson.ReadString(root, "preferred_username") ?? subject;
+            var name = root.ReadString("name") ?? root.ReadString("preferred_username") ?? subject;
             return new AuthenticatedUser(subject, name);
         }
     }

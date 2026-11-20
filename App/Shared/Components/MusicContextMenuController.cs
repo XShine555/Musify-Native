@@ -1,3 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -6,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.State.Session;
@@ -13,13 +17,11 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Shared.Components
 {
-    /// <summary>
-    /// Right-click (and Menu key / Shift+F10) actions for songs, playlists and mixes, mirroring the web's
-    /// MusicContextMenu. One handler on the shell serves every page that renders those items.
-    /// Actions the client cannot perform yet (queue insertion, sharing) are not offered or are shown disabled.
-    /// </summary>
     public sealed class MusicContextMenuController : IDisposable
     {
+        static readonly CompositeFormat _deletePlaylistConfirmation =
+            CompositeFormat.Parse(UiText.DeletePlaylistConfirmationFormat);
+
         readonly Control _host;
 
         readonly MusifyViewModel _viewModel;
@@ -49,7 +51,14 @@ namespace Musify.Native.Shared.Components
             if (!TryResolveTarget(source, out var anchor, out var track, out var collection))
                 return;
 
-            var items = track != null ? BuildTrackItems(track) : BuildCollectionItems(collection!);
+            List<MenuItem> items;
+            if (track != null)
+                items = BuildTrackItems(track);
+            else if (collection != null)
+                items = BuildCollectionItems(collection);
+            else
+                return;
+
             if (items.Count == 0)
                 return;
 
@@ -64,7 +73,6 @@ namespace Musify.Native.Shared.Components
             {
                 if (ReferenceEquals(_activeMenu, menu))
                     _activeMenu = null;
-                // The menu is rebuilt per request; leaving it attached would shadow this handler next time.
                 if (ReferenceEquals(anchor.ContextMenu, menu))
                     anchor.ContextMenu = null;
             };
@@ -87,7 +95,7 @@ namespace Musify.Native.Shared.Components
 
         static bool TryResolveTarget(
             Visual source,
-            out Control anchor,
+            [NotNullWhen(true)] out Control? anchor,
             out TrackViewModel? track,
             out CollectionViewModel? collection)
         {
@@ -102,7 +110,6 @@ namespace Musify.Native.Shared.Components
                     return true;
                 }
 
-                // Albums keep their own menu on the albums gallery; mixes and playlists use this one.
                 if (control.DataContext is CollectionViewModel foundCollection && foundCollection.IsAlbum == false)
                 {
                     (anchor, track, collection) = (control, null, foundCollection);
@@ -110,7 +117,7 @@ namespace Musify.Native.Shared.Components
                 }
             }
 
-            (anchor, track, collection) = (null!, null, null);
+            (anchor, track, collection) = (null, null, null);
             return false;
         }
 
@@ -118,21 +125,21 @@ namespace Musify.Native.Shared.Components
         {
             var items = new List<MenuItem>
             {
-                Action("Play now", "PlayOutlined", track.CanPlay, () => _ = track.PlayCommand.ExecuteAsync()),
-                Unavailable("Play next", "QueuePlayNext"),
-                Unavailable("Add to queue", "QueueAdd")
+                Action(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
+                Unavailable(UiText.PlayNext, "QueuePlayNext"),
+                Unavailable(UiText.AddToQueue, "QueueAdd")
             };
 
             if (_viewModel.IsSignedIn)
             {
-                items.Add(Action(track.IsLiked ? "Remove from favorites" : "Add to favorites", "Heart", enabled: true,
-                    () => _ = track.ToggleLikeCommand.ExecuteAsync()));
+                items.Add(Action(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", enabled: true,
+                    () => track.ToggleLikeCommand.Execute(null)));
                 items.Add(BuildPlaylistPicker(track));
             }
 
             if (track.QueueEntryId != null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
                 items.Add(Action(
-                    "Remove from queue",
+                    UiText.RemoveFromQueue,
                     "TrashOutlined",
                     enabled: true,
                     () => _viewModel.Queue.RemoveQueueEntryCommand.Execute(track)));
@@ -145,13 +152,15 @@ namespace Musify.Native.Shared.Components
                 && selected.Tracks.Any(item => item.Id == track.Id))
             {
                 items.Add(Action(
-                    "Remove from playlist",
+                    UiText.RemoveFromPlaylist,
                     "TrashOutlined",
                     enabled: true,
-                    () => _ = _viewModel.Library.RemoveTrackFromPlaylistAsync(
-                        playlist.Id,
-                        track.Id,
-                        token: CancellationToken.None)));
+                    () => _viewModel.Background.Run(
+                        token => _viewModel.Library.RemoveTrackFromPlaylistAsync(
+                            playlist.Id,
+                            track.Id,
+                            token),
+                        "Remove track from playlist")));
             }
 
             return items;
@@ -162,7 +171,7 @@ namespace Musify.Native.Shared.Components
             var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist != null).ToArray();
             var parent = new MenuItem
             {
-                Header = Header("Add to playlist", "Musify.Brush.Text.Secondary"),
+                Header = Header(UiText.AddToPlaylist, "Musify.Brush.Text.Secondary"),
                 Icon = Icon("Playlist"),
                 IsEnabled = playlists.Length > 0,
                 Classes = { "musify-album-context-item" }
@@ -170,17 +179,22 @@ namespace Musify.Native.Shared.Components
 
             foreach (var collection in playlists)
             {
-                var playlist = collection.Playlist!;
+                var playlist = collection.Playlist;
+                if (playlist == null)
+                    continue;
+
                 var item = new MenuItem
                 {
                     Header = Header(playlist.Name, "Musify.Brush.Text.Primary"),
                     Classes = { "musify-album-playlist-item" }
                 };
                 Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
-                item.Click += (_, _) => _ = _viewModel.Library.AddTrackToPlaylistAsync(
-                    playlist.Id,
-                    track.Id,
-                    token: CancellationToken.None);
+                item.Click += (_, _) => _viewModel.Background.Run(
+                    token => _viewModel.Library.AddTrackToPlaylistAsync(
+                        playlist.Id,
+                        track.Id,
+                        token),
+                    "Add track to playlist");
                 parent.Items.Add(item);
             }
 
@@ -190,12 +204,15 @@ namespace Musify.Native.Shared.Components
         List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
         {
             var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
-            var noun = collection.IsMix ? "mix" : "playlist";
             var items = new List<MenuItem>
             {
-                Action($"Play {noun}", "PlayOutlined", hasTracks, () => _ = collection.PlayCommand.ExecuteAsync()),
-                Unavailable("Play next", "QueuePlayNext"),
-                Unavailable("Add to queue", "QueueAdd")
+                Action(
+                    collection.IsMix ? UiText.PlayMix : UiText.PlayPlaylist,
+                    "PlayOutlined",
+                    hasTracks,
+                    () => collection.PlayCommand.Execute(null)),
+                Unavailable(UiText.PlayNext, "QueuePlayNext"),
+                Unavailable(UiText.AddToQueue, "QueueAdd")
             };
 
             var playlist = collection.Playlist;
@@ -204,23 +221,27 @@ namespace Musify.Native.Shared.Components
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
             {
                 items.Add(Action(
-                    "Delete playlist",
+                    UiText.DeletePlaylist,
                     "TrashOutlined",
                     enabled: true,
-                    () => _ = ConfirmPlaylistDeletionAsync(playlist)));
+                    () => _viewModel.Background.Run(
+                        token => ConfirmPlaylistDeletionAsync(playlist, token),
+                        "Delete playlist")));
             }
 
             return items;
         }
 
-        async Task ConfirmPlaylistDeletionAsync(Playlist playlist)
+        async Task ConfirmPlaylistDeletionAsync(Playlist playlist, CancellationToken cancellationToken)
         {
             SessionLease? lease = null;
             try
             {
-                lease = _viewModel.Library.CaptureWriteLease(token: CancellationToken.None);
+                lease = _viewModel.Library.CaptureWriteLease(token: cancellationToken);
 
-                if (!await _dialogService.ConfirmAsync($"Delete playlist ‘{playlist.Name}’ permanently?", lease.Token))
+                if (!await _dialogService.ConfirmAsync(
+                    string.Format(CultureInfo.CurrentCulture, _deletePlaylistConfirmation, playlist.Name),
+                    lease.Token))
                     return;
 
                 lease.ThrowIfStale();

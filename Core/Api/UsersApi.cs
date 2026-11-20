@@ -4,8 +4,7 @@ using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>User search, profiles, and follow relationships.</summary>
-    public sealed class UsersApi
+    public sealed class UsersApi : IUsersApi
     {
         readonly MusifyApiHttp _http;
 

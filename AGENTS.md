@@ -20,7 +20,7 @@ Solution `Native.slnx`:
 
 Dependencies point to Core. The app and the tests reference Core. Core references neither the app nor Avalonia.
 
-- `Core` is organized by area: `Api`, `Auth`, `PlayBack`, `State`, `Features/<Feature>` (view models, one folder per screen), `ViewModels` (shared, with `MusifyViewModel` as the composition root), `Models`, `Services`, `Localization`.
+- `Core` is organized by area: `Api`, `Auth`, `PlayBack`, `State`, `Pages/<Page>` (view models, one folder per page), `ViewModels` (shared, with `MusifyViewModel` as the composition root), `Models`, `Services`, `Localization`.
 - `App` mirrors the features with views, and adds `App/` (composition), `Shell/`, `Shared/` (components and behaviors), `Platforms/Desktop`, `Platforms/Android`, `Styles/` (one file per control family), `Resources/` (design tokens) and `Assets/`.
 
 ## Code rules
@@ -75,6 +75,7 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - Forbidden patterns: `is null`, `is not null`, `or` and `not` combinators, property patterns, and constant and relational patterns.
 - For type checks, use a type pattern that declares the variable. Use `is T` or `is not T` without a variable only when you just need the check.
 - Never use `as` plus a null check for a type check.
+- For a nullable struct (`T?` where `T` is a struct), check presence with `HasValue`, never with `== null` or `!= null`.
 
 ### Statements and blocks
 
@@ -176,3 +177,24 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - Commit messages in English, one logical change per commit.
 - Never bypass hooks or verification (`--no-verify`).
 - Touch only files that belong to the task. Leave unrelated modified files unstaged.
+
+## Typing and async rules
+
+- Never block a task: `.Result`, `.Wait()`, and `.GetAwaiter().GetResult()` are forbidden. A type that releases asynchronous resources implements `IAsyncDisposable`.
+- No unowned tasks: `_ = XAsync()` is forbidden. Background work goes through the background work service, which logs its errors and is awaited on shutdown.
+- Services come from the dependency injection container. No `X? x = null` locals filled in later to be cleaned up in a `catch`.
+- `null` is not an operating mode: a dependency that may be missing is another type or another configuration, never a nullable parameter.
+- Closed text values from the backend become enums at the JSON boundary.
+- View model dependencies are named interfaces, not `Func<>` or `Action<>`.
+- A `CancellationToken.None` needs a comment that explains why the operation must not be cancelled.
+- `ConfigureAwait(false)` is only for I/O code that does not touch UI state.
+- Time comes from `TimeProvider`, not `DateTime.Now` or `DateTimeOffset.UtcNow`.
+- Analyzers: `VSTHRD002`, `VSTHRD100`, `VSTHRD101`, `VSTHRD110`, and `VSTHRD200` are errors. A suppression needs a `#pragma warning disable` with a reason comment that explains why the code is correct despite the warning.
+
+## Composition root (`AppComposition`)
+
+- Register services by constructor (`services.AddSingleton<MusifyViewModel>()`) and let the container resolve the arguments. A factory lambda that calls `GetRequiredService` for every argument is not allowed. Register an interface as a forward to its implementation only when the implementation is also registered.
+- A factory lambda is only for a value the container cannot build (a platform factory, a constructor that takes a deliberate `null`). Name its parameter `provider`, never `sp`, `s`, or `p`, and let the registered type be inferred from the result instead of repeating it in angle brackets.
+- Do not abbreviate names to a few letters (`sp`, `svc`, `cfg`). Use `services`, `provider`, `composition`.
+- Keep helper methods that only forward arguments out of the file (no `CreateViewModel(...)` wrappers around a constructor).
+- After every change to `AppComposition.cs`, run `dotnet format whitespace` and `dotnet format style --severity warn` on it before finishing.

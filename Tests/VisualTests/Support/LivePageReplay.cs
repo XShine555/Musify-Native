@@ -4,10 +4,12 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native;
 using Musify.Native.App;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Session;
 using Musify.Native.Core.ViewModels;
@@ -35,15 +37,15 @@ namespace Musify.Native.VisualTests.Support
                 var playback = new FixturePlayback();
                 var api = new MusifyApiClient(
                     http,
-                    new MusifyApiOptions(new Uri("http://localhost:5111/")),
-                    authentication);
+                    new MusifyApiOptions { BaseAddress = new Uri("http://localhost:5111/") },
+                    authentication, NullLogger<MusifyApiClient>.Instance);
                 var navigation = new NavigationService();
                 var dispatcher = new AvaloniaUiDispatcher();
                 var composition = AppComposition.CreateForTesting(
                     api,
                     playback,
                     authentication,
-                    null,
+                    new LocalOnlyQueue(),
                     http,
                     navigation,
                     dispatcher);
@@ -72,7 +74,7 @@ namespace Musify.Native.VisualTests.Support
 
                 if (model.Library.Playlists.Count > 0)
                 {
-                    model.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
+                    model.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
                     Wait(window, model);
                     Check(model);
                     VisualHarness.Capture(window, directory, $"live-collection-{width}");

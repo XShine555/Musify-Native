@@ -435,3 +435,5 @@ App/Properties/launchSettings.json
 /Tests/**/bin/
 /Tests/**/obj/
 /.artifacts/
+
+App/Properties/environment.android.txt

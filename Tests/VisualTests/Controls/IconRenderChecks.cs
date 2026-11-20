@@ -79,7 +79,7 @@ namespace Musify.Native.VisualTests.Controls
             fixture.ViewModel.Library.MyTracks
                 .First(track => track.Title == "Raging Wolf")
                 .PlayCommand
-                .ExecuteAsync()
+                .ExecuteAsync(null)
                 .CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -99,10 +99,10 @@ namespace Musify.Native.VisualTests.Controls
             if (like.GetVisualDescendants().OfType<MusifyIcon>().Single().Kind != "LikeFilled")
                 throw new InvalidOperationException("Liking the current track does not select the filled heart.");
 
-            fixture.ViewModel.Player.ToggleShuffleCommand.ExecuteAsync().CompleteSynchronously();
-            fixture.ViewModel.Player.ToggleRepeatCommand.ExecuteAsync().CompleteSynchronously();
-            if (player.FindControl<MusifyIcon>("ShuffleActionIcon")!.Tag as string != "Musify.Brush.Icon.Accent"
-                || player.FindControl<MusifyIcon>("RepeatActionIcon")!.Tag as string != "Musify.Brush.Icon.Accent")
+            fixture.ViewModel.Player.ToggleShuffleCommand.ExecuteAsync(null).CompleteSynchronously();
+            fixture.ViewModel.Player.ToggleRepeatCommand.ExecuteAsync(null).CompleteSynchronously();
+            if (player.FindControl<MusifyIcon>("ShuffleActionIcon")!.Tone != IconTone.Accent
+                || player.FindControl<MusifyIcon>("RepeatActionIcon")!.Tone != IconTone.Accent)
                 throw new InvalidOperationException("Active transport icons do not use the accent color.");
 
             window.Close();

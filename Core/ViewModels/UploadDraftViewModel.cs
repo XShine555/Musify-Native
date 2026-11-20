@@ -14,7 +14,7 @@ namespace Musify.Native.Core.ViewModels
         [ObservableProperty]
         bool _isExplicit;
 
-        string _stage = "Draft";
+        UploadStage _stage = UploadStage.Draft;
 
         string? _error;
 
@@ -50,7 +50,7 @@ namespace Musify.Native.Core.ViewModels
             }
         }
 
-        public string Stage
+        public UploadStage Stage
         {
             get => _stage;
             internal set
@@ -66,7 +66,9 @@ namespace Musify.Native.Core.ViewModels
             internal set => SetProperty(ref _error, value);
         }
 
-        public bool IsEditable => Stage == "Draft";
+        public bool IsEditable => Stage == UploadStage.Draft;
+
+        public bool HasFailed => Stage == UploadStage.Error;
 
         public bool IsReady =>
             IsEditable
@@ -75,22 +77,31 @@ namespace Musify.Native.Core.ViewModels
             && Cover != null
             && Tags.Count > 0;
 
-        public string Status =>
-            Stage != "Draft"
-                ? Stage
-                : string.IsNullOrWhiteSpace(Title)
-                    ? "Missing title"
-                    : Cover == null
-                        ? "Missing cover"
-                        : Tags.Count == 0
-                            ? "Missing genres"
-                            : "Ready";
+        public string Status => Stage == UploadStage.Draft ? DraftStatus : StageStatus;
+
+        string DraftStatus =>
+            string.IsNullOrWhiteSpace(Title)
+                ? "Missing title"
+                : Cover == null
+                    ? "Missing cover"
+                    : Tags.Count == 0
+                        ? "Missing genres"
+                        : "Ready";
+
+        string StageStatus => Stage switch
+        {
+            UploadStage.Processing => "Processing",
+            UploadStage.Uploaded => "Uploaded",
+            UploadStage.Error => "Error",
+            _ => Stage.ToString()
+        };
 
         void NotifyStatus()
         {
             OnPropertyChanged(nameof(IsReady));
             OnPropertyChanged(nameof(Status));
             OnPropertyChanged(nameof(IsEditable));
+            OnPropertyChanged(nameof(HasFailed));
         }
     }
 }

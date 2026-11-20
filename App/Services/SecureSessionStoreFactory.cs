@@ -10,10 +10,6 @@ namespace Musify.Native.Services
 {
     public static class SecureSessionStoreFactory
     {
-        /// <summary>
-        /// Android uses the Keystore, Windows DPAPI, macOS the Keychain, and Linux the Secret Service (libsecret).
-        /// Any other platform keeps the session in memory rather than writing it unprotected.
-        /// </summary>
         public static ISecureSessionStore Create(ILoggerFactory loggerFactory)
         {
 #if ANDROID
@@ -24,7 +20,7 @@ namespace Musify.Native.Services
             if (OperatingSystem.IsMacOS())
                 return new MacKeychainSessionStore(loggerFactory.CreateLogger<MacKeychainSessionStore>());
             if (OperatingSystem.IsLinux())
-                return new LibsecretSessionStore(loggerFactory.CreateLogger<LibsecretSessionStore>());
+                return new LibSecretSessionStore(loggerFactory.CreateLogger<LibSecretSessionStore>());
 
             return new NullSessionStore();
 #endif

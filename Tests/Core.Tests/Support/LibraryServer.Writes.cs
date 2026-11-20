@@ -16,7 +16,7 @@ namespace Musify.Native.Core.Tests.Support
                 case ["likes", "toggle"]:
                     return TestResponses.Json(LikeResult, statusCode: HttpStatusCode.OK);
                 case ["playlists"]:
-                    var playlistJson = JsonDocument.Parse(body!).RootElement;
+                    var playlistJson = JsonElement.Parse(body!);
                     var playlist = new Playlist(
                         Guid.NewGuid(),
                         Text(playlistJson, "name"),
@@ -24,7 +24,7 @@ namespace Musify.Native.Core.Tests.Support
                         null,
                         null,
                         null,
-                        Text(playlistJson, "visibility"),
+                        ReadVisibility(playlistJson, "visibility"),
                         Now,
                         Now,
                         []);
@@ -32,7 +32,7 @@ namespace Musify.Native.Core.Tests.Support
                     OwnedPlaylists.Add(playlist);
                     return TestResponses.Json(playlist, statusCode: HttpStatusCode.OK);
                 case ["albums"]:
-                    var albumJson = JsonDocument.Parse(body!).RootElement;
+                    var albumJson = JsonElement.Parse(body!);
                     var album = new Album(
                         Guid.NewGuid(),
                         Text(albumJson, "title"),
@@ -52,12 +52,12 @@ namespace Musify.Native.Core.Tests.Support
                     OwnedAlbums.Add(album);
                     return TestResponses.Json(album, statusCode: HttpStatusCode.OK);
                 case ["tracks"]:
-                    var trackJson = JsonDocument.Parse(body!).RootElement;
+                    var trackJson = JsonElement.Parse(body!);
                     var track = new Track(
                         Guid.NewGuid(),
                         Text(trackJson, "title"),
                         "Artist",
-                        "Completed",
+                        TrackAudioStatus.Completed,
                         120,
                         0,
                         Now,
@@ -83,7 +83,7 @@ namespace Musify.Native.Core.Tests.Support
                         new UploadReservation(Guid.NewGuid(), StorageUploadUrl, "image/png", 60),
                         statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlistId, "tracks"]:
-                    var added = TrackById(JsonDocument.Parse(body!).RootElement.GetProperty("trackId").GetGuid());
+                    var added = TrackById(JsonElement.Parse(body!).GetProperty("trackId").GetGuid());
                     if (added != null)
                         PlaylistTracksFor(Guid.Parse(playlistId)).Add(added);
 
@@ -109,14 +109,14 @@ namespace Musify.Native.Core.Tests.Support
                     if (playlistIndex < 0)
                         return Status(HttpStatusCode.NotFound);
 
-                    var playlistUpdate = JsonDocument.Parse(body!).RootElement;
+                    var playlistUpdate = JsonElement.Parse(body!);
                     var current = OwnedPlaylists[playlistIndex];
                     var playlistDescription = Optional(playlistUpdate, "description");
                     var updated = current with
                     {
                         Name = Text(playlistUpdate, "name"),
                         Description = string.IsNullOrEmpty(playlistDescription) ? null : playlistDescription,
-                        Visibility = Text(playlistUpdate, "visibility"),
+                        Visibility = ReadVisibility(playlistUpdate, "visibility"),
                     };
 
                     OwnedPlaylists[playlistIndex] = updated;
@@ -126,7 +126,7 @@ namespace Musify.Native.Core.Tests.Support
                     if (trackIndex < 0)
                         return Status(HttpStatusCode.NotFound);
 
-                    var trackUpdate = JsonDocument.Parse(body!).RootElement;
+                    var trackUpdate = JsonElement.Parse(body!);
                     var currentTrack = OwnedTracks[trackIndex];
                     var updatedTrack = currentTrack with
                     {
@@ -141,7 +141,7 @@ namespace Musify.Native.Core.Tests.Support
                     if (albumIndex < 0)
                         return Status(HttpStatusCode.NotFound);
 
-                    var albumUpdate = JsonDocument.Parse(body!).RootElement;
+                    var albumUpdate = JsonElement.Parse(body!);
                     var currentAlbum = OwnedAlbums[albumIndex];
                     var albumDescription = Optional(albumUpdate, "description");
                     var updatedAlbum = currentAlbum with
@@ -157,7 +157,7 @@ namespace Musify.Native.Core.Tests.Support
                     OwnedAlbums[albumIndex] = updatedAlbum;
                     return TestResponses.Json(updatedAlbum, statusCode: HttpStatusCode.OK);
                 case ["tracks", "listens", var listenId, "progress"]:
-                    var progress = JsonDocument.Parse(body!).RootElement.GetProperty("playedSeconds").GetDouble();
+                    var progress = JsonElement.Parse(body!).GetProperty("playedSeconds").GetDouble();
                     ListenProgress.Add((Guid.Parse(listenId), progress));
                     return Status(HttpStatusCode.NoContent);
                 default:
@@ -167,7 +167,7 @@ namespace Musify.Native.Core.Tests.Support
 
         HttpResponseMessage ChangeImage(string[] route, string? body)
         {
-            var imageKey = $"pictures/{JsonDocument.Parse(body!).RootElement.GetProperty("imageIntentId").GetGuid():N}";
+            var imageKey = $"pictures/{JsonElement.Parse(body!).GetProperty("imageIntentId").GetGuid():N}";
 
             switch (route)
             {
@@ -230,6 +230,9 @@ namespace Musify.Native.Core.Tests.Support
 
             return tracks;
         }
+
+        static PlaylistVisibility ReadVisibility(JsonElement element, string property) =>
+            Enum.Parse<PlaylistVisibility>(Text(element, property), ignoreCase: false);
 
         static string Text(JsonElement element, string property) =>
             element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String

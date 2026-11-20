@@ -1,13 +1,8 @@
-using Musify.Native.Features.Music;
+using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.Shell
 {
-    /// <summary>
-    /// Places the active track editor: inline beside the music list on wide shells, or in the workspace host on narrow
-    /// shells. Placement (row, column, margin, alignment) comes from the <c>track-editor-host</c> styles; the width is
-    /// measured from the workspace, so it is set here.
-    /// </summary>
     public partial class MainView
     {
         void ApplyTrackEditorLayout(bool isDesktop)

@@ -1,9 +1,10 @@
 using System.Diagnostics;
+using Musify.Native.Core.Services.Background;
 
 namespace Musify.Native.Core.PlayBack
 {
-    /// <summary>Reports cumulative audible time, excluding seeks and paused intervals.</summary>
     public sealed class ListenTracker(
+        BackgroundWork background,
         Func<Guid, double, Task> submitProgress,
         Action<Exception>? reportError,
         Func<double>? elapsedSeconds) : IDisposable
@@ -16,6 +17,8 @@ namespace Musify.Native.Core.PlayBack
 
             public double AcknowledgedSeconds { get; set; }
         }
+
+        const double FlushIntervalSeconds = 30;
 
         readonly List<Session> _sessions = [];
 
@@ -80,10 +83,10 @@ namespace Musify.Native.Core.PlayBack
             _previousPosition = state.IsPlaying ? state.PositionSeconds : null;
             _previousObservation = now;
 
-            if (now - _lastFlush >= 30)
+            if (now - _lastFlush >= FlushIntervalSeconds)
             {
                 _lastFlush = now;
-                _ = FlushAsync();
+                background.Run(_ => FlushAsync(), "Flush listen progress");
             }
         }
 

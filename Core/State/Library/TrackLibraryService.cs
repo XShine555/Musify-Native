@@ -5,7 +5,7 @@ using Musify.Native.Core.State.Session;
 
 namespace Musify.Native.Core.State.Library
 {
-    public sealed class TrackLibraryService(MusifyApiClient? api, SessionState session, LibraryStore library)
+    public sealed class TrackLibraryService(IMusifyApi api, SessionState session, LibraryStore library)
         : LibraryWriteService(api, session, library)
     {
         public async Task<Track> UploadAsync(SessionLease lease, TrackUploadRequest request)
@@ -15,8 +15,9 @@ namespace Musify.Native.Core.State.Library
             var track = await Api.Uploads.UploadTrackAsync(request, lease.Token);
             lease.ThrowIfStale();
 
+            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to refresh your tracks.");
             var page = await Api.Tracks.GetUserTracksAsync(
-                lease.UserId!,
+                userId,
                 1,
                 LibraryPageLoader.PageSize,
                 lease.Token);
@@ -39,7 +40,6 @@ namespace Musify.Native.Core.State.Library
             return track;
         }
 
-        /// <summary>Uploads the picture, saves the full metadata, then attaches the picture with a separate PATCH.</summary>
         public async Task<Track> ChangeWithCoverAsync(
             SessionLease lease,
             Guid trackId,

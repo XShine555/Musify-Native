@@ -2,10 +2,6 @@ using Musify.Native.Core.PlayBack;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    /// <summary>
-    /// A media engine double that records every command and reports state synchronously. Tests can hold
-    /// <see cref="PlayAsync"/> with <see cref="PlayGate"/> to model a stream that is still opening.
-    /// </summary>
     public sealed class RecordingMediaPlayback : IMediaPlayback
     {
         readonly List<Uri> _playedUris = [];
@@ -36,7 +32,6 @@ namespace Musify.Native.Core.Tests.Support
 
         public bool IsPlaying { get; private set; }
 
-        /// <summary>When set, <see cref="PlayAsync"/> waits for this task before reporting playback started.</summary>
         public Task? PlayGate { get; set; }
 
         public event Action<MediaPlaybackState>? StateChanged;
@@ -59,7 +54,6 @@ namespace Musify.Native.Core.Tests.Support
             Report();
         }
 
-        /// <summary>Completes once at least <paramref name="count"/> streams have been handed to the engine.</summary>
         public Task WaitForPlayCountAsync(int count)
         {
             var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -115,14 +109,12 @@ namespace Musify.Native.Core.Tests.Support
 
         public void Dispose() => DisposeCalls++;
 
-        /// <summary>Reports engine state as if the decoder advanced to a position, without changing the commanded state.</summary>
         public void Advance(double positionSeconds)
         {
             PositionSeconds = positionSeconds;
             Report();
         }
 
-        /// <summary>Reports an error through the state channel, the way the desktop engine does.</summary>
         public void ReportError(string message) =>
             StateChanged?.Invoke(new MediaPlaybackState(IsPlaying, PositionSeconds, DurationSeconds, message));
 

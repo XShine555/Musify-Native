@@ -3,13 +3,9 @@ using Musify.Native.Core.Services.Authentication;
 
 namespace Musify.Native.Core.Auth
 {
-    /// <summary>Loads and validates the OIDC discovery document for the configured issuer.</summary>
-    static class OidcDiscovery
+    public sealed class OidcDiscovery(HttpClient httpClient, NativeAuthOptions options)
     {
-        public static async Task<OidcMetadata> LoadAsync(
-            HttpClient httpClient,
-            NativeAuthOptions options,
-            CancellationToken cancellationToken)
+        public async Task<OidcMetadata> LoadAsync(CancellationToken cancellationToken)
         {
             var metadataUri = new Uri(options.Issuer, ".well-known/openid-configuration");
 
@@ -20,37 +16,33 @@ namespace Musify.Native.Core.Auth
                 cancellationToken: cancellationToken);
             var root = document.RootElement;
 
-            var issuer = OidcJson.ReadString(root, "issuer");
-            var authorizationEndpoint = ReadEndpoint(
-                root,
-                "authorization_endpoint",
-                options.Issuer,
-                options.AllowInsecureHttp);
-            var tokenEndpoint = ReadEndpoint(root, "token_endpoint", options.Issuer, options.AllowInsecureHttp);
-            var userInfoEndpoint = ReadEndpoint(root, "userinfo_endpoint", options.Issuer, options.AllowInsecureHttp);
+            var issuer = root.ReadString("issuer");
+            var authorizationEndpoint = ReadEndpoint(root, "authorization_endpoint");
+            var tokenEndpoint = ReadEndpoint(root, "token_endpoint");
+            var userInfoEndpoint = ReadEndpoint(root, "userinfo_endpoint");
 
             if (!string.Equals(issuer?.TrimEnd('/'), options.Issuer.AbsoluteUri.TrimEnd('/'), StringComparison.Ordinal))
-            {
                 throw new InvalidDataException("The OIDC discovery issuer did not match the configured issuer.");
-            }
 
             return new OidcMetadata(authorizationEndpoint, tokenEndpoint, userInfoEndpoint);
         }
 
-        internal static Uri ReadEndpoint(JsonElement root, string propertyName, Uri issuer, bool allowInsecureHttp)
+        internal Uri ReadEndpoint(JsonElement root, string propertyName)
         {
-            var value = OidcJson.ReadString(root, propertyName);
+            var value = root.ReadString(propertyName);
 
-            if (!Uri.TryCreate(value, UriKind.Absolute, out var endpoint) ||
-                (endpoint.Scheme != Uri.UriSchemeHttps &&
-                    !(endpoint.Scheme == Uri.UriSchemeHttp &&
-                        (allowInsecureHttp
-                            ? IsSameAuthority(endpoint, issuer) && issuer.Scheme == Uri.UriSchemeHttp
-                            : endpoint.IsLoopback))) ||
-                !string.IsNullOrEmpty(endpoint.UserInfo))
-            {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var endpoint) || !string.IsNullOrEmpty(endpoint.UserInfo))
                 throw new InvalidDataException($"OIDC discovery returned an invalid {propertyName}.");
-            }
+
+            bool isHttps = endpoint.Scheme == Uri.UriSchemeHttps;
+            bool isHttp = endpoint.Scheme == Uri.UriSchemeHttp;
+            bool isAllowedHttp = isHttp &&
+                (options.AllowInsecureHttp
+                    ? IsSameAuthority(endpoint, options.Issuer) && options.Issuer.Scheme == Uri.UriSchemeHttp
+                    : endpoint.IsLoopback);
+
+            if (!isHttps && !isAllowedHttp)
+                throw new InvalidDataException($"OIDC discovery returned an invalid {propertyName}.");
 
             return endpoint;
         }

@@ -1,0 +1,6 @@
+MUSIFY_Api__BaseAddress=http://10.0.2.2:5111
+MUSIFY_Auth__Issuer=http://10.0.2.2:8088
+MUSIFY_Auth__ClientId=<native-public-client-id>
+MUSIFY_Auth__RedirectUri=com.musify.app://oauth/callback
+MUSIFY_Auth__Scope=openid profile email offline_access urn:zitadel:iam:org:project:id:<api-project-id>:aud
+MUSIFY_Auth__AllowInsecureHttp=true

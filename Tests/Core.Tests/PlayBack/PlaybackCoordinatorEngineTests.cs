@@ -1,16 +1,16 @@
 using System.Net;
+using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    /// <summary>Engine reports, stream failures, pending-stream ordering, and account changes during playback.</summary>
     public sealed class PlaybackCoordinatorEngineTests
     {
         [Fact]
         public async Task EngineStateDrivesPositionDurationAndTheirText()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: "Completed")]);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: TrackAudioStatus.Completed)]);
 
             rig.Playback.Advance(65);
 
@@ -44,7 +44,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 server: server,
                 queueHandler: null,
                 dispatcher: null);
-            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            var track = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
 
             await rig.Coordinator.PlayTrackAsync(track);
 
@@ -60,8 +60,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
             await rig.Coordinator.PlayTracksAsync(
             [
-                CoordinatorHarness.Row(1, status: "Completed", duration: 200),
-                CoordinatorHarness.Row(2, status: "Completed", duration: 200)
+                CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200),
+                CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200)
             ]);
             await rig.Coordinator.ToggleShuffleAsync();
             await rig.Coordinator.ToggleRepeatAsync();
@@ -84,7 +84,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 queueHandler: null,
                 dispatcher: null,
                 server: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: "Completed", duration: 200));
+            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
             var stopsBefore = rig.Playback.StopCalls;
 
             rig.Playback.RaiseEnded();
@@ -97,8 +97,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task EndOfTrackAdvancesTheSignedInQueue()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
-            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: "Completed", duration: 200), second]);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), second]);
 
             rig.Playback.RaiseEnded();
             await rig.Playback.WaitForPlayCountAsync(2);
@@ -111,8 +111,8 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var server = new LibraryServer();
-            var first = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
-            var second = CoordinatorHarness.Row(2, status: "Completed", duration: 200);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
             server.StreamGates[first.Id] = gate.Task;
             await using var rig = CoordinatorRig.Create(
                 signedIn: false,
@@ -136,7 +136,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var server = new LibraryServer();
-            var track = CoordinatorHarness.Row(1, status: "Completed", duration: 200);
+            var track = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
             server.StreamGates[track.Id] = gate.Task;
             await using var rig = CoordinatorRig.Create(
                 server: server,

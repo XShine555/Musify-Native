@@ -7,7 +7,7 @@ namespace Musify.Native.Platforms.Android
     {
         const string RegisteredRedirectUri = "com.musify.app://oauth/callback";
 
-        static AndroidAuthenticationRedirectFlow? _activeFlow;
+        readonly Lock _gate = new Lock();
 
         TaskCompletionSource<Uri>? _pendingCallback;
 
@@ -24,12 +24,15 @@ namespace Musify.Native.Platforms.Android
             CancellationToken cancellationToken)
         {
             var callbackSource = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (Interlocked.CompareExchange(ref _activeFlow, this, null) != null)
+
+            lock (_gate)
             {
-                throw new InvalidOperationException("Another Android authentication redirect is already active.");
+                if (_pendingCallback != null)
+                    throw new InvalidOperationException("Another Android authentication redirect is already active.");
+
+                _pendingCallback = callbackSource;
             }
 
-            _pendingCallback = callbackSource;
             try
             {
                 var intent = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(authorizationUri.AbsoluteUri));
@@ -45,17 +48,23 @@ namespace Musify.Native.Platforms.Android
             }
             finally
             {
-                _pendingCallback = null;
-                Interlocked.CompareExchange(ref _activeFlow, null, this);
+                lock (_gate)
+                {
+                    _pendingCallback = null;
+                }
             }
         }
 
-        public static bool HandleCallback(Uri callbackUri) =>
-            Volatile.Read(ref _activeFlow)?.TrySetCallback(callbackUri) ?? false;
-
-        bool TrySetCallback(Uri callbackUri)
+        // Called by the activity when the browser returns to the registered redirect URI.
+        public bool HandleCallback(Uri callbackUri)
         {
-            var pendingCallback = _pendingCallback;
+            TaskCompletionSource<Uri>? pendingCallback;
+
+            lock (_gate)
+            {
+                pendingCallback = _pendingCallback;
+            }
+
             return pendingCallback != null
                 && !pendingCallback.Task.IsCompleted
                 && pendingCallback.TrySetResult(callbackUri);

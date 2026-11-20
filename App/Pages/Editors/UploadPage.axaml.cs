@@ -1,0 +1,330 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Editors;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.ViewModels;
+using Musify.Native.Shared;
+using Musify.Native.Shared.Components;
+
+namespace Musify.Native.Pages.Editors
+{
+    public partial class UploadPage : View<UploadViewModel>
+    {
+        Bitmap? _editorPreview;
+
+        readonly HashSet<GenrePicker> _preparedPickers = [];
+
+        readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
+
+        bool _detached;
+
+        CancellationTokenSource? _filePickerCancellation;
+
+        public event Action? EditorVisibilityChanged;
+
+        public bool IsEditorOpen => ViewModel?.Editor.IsOpen == true;
+
+        public bool HasFiles => ViewModel?.Batch.HasDrafts == true;
+
+        public UploadBatchViewModel? Batch => ViewModel?.Batch;
+
+        public IFilePickerService? FilePickerService { get; set; }
+
+        public UploadPage()
+        {
+            InitializeComponent();
+            UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
+            RemoveConfirmation.ConfirmCommand = new RelayCommand(OnRemoveConfirmed);
+            DataContextChanged += (_, _) => AttachViewModel();
+            DraftItems.LayoutUpdated += (_, _) => PrepareRows();
+
+            EditorGenres.SelectionChanged += (_, _) =>
+            {
+                var viewModel = ViewModel;
+                if (viewModel != null)
+                    viewModel.Editor.Tags = EditorGenres.SelectedGenres;
+            };
+
+            AttachedToVisualTree += (_, _) => BackgroundTasks.Run(
+                token => PrepareAttachedPageAsync(token),
+                "Prepare upload page");
+
+            DetachedFromVisualTree += (_, _) =>
+            {
+                _detached = true;
+                _filePickerCancellation?.Cancel();
+
+                _editorPreview?.Dispose();
+                _editorPreview = null;
+
+                foreach (var preview in _previews.Values)
+                    preview.Dispose();
+                _previews.Clear();
+            };
+        }
+
+        void AttachViewModel()
+        {
+            var viewModel = ViewModel;
+            if (viewModel == null)
+                return;
+
+            viewModel.Batch.PropertyChanged += (_, _) => EditorVisibilityChanged?.Invoke();
+            viewModel.Editor.Closed += OnEditorClosed;
+            EditorVisibilityChanged?.Invoke();
+        }
+
+        void OnEditorClosed()
+        {
+            EditorCoverPreview.Source = null;
+            _editorPreview?.Dispose();
+            _editorPreview = null;
+
+            EditorVisibilityChanged?.Invoke();
+        }
+
+        async Task PrepareAttachedPageAsync(CancellationToken cancellationToken)
+        {
+            _detached = false;
+
+            var viewModel = ViewModel;
+            if (viewModel != null)
+                await viewModel.Library.LoadAvailableGenresAsync(cancellationToken);
+
+            PrepareRows();
+        }
+
+        void PrepareRows()
+        {
+            var viewModel = ViewModel;
+            if (viewModel == null)
+                return;
+
+            foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
+            {
+                if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker))
+                    continue;
+                picker.SetOptions(viewModel.Library.AvailableGenres);
+                picker.SetSelected(draft.Tags);
+                picker.SelectionChanged += (_, _) => draft.Tags = picker.SelectedGenres;
+            }
+
+            foreach (var image in DraftItems
+                .GetVisualDescendants()
+                .OfType<Image>()
+                .Where(image => image.Classes.Contains("draft-cover-preview")))
+            {
+                if (image.DataContext is UploadDraftViewModel draft && _previews.TryGetValue(draft, out var bitmap))
+                    image.Source = bitmap;
+            }
+
+            foreach (var status in DraftItems
+                .GetVisualDescendants()
+                .OfType<Border>()
+                .Where(border => border.Classes.Contains("draft-status")))
+            {
+                var tone = status.DataContext is UploadDraftViewModel draft
+                    ? draft.Stage == UploadStage.Error
+                        ? "error"
+                        : draft.Stage == UploadStage.Processing
+                            ? "processing"
+                            : draft.Stage == UploadStage.Uploaded || draft.IsReady
+                                ? "ready"
+                                : "pending"
+                    : "pending";
+                foreach (var name in new[] { "pending", "ready", "processing", "error" })
+                    status.Classes.Set(name, name == tone);
+            }
+        }
+
+        void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            BackgroundTasks.Run(_ => ChooseAudioAsync(), nameof(OnChooseAudioClicked));
+        }
+
+        async Task ChooseAudioAsync()
+        {
+            var viewModel = ViewModel;
+            var filePicker = FilePickerService;
+            if (viewModel == null || viewModel.Batch.IsBusy || filePicker == null)
+                return;
+
+            _filePickerCancellation?.Cancel();
+            using var pickerCancellation = new CancellationTokenSource();
+            _filePickerCancellation = pickerCancellation;
+            try
+            {
+                await foreach (var asset in filePicker.PickAudioFilesAsync(pickerCancellation.Token))
+                {
+                    if (_detached || pickerCancellation.IsCancellationRequested)
+                        break;
+
+                    viewModel.Batch.Add(asset);
+                }
+            }
+            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception.Message);
+            }
+            finally
+            {
+                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
+                    _filePickerCancellation = null;
+                if (!_detached)
+                    EditorVisibilityChanged?.Invoke();
+            }
+        }
+
+        async Task ChooseCoverAsync(UploadDraftViewModel draft)
+        {
+            var filePicker = FilePickerService;
+            if (!draft.IsEditable || ViewModel?.Batch.IsBusy == true || filePicker == null)
+                return;
+
+            _filePickerCancellation?.Cancel();
+            using var pickerCancellation = new CancellationTokenSource();
+            _filePickerCancellation = pickerCancellation;
+            try
+            {
+                var asset = await filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
+                if (asset == null || _detached || pickerCancellation.IsCancellationRequested)
+                    return;
+
+                await using var stream = await asset.OpenRead();
+                var bitmap = new Bitmap(stream);
+
+                if (_detached || pickerCancellation.IsCancellationRequested)
+                {
+                    bitmap.Dispose();
+                    return;
+                }
+
+                var viewModel = ViewModel;
+                if (viewModel != null && ReferenceEquals(viewModel.Editor.Draft, draft))
+                {
+                    EditorCoverPreview.Source = bitmap;
+                    _editorPreview?.Dispose();
+                    _editorPreview = bitmap;
+                    viewModel.Editor.SetCover(asset);
+                    return;
+                }
+
+                if (_previews.Remove(draft, out var old))
+                    old.Dispose();
+                _previews[draft] = bitmap;
+                draft.Cover = asset;
+
+                PrepareRows();
+            }
+            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                ShowError(exception.Message);
+            }
+            finally
+            {
+                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
+                    _filePickerCancellation = null;
+            }
+        }
+
+        void OnRowCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            BackgroundTasks.Run(_ => ChooseRowCoverAsync(sender, eventArgs), nameof(OnRowCoverClicked));
+        }
+
+        async Task ChooseRowCoverAsync(object? sender, RoutedEventArgs eventArgs)
+        {
+            if ((this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024)
+            {
+                OnEditDraftClicked(sender, eventArgs);
+                return;
+            }
+
+            if (sender is Control senderControl && senderControl.Tag is UploadDraftViewModel draft)
+                await ChooseCoverAsync(draft);
+        }
+
+        void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            BackgroundTasks.Run(_ => ChooseEditorCoverAsync(), nameof(OnEditorCoverClicked));
+        }
+
+        async Task ChooseEditorCoverAsync()
+        {
+            var draft = ViewModel?.Editor.Draft;
+            if (draft != null)
+                await ChooseCoverAsync(draft);
+        }
+
+        void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            var viewModel = ViewModel;
+            if (sender is not Control senderControl
+                || senderControl.Tag is not UploadDraftViewModel draft
+                || viewModel == null
+                || !viewModel.OpenEditor(draft))
+                return;
+
+            EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
+            EditorGenres.SetSelected(draft.Tags);
+            EditorCoverPreview.Source = _previews.GetValueOrDefault(draft);
+
+            EditorVisibilityChanged?.Invoke();
+        }
+
+        void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            var viewModel = ViewModel;
+            if (viewModel == null || !viewModel.Editor.TrySave())
+                return;
+
+            var draft = viewModel.Editor.Draft;
+            if (draft == null)
+                return;
+
+            var preview = _editorPreview;
+            if (preview != null)
+            {
+                if (_previews.Remove(draft, out var previous))
+                    previous.Dispose();
+                _previews[draft] = preview;
+                _editorPreview = null;
+                PrepareRows();
+            }
+
+            foreach (var picker in _preparedPickers.Where(picker => picker.Tag == draft))
+                picker.SetSelected(draft.Tags);
+
+            viewModel.Editor.Close();
+        }
+
+        void OnRemoveDraftClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is Control senderControl && senderControl.Tag is UploadDraftViewModel draft)
+                ViewModel?.RequestRemoval(draft);
+        }
+
+        void OnRemoveConfirmed()
+        {
+            var removed = ViewModel?.ConfirmRemoval();
+            if (removed == null)
+                return;
+
+            if (_previews.Remove(removed, out var preview))
+                preview.Dispose();
+        }
+
+        void ShowError(string message) => ViewModel?.ShowError(message);
+    }
+}

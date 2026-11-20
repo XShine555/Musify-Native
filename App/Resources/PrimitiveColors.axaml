@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Shared palette primitives from WebApp/src/lib/theme/tokens.css. -->
     <Color x:Key="Musify.Color.Neutral.950">#050506</Color>
     <Color x:Key="Musify.Color.Neutral.900">#0A0A0C</Color>
     <Color x:Key="Musify.Color.Neutral.850">#0F0F11</Color>

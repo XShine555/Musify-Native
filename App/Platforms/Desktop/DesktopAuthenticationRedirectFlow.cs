@@ -11,10 +11,8 @@ namespace Musify.Native.Platforms.Desktop
             CancellationToken cancellationToken)
         {
             if (redirectUri.Scheme != Uri.UriSchemeHttp || !redirectUri.IsLoopback || redirectUri.Port <= 0)
-            {
                 throw new InvalidOperationException(
                     "Desktop sign-in requires a registered HTTP loopback redirect URI with a fixed port.");
-            }
 
             var prefix = $"{redirectUri.Scheme}://{redirectUri.Authority}/";
             using var listener = new HttpListener();
@@ -23,22 +21,22 @@ namespace Musify.Native.Platforms.Desktop
 
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutSource.CancelAfter(timeout);
-            var callbackTask = WaitForLoopbackCallbackAsync(listener, redirectUri, timeoutSource.Token);
+            var callbackTask = WaitForLoopBackCallbackAsync(listener, redirectUri, timeoutSource.Token);
 
             Process.Start(new ProcessStartInfo(authorizationUri.AbsoluteUri) { UseShellExecute = true });
 
             return await callbackTask;
         }
 
-        static async Task<Uri> WaitForLoopbackCallbackAsync(HttpListener listener, Uri redirectUri,
+        static async Task<Uri> WaitForLoopBackCallbackAsync(HttpListener listener, Uri redirectUri,
             CancellationToken cancellationToken)
         {
-            while (true)
+            for (; ; )
             {
                 var context = await listener.GetContextAsync().WaitAsync(cancellationToken);
                 var callbackUri = context.Request.Url;
 
-                if (callbackUri is null || !SameRedirect(callbackUri, redirectUri))
+                if (callbackUri == null || !SameRedirect(callbackUri, redirectUri))
                 {
                     context.Response.StatusCode = 404;
                     context.Response.Close();

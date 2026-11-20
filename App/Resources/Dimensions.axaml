@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Spacing and layout tokens mirror WebApp/src/lib/theme/tokens.css. -->
     <x:Double x:Key="Musify.Spacing.None">0</x:Double>
     <x:Double x:Key="Musify.Spacing.Minimal">2</x:Double>
     <x:Double x:Key="Musify.Spacing.ExtraExtraSmall">4</x:Double>
@@ -93,7 +92,6 @@
     <x:Double x:Key="Musify.Size.FocusRing.Offset">2</x:Double>
     <x:Double x:Key="Musify.Size.FocusRing.ArtworkOffset">3</x:Double>
 
-    <!-- View-specific composition uses spacing already present in the native sample. -->
     <Thickness x:Key="Musify.Thickness.Footer">16,20,16,28</Thickness>
     <Thickness x:Key="Musify.Thickness.PageContent">24</Thickness>
     <Thickness x:Key="Musify.Thickness.CardPadding">24</Thickness>

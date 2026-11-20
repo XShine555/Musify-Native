@@ -31,10 +31,12 @@ namespace Musify.Native.Platforms.Android
 
         static void CompleteAuthentication(Intent? intent)
         {
-            if (System.Uri.TryCreate(intent?.DataString, System.UriKind.Absolute, out var callback))
-            {
-                AndroidAuthenticationRedirectFlow.HandleCallback(callback);
-            }
+            if (!System.Uri.TryCreate(intent?.DataString, System.UriKind.Absolute, out var callback))
+                return;
+
+            if (global::Avalonia.Application.Current is Musify.Native.App.App app
+                && app.AuthenticationRedirectFlow is AndroidAuthenticationRedirectFlow flow)
+                flow.HandleCallback(callback);
         }
     }
 }

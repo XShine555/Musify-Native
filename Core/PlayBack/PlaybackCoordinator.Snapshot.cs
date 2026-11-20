@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.PlayBack
@@ -43,7 +45,7 @@ namespace Musify.Native.Core.PlayBack
                 CurrentTrack = null;
 
                 _queue.Clear();
-                Musify.Native.Core.Shared.CollectionExtensions.Clear(Queue);
+                Queue.Clear();
                 _queueIndex = -1;
                 _appliedRemoteVersion = -1;
                 _lastRemotePositionRevision = -1;
@@ -57,9 +59,10 @@ namespace Musify.Native.Core.PlayBack
         }
 
         async Task CheckpointRemotePlaybackAsync(
-            RemoteQueueClient remoteQueue,
+            IRemoteQueue remoteQueue,
             Guid entryId,
-            MediaPlaybackState state)
+            MediaPlaybackState state,
+            CancellationToken cancellationToken)
         {
             var generation = _session.Generation;
 
@@ -69,10 +72,11 @@ namespace Musify.Native.Core.PlayBack
                     entryId,
                     state.PositionSeconds,
                     state.IsPlaying,
-                    cancellationToken: CancellationToken.None);
+                    cancellationToken: cancellationToken);
             }
             catch (Exception exception)
             {
+                _logger.LogError(exception, "Remote playback checkpoint failed for queue entry {EntryId}.", entryId);
                 _uiDispatcher.Post(() =>
                 {
                     if (generation == _session.Generation)
@@ -83,7 +87,7 @@ namespace Musify.Native.Core.PlayBack
 
         public void ApplyRemoteSnapshot(PlaybackSnapshot snapshot)
         {
-            if (_remoteQueue == null)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             if (snapshot.Version <= _appliedRemoteVersion)
@@ -100,7 +104,7 @@ namespace Musify.Native.Core.PlayBack
                 .ToList();
             _queue.Clear();
             _queue.AddRange(queueTracks);
-            Musify.Native.Core.Shared.CollectionExtensions.Replace(Queue, queueTracks);
+            Queue.Replace(queueTracks);
             var currentEntryId = snapshot.State.CurrentEntryId;
             _queueIndex = currentEntryId != null
                 ? _queue.FindIndex(item => item.QueueEntryId == currentEntryId)

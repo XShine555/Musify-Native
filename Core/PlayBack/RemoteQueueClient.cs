@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Operations;
@@ -8,7 +9,7 @@ using Musify.Native.Core.Services.Session;
 
 namespace Musify.Native.Core.PlayBack
 {
-    public sealed class RemoteQueueClient : IAsyncDisposable
+    public sealed class RemoteQueueClient : IRemoteQueue
     {
         const string QueuePath = "playback/queue";
 
@@ -16,11 +17,13 @@ namespace Musify.Native.Core.PlayBack
 
         readonly IAuthenticationSession _authentication;
 
+        readonly ILogger<RemoteQueueClient> _logger;
+
         readonly SemaphoreSlim _commands = new SemaphoreSlim(1, 1);
 
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
-        readonly object _stateLock = new object();
+        readonly Lock _stateLock = new Lock();
 
         PlaybackSnapshot? _snapshot;
 
@@ -35,12 +38,14 @@ namespace Musify.Native.Core.PlayBack
         public RemoteQueueClient(
             HttpClient httpClient,
             MusifyApiOptions options,
-            IAuthenticationSession authentication)
+            IAuthenticationSession authentication,
+            ILogger<RemoteQueueClient> logger)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
             ArgumentNullException.ThrowIfNull(options);
             _httpClient.BaseAddress = options.BaseAddress;
             _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _sessionUserId = authentication.CurrentUser?.Id;
 
             _authentication.CurrentUserChanged += OnCurrentUserChanged;
@@ -48,6 +53,8 @@ namespace Musify.Native.Core.PlayBack
         }
 
         public Guid DeviceId { get; }
+
+        public bool IsRemoteSession => true;
 
         public PlaybackSnapshot? Snapshot
         {
@@ -66,7 +73,6 @@ namespace Musify.Native.Core.PlayBack
 
         public event Action? SessionReset;
 
-        /// <summary>Loads the account queue as display state only; it never takes ownership or starts audio.</summary>
         public async Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
@@ -220,7 +226,6 @@ namespace Musify.Native.Core.PlayBack
             CancellationToken cancellationToken) =>
             ExecuteAsync(new CheckpointPlaybackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
 
-        /// <summary>Periodically reloads the authoritative queue until cancellation. No playback ownership is implied.</summary>
         public async Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken)
         {
             if (interval <= TimeSpan.Zero)
@@ -248,11 +253,11 @@ namespace Musify.Native.Core.PlayBack
                 }
                 catch (OperationCanceledException)
                 {
-                    // A sign-out or account switch cancels only the current reload; polling may resume for the next session.
+                    // Cancelled without stopping the polling loop, for example by a request timeout; the next poll retries.
                 }
                 catch (UnauthorizedAccessException) when (_authentication.CurrentUser == null)
                 {
-                    // Stay quiet while signed out; the next poll can load the newly signed-in account.
+                    // The user signed out while polling; there is no queue to reload.
                 }
                 catch (Exception exception)
                 {
@@ -334,14 +339,16 @@ namespace Musify.Native.Core.PlayBack
                 }
                 catch (OperationCanceledException) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
                 {
-                    // HttpClient timeout is an uncertain commit, so retry the identical command once.
+                    _logger.LogWarning("A remote queue command timed out on the first attempt and is retried.");
                 }
                 catch (Exception exception)
                     when (attempt == 0
                         && !cancellationToken.IsCancellationRequested
                         && (exception is HttpRequestException || exception is IOException))
                 {
-                    // Preserve the request ID and payload when retrying an uncertain commit.
+                    _logger.LogWarning(
+                        "A remote queue command failed on the first attempt with {ExceptionType} and is retried.",
+                        exception.GetType().Name);
                 }
             }
         }
@@ -476,12 +483,15 @@ namespace Musify.Native.Core.PlayBack
 
         void PublishError(Exception exception)
         {
+            _logger.LogWarning(exception, "Remote playback queue error.");
+
             try
             {
                 Error?.Invoke(exception);
             }
-            catch
+            catch (Exception listenerException)
             {
+                _logger.LogError(listenerException, "A remote playback queue error listener failed.");
             }
         }
 

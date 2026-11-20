@@ -4,22 +4,24 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Musify.Native.App;
-using Musify.Native.Core.Features.Collections;
-using Musify.Native.Core.Features.Editors;
-using Musify.Native.Core.Features.Player;
-using Musify.Native.Core.Features.Profile;
+using Musify.Native.Core.Pages.Collections;
+using Musify.Native.Core.Pages.Editors;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Features.Editors;
-using Musify.Native.Features.Home;
-using Musify.Native.Features.Music;
-using Musify.Native.Features.Player;
-using Musify.Native.Features.Profile;
+using Musify.Native.Pages.Editors;
+using Musify.Native.Pages.Home;
+using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Player;
+using Musify.Native.Pages.Profile;
 using Musify.Native.PlayBack;
+using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
+using Musify.Native.Shell.Services;
 
 namespace Musify.Native.Shell
 {
@@ -28,6 +30,8 @@ namespace Musify.Native.Shell
         readonly AppComposition _composition;
 
         readonly INavigationService _navigation;
+
+        readonly ShellServices _shellServices;
 
         readonly IDialogService _dialogService;
 
@@ -45,6 +49,8 @@ namespace Musify.Native.Shell
 
         Task? _disposeTask;
 
+        public IDialogService DialogService => _dialogService;
+
         public void SetDesktopHeader(bool integrated, double captionInset)
         {
             TopBar.SetDesktopHeader(integrated, captionInset);
@@ -55,12 +61,14 @@ namespace Musify.Native.Shell
         {
             InitializeComponent();
             _composition = composition;
-            _composition.AttachView(this);
+            _shellServices = composition.ShellServicesFactory.Create(this);
             _viewModel = composition.ViewModel;
             _navigation = composition.NavigationService;
-            _dialogService = composition.DialogService;
+            _dialogService = _shellServices.DialogService;
 
             DataContext = _viewModel;
+            ArtworkImage.SetLoader(this, composition.ArtworkLoader);
+            TopBar.AttachBackgroundTasks(_viewModel.Background);
             _musicContextMenu = new MusicContextMenuController(this, _viewModel, _dialogService);
 
             DesktopNavigation.PageRequested += RequestNavigation;
@@ -89,9 +97,7 @@ namespace Musify.Native.Shell
                 return;
 
             _initialized = true;
-            EventTask.RunTraced(
-                "Native initialization",
-                () => _viewModel.InitializeAsync(cancellationToken: CancellationToken.None));
+            _viewModel.Background.Run(_viewModel.InitializeAsync, "Native initialization");
         }
 
         public ValueTask DisposeAsync() => new ValueTask(_disposeTask ??= DisposeServicesAsync());
@@ -119,6 +125,7 @@ namespace Musify.Native.Shell
             DialogHost.IsVisible = false;
             SetDialogBackgroundState(isOpen: false);
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _shellServices.DialogService.Dispose();
             await _composition.DisposeAsync();
         }
 
@@ -178,11 +185,6 @@ namespace Musify.Native.Shell
 
         void CloseQueuePage() => _navigation.GoBack();
 
-        /// <summary>
-        /// Applies the shell state. Breakpoint placement and spacing are styles keyed on the viewport classes and on the
-        /// state classes set here (<c>mobile</c>, <c>queue-open</c>, <c>fullscreen-editor</c>); this method only sets those
-        /// classes, the visibility of each shell region, and the grid row heights, which styles cannot set.
-        /// </summary>
         void UpdateLayoutMode()
         {
             var isDesktop = Bounds.Width > 1024;

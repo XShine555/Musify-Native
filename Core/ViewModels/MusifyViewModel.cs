@@ -1,23 +1,27 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading.Channels;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Features.Albums;
-using Musify.Native.Core.Features.Favorites;
-using Musify.Native.Core.Features.Home;
-using Musify.Native.Core.Features.Library;
-using Musify.Native.Core.Features.Music;
-using Musify.Native.Core.Features.Player;
-using Musify.Native.Core.Features.Profile;
-using Musify.Native.Core.Features.Queue;
-using Musify.Native.Core.Features.Search;
-using Musify.Native.Core.Features.Shell;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Albums;
+using Musify.Native.Core.Pages.Favorites;
+using Musify.Native.Core.Pages.Home;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Music;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Queue;
+using Musify.Native.Core.Pages.Search;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
@@ -27,17 +31,26 @@ using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 
 namespace Musify.Native.Core.ViewModels
 {
-    public sealed class MusifyViewModel : ObservableObject, IAsyncDisposable
+    public sealed class MusifyViewModel : ObservableObject, IAsyncDisposable, ILibraryPlayback, ILibraryShell
     {
-        readonly MusifyApiClient? _api;
+        readonly IMusifyApi _api;
 
         readonly SessionState _session;
 
-        readonly RemoteQueueClient? _remoteQueue;
+        readonly IRemoteQueue _remoteQueue;
 
         readonly IUiDispatcher _uiDispatcher;
 
         readonly INavigationService _navigation;
+
+        readonly BackgroundWork _background;
+
+        readonly ILogger<MusifyViewModel> _logger;
+
+        readonly Channel<PendingSessionChange> _sessionChanges = Channel.CreateUnbounded<PendingSessionChange>(
+            new UnboundedChannelOptions { SingleReader = true });
+
+        readonly Lock _disposeLock = new Lock();
 
         bool _hasMoreSearchResults;
 
@@ -47,26 +60,31 @@ namespace Musify.Native.Core.ViewModels
 
         Task? _disposeTask;
 
-        readonly object _disposeLock = new object();
+        int _isDisposing;
 
         public MusifyViewModel(
-            MusifyApiClient? api,
+            IMusifyApi api,
             IMediaPlayback playback,
             SessionState session,
             LibraryStore libraryStore,
             TrackLibraryService trackLibrary,
             PlaylistLibraryService playlistLibrary,
             AlbumLibraryService albumLibrary,
-            RemoteQueueClient? remoteQueue,
-            IUiDispatcher? uiDispatcher,
-            INavigationService? navigation,
-            TimeProvider timeProvider)
+            IRemoteQueue remoteQueue,
+            IUiDispatcher uiDispatcher,
+            INavigationService navigation,
+            BackgroundWork background,
+            TimeProvider timeProvider,
+            ILogger<MusifyViewModel> logger,
+            ILogger<PlaybackCoordinator> playbackLogger)
         {
             _api = api;
             _session = session;
+            _logger = logger;
             _remoteQueue = remoteQueue;
-            _uiDispatcher = uiDispatcher ?? new ImmediateUiDispatcher();
-            _navigation = navigation ?? new NavigationService();
+            _uiDispatcher = uiDispatcher;
+            _navigation = navigation;
+            _background = background;
 
             Shell = new ShellViewModel(_session, OnErrorChanged, OnLoadingChanged);
             Playback = new PlaybackCoordinator(
@@ -75,6 +93,7 @@ namespace Musify.Native.Core.ViewModels
                 _session,
                 _remoteQueue,
                 _uiDispatcher,
+                _background,
                 RunLoadingAsync,
                 SetError,
                 ClearError,
@@ -82,13 +101,13 @@ namespace Musify.Native.Core.ViewModels
                 PlaybackSources,
                 CreateQueueTrack,
                 OnRemotePlaybackSessionReset,
-                timeProvider);
+                timeProvider,
+                playbackLogger);
             Player = new PlayerViewModel(Playback);
             Queue = new QueueViewModel(Playback);
             Player.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
             Queue.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
 
-            ProfileViewModel? profileViewModel = null;
             Library = new LibraryViewModel(
                 _api,
                 _session,
@@ -98,80 +117,57 @@ namespace Musify.Native.Core.ViewModels
                 albumLibrary,
                 _uiDispatcher,
                 _navigation,
-                RunLoadingAsync,
-                SetError,
-                ClearError,
-                () => ErrorMessage,
-                PlayTrackAsync,
-                PlayCollectionAsync,
-                ownerId => profileViewModel?.ProfileUser != null && profileViewModel.ProfileUser.Id == ownerId
-                    ? profileViewModel.ProfileUser.Name
-                    : _session.CurrentUser?.Id == ownerId ? AccountName : null,
-                PlayFavoritesAsync,
-                () => IsLoading);
+                this,
+                this);
             Favorites = new FavoritesViewModel(Library);
             Music = new MusicLibraryViewModel(Library);
             Albums = new AlbumsViewModel(Library);
             Search = new SearchViewModel(
                 _api,
                 _session,
-                track => Library.CreateTrackViewModel(
-                    track,
-                    play: null,
-                    queueEntryId: null,
-                    selectQueueEntry: null,
-                    canSelectQueueEntry: null),
+                track => Library.CreateTrackViewModel(track),
                 Library.CreateAlbumViewModel,
                 SetError,
                 ClearError);
-            Profile = profileViewModel = new ProfileViewModel(
+            Profile = new ProfileViewModel(
                 _api,
                 _session,
                 _navigation,
-                track => Library.CreateTrackViewModel(
-                    track,
-                    play: null,
-                    queueEntryId: null,
-                    selectQueueEntry: null,
-                    canSelectQueueEntry: null),
+                track => Library.CreateTrackViewModel(track),
                 Library.CreateAlbumViewModel,
                 (playlist, count) => Library.CreatePlaylistViewModel(playlist, count),
                 RunLoadingAsync,
                 ClearError,
                 () => IsLoading,
                 UpdateSearchFollowState);
-            Search.UserProfileRequested += userId =>
-                _ = Profile.LoadUserProfileAsync(userId, cancellationToken: CancellationToken.None);
+            Search.UserProfileRequested += (_, request) =>
+                _background.Run(
+                    token => Profile.LoadUserProfileAsync(request.UserId, cancellationToken: token),
+                    "Load user profile");
             Results = new SearchResultsViewModel(Search, () => HasError);
             Results.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
 
-            SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading && _api != null);
+            SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading);
             LoadMoreCommand = new AsyncRelayCommand(
                 LoadMoreAsync,
-                () => !IsLoading && _api != null && _hasMoreSearchResults);
+                () => !IsLoading && _hasMoreSearchResults);
             RefreshCommand = new AsyncRelayCommand(
-                () => RefreshAsync(cancellationToken: CancellationToken.None),
+                () => RefreshAsync(_background.ApplicationLifetime),
                 () => !IsLoading);
             SignInCommand = new AsyncRelayCommand(
-                () => SignInAsync(cancellationToken: CancellationToken.None),
+                () => SignInAsync(_background.ApplicationLifetime),
                 () => !IsLoading && CanSignIn);
             SignOutCommand = new AsyncRelayCommand(
-                () => SignOutAsync(cancellationToken: CancellationToken.None),
+                () => SignOutAsync(_background.ApplicationLifetime),
                 () => !IsLoading && _session.IsConfigured);
             ExploreCommand = new RelayCommand(() => _navigation.Navigate(NativeRoute.Explore, recordHistory: true));
             Home = new HomeViewModel(
                 _api,
-                track => Library.CreateTrackViewModel(
-                    track,
-                    play: null,
-                    queueEntryId: null,
-                    selectQueueEntry: null,
-                    canSelectQueueEntry: null),
-                Library.OpenCollectionAsync,
-                PlayCollectionAsync,
+                track => Library.CreateTrackViewModel(track),
+                Library,
                 Playback.PlayTracksAsync,
                 Playback.StartRemotePlaybackAsync,
-                _remoteQueue != null,
+                _remoteQueue.IsRemoteSession,
                 _session,
                 SignInCommand,
                 ExploreCommand);
@@ -179,8 +175,12 @@ namespace Musify.Native.Core.ViewModels
             Library.PlaylistsChanged += OnLibraryPlaylistsChanged;
             OnLibraryPlaylistsChanged();
             _session.Changed += OnSessionChanged;
+            _background.Failed += OnBackgroundFailed;
+            _background.Run(ProcessSessionChangesAsync, "Process session changes");
             ExploreTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasExploreTracks));
         }
+
+        public BackgroundWork Background => _background;
 
         public PlaybackCoordinator Playback { get; }
 
@@ -263,8 +263,6 @@ namespace Musify.Native.Core.ViewModels
 
         public async Task InitializeAsync(CancellationToken cancellationToken)
         {
-            if (_api == null)
-                return;
 
             ClearError();
             var privateDataLoadErrors = new List<Exception>();
@@ -274,7 +272,6 @@ namespace Musify.Native.Core.ViewModels
             {
                 if (_session.IsConfigured && _session.CurrentUser == null && !Volatile.Read(ref _isSigningIn))
                 {
-                    // Redeems the saved refresh token once. Marked as a sign-in flow so the resulting user change does not start a second load.
                     Volatile.Write(ref _isSigningIn, true);
                     try
                     {
@@ -293,7 +290,7 @@ namespace Musify.Native.Core.ViewModels
                 {
                     _loadedAccountId = currentUser.Id;
                     homeLoadRequest = Home.BeginLoad(lease);
-                    if (_remoteQueue != null)
+                    if (_remoteQueue.IsRemoteSession)
                     {
                         try
                         {
@@ -308,6 +305,7 @@ namespace Musify.Native.Core.ViewModels
                         }
                         catch (Exception exception)
                         {
+                            _logger.LogError(exception, "Remote queue could not be restored.");
                             SetError(exception);
                         }
                     }
@@ -335,9 +333,9 @@ namespace Musify.Native.Core.ViewModels
                         privateDataLoadErrors.Add(libraryError);
                 }
 
-                await Search.LoadGenresAsync();
-                await Search.SearchAsync();
-                Replace(ExploreTracks, Search.Tracks);
+                await Search.LoadGenresAsync(lease.Token);
+                await Search.SearchAsync(lease.Token);
+                ExploreTracks.Replace(Search.Tracks);
                 _hasMoreSearchResults = Search.HasMoreTracks;
                 LoadMoreCommand.NotifyCanExecuteChanged();
 
@@ -357,34 +355,30 @@ namespace Musify.Native.Core.ViewModels
 
         public async Task SearchAsync()
         {
-            if (_api == null)
-                return;
 
             ClearError();
             await RunLoadingAsync(async token =>
             {
-                await Search.SearchAsync();
-                Replace(ExploreTracks, Search.Tracks);
+                await Search.SearchAsync(token);
+                ExploreTracks.Replace(Search.Tracks);
                 _hasMoreSearchResults = Search.HasMoreTracks;
                 LoadMoreCommand.NotifyCanExecuteChanged();
-            }, cancellationToken: CancellationToken.None);
+            }, cancellationToken: _background.ApplicationLifetime);
         }
 
-        public async Task LoadMoreAsync()
+        public async Task LoadMoreAsync(CancellationToken cancellationToken)
         {
-            if (_api == null)
-                return;
 
             ClearError();
-            await Search.LoadMoreTracksAsync();
-            Replace(ExploreTracks, Search.Tracks);
+            await Search.LoadMoreTracksAsync(cancellationToken);
+            ExploreTracks.Replace(Search.Tracks);
             _hasMoreSearchResults = Search.HasMoreTracks;
             LoadMoreCommand.NotifyCanExecuteChanged();
         }
 
         public async Task RefreshUserDataAsync(CancellationToken cancellationToken)
         {
-            if (_api == null || _session.CurrentUser == null)
+            if (_session.CurrentUser == null)
             {
                 Home.ClearForViewerChange();
                 using var anonymousLease = _session.Capture(requireSignedIn: false, cancellationToken);
@@ -407,7 +401,7 @@ namespace Musify.Native.Core.ViewModels
 
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
-            if (!_session.IsConfigured || _api == null)
+            if (!_session.IsConfigured)
                 return;
 
             ClearError();
@@ -439,7 +433,7 @@ namespace Musify.Native.Core.ViewModels
 
         public async Task SignOutAsync(CancellationToken cancellationToken)
         {
-            if (!_session.IsConfigured || _api == null)
+            if (!_session.IsConfigured)
                 return;
 
             await RunLoadingAsync(async token =>
@@ -453,7 +447,7 @@ namespace Musify.Native.Core.ViewModels
             NotifyAccountProperties();
         }
 
-        public async Task PlayCollectionAsync(CollectionViewModel collection)
+        public async Task PlayCollectionAsync(CollectionViewModel collection, CancellationToken cancellationToken)
         {
             if (Playback.HasRemoteQueue
                 && IsSignedIn
@@ -463,7 +457,7 @@ namespace Musify.Native.Core.ViewModels
                 return;
             }
 
-            await Library.OpenCollectionAsync(collection);
+            await Library.OpenCollectionAsync(collection, cancellationToken);
             await Playback.PlayTracksAsync(collection.Tracks.ToList());
         }
 
@@ -478,9 +472,12 @@ namespace Musify.Native.Core.ViewModels
 
         async Task DisposeCoreAsync()
         {
+            Interlocked.Exchange(ref _isDisposing, 1);
+            _sessionChanges.Writer.TryComplete();
             Profile.InvalidatePendingRequests();
             Home.InvalidatePendingRequests();
             _session.Changed -= OnSessionChanged;
+            _background.Failed -= OnBackgroundFailed;
             Library.PlaylistsChanged -= OnLibraryPlaylistsChanged;
             Favorites.Dispose();
             Music.Dispose();
@@ -489,7 +486,11 @@ namespace Musify.Native.Core.ViewModels
             await Playback.DisposeAsync();
         }
 
-        Task PlayTrackAsync(TrackViewModel track) => Playback.PlayTrackAsync(track);
+        public Task PlayTrackAsync(TrackViewModel track) => Playback.PlayTrackAsync(track);
+
+        public Task SelectQueueEntryAsync(Guid queueEntryId) => Playback.SelectRemoteQueueEntryAsync(queueEntryId);
+
+        public bool CanControlPlayback => Playback.CanControlPlayback;
 
         IEnumerable<IEnumerable<TrackViewModel>> PlaybackSources()
         {
@@ -503,12 +504,12 @@ namespace Musify.Native.Core.ViewModels
         }
 
         TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
-            Library.CreateTrackViewModel(
+            Library.CreateQueueTrackViewModel(
                 new Track(
                     track.Id,
                     track.Title,
                     track.Artist,
-                    "Completed",
+                    TrackAudioStatus.Completed,
                     track.DurationSeconds,
                     0,
                     DateTime.UnixEpoch,
@@ -516,10 +517,7 @@ namespace Musify.Native.Core.ViewModels
                     track.ArtistUserId ?? string.Empty,
                     [],
                     false),
-                PlayTrackAsync,
-                entry.Id,
-                Playback.SelectRemoteQueueEntryAsync,
-                () => Playback.CanControlPlayback);
+                entry.Id);
 
         void OnRemotePlaybackSessionReset()
         {
@@ -555,11 +553,38 @@ namespace Musify.Native.Core.ViewModels
             _uiDispatcher.Post(() =>
             {
                 if (change.Generation == _session.Generation)
-                    HandleSessionChanged(change, signInFlow);
+                    _sessionChanges.Writer.TryWrite(new PendingSessionChange(change, signInFlow));
             });
         }
 
-        void HandleSessionChanged(SessionChange change, bool signInFlow)
+        // Session changes are handled one at a time, in the order they were raised, on this loop.
+        async Task ProcessSessionChangesAsync(CancellationToken cancellationToken)
+        {
+            await foreach (var pending in _sessionChanges.Reader.ReadAllAsync(cancellationToken))
+            {
+                if (Volatile.Read(ref _isDisposing) == 1)
+                    break;
+
+                if (pending.Change.Generation != _session.Generation)
+                    continue;
+
+                try
+                {
+                    await HandleSessionChangedAsync(pending.Change, pending.SignInFlow, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogError(exception, "Session change {Generation} could not be handled.", pending.Change.Generation);
+                    SetError(exception);
+                }
+            }
+        }
+
+        async Task HandleSessionChangedAsync(SessionChange change, bool signInFlow, CancellationToken cancellationToken)
         {
             Profile.NotifySessionChanged();
             NotifyAccountProperties();
@@ -567,19 +592,19 @@ namespace Musify.Native.Core.ViewModels
                 return;
 
             if (change.AccountId == null)
-                _ = ClearPrivateSessionAsync();
+                await ClearPrivateSessionAsync();
             else if (_loadedAccountId != change.AccountId)
-                _ = ResetForAccountChangeAsync();
+                await ResetForAccountChangeAsync(cancellationToken);
             else if (_loadedAccountId == null)
-                _ = InitializeAsync(cancellationToken: CancellationToken.None);
+                await InitializeAsync(cancellationToken);
         }
 
-        async Task ResetForAccountChangeAsync()
+        async Task ResetForAccountChangeAsync(CancellationToken cancellationToken)
         {
             await ClearPrivateSessionAsync();
 
             if (_session.CurrentUser != null)
-                await InitializeAsync(cancellationToken: CancellationToken.None);
+                await InitializeAsync(cancellationToken);
         }
 
         async Task ClearPrivateSessionAsync()
@@ -596,6 +621,21 @@ namespace Musify.Native.Core.ViewModels
 
         Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             Shell.RunAsync(action, cancellationToken);
+
+        Task ILibraryShell.RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+            RunLoadingAsync(action, cancellationToken);
+
+        void ILibraryShell.SetError(Exception exception) => SetError(exception);
+
+        void ILibraryShell.ClearError() => ClearError();
+
+        string? ILibraryShell.ArtistForOwner(string ownerId)
+        {
+            if (Profile.ProfileUser != null && Profile.ProfileUser.Id == ownerId)
+                return Profile.ProfileUser.Name;
+
+            return _session.CurrentUser?.Id == ownerId ? AccountName : null;
+        }
 
         void OnErrorChanged()
         {
@@ -617,12 +657,8 @@ namespace Musify.Native.Core.ViewModels
             Profile.NotifyApplicationLoadingChanged();
         }
 
-        [MemberNotNull(nameof(_api))]
         void EnsureSignedIn()
         {
-            if (_api == null)
-                throw new InvalidOperationException("Musify service configuration is missing.");
-
             if (_session.CurrentUser == null || _session.AccountId != _loadedAccountId)
                 throw new InvalidOperationException("Sign in to use this feature.");
         }
@@ -642,7 +678,7 @@ namespace Musify.Native.Core.ViewModels
             Player.NotifyAccountChanged();
         }
 
-        async Task PlayFavoritesAsync()
+        public async Task PlayFavoritesAsync()
         {
             if (Playback.HasRemoteQueue && IsSignedIn)
                 await Playback.StartRemotePlaybackAsync(new FavoritesPlaybackContext(), new BeginningPlaybackStart());
@@ -673,30 +709,12 @@ namespace Musify.Native.Core.ViewModels
             throw new InvalidDataException("The Musify API returned more than 1000 pages.");
         }
 
+        void OnBackgroundFailed(BackgroundFailure failure) => SetError(failure.Exception);
+
         void ClearError() => Shell.ClearError();
 
         void SetError(Exception exception) => Shell.SetError(exception);
 
-        static void Clear<T>(ObservableCollection<T> collection) => collection.Clear();
-
-        static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)
-        {
-            collection.Clear();
-            foreach (var item in items)
-                collection.Add(item);
-        }
-
-        static void Append<T>(ObservableCollection<T> collection, IEnumerable<T> items)
-        {
-            foreach (var item in items)
-                collection.Add(item);
-        }
-
-        static void RemoveById(ObservableCollection<TrackViewModel> collection, Guid id)
-        {
-            var item = collection.FirstOrDefault(track => track.Id == id);
-            if (item != null)
-                collection.Remove(item);
-        }
+        sealed record PendingSessionChange(SessionChange Change, bool SignInFlow);
     }
 }

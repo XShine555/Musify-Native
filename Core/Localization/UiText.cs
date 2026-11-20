@@ -2,10 +2,6 @@ using Musify.Native.Core.Models.Albums;
 
 namespace Musify.Native.Core.Localization
 {
-    /// <summary>
-    /// User-visible copy used by XAML through x:Static. Each value is the exact text the view showed before
-    /// it was centralized; change text here, not in the views.
-    /// </summary>
     public static class UiText
     {
         public const string ADifferentMixEveryDay = "A different mix every day.";
@@ -172,6 +168,8 @@ namespace Musify.Native.Core.Localization
 
         public const string ListeningTimeThisWeek = "Listening time this week";
 
+        public const string MetadataSeparatorFormat = "· {0}";
+
         public const string MIX = "MIX";
 
         public const string MadeForYou = "Made for you";
@@ -320,6 +318,10 @@ namespace Musify.Native.Core.Localization
 
         public const string SignInIsNotConfiguredFor = "Sign-in is not configured for this build.";
 
+        public const string SetupTitle = "Musify is not configured";
+
+        public const string SetupMessage = "Set MUSIFY_Api__BaseAddress to the Musify API address and start the app again.";
+
         public const string SignInRegister = "Sign in / Register";
 
         public const string SignInWithYourMusifyAccount = "Sign in with your Musify account to access your library, favorites and uploads.";
@@ -397,5 +399,87 @@ namespace Musify.Native.Core.Localization
         public const string YourSavedSongs = "Your saved songs.";
 
         public const string YourSoundtrackStartsHere = "Your soundtrack starts here.";
+
+        public const string PlayNext = "Play next";
+
+        public const string AddToQueue = "Add to queue";
+
+        public const string PlayNow = "Play now";
+
+        public const string AddToPlaylist = "Add to playlist";
+
+        public const string AddToFavorites = "Add to favorites";
+
+        public const string RemoveFromPlaylist = "Remove from playlist";
+
+        public const string PlayPlaylist = "Play playlist";
+
+        public const string PlayMix = "Play mix";
+
+        public const string DeletePlaylistConfirmationFormat = "Delete playlist \u2018{0}\u2019 permanently?";
+
+        public const string AddAlbumToPlaylist = "Add album to a playlist";
+
+        public const string RestoreWindow = "Restore window";
+
+        public const string Restore = "Restore";
+
+        public const string AddGenre = "Add genre";
+
+        public const string ChooseSongs = "Choose songs";
+
+        public const string AudioFiles = "Audio files";
+
+        public const string ImageFiles = "Image files";
+
+        public const string ChooseAPlaylistCover = "Choose a playlist cover";
+
+        public const string ChooseAnAlbumCover = "Choose an album cover";
+
+        public const string ChooseANewSongCover = "Choose a new song cover";
+
+        public const string ChooseCoverSmallerThanTenMegabytes = "Choose a cover smaller than 10 MB.";
+
+        public const string ChooseReadableCoverSmallerThanTenMegabytes = "Choose a cover smaller than 10 MB with readable content.";
+
+        public const string ChooseSupportedFileWithReadableContent = "Choose a supported file with readable content.";
+
+        public const string HomeSignedOutSubtitle = "Explore new music and find your next favorites.";
+
+        public const string ExploreSubtitle = "Explore new sounds and find your next favorite song.";
+
+        public const string SearchSubtitle = "Find songs, albums, playlists and users.";
+
+        public const string FavoritesSubtitle = "Your favorite songs, always close at hand.";
+
+        public const string AlbumsSubtitle = "All your albums in one place.";
+
+        public const string AlbumEditorSubtitle = "Shape your new album.";
+
+        public const string LibrarySubtitle = "Your playlists, organized in one place.";
+
+        public const string MusicSubtitle = "Organize your songs and keep your music close at hand.";
+
+        public const string UploadSubtitle = "Review your files before continuing.";
+
+        public const string UserProfileSubtitle = "Discover their playlists, favorites and original music.";
+
+        public const string CollectionSubtitle = "Enjoy the songs in this playlist.";
+
+        public const string UploadReviewSubtitle = "Check each file and complete any missing details.";
+
+        public const string UploadBatchSubtitle = "Add multiple songs, fill in any missing details, and publish them all at once.";
+
+        public const string UploadCompactEmptySubtitle = "Add audio files to get started.";
+
+        public const string UploadCompactEmptyDescription = "Add files to start your upload.";
+
+        public const string ExplorePageSubtitle = "Discover songs to match your mood.";
+
+        public const string LibraryPageSubtitle = "All your playlists in one place.";
+
+        public const string MusicPageSubtitle = "Manage, edit, and track your songs in one place.";
+
+        public const string UnableToOpenSelectedCoverImagePrefix = "Unable to open the selected cover image: ";
     }
 }

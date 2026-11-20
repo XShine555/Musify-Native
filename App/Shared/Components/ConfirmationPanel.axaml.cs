@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -13,6 +14,9 @@ namespace Musify.Native.Shared.Components
 
         public static readonly StyledProperty<string> ConfirmLabelProperty =
             AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(ConfirmLabel), "Delete");
+
+        public static readonly StyledProperty<ICommand?> ConfirmCommandProperty =
+            AvaloniaProperty.Register<ConfirmationPanel, ICommand?>(nameof(ConfirmCommand));
 
         public ConfirmationPanel()
         {
@@ -37,6 +41,13 @@ namespace Musify.Native.Shared.Components
             set => SetValue(ConfirmLabelProperty, value);
         }
 
+        // Null means the panel has no confirm action; the panel still closes on confirm.
+        public ICommand? ConfirmCommand
+        {
+            get => GetValue(ConfirmCommandProperty);
+            set => SetValue(ConfirmCommandProperty, value);
+        }
+
         public event EventHandler? Confirmed;
 
         public event EventHandler? Cancelled;
@@ -45,6 +56,9 @@ namespace Musify.Native.Shared.Components
         {
             IsOpen = false;
             Confirmed?.Invoke(this, EventArgs.Empty);
+
+            if (ConfirmCommand?.CanExecute(null) == true)
+                ConfirmCommand.Execute(null);
         }
 
         void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)

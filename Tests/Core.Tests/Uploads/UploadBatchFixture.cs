@@ -25,7 +25,7 @@ namespace Musify.Native.Core.Tests.Uploads
                     return Task.FromResult<Stream>(stream);
                 });
 
-            var batch = new UploadBatchViewModel(async request =>
+            var batch = new UploadBatchViewModel(async (request, _) =>
             {
                 requests.Add(request.Title);
                 if (requests.Count == 1)
@@ -50,9 +50,9 @@ namespace Musify.Native.Core.Tests.Uploads
             var second = Ready("Second");
             var third = Ready("Third");
             var missingCover = batch.Add(Asset("Incomplete.mp3"));
-            var uploading = batch.UploadReadyAsync();
+            var uploading = batch.UploadReadyAsync(TestContext.Current.CancellationToken);
             await entered.Task;
-            await batch.UploadReadyAsync();
+            await batch.UploadReadyAsync(TestContext.Current.CancellationToken);
             batch.Remove(third);
 
             Check(requests.Count == 1 && batch.Drafts.Contains(third),
@@ -61,21 +61,21 @@ namespace Musify.Native.Core.Tests.Uploads
             waiting.SetResult();
             await uploading;
 
-            Check(first.Stage == "Uploaded" && second.Stage == "Error" && third.Stage == "Draft",
+            Check(first.Stage == UploadStage.Uploaded && second.Stage == UploadStage.Error && third.Stage == UploadStage.Draft,
                 "A failure preserves completed uploads and stops later requests");
             Check(streams.All(stream => !stream.CanRead), "Audio and cover streams close after success and failure");
 
-            await batch.UploadReadyAsync();
+            await batch.UploadReadyAsync(TestContext.Current.CancellationToken);
 
             Check(requests.SequenceEqual(new[] { "First", "Second", "Third" }),
                 "Submitting remaining files never resends a failed or completed creation");
-            Check(missingCover.Stage == "Draft" && !missingCover.IsReady,
+            Check(missingCover.Stage == UploadStage.Draft && !missingCover.IsReady,
                 "Incomplete files stay in review without upload requests");
 
             var releaseSnapshot = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var snapshotEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var submittedTitles = new List<string>();
-            var frozenBatch = new UploadBatchViewModel(async request =>
+            var frozenBatch = new UploadBatchViewModel(async (request, _) =>
             {
                 submittedTitles.Add(request.Title);
                 if (submittedTitles.Count == 1)
@@ -94,7 +94,7 @@ namespace Musify.Native.Core.Tests.Uploads
                 draft.Tags = ["Pop"];
             }
 
-            var frozenUpload = frozenBatch.UploadReadyAsync();
+            var frozenUpload = frozenBatch.UploadReadyAsync(TestContext.Current.CancellationToken);
             await snapshotEntered.Task;
 
             frozenBatch.Drafts[1].Title = string.Empty;

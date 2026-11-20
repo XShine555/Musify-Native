@@ -10,10 +10,6 @@ using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Controls
 {
-    /// <summary>
-    /// The web's compact lists (max 1024 px) have no row hover. Hovering a row's title button must not paint a
-    /// partial background in any compact table or list.
-    /// </summary>
     static class CompactHoverChecks
     {
         public static void Run()
@@ -37,7 +33,7 @@ namespace Musify.Native.VisualTests.Controls
             VisualHarness.Pump(window);
 
             if (page == "Collection")
-                fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync().CompleteSynchronously();
+                fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             else
                 VisualHarness.Navigate(view, width, page);
             VisualHarness.Pump(window);

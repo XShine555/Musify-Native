@@ -1,6 +1,9 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 
@@ -13,11 +16,11 @@ namespace Musify.Native.Core.Tests.PlayBack
             var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             var backend = new RemotePlaybackBackend();
             using var http = new HttpClient(backend);
-            var options = new MusifyApiOptions(new Uri("https://musify.test/api/"));
-            var api = new MusifyApiClient(http, options, auth);
-            var remote = new RemoteQueueClient(http, options, auth);
+            var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
+            var api = new MusifyApiClient(http, options, auth, NullLogger<MusifyApiClient>.Instance);
+            var remote = new RemoteQueueClient(http, options, auth, NullLogger<RemoteQueueClient>.Instance);
             var audio = new RemotePlaybackAudio();
-            await using var host = new MusifyTestComposition(api, audio, auth, remote, dispatcher: null, navigation: null);
+            await using var host = new MusifyTestComposition(api, audio, auth, remote, new ImmediateUiDispatcher(), new NavigationService());
             var viewModel = host.ViewModel;
 
             await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -35,7 +38,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Check(backend.SeekRequests == 0 && audio.SeekCalls == 0, "Seeking cannot change another device's playback");
 
-            await viewModel.Player.TakeOverPlaybackCommand.ExecuteAsync();
+            await viewModel.Player.TakeOverPlaybackCommand.ExecuteAsync(null);
 
             Check(
                 remote.OwnsPlayback && !viewModel.Player.IsPlaying,
@@ -53,7 +56,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                     && viewModel.Player.PositionSeconds == 34,
                 "Owned seeking updates the authoritative queue and the visible position");
 
-            await viewModel.Player.PlayPauseCommand.ExecuteAsync();
+            await viewModel.Player.PlayPauseCommand.ExecuteAsync(null);
 
             Check(
                 viewModel.Player.IsPlaying && audio.PlayCalls > 0,

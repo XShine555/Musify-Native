@@ -4,15 +4,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Musify.Native.Core.Features.Player;
+using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
-    public partial class PlayerBar : UserControl
+    public partial class PlayerBar : View<MusifyViewModel>
     {
-        MusifyViewModel? _viewModel;
+        MusifyViewModel? _observedViewModel;
 
         public event Action? QueueRequested;
 
@@ -25,24 +25,17 @@ namespace Musify.Native.Shared.Components
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();
 
-            ProgressSlider.AttachPointerInput(
-                () => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null));
+            ProgressSlider.AttachPointerInput(() => ViewModel?.Player.SeekCommand.Execute(null));
             VolumeSlider.AttachPointerInput(null);
-            ProgressSlider.KeyUp += (_, _) => (DataContext as MusifyViewModel)?.Player.SeekCommand.Execute(null);
+            ProgressSlider.KeyUp += (_, _) => ViewModel?.Player.SeekCommand.Execute(null);
 
-            // Breakpoint sizes are styles in PlayerBar.axaml; only grid definitions, which styles cannot set, are applied here.
             PlayerSurface.Classes.CollectionChanged += (_, _) => ApplyGridDefinitions();
             ApplyGridDefinitions();
         }
 
-        /// <summary>
-        /// Sets the grid column and row sizes for the current breakpoint. Avalonia exposes grid definitions as
-        /// read-only collections, so these sizes cannot be declared in styles. They follow the same viewport class
-        /// that the styles use, so the two never disagree.
-        /// </summary>
         void ApplyGridDefinitions()
         {
-            var isCompact = PlayerSurface.Classes.Contains(ViewportClasses.NarrowClass);
+            var isCompact = PlayerSurface.Classes.Contains(ViewPortClasses.NarrowClass);
 
             RootGrid.ColumnDefinitions[0].Width = new GridLength(isCompact ? 1 : 275, GridUnitType.Star);
             RootGrid.ColumnDefinitions[1].Width = isCompact
@@ -89,20 +82,20 @@ namespace Musify.Native.Shared.Components
         void ObserveViewModel()
         {
             StopObserving();
-            _viewModel = DataContext as MusifyViewModel;
+            _observedViewModel = ViewModel;
 
-            if (_viewModel == null)
+            if (_observedViewModel == null)
                 return;
 
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdateIconStates();
         }
 
         void StopObserving()
         {
-            if (_viewModel != null)
-                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _viewModel = null;
+            if (_observedViewModel != null)
+                _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _observedViewModel = null;
         }
 
         void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -118,27 +111,19 @@ namespace Musify.Native.Shared.Components
 
         void UpdateIconStates()
         {
-            if (_viewModel == null)
+            var viewModel = ViewModel;
+            if (viewModel == null)
                 return;
 
-            UpdatePlaybackIcon(_viewModel.Player.IsPlaying);
-            BindIconColor(ShuffleActionIcon, _viewModel.Player.IsShuffle);
-            BindIconColor(RepeatActionIcon, _viewModel.Player.IsRepeat);
-            VolumeIcon.Kind = _viewModel.Player.Volume <= 0
+            UpdatePlaybackIcon(viewModel.Player.IsPlaying);
+            ShuffleActionIcon.SetTone(ToTone(viewModel.Player.IsShuffle));
+            RepeatActionIcon.SetTone(ToTone(viewModel.Player.IsRepeat));
+            VolumeIcon.Kind = viewModel.Player.Volume <= 0
                 ? "VolumeOff"
-                : _viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";
+                : viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";
         }
 
-        static void BindIconColor(MusifyIcon icon, bool accent)
-        {
-            var resource = accent ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary";
-
-            if (icon.Tag as string == resource)
-                return;
-
-            icon.Tag = resource;
-            icon.Bind(MusifyIcon.ForegroundProperty, icon.GetResourceObservable(resource));
-        }
+        static IconTone ToTone(bool accent) => accent ? IconTone.Accent : IconTone.Secondary;
 
         void UpdatePlaybackIcon(bool isPlaying) => PlaybackActionIcon.Kind = isPlaying ? "Pause" : "Play";
     }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 
@@ -7,13 +8,7 @@ namespace Musify.Native.Core.ViewModels
 {
     public sealed partial class TrackViewModel : ObservableObject
     {
-        readonly Func<TrackViewModel, Task> _play;
-
-        readonly Func<TrackViewModel, Task> _toggleLike;
-
-        readonly Func<Guid, Task>? _selectQueueEntry;
-
-        readonly Func<bool>? _canSelectQueueEntry;
+        readonly ITrackActions _actions;
 
         readonly string? _coverUrl;
 
@@ -29,31 +24,21 @@ namespace Musify.Native.Core.ViewModels
         [ObservableProperty]
         int _rowNumber;
 
-        public TrackViewModel(
-            Track track,
-            Func<TrackViewModel, Task> play,
-            Func<TrackViewModel, Task> toggleLike,
-            bool isLiked,
-            string? coverUrl,
-            Guid? queueEntryId,
-            Func<Guid, Task>? selectQueueEntry,
-            Func<bool>? canSelectQueueEntry)
+        public TrackViewModel(Track track, ITrackActions actions, TrackRowOptions options)
         {
             Track = track;
-            _play = play;
-            _toggleLike = toggleLike;
-            _selectQueueEntry = selectQueueEntry;
-            _canSelectQueueEntry = canSelectQueueEntry;
-            _coverUrl = coverUrl;
-            QueueEntryId = queueEntryId;
-            _isLiked = isLiked;
+            _actions = actions;
+            _coverUrl = options.CoverUrl;
+            QueueEntryId = options.QueueEntryId;
+            _isLiked = options.IsLiked;
 
             PlayCommand = new AsyncRelayCommand(
-                () => QueueEntryId.HasValue && _selectQueueEntry != null
-                    ? _selectQueueEntry(QueueEntryId.Value)
-                    : _play(this),
-                () => CanPlay && (QueueEntryId == null || _canSelectQueueEntry?.Invoke() != false));
-            ToggleLikeCommand = new AsyncRelayCommand(() => _toggleLike(this), canExecute: null);
+                () => QueueEntryId.HasValue
+                    ? _actions.SelectQueueEntryAsync(QueueEntryId.Value)
+                    : _actions.PlayAsync(this),
+                () => CanPlay && (!QueueEntryId.HasValue || _actions.CanSelectQueueEntry));
+            ToggleLikeCommand = new AsyncRelayCommand(
+                cancellationToken => _actions.ToggleLikeAsync(this, cancellationToken));
         }
 
         public Track Track { get; }
@@ -68,16 +53,15 @@ namespace Musify.Native.Core.ViewModels
 
         public string AlbumTitle => string.Empty;
 
-        public string AudioStatusText => Track.AudioStatus.ToLowerInvariant() switch
+        public string AudioStatusText => Track.AudioStatus switch
         {
-            "pending" => "Queued",
-            "processing" => "Processing",
-            "completed" => "Processed",
-            "failed" => "Errors",
+            TrackAudioStatus.Processing => "Processing",
+            TrackAudioStatus.Completed => "Processed",
+            TrackAudioStatus.Failed => "Errors",
             _ => "Queued"
         };
 
-        public bool HasAudioError => string.Equals(Track.AudioStatus, "Failed", StringComparison.OrdinalIgnoreCase);
+        public bool HasAudioError => Track.AudioStatus == TrackAudioStatus.Failed;
 
         public bool IsQueued => !CanPlay && !HasAudioError;
 
@@ -89,7 +73,7 @@ namespace Musify.Native.Core.ViewModels
 
         public string? CoverUrl => _coverUrl;
 
-        public bool CanPlay => string.Equals(Track.AudioStatus, "Completed", StringComparison.OrdinalIgnoreCase);
+        public bool CanPlay => Track.AudioStatus == TrackAudioStatus.Completed;
 
         public AsyncRelayCommand PlayCommand { get; }
 

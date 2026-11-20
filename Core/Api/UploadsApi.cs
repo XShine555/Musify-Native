@@ -4,8 +4,7 @@ using Musify.Native.Core.Models.Uploads;
 
 namespace Musify.Native.Core.Api
 {
-    /// <summary>Picture and track upload reservations, storage transfers, and track creation.</summary>
-    public sealed class UploadsApi
+    public sealed class UploadsApi : IUploadsApi
     {
         readonly MusifyApiHttp _http;
 
@@ -30,7 +29,7 @@ namespace Musify.Native.Core.Api
             UploadReservation reservation,
             Stream content,
             CancellationToken cancellationToken) =>
-            MusifyApiHttp.PutStorageObjectAsync(reservation.UploadUrl, reservation.ContentType, content, cancellationToken);
+            _http.PutStorageObjectAsync(reservation.UploadUrl, reservation.ContentType, content, cancellationToken);
 
         public async Task<Track> UploadTrackAsync(TrackUploadRequest request, CancellationToken cancellationToken)
         {
@@ -46,12 +45,12 @@ namespace Musify.Native.Core.Api
                 authenticated: true,
                 cancellationToken);
 
-            await MusifyApiHttp.PutStorageObjectAsync(
+            await _http.PutStorageObjectAsync(
                 reservation.PictureUploadUrl,
                 request.PictureContentType,
                 request.PictureContent,
                 cancellationToken);
-            await MusifyApiHttp.PutStorageObjectAsync(
+            await _http.PutStorageObjectAsync(
                 reservation.AudioUploadUrl,
                 request.AudioContentType,
                 request.AudioContent,

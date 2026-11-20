@@ -40,7 +40,6 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
-    <!-- Opt-in Musify controls retain Fluent templates and keyboard behavior. -->
     <Style Selector="Button.musify-button">
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />

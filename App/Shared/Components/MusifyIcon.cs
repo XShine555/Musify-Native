@@ -1,18 +1,26 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Platform;
 
 namespace Musify.Native.Shared.Components
 {
-    /// <summary>Renders the same locally packaged Iconify path data used by the web client.</summary>
     public sealed class MusifyIcon : TemplatedControl
     {
         sealed record IconData(double Width, double Height, Geometry[] Paths);
 
+        const double BrandWidth = 36;
+
+        const double BrandHeight = 27;
+
         static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons =
             new Lazy<IReadOnlyDictionary<string, IconData>>(LoadIcons);
+
+        IconTone _tone;
+
+        public IconTone Tone => _tone;
 
         public static readonly StyledProperty<string> KindProperty =
             AvaloniaProperty.Register<MusifyIcon, string>(nameof(Kind), "Music");
@@ -66,6 +74,20 @@ namespace Musify.Native.Shared.Components
             set => SetValue(ArtworkScaleProperty, value);
         }
 
+        // Colors come from theme resources; the tone is typed so no resource key is stored in Tag.
+        public void SetTone(IconTone tone)
+        {
+            if (tone == IconTone.Unknown)
+                throw new ArgumentOutOfRangeException(nameof(tone), tone, "An icon needs a known tone.");
+
+            if (_tone == tone)
+                return;
+
+            _tone = tone;
+            var resource = tone == IconTone.Accent ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary";
+            this.Bind(ForegroundProperty, this.GetResourceObservable(resource));
+        }
+
         protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize) => new Avalonia.Size(Size, Size);
 
         public override void Render(DrawingContext context)
@@ -89,33 +111,19 @@ namespace Musify.Native.Shared.Components
             IBrush? foreground,
             Vector? artworkScale)
         {
-            var isBrand = kind == "Brand";
-            if (!isBrand && !_icons.Value.TryGetValue(kind, out _))
+            if (kind == "Brand")
+            {
+                DrawBrand(context, bounds);
+                return;
+            }
+
+            if (!_icons.Value.TryGetValue(kind, out var icon))
                 return;
 
-            var icon = isBrand ? null : _icons.Value[kind];
-            var width = icon?.Width ?? 36;
-            var height = icon?.Height ?? 27;
-            var scale = Math.Min(bounds.Width / width, bounds.Height / height);
-            var transform = Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(
-                bounds.X + (bounds.Width - width * scale) / 2, bounds.Y + (bounds.Height - height * scale) / 2);
-
-            using (context.PushTransform(transform))
+            using (context.PushTransform(CreateFitTransform(bounds, icon.Width, icon.Height)))
             {
-                if (isBrand)
+                foreach (var geometry in icon.Paths)
                 {
-                    context.DrawRectangle(_brandBrushes[0], null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
-                    context.DrawRectangle(_brandBrushes[1], null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
-                    context.DrawRectangle(_brandBrushes[2], null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
-                    context.DrawRectangle(_brandBrushes[3], null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
-                    context.DrawGeometry(_brandBrushes[4], null, _brandPlay);
-                    return;
-                }
-
-                foreach (var geometry in icon!.Paths)
-                {
-                    // CSS transform-box: fill-box scales the path around its own artwork bounds,
-                    // rather than moving asymmetric glyphs around the SVG viewport's center.
                     var center = geometry.Bounds.Center;
                     var pathScale = artworkScale ?? new Vector(1, 1);
 
@@ -126,6 +134,27 @@ namespace Musify.Native.Shared.Components
             }
         }
 
+        static void DrawBrand(DrawingContext context, Rect bounds)
+        {
+            using (context.PushTransform(CreateFitTransform(bounds, BrandWidth, BrandHeight)))
+            {
+                context.DrawRectangle(_brandBrushes[0], null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
+                context.DrawRectangle(_brandBrushes[1], null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
+                context.DrawRectangle(_brandBrushes[2], null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
+                context.DrawRectangle(_brandBrushes[3], null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
+                context.DrawGeometry(_brandBrushes[4], null, _brandPlay);
+            }
+        }
+
+        static Matrix CreateFitTransform(Rect bounds, double width, double height)
+        {
+            var scale = Math.Min(bounds.Width / width, bounds.Height / height);
+
+            return Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(
+                bounds.X + (bounds.Width - width * scale) / 2,
+                bounds.Y + (bounds.Height - height * scale) / 2);
+        }
+
         static IReadOnlyDictionary<string, IconData> LoadIcons()
         {
             using var stream = AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Icons.json"));
@@ -133,7 +162,9 @@ namespace Musify.Native.Shared.Components
 
             return document.RootElement.EnumerateObject().ToDictionary(item => item.Name, item => new IconData(
                 item.Value.GetProperty("width").GetDouble(), item.Value.GetProperty("height").GetDouble(),
-                item.Value.GetProperty("paths").EnumerateArray().Select(path => ParsePath(path.GetString()!)).ToArray()));
+                item.Value.GetProperty("paths").EnumerateArray()
+                    .Select(path => ParsePath(path.GetString() ?? throw new InvalidDataException("Icon path is missing.")))
+                    .ToArray()));
         }
 
         static Geometry ParsePath(string path) =>

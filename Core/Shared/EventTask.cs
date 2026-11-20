@@ -2,12 +2,11 @@ using System.Diagnostics;
 
 namespace Musify.Native.Core.Shared
 {
-    /// <summary>
-    /// Runs the asynchronous part of a callback that cannot return a <see cref="Task"/> (framework events and
-    /// <c>ICommand.Execute</c>), so that every failure is caught and reported instead of crashing the process.
-    /// </summary>
     public static class EventTask
     {
+        // The only sanctioned start for work from a void callback (Closing, DetachedFromVisualTree, animation handlers).
+        // Those callbacks cannot await, and BackgroundWork cannot host shutdown cleanup because that cleanup disposes it.
+        // ObserveAsync catches every exception and passes it to reportError, so the discarded task never faults.
         public static void Run(Func<Task> work, Action<Exception> reportError)
         {
             _ = ObserveAsync(work, reportError);
@@ -15,7 +14,7 @@ namespace Musify.Native.Core.Shared
 
         public static void RunTraced(string operation, Func<Task> work)
         {
-            Run(work, exception => Trace.WriteLine($"{operation}: {exception.GetType().Name}."));
+            Run(work, exception => Trace.WriteLine($"{operation} failed: {exception}"));
         }
 
         static async Task ObserveAsync(Func<Task> work, Action<Exception> reportError)

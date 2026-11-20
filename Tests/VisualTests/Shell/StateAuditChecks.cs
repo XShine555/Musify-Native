@@ -4,11 +4,11 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Features.Albums;
-using Musify.Native.Features.Editors;
-using Musify.Native.Features.Explore;
-using Musify.Native.Features.Favorites;
-using Musify.Native.Features.Search;
+using Musify.Native.Pages.Albums;
+using Musify.Native.Pages.Editors;
+using Musify.Native.Pages.Explore;
+using Musify.Native.Pages.Favorites;
+using Musify.Native.Pages.Search;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Shell
@@ -43,7 +43,7 @@ namespace Musify.Native.VisualTests.Shell
             fixture.ViewModel.Library.MyTracks
                 .First(track => track.CanPlay)
                 .PlayCommand
-                .ExecuteAsync()
+                .ExecuteAsync(null)
                 .CompleteSynchronously();
             fixture.ViewModel.Library.Albums.Clear();
 
@@ -184,11 +184,10 @@ namespace Musify.Native.VisualTests.Shell
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
 
-            // Establish the player as fixture setup; navigation and editing below use real input.
             fixture.ViewModel.Library.MyTracks
                 .First(track => track.CanPlay)
                 .PlayCommand
-                .ExecuteAsync()
+                .ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
 
@@ -200,7 +199,6 @@ namespace Musify.Native.VisualTests.Shell
             Type(window, search, "After Midnight");
             Wait(window, () => fixture.ViewModel.Search.IsLoading);
             var page = (SearchPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            // The loading bar was removed from the content area by design; only the absence of a stale empty result matters.
             Require(
                 !page.GetVisualDescendants().OfType<ProgressBar>().Any(bar => bar.IsEffectivelyVisible),
                 "No loading bar is shown in the content area");
@@ -208,7 +206,6 @@ namespace Musify.Native.VisualTests.Shell
             fixture.FailCatalogRequests(fail: true);
             fixture.ReleaseCatalogRequests();
             Wait(window, () => !fixture.ViewModel.Search.IsLoading && fixture.ViewModel.HasError);
-            // Inline error text was removed by design; a modal will present errors later.
             Require(
                 !page.FindControl<EmptyState>("NoResults")!.IsVisible,
                 "API error does not present a successful empty result");

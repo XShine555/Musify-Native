@@ -15,18 +15,19 @@ namespace Musify.Native.Core.Tests.Authentication
 
         protected override async Task RunAsync()
         {
-            var options = new NativeAuthOptions(
-                _issuer,
-                ClientId,
-                new Uri("http://127.0.0.1:17453/callback"),
-                "openid offline_access",
-                AllowInsecureHttp: false);
+            var options = new NativeAuthOptions
+            {
+                Issuer = _issuer,
+                ClientId = ClientId,
+                RedirectUri = new Uri("http://127.0.0.1:17453/callback"),
+                Scope = "openid offline_access"
+            };
             var stored = $"{_issuer.AbsoluteUri}\n{ClientId}\nrefresh-1";
 
             var handler = new FakeIdentityProvider { RefreshToken = "refresh-2" };
             var store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            var service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            var service = AuthenticationServiceFactory.Create(new HttpClient(handler), options, store, new UnusedRedirectFlow());
             var changes = 0;
             service.CurrentUserChanged += (_, _) => changes++;
 
@@ -59,7 +60,7 @@ namespace Musify.Native.Core.Tests.Authentication
 
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            service = AuthenticationServiceFactory.Create(new HttpClient(handler), options, store, new UnusedRedirectFlow());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -76,7 +77,7 @@ namespace Musify.Native.Core.Tests.Authentication
 
             store = new MemorySessionStore();
             await store.SaveAsync(stored, cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            service = AuthenticationServiceFactory.Create(new HttpClient(handler), options, store, new UnusedRedirectFlow());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -90,7 +91,7 @@ namespace Musify.Native.Core.Tests.Authentication
             await store.SaveAsync(
                 $"{_issuer.AbsoluteUri}\nother-client\nrefresh-1",
                 cancellationToken: TestContext.Current.CancellationToken);
-            service = new AuthenticationService(new HttpClient(handler), options, store, redirectFlow: null, timeProvider: TestClock.Create(), logger: NullLogger<AuthenticationService>.Instance);
+            service = AuthenticationServiceFactory.Create(new HttpClient(handler), options, store, new UnusedRedirectFlow());
 
             await service.RestoreSessionAsync(cancellationToken: TestContext.Current.CancellationToken);
 

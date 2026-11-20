@@ -5,7 +5,7 @@ using Musify.Native.Core.State.Session;
 
 namespace Musify.Native.Core.State.Library
 {
-    public sealed class AlbumLibraryService(MusifyApiClient? api, SessionState session, LibraryStore library)
+    public sealed class AlbumLibraryService(IMusifyApi api, SessionState session, LibraryStore library)
         : LibraryWriteService(api, session, library)
     {
         int _creationBlocked;
@@ -105,7 +105,6 @@ namespace Musify.Native.Core.State.Library
             return album;
         }
 
-        /// <summary>Uploads the picture, saves the full metadata, then attaches the picture with a separate PATCH.</summary>
         public async Task<Album> ChangeWithCoverAsync(
             SessionLease lease,
             Guid albumId,

@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:models="using:Musify.Native.Core.Models.Users" xmlns:search="using:Musify.Native.Core.Pages.Search"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Search.SearchPage" x:Name="SearchRoot" x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.search-album.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
+        <Style Selector="Button.search-category"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /><Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" /><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Height" Value="44" /><Setter Property="Padding" Value="12,6" /><Setter Property="CornerRadius" Value="8" /><Setter Property="BorderThickness" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="Button.search-category.active"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" /></Style>
+        <Style Selector="Button.search-category:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
+        <Style Selector="Button.search-category:disabled"><Setter Property="Opacity" Value="1" /></Style>
+        <Style Selector="Border.search-top"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
+        <Style Selector="Border.search-top.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
+        <Style Selector="Button.search-song"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="BorderThickness" Value="0" /><Setter Property="CornerRadius" Value="12" /><Setter Property="Padding" Value="12" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="Button.search-song.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
+        <Style Selector="Button.search-album"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="BorderThickness" Value="0" /><Setter Property="CornerRadius" Value="15" /><Setter Property="Padding" Value="10,10,10,24" /><Setter Property="Width" Value="205" /><Setter Property="Height" Value="282" /><Setter Property="Margin" Value="0,0,16,16" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Top" /></Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <ScrollViewer x:Name="ResultsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="PageContent" Margin="24" Spacing="16">
+            <components:PageHeader x:Name="ResultsHeader" Title="{Binding Results.HeaderTitle}" Subtitle="{Binding Results.HeaderSubtitle}" MinHeight="60" />
+            <StackPanel Orientation="Horizontal" Spacing="12" Height="44" VerticalAlignment="Center">
+                <Button x:Name="AllCategory" Classes="search-category active" Content="{x:Static uitext:UiText.All}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.All}" />
+                <Button x:Name="SongsCategory" Classes="search-category" Content="{x:Static uitext:UiText.Songs}" IsVisible="{Binding Results.SongsCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Songs}" />
+                <Button x:Name="AlbumsCategory" Classes="search-category" Content="{x:Static uitext:UiText.Albums}" IsEnabled="False" IsVisible="{Binding Results.AlbumsCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Albums}" />
+                <Button x:Name="UsersCategory" Classes="search-category" Content="{x:Static uitext:UiText.Users}" IsVisible="{Binding Results.UsersCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Users}" />
+            </StackPanel>
+            <StackPanel x:Name="TopSection" Spacing="16" IsVisible="{Binding Results.TopSectionVisible}">
+                <TextBlock Text="{x:Static uitext:UiText.TopResult}" Classes="section-title" />
+                <ContentControl x:Name="TopResultHost" Content="{Binding Results.TopResult}">
+                    <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:TrackViewModel">
+                        <Border Classes="search-top" Height="180" CornerRadius="16" Padding="16,16,32,16">
+                            <Grid Classes="top-result-layout" ColumnDefinitions="140,*,56" ColumnSpacing="24">
+                                <Border Classes="top-result-cover" Width="140" Height="140" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{x:Static uitext:UiText.SONG}" FontSize="16" LineHeight="21" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBlock Classes="top-result-title" Text="{Binding Title}" FontSize="32" FontWeight="SemiBold" LineHeight="42" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
+                                <Button Grid.Column="2" Width="56" Height="56" Padding="0" Classes="primary-action top-result-play" Command="{Binding PlayCommand}" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.PlayTopResult}"><components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" /></Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate></ContentControl.ContentTemplate>
+                </ContentControl>
+            </StackPanel>
+            <StackPanel x:Name="SongsSection" Spacing="16" IsVisible="{Binding Results.SongsSectionVisible}">
+                <Grid x:Name="SongsHeading" ColumnDefinitions="*,Auto" MinHeight="52" IsVisible="{Binding Results.SongsHeadingVisible}"><StackPanel Spacing="4"><TextBlock Text="{x:Static uitext:UiText.Songs}" Classes="section-title" /><TextBlock x:Name="SongCount" Classes="page-subtitle" Text="{Binding Results.SongCountText}" /></StackPanel><Button Grid.Column="1" Content="{x:Static uitext:UiText.SeeAll}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Songs}" Classes="text-action" VerticalAlignment="Center" /></Grid>
+                <ItemsControl x:Name="SongResults" ItemsSource="{Binding Results.Songs}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
+                        <Button Classes="search-song" Command="{Binding PlayCommand}" Margin="0,0,16,16">
+                            <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
+                        </Button>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel x:Name="AlbumsSection" Spacing="16" IsVisible="{Binding Results.AlbumsSectionVisible}">
+                <StackPanel Spacing="4"><TextBlock Text="{x:Static uitext:UiText.Albums}" Classes="section-title" /><TextBlock x:Name="AlbumCount" Classes="page-subtitle" Text="{Binding Results.AlbumCountText}" /></StackPanel>
+                <ItemsControl x:Name="AlbumResults" ItemsSource="{Binding Results.Albums}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:CollectionViewModel"><Button Classes="search-album" Command="{Binding OpenCommand}"><StackPanel Spacing="8"><Border Classes="search-album-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" /></Border><TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Medium" /><TextBlock Text="{Binding ArtistName}" FontSize="11" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+            <StackPanel x:Name="UsersSection" Spacing="16" IsVisible="{Binding Results.UsersSectionVisible}">
+                <StackPanel Spacing="4"><TextBlock Text="{x:Static uitext:UiText.Users}" Classes="section-title" /><TextBlock x:Name="UserCount" Classes="page-subtitle" Text="{Binding Results.UserCountText}" /></StackPanel>
+                <ItemsControl x:Name="UserResults" ItemsSource="{Binding Results.Users}" HorizontalAlignment="Left" Margin="0,0,0,-16"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="models:UserSummary"><Button Classes="search-song search-user" Command="{Binding #SearchRoot.DataContext.Profile.OpenUserProfileCommand}" CommandParameter="{Binding}" Margin="0,0,16,16" HorizontalContentAlignment="Stretch"><Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="32" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" /><TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></Grid></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+            <components:EmptyState x:Name="NoResults" Title="{Binding Results.NoResultsTitle}" Description="{Binding Results.NoResultsDescription}" IconKind="Search" ActionLabel="Explore music" ActionCommand="{Binding ExploreCommand}" Centered="True" IsVisible="{Binding Results.NoResultsVisible}" />
+        </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -72,7 +72,6 @@
                     MenuItem.musify-album-playlist-item:selected /template/ Border#PART_LayoutRoot">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
     </Style>
-    <!-- Class added at runtime to the popup surface of the "Add to playlist" submenu (see AlbumsPage and MusicContextMenuController). -->
     <Style Selector="Border.musify-album-playlist-submenu-surface">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
         <Setter Property="BorderThickness" Value="0" />

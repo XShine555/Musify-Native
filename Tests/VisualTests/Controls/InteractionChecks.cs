@@ -9,7 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Features.Editors;
+using Musify.Native.Pages.Editors;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Controls
