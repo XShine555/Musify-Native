@@ -21,7 +21,13 @@ namespace Musify.Native.Core.Tests.PlayBack
             var handler = new RemoteQueueHandler();
             using var http = new HttpClient(handler);
             var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
-            await using var client = new RemoteQueueClient(http, options, authentication, NullLogger<RemoteQueueClient>.Instance);
+            await using var client = new RemoteQueueClient(
+                http,
+                options,
+                authentication,
+                TestDevice.Create(),
+                new NoPlaybackPresence(),
+                NullLogger<RemoteQueueClient>.Instance);
             handler.Handle = (_, _, _) => Task.FromResult(Respond(Create(1, deviceId: null)));
 
             await client.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);

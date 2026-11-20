@@ -10,6 +10,9 @@ namespace Musify.Native.Core.PlayBack
 
         event Action? Ended;
 
+        // Loads the audio engine ahead of the first play so the first click does not wait for it.
+        Task PrepareAsync(CancellationToken cancellationToken);
+
         Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken);
 
         void Pause();

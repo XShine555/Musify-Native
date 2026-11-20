@@ -98,6 +98,8 @@ namespace Musify.Native.Platforms.Android
             }
         }
 
+        public Task PrepareAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public void Pause()
         {
             if (!_isReady || _player == null)

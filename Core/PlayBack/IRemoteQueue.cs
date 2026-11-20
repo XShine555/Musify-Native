@@ -19,6 +19,8 @@ namespace Musify.Native.Core.PlayBack
 
         event Action? SessionReset;
 
+        event Action? DevicesChanged;
+
         Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken);
 
         Task<PlaybackSnapshot> ReloadAsync(CancellationToken cancellationToken);
@@ -30,6 +32,8 @@ namespace Musify.Native.Core.PlayBack
             double positionSeconds,
             bool isPlaying,
             CancellationToken cancellationToken);
+
+        Task<IReadOnlyList<PlaybackDevice>> GetDevicesAsync(CancellationToken cancellationToken);
 
         Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken);
     }

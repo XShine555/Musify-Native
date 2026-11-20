@@ -45,6 +45,19 @@ namespace Musify.Native.Core.PlayBack
             }
         }
 
+        public event Action? DevicesChanged
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
+
+        public Task<IReadOnlyList<PlaybackDevice>> GetDevicesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlaybackDevice>>([]);
+
         public Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Local playback has no remote queue to restore.");
 

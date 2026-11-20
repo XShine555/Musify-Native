@@ -16,6 +16,10 @@ namespace Musify.Native.Platforms.Desktop
 
         readonly DispatcherTimer _timer;
 
+        sealed record Engine(LibVLC Library, MediaPlayer Player);
+
+        Task<Engine>? _engine;
+
         double? _previewDurationSeconds;
 
         bool _disposed;
@@ -34,7 +38,14 @@ namespace Musify.Native.Platforms.Desktop
             _timer.Tick += (_, _) => PublishState();
         }
 
-        public Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
+        public async Task PrepareAsync(CancellationToken cancellationToken)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            await GetEngineAsync(cancellationToken);
+        }
+
+        public async Task PlayAsync(Uri streamUri, double previewDurationSeconds, CancellationToken cancellationToken)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,35 +55,54 @@ namespace Musify.Native.Platforms.Desktop
                 throw new ArgumentException("A valid HTTP media URL is required.", nameof(streamUri));
             }
 
-            var (library, player) = EnsurePlayer();
-            player.Stop();
+            var engine = await GetEngineAsync(cancellationToken);
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
             _pendingSeekSeconds = null;
             _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
 
-            using var media = new Media(library, streamUri);
-            media.AddOption(":no-video");
-            if (!player.Play(media))
+            // Stopping the previous stream and opening a network stream can block, so they stay off the UI thread.
+            var isOpened = await Task.Run(() => OpenStream(engine, streamUri), cancellationToken);
+            if (!isOpened)
             {
                 throw new InvalidOperationException("The audio stream could not be opened.");
             }
 
-            player.Volume = (int)(_volume * 100);
+            engine.Player.Volume = (int)(_volume * 100);
             _timer.Start();
-            return Task.CompletedTask;
         }
 
-        (LibVLC Library, MediaPlayer Player) EnsurePlayer()
+        static bool OpenStream(Engine engine, Uri streamUri)
         {
-            if (_library != null && _player != null)
-            {
-                return (_library, _player);
-            }
+            engine.Player.Stop();
 
+            using var media = new Media(engine.Library, streamUri);
+            media.AddOption(":no-video");
+
+            return engine.Player.Play(media);
+        }
+
+        // Loading libvlc and scanning its plugins is slow, so the engine is created once, off the UI thread, and
+        // shared by every caller. It is not tied to one caller's token because the engine outlives a single play.
+        async Task<Engine> GetEngineAsync(CancellationToken cancellationToken)
+        {
+            _engine ??= Task.Run(CreateEngine);
+
+#pragma warning disable VSTHRD003 // reason: _engine is started by this class and is only shared, never owned by a caller
+            var engine = await _engine.WaitAsync(cancellationToken);
+#pragma warning restore VSTHRD003
+
+            _library = engine.Library;
+            _player = engine.Player;
+
+            return engine;
+        }
+
+        Engine CreateEngine()
+        {
             LibVLCSharp.Shared.Core.Initialize();
             var library = new LibVLC("--no-video", "--quiet");
             var player = new MediaPlayer(library);
-            _library = library;
-            _player = player;
             player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
             player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
 
@@ -95,7 +125,7 @@ namespace Musify.Native.Platforms.Desktop
                 StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.NoSePudoReproducirElAudio));
             });
 
-            return (library, player);
+            return new Engine(library, player);
         }
 
         public void Pause()

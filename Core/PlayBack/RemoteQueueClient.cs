@@ -13,9 +13,15 @@ namespace Musify.Native.Core.PlayBack
     {
         const string QueuePath = "playback/queue";
 
+        const string DevicesPath = "playback/devices";
+
         readonly HttpClient _httpClient;
 
         readonly IAuthenticationSession _authentication;
+
+        readonly PlaybackDeviceIdentity _device;
+
+        readonly IPlaybackPresence _presence;
 
         readonly ILogger<RemoteQueueClient> _logger;
 
@@ -39,6 +45,8 @@ namespace Musify.Native.Core.PlayBack
             HttpClient httpClient,
             MusifyApiOptions options,
             IAuthenticationSession authentication,
+            PlaybackDeviceIdentity device,
+            IPlaybackPresence presence,
             ILogger<RemoteQueueClient> logger)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
@@ -46,13 +54,15 @@ namespace Musify.Native.Core.PlayBack
             _httpClient.BaseAddress = options.BaseAddress;
             _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _device = device;
+            _presence = presence;
             _sessionUserId = authentication.CurrentUser?.Id;
 
             _authentication.CurrentUserChanged += OnCurrentUserChanged;
-            DeviceId = Guid.NewGuid();
+            _presence.DevicesChanged += OnPresenceDevicesChanged;
         }
 
-        public Guid DeviceId { get; }
+        public Guid DeviceId => _device.Id;
 
         public bool IsRemoteSession => true;
 
@@ -72,6 +82,8 @@ namespace Musify.Native.Core.PlayBack
         public event Action<Exception>? Error;
 
         public event Action? SessionReset;
+
+        public event Action? DevicesChanged;
 
         public async Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken)
         {
@@ -226,11 +238,57 @@ namespace Musify.Native.Core.PlayBack
             CancellationToken cancellationToken) =>
             ExecuteAsync(new CheckpointPlaybackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
 
+        public async Task<IReadOnlyList<PlaybackDevice>> GetDevicesAsync(CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+
+            var (_, token) = CreateSessionToken(cancellationToken, out var linked);
+
+            using (linked)
+            {
+                using var request = await CreateRequestAsync(HttpMethod.Get, DevicesPath, token);
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+                await EnsureSuccessAsync(response, token);
+
+                var devices = await JsonSerializer.DeserializeAsync(
+                    await response.Content.ReadAsStreamAsync(token),
+                    PlaybackJsonContext.Default.IReadOnlyListPlaybackDevice,
+                    token)
+                    ?? throw new InvalidDataException("The playback devices response was empty.");
+
+                if (devices.Any(device => device == null || string.IsNullOrWhiteSpace(device.Name)))
+                    throw new InvalidDataException("The playback devices response contained an invalid device.");
+
+                return devices;
+            }
+        }
+
         public async Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken)
         {
             if (interval <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(interval), "Polling interval must be positive.");
 
+            var presence = _presence.RunAsync(cancellationToken);
+
+            try
+            {
+                await PollQueueAsync(interval, cancellationToken);
+            }
+            finally
+            {
+                try
+                {
+                    await presence;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Presence stops together with polling.
+                }
+            }
+        }
+
+        async Task PollQueueAsync(TimeSpan interval, CancellationToken cancellationToken)
+        {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
             while (!linked.IsCancellationRequested)
             {
@@ -276,6 +334,7 @@ namespace Musify.Native.Core.PlayBack
 
                 _disposed = true;
                 _authentication.CurrentUserChanged -= OnCurrentUserChanged;
+                _presence.DevicesChanged -= OnPresenceDevicesChanged;
                 sessionCancellation = _sessionCancellation;
             }
 
@@ -422,6 +481,8 @@ namespace Musify.Native.Core.PlayBack
                 }
             }
         }
+
+        void OnPresenceDevicesChanged() => DevicesChanged?.Invoke();
 
         void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
         {

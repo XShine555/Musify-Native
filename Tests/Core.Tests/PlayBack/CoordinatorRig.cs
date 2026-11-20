@@ -70,6 +70,8 @@ namespace Musify.Native.Core.Tests.PlayBack
                     remoteHttp,
                     options,
                     authentication,
+                    TestDevice.Create(),
+                    new NoPlaybackPresence(),
                     NullLogger<RemoteQueueClient>.Instance);
             }
 

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.PlayBack;
@@ -35,6 +36,9 @@ namespace Musify.Native.Core.Pages.Player
             TakeOverPlaybackCommand = new AsyncRelayCommand(
                 () => _playback.TakeOverPlaybackAsync(),
                 () => _playback.CanTakeOver);
+            RefreshDevicesCommand = new RelayCommand(_playback.RequestDevicesRefresh);
+            TransferPlaybackCommand = new AsyncRelayCommand<PlaybackDeviceViewModel>(
+                device => device == null ? Task.CompletedTask : _playback.TransferPlaybackAsync(device.Id));
 
             _playback.CommandsChanged += NotifyCommands;
             _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
@@ -53,6 +57,22 @@ namespace Musify.Native.Core.Pages.Player
         public AsyncRelayCommand SeekCommand { get; }
 
         public AsyncRelayCommand TakeOverPlaybackCommand { get; }
+
+        public RelayCommand RefreshDevicesCommand { get; }
+
+        public AsyncRelayCommand<PlaybackDeviceViewModel> TransferPlaybackCommand { get; }
+
+        public ObservableCollection<PlaybackDeviceViewModel> OtherDevices => _playback.OtherDevices;
+
+        public bool CanChoosePlaybackDevice => _playback.CanChoosePlaybackDevice;
+
+        public bool HasOtherDevices => _playback.HasOtherDevices;
+
+        public bool HasActiveDevice => _playback.HasActiveDevice;
+
+        public string ActiveDeviceName => _playback.ActiveDeviceName;
+
+        public string ActiveDeviceDetail => _playback.ActiveDeviceDetail;
 
         public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
 
@@ -102,6 +122,7 @@ namespace Musify.Native.Core.Pages.Player
         public void NotifyAccountChanged()
         {
             OnPropertyChanged(nameof(IsSignedIn));
+            OnPropertyChanged(nameof(CanChoosePlaybackDevice));
             NotifyCommands();
         }
 

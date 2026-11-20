@@ -34,6 +34,8 @@ namespace Musify.Native.VisualTests.Support
             return Task.CompletedTask;
         }
 
+        public Task PrepareAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public void Pause()
         {
             _isPlaying = false;

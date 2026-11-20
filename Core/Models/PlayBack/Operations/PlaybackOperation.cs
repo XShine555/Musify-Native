@@ -5,6 +5,7 @@ namespace Musify.Native.Core.Models.PlayBack.Operations
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
     [JsonDerivedType(typeof(StartPlaybackOperation), "Start")]
     [JsonDerivedType(typeof(TakeOverPlaybackOperation), "TakeOver")]
+    [JsonDerivedType(typeof(TransferPlaybackOperation), "Transfer")]
     [JsonDerivedType(typeof(InsertPlaybackOperation), "Insert")]
     [JsonDerivedType(typeof(NextPlaybackOperation), "Next")]
     [JsonDerivedType(typeof(EndedPlaybackOperation), "Ended")]

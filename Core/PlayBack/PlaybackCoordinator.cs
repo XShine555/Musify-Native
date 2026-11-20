@@ -137,6 +137,7 @@ namespace Musify.Native.Core.PlayBack
                 _remoteQueue.SnapshotChanged += OnRemoteSnapshotChanged;
                 _remoteQueue.Error += OnRemoteQueueError;
                 _remoteQueue.SessionReset += OnRemoteSessionReset;
+                _remoteQueue.DevicesChanged += OnRemoteDevicesChanged;
             }
         }
 
@@ -549,6 +550,7 @@ namespace Musify.Native.Core.PlayBack
                 _remoteQueue.SnapshotChanged -= OnRemoteSnapshotChanged;
                 _remoteQueue.Error -= OnRemoteQueueError;
                 _remoteQueue.SessionReset -= OnRemoteSessionReset;
+                _remoteQueue.DevicesChanged -= OnRemoteDevicesChanged;
             }
 
             _remotePollingCancellation?.Cancel();

@@ -20,6 +20,8 @@ namespace Musify.Native.Core.Tests.Support
 
         public void Stop() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, Error: null));
 
+        public Task PrepareAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public void Pause() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 1, 123, Error: null));
 
         public void Resume() => StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: true, 1, 123, Error: null));

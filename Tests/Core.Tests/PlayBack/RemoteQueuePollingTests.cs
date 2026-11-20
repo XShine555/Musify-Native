@@ -46,6 +46,8 @@ namespace Musify.Native.Core.Tests.PlayBack
                 http,
                 new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 authentication,
+                TestDevice.Create(),
+                new NoPlaybackPresence(),
                 NullLogger<RemoteQueueClient>.Instance);
             var errors = new List<Exception>();
             remote.Error += errors.Add;
@@ -70,6 +72,8 @@ namespace Musify.Native.Core.Tests.PlayBack
                 http,
                 new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 authentication,
+                TestDevice.Create(),
+                new NoPlaybackPresence(),
                 NullLogger<RemoteQueueClient>.Instance);
 
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
@@ -87,6 +91,8 @@ namespace Musify.Native.Core.Tests.PlayBack
                 http,
                 new Musify.Native.Core.Api.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 authentication,
+                TestDevice.Create(),
+                new NoPlaybackPresence(),
                 NullLogger<RemoteQueueClient>.Instance);
 
             await Assert.ThrowsAsync<ArgumentNullException>(

@@ -54,6 +54,17 @@ namespace Musify.Native.Shared.Components
             PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
         }
 
+        void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs) =>
+            ViewModel?.Player.RefreshDevicesCommand.Execute(null);
+
+        void OnDeviceClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is Button button && button.DataContext is PlaybackDeviceViewModel device)
+                ViewModel?.Player.TransferPlaybackCommand.Execute(device);
+
+            DeviceButton.Flyout?.Hide();
+        }
+
         void OnQueueClicked(object? sender, RoutedEventArgs eventArgs) => QueueRequested?.Invoke();
 
         void OnCoverPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)

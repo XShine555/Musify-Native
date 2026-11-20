@@ -98,6 +98,7 @@ namespace Musify.Native.Shell
 
             _initialized = true;
             _viewModel.Background.Run(_viewModel.InitializeAsync, "Native initialization");
+            _viewModel.Background.Run(_viewModel.Playback.PrepareAudioAsync, "Prepare audio engine");
         }
 
         public ValueTask DisposeAsync() => new ValueTask(_disposeTask ??= DisposeServicesAsync());

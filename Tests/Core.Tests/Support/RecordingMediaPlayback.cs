@@ -76,6 +76,8 @@ namespace Musify.Native.Core.Tests.Support
             }
         }
 
+        public Task PrepareAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public void Pause()
         {
             PauseCalls++;

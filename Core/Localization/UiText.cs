@@ -84,6 +84,8 @@ namespace Musify.Native.Core.Localization
 
         public const string CompleteTheDetailsAndChooseThe = "Complete the details and choose the songs for the album.";
 
+        public const string ConnectToADevice = "Connect to a device";
+
         public const string Cover = "Cover";
 
         public const string CreateAlbum = "Create album";
@@ -98,6 +100,8 @@ namespace Musify.Native.Core.Localization
 
         public const string CreatedSongs = "Created songs";
 
+        public const string CurrentDevice = "Current device";
+
         public const string DESCRIPTION = "DESCRIPTION";
 
         public const string Dash = "\u2013";
@@ -109,6 +113,8 @@ namespace Musify.Native.Core.Localization
         public const string Description = "Description";
 
         public const string DescubreTuProximaCancion = "Descubre tu pr\u00F3xima canci\u00F3n.";
+
+        public const string DesktopApp = "Desktop app";
 
         public const string Discover = "Discover";
 
@@ -182,11 +188,17 @@ namespace Musify.Native.Core.Localization
 
         public const string MinimizeWindow = "Minimize window";
 
+        public const string MobileApp = "Mobile app";
+
         public const string Music = "Music";
 
         public const string Musify = "Musify";
 
         public const string MySongs = "My songs";
+
+        public const string NoActiveDevice = "No active device";
+
+        public const string NoOtherDevicesAvailable = "No other devices available";
 
         public const string NOWPLAYING = "NOW PLAYING";
 
@@ -215,6 +227,8 @@ namespace Musify.Native.Core.Localization
         public const string OpenQueue = "Open queue";
 
         public const string Optional = "Optional";
+
+        public const string OtherDevices = "Other devices";
 
         public const string PLAYLIST = "PLAYLIST";
 
@@ -346,6 +360,8 @@ namespace Musify.Native.Core.Localization
 
         public const string Step1Of2AddAlbum = "Step 1 of 2 \u00B7 Add album details.";
 
+        public const string ThisDevice = "This device";
+
         public const string TITLE = "TITLE *";
 
         public const string TellUsAboutThisAlbum = "Tell us about this album...";
@@ -379,6 +395,8 @@ namespace Musify.Native.Core.Localization
         public const string VerPerfil = "Ver perfil";
 
         public const string Volume = "Volume";
+
+        public const string WebPlayer = "Web player";
 
         public const string WhatDoYouWantToListen = "What do you want to listen to?";
 

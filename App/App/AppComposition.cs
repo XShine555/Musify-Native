@@ -144,6 +144,9 @@ namespace Musify.Native.App
 
             services.AddSingleton<MusifyApiClient>();
             services.AddSingleton<IMusifyApi>(provider => provider.GetRequiredService<MusifyApiClient>());
+            services.AddSingleton(provider => PlaybackDeviceIdentityFactory.Create(
+                provider.GetRequiredService<ILoggerFactory>()));
+            services.AddSingleton<IPlaybackPresence, PlaybackHubPresence>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
             services.AddSingleton(_ => PlayBackFactory.Create());

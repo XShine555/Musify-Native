@@ -18,7 +18,13 @@ namespace Musify.Native.Core.Tests.PlayBack
             using var http = new HttpClient(backend);
             var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
             var api = new MusifyApiClient(http, options, auth, NullLogger<MusifyApiClient>.Instance);
-            var remote = new RemoteQueueClient(http, options, auth, NullLogger<RemoteQueueClient>.Instance);
+            var remote = new RemoteQueueClient(
+                http,
+                options,
+                auth,
+                TestDevice.Create(),
+                new NoPlaybackPresence(),
+                NullLogger<RemoteQueueClient>.Instance);
             var audio = new RemotePlaybackAudio();
             await using var host = new MusifyTestComposition(api, audio, auth, remote, new ImmediateUiDispatcher(), new NavigationService());
             var viewModel = host.ViewModel;

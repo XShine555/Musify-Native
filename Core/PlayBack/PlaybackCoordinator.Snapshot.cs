@@ -51,6 +51,7 @@ namespace Musify.Native.Core.PlayBack
                 _lastRemotePositionRevision = -1;
                 _lastRemoteEntryId = null;
 
+                ApplyDevices([]);
                 OnPropertyChanged(nameof(IsPlaybackOwnedByThisDevice));
                 OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
                 OnPropertyChanged(nameof(CanSeek));
@@ -142,6 +143,7 @@ namespace Musify.Native.Core.PlayBack
             OnPropertyChanged(nameof(IsPlaybackOwnedByThisDevice));
             OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
             OnPropertyChanged(nameof(CanSeek));
+            RebuildDeviceList();
             CommandsChanged?.Invoke();
 
             if (!_remoteQueue.OwnsPlayback)
