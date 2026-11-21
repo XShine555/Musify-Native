@@ -44,6 +44,9 @@ namespace Musify.Native.Core.Pages.Player
             _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         }
 
+        // Diagnostics: the view reports when the play button input was handled and how long it waited in the OS queue.
+        public void TracePlayPauseInput(TimeSpan inputQueueDelay) => _playback.TraceButtonInput("Play/pause button", inputQueueDelay);
+
         public AsyncRelayCommand PlayPauseCommand { get; }
 
         public AsyncRelayCommand PreviousCommand { get; }

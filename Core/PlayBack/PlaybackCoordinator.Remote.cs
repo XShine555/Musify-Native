@@ -181,7 +181,7 @@ namespace Musify.Native.Core.PlayBack
             if (snapshot == null || snapshot.State.CurrentEntryId == null)
             {
                 _preparedPlaybackEntryId = null;
-                _playback.Stop();
+                StopPlayback();
                 _listenTracker.Interrupt();
                 return;
             }
@@ -195,7 +195,7 @@ namespace Musify.Native.Core.PlayBack
             if (!snapshot.State.IsPlaying)
             {
                 _preparedPlaybackEntryId = null;
-                _playback.Stop();
+                StopPlayback();
 
                 IsPlaying = false;
                 DurationSeconds = track.Track.Duration;

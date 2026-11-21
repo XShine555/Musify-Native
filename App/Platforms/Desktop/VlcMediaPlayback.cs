@@ -101,7 +101,11 @@ namespace Musify.Native.Platforms.Desktop
         Engine CreateEngine()
         {
             LibVLCSharp.Shared.Core.Initialize();
-            var library = new LibVLC("--no-video", "--quiet");
+
+            // MMDevice controls session volume while DirectSound avoids the WASAPI buffer wait in libvlc 3.
+            var library = OperatingSystem.IsWindows()
+                ? new LibVLC("--no-video", "--quiet", "--aout=mmdevice", "--mmdevice-backend=directsound")
+                : new LibVLC("--no-video", "--quiet");
             var player = new MediaPlayer(library);
             player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
             player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());

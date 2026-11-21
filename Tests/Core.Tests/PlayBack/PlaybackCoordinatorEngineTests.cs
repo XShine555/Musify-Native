@@ -21,6 +21,21 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task TheCatalogDurationIsNotReplacedByTheEnginesChangingLength()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            await rig.Coordinator.PlayTracksAsync([CoordinatorHarness.Row(1, duration: 200, status: TrackAudioStatus.Completed)]);
+
+            rig.Playback.DurationSeconds = 201.2;
+            rig.Playback.Advance(10);
+            rig.Playback.DurationSeconds = 199.7;
+            rig.Playback.Advance(11);
+
+            Assert.Equal(200, rig.Coordinator.DurationSeconds);
+            Assert.Equal("3:20", rig.Coordinator.DurationText);
+        }
+
+        [Fact]
         public async Task EngineErrorMessagesAreForwardedToTheShell()
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);

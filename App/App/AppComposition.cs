@@ -207,6 +207,7 @@ namespace Musify.Native.App
             services.AddLogging(builder =>
             {
                 builder.AddDebug();
+                builder.AddFilter("Musify.Native.Core.PlayBack.PlaybackCoordinator", LogLevel.Debug);
 #if DEBUG
                 builder.AddConsole();
 #endif

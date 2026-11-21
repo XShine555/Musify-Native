@@ -40,7 +40,7 @@ namespace Musify.Native.Core.PlayBack
                 CancelCurrentPlayback();
                 _preparedPlaybackEntryId = null;
                 Interlocked.Increment(ref _playbackRequestId);
-                _playback.Stop();
+                StopPlayback();
                 IsPlaying = false;
                 CurrentTrack = null;
 
@@ -50,6 +50,8 @@ namespace Musify.Native.Core.PlayBack
                 _appliedRemoteVersion = -1;
                 _lastRemotePositionRevision = -1;
                 _lastRemoteEntryId = null;
+                _lastRemoteIsPlaying = false;
+                _ownSeekTargets.Clear();
 
                 ApplyDevices([]);
                 OnPropertyChanged(nameof(IsPlaybackOwnedByThisDevice));
@@ -86,6 +88,17 @@ namespace Musify.Native.Core.PlayBack
             }
         }
 
+        bool ConsumeOwnSeekEcho(double positionSeconds)
+        {
+            var index = _ownSeekTargets.FindIndex(target => Math.Abs(target - positionSeconds) < SeekEchoToleranceSeconds);
+            if (index < 0)
+                return false;
+
+            _ownSeekTargets.RemoveRange(0, index + 1);
+
+            return true;
+        }
+
         public void ApplyRemoteSnapshot(PlaybackSnapshot snapshot)
         {
             if (!_remoteQueue.IsRemoteSession)
@@ -112,11 +125,26 @@ namespace Musify.Native.Core.PlayBack
                 : -1;
             CurrentTrack = _queueIndex >= 0 ? _queue[_queueIndex] : null;
 
+            // Pausing or resuming also bumps the revision, but the server keeps the last checkpoint position, which can
+            // be seconds old. The device that plays the audio knows better, so it ignores that position.
+            var entryChanged = _lastRemoteEntryId != snapshot.State.CurrentEntryId;
+            var isPlayStateChange = !entryChanged && _lastRemoteIsPlaying != snapshot.State.IsPlaying;
             var positionChanged =
-                _lastRemoteEntryId != snapshot.State.CurrentEntryId
-                || _lastRemotePositionRevision != snapshot.State.PositionRevision;
+                entryChanged
+                || (_lastRemotePositionRevision != snapshot.State.PositionRevision
+                    && (!isPlayStateChange || !_remoteQueue.OwnsPlayback));
             _lastRemoteEntryId = snapshot.State.CurrentEntryId;
             _lastRemotePositionRevision = snapshot.State.PositionRevision;
+            _lastRemoteIsPlaying = snapshot.State.IsPlaying;
+
+            if (entryChanged)
+            {
+                _ownSeekTargets.Clear();
+                _pendingSeek = null;
+            }
+
+            if (positionChanged && ConsumeOwnSeekEcho(snapshot.State.PositionSeconds))
+                positionChanged = false;
 
             if (CurrentTrack == null)
             {
@@ -130,10 +158,14 @@ namespace Musify.Native.Core.PlayBack
                 DurationSeconds = CurrentTrack.Track.Duration;
                 if (positionChanged)
                 {
-                    PositionSeconds = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
-                    SeekPositionSeconds = PositionSeconds;
+                    var position = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
                     if (_remoteQueue.OwnsPlayback && _preparedPlaybackEntryId == snapshot.State.CurrentEntryId)
-                        _playback.Seek(PositionSeconds);
+                        SeekPlayback(position);
+                    else
+                    {
+                        PositionSeconds = position;
+                        SeekPositionSeconds = position;
+                    }
                 }
             }
 
@@ -151,7 +183,7 @@ namespace Musify.Native.Core.PlayBack
                 CancelCurrentPlayback();
                 _preparedPlaybackEntryId = null;
                 Interlocked.Increment(ref _playbackRequestId);
-                _playback.Stop();
+                StopPlayback();
                 IsPlaying = false;
             }
         }

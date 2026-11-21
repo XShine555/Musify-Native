@@ -86,7 +86,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
             host.Playback.Advance(65);
 
             Assert.Equal("1:05", host.ViewModel.Player.PositionText);
-            Assert.Equal("3:20", host.ViewModel.Player.DurationText);
+            Assert.Equal("2:00", host.ViewModel.Player.DurationText);
             Assert.Contains(nameof(PlayerViewModel.PositionText), changed);
         }
 

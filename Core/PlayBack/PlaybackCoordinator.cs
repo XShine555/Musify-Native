@@ -20,6 +20,18 @@ namespace Musify.Native.Core.PlayBack
     {
         readonly IMusifyApi _api;
 
+        const double SeekEchoToleranceSeconds = 0.5;
+
+        const double SeekConfirmationToleranceSeconds = 0.5;
+
+        const int MaximumTrackedSeekTargets = 8;
+
+        static readonly TimeSpan _inputTraceWindow = TimeSpan.FromSeconds(2);
+
+        static readonly TimeSpan _seekConfirmationTimeout = TimeSpan.FromSeconds(3);
+
+        sealed record PendingSeek(double TargetSeconds, double PreviousPositionSeconds, long RequestedAt);
+
         readonly IMediaPlayback _playback;
 
         readonly SessionState _session;
@@ -64,6 +76,8 @@ namespace Musify.Native.Core.PlayBack
 
         double _seekPositionSeconds;
 
+        PendingSeek? _pendingSeek;
+
         double _durationSeconds;
 
         int _playbackRequestId;
@@ -86,7 +100,19 @@ namespace Musify.Native.Core.PlayBack
 
         Guid? _lastRemoteEntryId;
 
+        bool _lastRemoteIsPlaying;
+
+        double _previewDurationSeconds;
+
+        // Targets of seeks this device sent. The server echoes each one back in a snapshot, and that echo must not
+        // seek the engine again, because by then the audio has already moved past the target.
+        readonly List<double> _ownSeekTargets = [];
+
         Guid? _preparedPlaybackEntryId;
+
+        PendingToggle? _pendingToggle;
+
+        ButtonInput? _lastButtonInput;
 
         public PlaybackCoordinator(
             IMusifyApi api,
@@ -319,30 +345,50 @@ namespace Musify.Native.Core.PlayBack
 
         public Task SeekAsync(double positionSeconds, CancellationToken cancellationToken)
         {
-            if (!CanSeek)
+            if (!CanSeek || !double.IsFinite(positionSeconds))
                 return Task.CompletedTask;
 
             var position = Math.Clamp(positionSeconds, 0, DurationSeconds);
             if (_remoteQueue.IsRemoteSession && IsSignedIn)
             {
-                return RunLoadingAsync(async token =>
-                {
-                    var entryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
-                    if (!_remoteQueue.OwnsPlayback || entryId == null)
-                        return;
+                var entryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
+                if (!_remoteQueue.OwnsPlayback || entryId == null)
+                    return Task.CompletedTask;
 
-                    _listenTracker.Interrupt();
-                    await ExecuteRemoteOperationAsync(new SeekPlaybackOperation(entryId.Value, position), token);
-                }, cancellationToken);
+                // This device plays the audio, so the engine moves first and the server learns about it afterwards.
+                // Waiting for the round trip made every seek as slow as the network.
+                RememberOwnSeek(position);
+                SeekPlayback(position);
+                _background.Run(
+                    token => ExecuteRemoteOperationAsync(new SeekPlaybackOperation(entryId.Value, position), token),
+                    "Sync remote seek");
+
+                return Task.CompletedTask;
             }
 
-            _listenTracker.Interrupt();
-            _playback.Seek(position);
+            SeekPlayback(position);
             return Task.CompletedTask;
+        }
+
+        void SeekPlayback(double positionSeconds)
+        {
+            _listenTracker.Interrupt();
+            _pendingSeek = new PendingSeek(positionSeconds, PositionSeconds, _timeProvider.GetTimestamp());
+            PositionSeconds = positionSeconds;
+            SeekPositionSeconds = positionSeconds;
+            _playback.Seek(positionSeconds);
+        }
+
+        void RememberOwnSeek(double positionSeconds)
+        {
+            _ownSeekTargets.Add(positionSeconds);
+            if (_ownSeekTargets.Count > MaximumTrackedSeekTargets)
+                _ownSeekTargets.RemoveAt(0);
         }
 
         public async Task TogglePlaybackAsync()
         {
+            var requestedAt = _timeProvider.GetTimestamp();
             var currentTrack = CurrentTrack;
             if (currentTrack == null)
                 return;
@@ -354,39 +400,58 @@ namespace Musify.Native.Core.PlayBack
                     return;
 
                 var shouldPlay = !IsPlaying;
-                await RunLoadingAsync(async token =>
+                if (shouldPlay && _preparedPlaybackEntryId != entryId)
                 {
-                    if (!await ExecuteRemoteOperationAsync(
-                            new SetPlayingPlaybackOperation(entryId.Value, shouldPlay),
-                            token))
-                        return;
-
-                    if (shouldPlay && _preparedPlaybackEntryId != entryId)
+                    await RunLoadingAsync(async token =>
                     {
+                        if (!await ExecuteRemoteOperationAsync(
+                                new SetPlayingPlaybackOperation(entryId.Value, shouldPlay),
+                                token))
+                            return;
+
                         var resumePosition = _remoteQueue.Snapshot?.State.PositionSeconds ?? PositionSeconds;
                         if (resumePosition >= Math.Max(0, currentTrack.Track.Duration - 0.25))
                             resumePosition = 0;
 
                         await StartTrackAsync(currentTrack, resumePosition, shouldPlay: true, cancellationToken: token);
-                    }
-                    else if (shouldPlay)
-                        _playback.Resume();
-                    else
-                    {
-                        _playback.Pause();
-                        _background.Run(_ => FlushListenProgressAsync(), "Flush listen progress");
-                    }
-                }, cancellationToken: _background.ApplicationLifetime);
+                    }, cancellationToken: _background.ApplicationLifetime);
+
+                    return;
+                }
+
+                // The audio is already loaded here, so the engine answers the click right away and the server is told
+                // afterwards. Awaiting the round trip first delayed every pause and made repeated clicks get dropped
+                // while the command was still running.
+                if (shouldPlay)
+                {
+                    TraceEngineCommand("Resume", requestedAt, expectedIsPlaying: true);
+                    _playback.Resume();
+                }
+                else
+                {
+                    TraceEngineCommand("Pause", requestedAt, expectedIsPlaying: false);
+                    _playback.Pause();
+                    _background.Run(_ => FlushListenProgressAsync(), "Flush listen progress");
+                }
+
+                _background.Run(
+                    token => ExecuteRemoteOperationAsync(new SetPlayingPlaybackOperation(entryId.Value, shouldPlay), token),
+                    "Sync remote play state");
+
                 return;
             }
 
             if (IsPlaying)
             {
+                TraceEngineCommand("Pause", requestedAt, expectedIsPlaying: false);
                 _playback.Pause();
                 _background.Run(_ => FlushListenProgressAsync(), "Flush listen progress");
             }
             else if (PositionSeconds > 0)
+            {
+                TraceEngineCommand("Resume", requestedAt, expectedIsPlaying: true);
                 _playback.Resume();
+            }
             else
                 await PlayTrackAsync(currentTrack);
         }
@@ -478,7 +543,7 @@ namespace Musify.Native.Core.PlayBack
                         && !snapshot.State.IsPlaying)
                     {
                         _preparedPlaybackEntryId = null;
-                        _playback.Stop();
+                        StopPlayback();
                         return;
                     }
 
@@ -489,7 +554,7 @@ namespace Musify.Native.Core.PlayBack
 
             if (_queueIndex >= _queue.Count - 1 && !IsRepeat)
             {
-                _playback.Stop();
+                StopPlayback();
                 _listenTracker.Interrupt();
                 return;
             }
@@ -513,6 +578,7 @@ namespace Musify.Native.Core.PlayBack
 
         public void OnIdentityChanged()
         {
+            _pendingSeek = null;
             _remotePollingCancellation?.Cancel();
             CancelCurrentPlayback();
             Interlocked.Increment(ref _playbackRequestId);
@@ -524,7 +590,7 @@ namespace Musify.Native.Core.PlayBack
             await _listenTracker.ResetAsync();
 
             CancelCurrentPlayback();
-            _playback.Stop();
+            StopPlayback();
             Interlocked.Increment(ref _playbackRequestId);
 
             IsShuffle = false;
@@ -567,7 +633,7 @@ namespace Musify.Native.Core.PlayBack
             }
 
             _remotePollingCancellation?.Dispose();
-            _playback.Stop();
+            StopPlayback();
             try
             {
                 await FlushListenProgressAsync();
@@ -608,19 +674,20 @@ namespace Musify.Native.Core.PlayBack
                 if (requestId != Volatile.Read(ref _playbackRequestId))
                     return;
 
-                _playback.Stop();
+                StopPlayback();
                 var stream = await _api.Tracks.GetTrackStreamAsync(track.Id, requestCancellation.Token);
                 lease.ThrowIfStale();
                 if (requestId != Volatile.Read(ref _playbackRequestId))
                     return;
 
                 var uri = BuildStreamUri(stream);
+                _previewDurationSeconds = stream.PreviewDurationSeconds ?? 0;
                 _listenTracker.Begin(stream.ListenId);
                 await _playback.PlayAsync(uri, stream.PreviewDurationSeconds ?? 0, requestCancellation.Token);
                 lease.ThrowIfStale();
 
                 if (startPositionSeconds > 0)
-                    _playback.Seek(startPositionSeconds);
+                    SeekPlayback(startPositionSeconds);
 
                 if (!shouldPlay)
                     _playback.Pause();
@@ -656,7 +723,7 @@ namespace Musify.Native.Core.PlayBack
             await FlushListenProgressAsync();
             if (!IsSignedIn)
             {
-                _playback.Stop();
+                StopPlayback();
                 _listenTracker.Interrupt();
                 return;
             }
@@ -677,7 +744,7 @@ namespace Musify.Native.Core.PlayBack
                 if (snapshot?.State.CurrentEntryId == previousEntryId && !snapshot.State.IsPlaying)
                 {
                     _preparedPlaybackEntryId = null;
-                    _playback.Stop();
+                    StopPlayback();
                     return;
                 }
 
@@ -688,16 +755,112 @@ namespace Musify.Native.Core.PlayBack
             await PlayNextAsync();
         }
 
+        // Latency trace for the pause and resume buttons. It covers the software path only: from the OS input event to
+        // VLC's state flag. It cannot see the sound itself, which keeps playing until the audio output buffer drains.
+        // Every line carries the wall-clock time at which the event happened, so a line that shows up late in the log
+        // can be told apart from an event that really was late.
+        public void TraceButtonInput(string button, TimeSpan inputQueueDelay)
+        {
+            var receivedAt = _timeProvider.GetTimestamp();
+            _lastButtonInput = new ButtonInput(button, receivedAt, inputQueueDelay);
+            _logger.LogDebug(
+                "Playback trace [{EventTime}]: {Button} released, the OS held the input {InputQueueMilliseconds:0} ms " +
+                "before the UI handled it",
+                TraceTime(),
+                button,
+                inputQueueDelay.TotalMilliseconds);
+
+            _uiDispatcher.Post(() => _logger.LogDebug(
+                "Playback trace [{EventTime}]: UI thread was free again {BusyMilliseconds:0.0} ms after the {Button} input",
+                TraceTime(),
+                _timeProvider.GetElapsedTime(receivedAt).TotalMilliseconds,
+                button));
+        }
+
+        string TraceTime() => _timeProvider.GetLocalNow().ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
+
+        void TraceEngineCommand(string command, long requestedAt, bool expectedIsPlaying)
+        {
+            var engineCalledAt = _timeProvider.GetTimestamp();
+            var input = _lastButtonInput;
+            if (input != null && _timeProvider.GetElapsedTime(input.ReceivedAt, requestedAt) > _inputTraceWindow)
+                input = null;
+
+            _pendingToggle = new PendingToggle(command, requestedAt, engineCalledAt, expectedIsPlaying, input);
+            _logger.LogDebug(
+                "Playback trace [{EventTime}]: {Command} sent to VLC, {WaitMilliseconds:0.0} ms after the request",
+                TraceTime(),
+                command,
+                _timeProvider.GetElapsedTime(requestedAt, engineCalledAt).TotalMilliseconds);
+        }
+
+        void TraceEngineConfirmation(MediaPlaybackState state)
+        {
+            var pending = _pendingToggle;
+            if (pending == null || state.IsPlaying != pending.ExpectedIsPlaying)
+                return;
+
+            _pendingToggle = null;
+            var confirmedAt = _timeProvider.GetTimestamp();
+            _logger.LogDebug(
+                "Playback trace [{EventTime}]: VLC state flag changed {EngineMilliseconds:0.0} ms after {Command} was sent. " +
+                "This is only the flag: the sound can play on until the audio output buffer drains",
+                TraceTime(),
+                _timeProvider.GetElapsedTime(pending.EngineCalledAt, confirmedAt).TotalMilliseconds,
+                pending.Command);
+
+            if (pending.Input == null)
+                return;
+
+            var sinceInput = _timeProvider.GetElapsedTime(pending.Input.ReceivedAt, confirmedAt);
+            _logger.LogDebug(
+                "Playback trace [{EventTime}]: {Command} software path from the OS input is {TotalMilliseconds:0.0} ms " +
+                "(input queue {InputQueueMilliseconds:0} + click to request {ClickMilliseconds:0.0} + " +
+                "request to VLC {WaitMilliseconds:0.0} + VLC flag {EngineMilliseconds:0.0})",
+                TraceTime(),
+                pending.Command,
+                (pending.Input.InputQueueDelay + sinceInput).TotalMilliseconds,
+                pending.Input.InputQueueDelay.TotalMilliseconds,
+                _timeProvider.GetElapsedTime(pending.Input.ReceivedAt, pending.RequestedAt).TotalMilliseconds,
+                _timeProvider.GetElapsedTime(pending.RequestedAt, pending.EngineCalledAt).TotalMilliseconds,
+                _timeProvider.GetElapsedTime(pending.EngineCalledAt, confirmedAt).TotalMilliseconds);
+        }
+
+        // The engine's length estimate moves while a stream is probed, which made the total flip between two seconds.
+        // The catalog duration does not move, so it wins unless a preview shortens what can be played.
+        double ResolveDurationSeconds(MediaPlaybackState state)
+        {
+            var catalogDurationSeconds = CurrentTrack?.Track.Duration ?? 0;
+            if (catalogDurationSeconds <= 0)
+                return state.DurationSeconds;
+
+            if (_previewDurationSeconds > 0)
+                return Math.Min(catalogDurationSeconds, _previewDurationSeconds);
+
+            return catalogDurationSeconds;
+        }
+
         void OnPlaybackStateChanged(MediaPlaybackState state)
         {
-            _listenTracker.Observe(state);
-
+            TraceEngineConfirmation(state);
             IsPlaying = state.IsPlaying;
-            PositionSeconds = state.PositionSeconds;
-            SeekPositionSeconds = state.PositionSeconds;
-            DurationSeconds = state.DurationSeconds;
+            DurationSeconds = ResolveDurationSeconds(state);
             if (!string.IsNullOrWhiteSpace(state.Error))
                 _setErrorMessage(state.Error);
+
+            // A seek can return while the engine still reports the old position.
+            var pending = _pendingSeek;
+            if (pending != null && string.IsNullOrWhiteSpace(state.Error)
+                && _timeProvider.GetElapsedTime(pending.RequestedAt) < _seekConfirmationTimeout
+                && (Math.Abs(state.PositionSeconds - pending.TargetSeconds) > SeekConfirmationToleranceSeconds
+                    || (state.PositionSeconds == pending.PreviousPositionSeconds
+                        && state.PositionSeconds != pending.TargetSeconds)))
+                return;
+
+            _pendingSeek = null;
+            _listenTracker.Observe(state);
+            PositionSeconds = state.PositionSeconds;
+            SeekPositionSeconds = state.PositionSeconds;
 
             var remoteQueue = _remoteQueue;
             var currentEntryId = remoteQueue.Snapshot?.State.CurrentEntryId;
@@ -717,6 +880,12 @@ namespace Musify.Native.Core.PlayBack
 
         Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             _runLoading(action, cancellationToken);
+
+        void StopPlayback()
+        {
+            _pendingSeek = null;
+            _playback.Stop();
+        }
 
         void ReplaceQueue()
         {

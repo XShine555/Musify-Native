@@ -25,12 +25,22 @@ namespace Musify.Native.Shared.Components
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();
 
+            // Tunnel so the trace sees the release before the button handles it and raises the command.
+            PlayButton.AddHandler(PointerReleasedEvent, OnPlayButtonPointerReleased, RoutingStrategies.Tunnel);
+
             ProgressSlider.AttachPointerInput(() => ViewModel?.Player.SeekCommand.Execute(null));
             VolumeSlider.AttachPointerInput(null);
             ProgressSlider.KeyUp += (_, _) => ViewModel?.Player.SeekCommand.Execute(null);
 
             PlayerSurface.Classes.CollectionChanged += (_, _) => ApplyGridDefinitions();
             ApplyGridDefinitions();
+        }
+
+        // Input timestamps are OS tick counts, so the comparison uses the same clock. Wraps every 49 days, hence uint.
+        void OnPlayButtonPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
+        {
+            var queuedMilliseconds = unchecked((uint)Environment.TickCount64 - (uint)eventArgs.Timestamp);
+            ViewModel?.Player.TracePlayPauseInput(TimeSpan.FromMilliseconds(queuedMilliseconds));
         }
 
         void ApplyGridDefinitions()

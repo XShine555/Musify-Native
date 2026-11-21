@@ -39,6 +39,11 @@ namespace Musify.Native.Platforms.Android
 
             var prepared = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             player.Prepared += (_, _) => prepared.TrySetResult();
+            player.SeekComplete += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                if (_player == player)
+                    PublishState();
+            });
 
             player.Error += (_, args) =>
             {
