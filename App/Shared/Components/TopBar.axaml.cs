@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -35,6 +36,9 @@ namespace Musify.Native.Shared.Components
         public TopBar()
         {
             InitializeComponent();
+            if (AccountButton.Flyout is PopupFlyoutBase accountFlyout)
+                MenuExitMotion.Attach(accountFlyout);
+
             DataContextChanged += OnDataContextChanged;
             TopBarGrid.LayoutUpdated += (_, _) => FitDesktopSearch();
 

@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -30,8 +32,54 @@ namespace Musify.Native.Shared.Components
             set => SetValue(TrackBackgroundProperty, value);
         }
 
+        public static readonly StyledProperty<bool> IsValueAnimatedProperty =
+            AvaloniaProperty.Register<PlayBackRange, bool>(nameof(IsValueAnimated));
+
+        public static readonly StyledProperty<double> DisplayValueProperty =
+            AvaloniaProperty.Register<PlayBackRange, double>(nameof(DisplayValue));
+
+        // Mirrors the web progress bar: value changes glide over 250ms, while dragging follows the pointer.
+        public bool IsValueAnimated
+        {
+            get => GetValue(IsValueAnimatedProperty);
+            set => SetValue(IsValueAnimatedProperty, value);
+        }
+
+        double DisplayValue => GetValue(DisplayValueProperty);
+
         static PlayBackRange() => AffectsRender<PlayBackRange>(
-            ValueProperty, MinimumProperty, MaximumProperty, ThumbSizeProperty, TrackBackgroundProperty, ForegroundProperty);
+            ValueProperty,
+            MinimumProperty,
+            MaximumProperty,
+            ThumbSizeProperty,
+            TrackBackgroundProperty,
+            ForegroundProperty,
+            DisplayValueProperty);
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == IsValueAnimatedProperty)
+            {
+                Transitions = IsValueAnimated
+                    ? new Transitions
+                    {
+                        new DoubleTransition
+                        {
+                            Property = DisplayValueProperty,
+                            Duration = TimeSpan.FromMilliseconds(250),
+                            Easing = new LinearEasing()
+                        }
+                    }
+                    : null;
+                SetValue(DisplayValueProperty, Value);
+            }
+            else if (change.Property == ValueProperty && IsValueAnimated)
+            {
+                SetValue(DisplayValueProperty, Value);
+            }
+        }
 
         double ThumbRadius => Math.Min(ThumbSize, Bounds.Width) / 2;
 
@@ -42,7 +90,7 @@ namespace Musify.Native.Shared.Components
             var width = Bounds.Width;
             var radius = ThumbRadius;
             var centerY = Bounds.Height / 2;
-            var value = _pointerValue ?? Value;
+            var value = _pointerValue ?? (IsValueAnimated ? DisplayValue : Value);
             var ratio = Maximum > Minimum ? Math.Clamp((value - Minimum) / (Maximum - Minimum), 0, 1) : 0;
             var thumbCenterX = radius + ratio * (width - 2 * radius);
             var trackY = centerY - TrackHeight / 2;

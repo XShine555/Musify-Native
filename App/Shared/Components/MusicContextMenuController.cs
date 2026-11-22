@@ -14,6 +14,7 @@ using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
@@ -68,6 +69,8 @@ namespace Musify.Native.Shared.Components
             var menu = new ContextMenu { Classes = { "musify-album-context" }, Placement = PlacementMode.Pointer };
             foreach (var item in items)
                 menu.Items.Add(item);
+
+            MenuExitMotion.Attach(menu);
 
             menu.Closed += (_, _) =>
             {

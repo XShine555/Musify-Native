@@ -57,7 +57,11 @@
         <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />
         <Border x:Name="Workspace" Classes="workspace" Grid.Column="1"
                 ClipToBounds="True">
-            <ContentControl x:Name="PageHost" ClipToBounds="True" />
+            <Grid>
+                <ContentControl x:Name="PageHost" ClipToBounds="True" />
+                <Image x:Name="PageSnapshot" IsHitTestVisible="False" IsVisible="False" Stretch="None"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" />
+            </Grid>
         </Border>
         <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"
                                Width="285" HorizontalAlignment="Right" Margin="0,0,16,0"

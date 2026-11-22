@@ -1,0 +1,60 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <!-- Mirrors the web menuTransition: 160ms ease-out entry with a 4px upward offset. -->
+        <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.16"
+                   Easing="0.215,0.61,0.355,1" FillMode="None">
+            <KeyFrame Cue="0%">
+                <Setter Property="Opacity" Value="0" />
+                <Setter Property="TranslateTransform.Y" Value="-4" />
+            </KeyFrame>
+            <KeyFrame Cue="100%">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="TranslateTransform.Y" Value="0" />
+            </KeyFrame>
+        </Animation>
+    </Styles.Resources>
+
+    <Style Selector="FlyoutPresenter, MenuFlyoutPresenter, ContextMenu.musify-album-context">
+        <Setter Property="RenderTransform">
+            <TranslateTransform />
+        </Setter>
+        <Style.Animations>
+            <StaticResource ResourceKey="Musify.Motion.MenuEnter" />
+        </Style.Animations>
+    </Style>
+    <Style Selector="ComboBox /template/ Border#PopupBorder">
+        <Setter Property="RenderTransform">
+            <TranslateTransform />
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#PopupBorder">
+        <Style.Animations>
+            <StaticResource ResourceKey="Musify.Motion.MenuEnter" />
+        </Style.Animations>
+    </Style>
+
+    <!-- Dropdown chevron rotates over 160ms, as on the web. -->
+    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"
+                                               Easing="0.215,0.61,0.355,1" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!-- Album song row hover surface fades over 120ms, as on the web. -->
+    <Style Selector="Grid.song-table-row > Border.row-hover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.12" Easing="0.25,0.1,0.25,1" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Grid.song-table-row:pointerover > Border.row-hover, Grid.song-table-row:focus-within > Border.row-hover">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+</Styles>

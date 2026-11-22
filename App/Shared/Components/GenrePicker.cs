@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
@@ -130,6 +131,8 @@ namespace Musify.Native.Shared.Components
                 plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
                 plusIcon.Size = 16;
             }
+
+            MenuExitMotion.Attach(menu);
 
             var add = new Button
             {

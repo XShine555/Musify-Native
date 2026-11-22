@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Player;
@@ -23,6 +24,9 @@ namespace Musify.Native.Shared.Components
         public PlayerBar()
         {
             InitializeComponent();
+            if (DeviceButton.Flyout is PopupFlyoutBase deviceFlyout)
+                MenuExitMotion.Attach(deviceFlyout);
+
             DataContextChanged += OnDataContextChanged;
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();

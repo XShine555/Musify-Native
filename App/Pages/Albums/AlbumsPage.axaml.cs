@@ -12,6 +12,7 @@ using Musify.Native.Core.Pages.Albums;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Pages.Albums
 {
@@ -67,6 +68,8 @@ namespace Musify.Native.Pages.Albums
                     CreatePlaylistMenuItem(album)
                 }
             };
+
+            MenuExitMotion.Attach(contextMenu);
 
             var playlistAction = contextMenu.Items.OfType<MenuItem>().Last();
             playlistAction.PropertyChanged += OnPlaylistMenuPropertyChanged;

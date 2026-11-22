@@ -133,7 +133,7 @@
                     <TextBlock Text="{Binding Player.PositionText}" FontSize="11"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                VerticalAlignment="Center" />
-                    <components:PlayBackRange x:Name="ProgressSlider" Classes="musify-range" Grid.Column="1" Minimum="0"
+                    <components:PlayBackRange x:Name="ProgressSlider" IsValueAnimated="True" Classes="musify-range" Grid.Column="1" Minimum="0"
                             Maximum="{Binding Player.DurationSeconds}"
                             Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
                             AutomationProperties.Name="{x:Static uitext:UiText.PlaybackPosition}"

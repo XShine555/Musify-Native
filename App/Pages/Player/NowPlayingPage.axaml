@@ -68,7 +68,7 @@
                                    FontSize="{DynamicResource Musify.Typography.FontSize.Caption}"
                                    FontWeight="Medium"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                        <components:PlayBackRange x:Name="ProgressSlider" Classes="musify-range" Grid.Column="1"
+                        <components:PlayBackRange x:Name="ProgressSlider" IsValueAnimated="True" Classes="musify-range" Grid.Column="1"
                                                   Minimum="0" Maximum="{Binding Player.DurationSeconds}"
                                                   Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
                                                   IsEnabled="{Binding Player.CanSeek}" SmallChange="0.1" LargeChange="10"

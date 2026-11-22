@@ -184,7 +184,7 @@ namespace Musify.Native.Shell
                 _ => _viewModel
             };
 
-            PageHost.Content = page;
+            _pageTransition.Run(() => PageHost.Content = page);
 
             if (page is UploadPage uploadPage)
                 uploadPage.EditorVisibilityChanged += UpdateLayoutMode;

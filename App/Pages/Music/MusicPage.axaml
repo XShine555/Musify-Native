@@ -86,7 +86,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <TextBlock Grid.Column="1" Classes="music-table-heading" Text="{x:Static uitext:UiText.Title}" HorizontalAlignment="Left" Margin="60,0,0,0" />
                         <TextBlock Grid.Column="2" Classes="music-table-heading" Text="{x:Static uitext:UiText.Genres}" HorizontalAlignment="Left" />
                         <TextBlock Grid.Column="3" Classes="music-table-heading" Text="{x:Static uitext:UiText.Status}" HorizontalAlignment="Left" />
-                        <TextBlock Grid.Column="4" Classes="music-table-heading" Text="{x:Static uitext:UiText.Duration}" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="4" Grid.ColumnSpan="2" Classes="music-table-heading" Text="{x:Static uitext:UiText.Duration}" HorizontalAlignment="Left" />
                     </Grid>
                     <ScrollViewer x:Name="DesktopTracksScroll" Classes="music-tracks-scroll" Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Hidden">
                         <ItemsControl x:Name="DesktopTracks" ItemsSource="{Binding Music.DisplayedTracks}" Width="{Binding Viewport.Width, ElementName=DesktopTracksScroll}">
