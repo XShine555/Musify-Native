@@ -28,6 +28,7 @@ namespace Musify.Native.VisualTests.Pages.Library
         public static void Run(string directory)
         {
             CheckDesktopMusicRowsAndScroll(directory);
+            CheckCompactMusicScroll();
             CheckCompactFavoritesScroll();
             foreach (var (width, height) in new ViewportSize[]
                          { new ViewportSize(1025, 560), new ViewportSize(1025, 480), new ViewportSize(390, 520) })
@@ -54,7 +55,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             var search = page.FindControl<TextBox>("SongSearch")!;
             Click(window, search);
             window.KeyTextInput("No fixture match");
-            Pump(window);
+            Wait(window, () => fixture.ViewModel.Music.HasNoMatchingTracks);
             Require(page.FindControl<TextBlock>("NoMatchingTracks")!.IsVisible,
                 "Music text filter visibly reports no matching songs");
             search.SelectAll();
@@ -65,7 +66,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             Click(window, status);
             window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-            Pump(window);
+            Wait(window, () => !fixture.ViewModel.Music.IsLoading);
             var results = page.FindControl<ItemsControl>("DesktopTracks")!.Items.Cast<TrackViewModel>().ToArray();
             Require(results.Length == 1 && results[0].Title == "Something for You",
                 "The error status filter selects only the failed song through keyboard interaction");
@@ -82,31 +83,46 @@ namespace Musify.Native.VisualTests.Pages.Library
 
             var longTags = Enumerable.Range(0, 12).Select(index => $"Genre{index}LongName").ToArray();
             var longTrack = CreateTrack("Long desktop music title that must remain reachable", longTags);
-            fixture.ViewModel.Library.MyTracks.Add(longTrack);
-            AddTracks(fixture.ViewModel.Library.MyTracks, 80, "Desktop music stress");
+            fixture.LeadingOwnedTrack = longTrack.Track;
+            for (var index = 0; index < 80; index++)
+                fixture.ExtraOwnedTracks.Add(CreateTrack($"Desktop music stress {index + 1}", ["Pop"]).Track);
             VisualHarness.Navigate(view, 1025, "Music");
-            Pump(window);
+            Wait(window, () => fixture.ViewModel.Music.DisplayedTracks.Count == 50);
 
             var page = Page<MusicPage>(view);
-            var rows = page.FindControl<ItemsControl>("DesktopTracks")!.GetVisualDescendants().OfType<Grid>()
+            var items = page.FindControl<ItemsControl>("DesktopTracks")!;
+            var scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
+            Require(items.GetVisualDescendants().OfType<Grid>().Count(grid => grid.Name == "MusicTrackSummary") < 50,
+                "Desktop Music virtualizes the first page");
+            Grid[] RealizedRows() => items.GetVisualDescendants().OfType<Grid>()
                 .Where(grid => grid.Name == "MusicTrackSummary" && grid.IsEffectivelyVisible
                                && grid.DataContext is TrackViewModel)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .ToArray();
-            Require(rows.Length >= 80, "Long desktop music fixture creates enough rows to scroll");
-            var expandedRow = rows.Single(row => ((TrackViewModel)row.DataContext!).Title == longTrack.Title);
+            var rows = RealizedRows();
+            var expandedRow = rows.SingleOrDefault(row => ((TrackViewModel)row.DataContext!).Title == longTrack.Title)
+                ?? throw new InvalidOperationException(
+                    $"Music did not materialize the long row at offset {scroll.Offset.Y}. Visible rows: "
+                    + string.Join(", ", rows.Select(row => ((TrackViewModel)row.DataContext!).Title)));
             Require(expandedRow.Bounds.Height > 88, "Desktop music rows grow to show wrapped genre chips");
+            scroll.Offset = new Vector(0, Math.Max(0, expandedRow.Bounds.Height - scroll.Viewport.Height / 2));
+            Pump(window);
+            rows = RealizedRows();
             var nextRow = rows.First(row =>
                 row.TranslatePoint(default, window)!.Value.Y > expandedRow.TranslatePoint(default, window)!.Value.Y);
             Require(nextRow.TranslatePoint(default, window)!.Value.Y
                     >= expandedRow.TranslatePoint(new Point(0, expandedRow.Bounds.Height), window)!.Value.Y - 1,
                 "Expanded desktop music rows do not overlap the next row");
 
-            var scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
-            VerifyLastRowReachable(window, scroll, rows[^1]);
-            var lastEdit = rows[^1].GetVisualDescendants().OfType<Button>()
+            ScrollToEnd(window, scroll);
+            Require(fixture.ViewModel.Music.DisplayedTracks.Count > 50,
+                "Desktop Music fetches another Web API page while scrolling");
+            var lastTrack = fixture.ViewModel.Music.DisplayedTracks[^1];
+            var lastRow = items.GetVisualDescendants().OfType<Grid>().Single(grid =>
+                grid.Name == "MusicTrackSummary" && grid.DataContext is TrackViewModel track && track.Id == lastTrack.Id);
+            var lastEdit = lastRow.GetVisualDescendants().OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == "Edit song");
-            var lastDelete = rows[^1].GetVisualDescendants().OfType<Button>()
+            var lastDelete = lastRow.GetVisualDescendants().OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == "Delete song");
             VerifyControlInsideViewport(scroll, lastEdit);
             VerifyControlInsideViewport(scroll, lastDelete);
@@ -117,11 +133,31 @@ namespace Musify.Native.VisualTests.Pages.Library
                 .OfType<ContentControl>()
                 .Single(control => control.Name == "InlineEditorHost"
                                    && (control.DataContext as TrackViewModel)?.Id
-                                   == ((TrackViewModel)rows[^1].DataContext!).Id);
-            Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage && !rows[^1].IsVisible,
+                                   == lastTrack.Id);
+            Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage && !lastRow.IsVisible,
                 "The last desktop Music row opens its inline editor by pointer at 1025px");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             Pump(window);
+            Close(window, view);
+        }
+
+        static void CheckCompactMusicScroll()
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            for (var index = 0; index < 55; index++)
+                fixture.ExtraOwnedTracks.Add(CreateTrack($"Compact music {index + 1}", ["Pop"]).Track);
+
+            var view = new MainView(fixture.Composition);
+            var window = Show(view, 390, 520);
+            Wait(window, () => !fixture.ViewModel.IsBusy);
+            VisualHarness.Navigate(view, 390, "Music");
+            Wait(window, () => fixture.ViewModel.Music.DisplayedTracks.Count == 50);
+
+            var page = Page<MusicPage>(view);
+            var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
+            ScrollToEnd(window, scroll);
+            Require(fixture.ViewModel.Music.DisplayedTracks[^1].Title == "Compact music 55",
+                "Compact Music fetches the remaining tracks when scrolled to the end");
             Close(window, view);
         }
 
@@ -384,6 +420,15 @@ namespace Musify.Native.VisualTests.Pages.Library
 
         static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow)
         {
+            ScrollToEnd(window, scroll);
+
+            var bottom = lastRow.TranslatePoint(new Point(0, lastRow.Bounds.Height), scroll)!.Value.Y;
+            Require(bottom <= scroll.Viewport.Height + 2 && bottom > 0,
+                $"The last row is reachable in {scroll.Name} after scrolling to the end (bottom={bottom})");
+        }
+
+        static void ScrollToEnd(Window window, ScrollViewer scroll)
+        {
             Pump(window);
             Require(scroll.Viewport.Height > 0 && scroll.Extent.Height > scroll.Viewport.Height,
                 $"{scroll.Name} has a scrollable viewport for the long fixture");
@@ -402,9 +447,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             Require(scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 1,
                 $"Pointer wheel reaches the end of {scroll.Name}");
 
-            var bottom = lastRow.TranslatePoint(new Point(0, lastRow.Bounds.Height), scroll)!.Value.Y;
-            Require(bottom <= scroll.Viewport.Height + 2 && bottom > 0,
-                $"The last row is reachable in {scroll.Name} after scrolling to the end (bottom={bottom})");
         }
 
         static void VerifyControlInsideViewport(ScrollViewer scroll, Control control)

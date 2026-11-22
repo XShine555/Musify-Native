@@ -2,6 +2,8 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Music;
@@ -14,9 +16,13 @@ namespace Musify.Native.Pages.Music
 {
     public partial class MusicPage : View<MusifyViewModel>
     {
+        const double LoadMoreThresholdPixels = 240;
+
         MusicLibraryViewModel? _music;
 
         TrackEditorPage? _pendingInlineEditor;
+
+        ContentControl? _inlineEditorToReveal;
 
         bool _updatingFilters;
 
@@ -34,14 +40,16 @@ namespace Musify.Native.Pages.Music
         public MusicPage()
         {
             InitializeComponent();
+            DesktopTracksScroll.ScrollChanged += OnTracksScrollChanged;
+            MobileTracksScroll.ScrollChanged += OnTracksScrollChanged;
+            GenreFilter.AddHandler(KeyDownEvent, OnFilterArrowKey, RoutingStrategies.Tunnel);
+            StatusFilter.AddHandler(KeyDownEvent, OnFilterArrowKey, RoutingStrategies.Tunnel);
 
-            DesktopTrackLibrary.Classes.CollectionChanged += (_, _) => InlineEditor?.SetInlineWideMode(IsWideTable);
-
-            DesktopTracks.LayoutUpdated += (_, _) =>
+            DesktopTrackLibrary.Classes.CollectionChanged += (_, _) =>
             {
-                var editor = _pendingInlineEditor;
-                if (DesktopMusic.IsVisible && editor != null && !ReferenceEquals(InlineEditor, editor))
-                    MountInlineEditor(editor);
+                if (InlineEditor is TrackEditorPage editor && editor.Parent is ContentControl host
+                    && host.Parent is Grid row)
+                    ApplyInlineTableLayout(editor, row);
             };
 
             DataContextChanged += (_, _) => BindViewModel();
@@ -49,14 +57,55 @@ namespace Musify.Native.Pages.Music
             AttachedToVisualTree += (_, _) =>
             {
                 BindViewModel();
-                _music?.ResetFilters();
+                _music?.Activate();
             };
 
-            DetachedFromVisualTree += (_, _) => UnbindViewModel();
+            DetachedFromVisualTree += (_, _) =>
+            {
+                _music?.Deactivate();
+                UnbindViewModel();
+            };
+        }
+
+        static void OnFilterArrowKey(object? sender, KeyEventArgs eventArgs)
+        {
+            if (sender is ComboBox filter && !filter.IsDropDownOpen && eventArgs.KeyModifiers == KeyModifiers.None
+                && (eventArgs.Key == Key.Down || eventArgs.Key == Key.Up))
+            {
+                filter.IsDropDownOpen = true;
+                eventArgs.Handled = true;
+            }
+        }
+
+        void OnTracksScrollChanged(object? sender, ScrollChangedEventArgs eventArgs)
+        {
+            if (ReferenceEquals(sender, DesktopTracksScroll) && _inlineEditorToReveal != null)
+                RevealInlineEditor();
+
+            if (sender is ScrollViewer scroll && scroll.IsEffectivelyVisible && scroll.Viewport.Height > 0
+                && scroll.Extent.Height > 0
+                && scroll.Extent.Height - scroll.Viewport.Height - scroll.Offset.Y <= LoadMoreThresholdPixels)
+            {
+                _music?.RequestNextPage();
+            }
+        }
+
+        void OnInlineEditorHostDataContextChanged(object? sender, EventArgs eventArgs)
+        {
+            if (sender is ContentControl host && host.Content is TrackEditorPage
+                && (host.DataContext is not TrackViewModel track || track.Id != ViewModel?.Library.Editor.SelectedTrack?.Id))
+            {
+                host.Content = null;
+                host.IsVisible = false;
+                var row = host.GetVisualAncestors().OfType<Grid>().FirstOrDefault(grid => grid.Name == "MusicTrackRow");
+                if (row != null)
+                    row.Classes.Set("editing", false);
+            }
         }
 
         public bool MountInlineEditor(TrackEditorPage editor)
         {
+            var isOpening = !ReferenceEquals(_pendingInlineEditor, editor);
             _pendingInlineEditor = editor;
             var selectedTrack = ViewModel?.Library.Editor.SelectedTrack;
             if (selectedTrack == null)
@@ -78,17 +127,65 @@ namespace Musify.Native.Pages.Music
 
             if (editor.Parent is ContentControl previousHost && !ReferenceEquals(previousHost, host))
                 previousHost.Content = null;
+            // Keep the edited container alive if its size changes the virtualized viewport.
+            var container = DesktopTracks.ContainerFromItem(selectedTrack);
+            if (container != null)
+                KeyboardNavigation.SetTabOnceActiveElement(DesktopTracks, container);
+
             host.Content = editor;
             host.IsVisible = true;
             row.Classes.Set("editing", true);
             editor.SetInlineDesktopMode(isInline: true);
-            editor.SetInlineWideMode(IsWideTable);
+            ApplyInlineTableLayout(editor, row);
+            if (isOpening)
+            {
+                _inlineEditorToReveal = host;
+                Dispatcher.UIThread.Post(RevealInlineEditor, DispatcherPriority.Background);
+            }
+
             return true;
+        }
+
+        void RevealInlineEditor()
+        {
+            var host = _inlineEditorToReveal;
+            if (host == null)
+                return;
+
+            if (!ReferenceEquals(host.Content, _pendingInlineEditor))
+            {
+                _inlineEditorToReveal = null;
+                return;
+            }
+
+            if (host.Bounds.Height <= 0 || host.TranslatePoint(default, DesktopTracksScroll) is not Point position)
+                return;
+
+            var availableTop = Math.Max(0, DesktopTracksScroll.Viewport.Height - host.Bounds.Height);
+            var adjustment = position.Y - Math.Clamp(position.Y, 0, availableTop);
+            if (Math.Abs(adjustment) <= 1)
+            {
+                _inlineEditorToReveal = null;
+                return;
+            }
+
+            // Virtualization can revise the extent after a row grows, so recheck on ScrollChanged.
+            DesktopTracksScroll.Offset += new Vector(0, adjustment);
+        }
+
+        void ApplyInlineTableLayout(TrackEditorPage editor, Grid row)
+        {
+            var isWide = IsWideTable;
+            var summaryName = isWide ? "MusicTrackWideSummary" : "MusicTrackSummary";
+            var summary = row.Children.OfType<Grid>().Single(grid => grid.Name == summaryName);
+            editor.SetInlineTableLayout(summary, isWide);
         }
 
         public bool UnmountInlineEditor(TrackEditorPage editor)
         {
             _pendingInlineEditor = null;
+            _inlineEditorToReveal = null;
+            DesktopTracks.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
             var host = DesktopTracks.GetVisualDescendants().OfType<ContentControl>()
                 .FirstOrDefault(control => ReferenceEquals(control.Content, editor));
             var row = host?.GetVisualAncestors().OfType<Grid>().FirstOrDefault(grid => grid.Name == "MusicTrackRow");
@@ -121,7 +218,23 @@ namespace Musify.Native.Pages.Music
             _music = null;
         }
 
-        void OnMusicPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => SyncFilterControls();
+        void OnMusicPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(MusicLibraryViewModel.SearchText)
+                || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedGenre)
+                || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedStatus))
+            {
+                DesktopTracksScroll.Offset = default;
+                MobileTracksScroll.Offset = default;
+            }
+
+            if (eventArgs.PropertyName == nameof(MusicLibraryViewModel.GenreOptions)
+                || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedGenre)
+                || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedStatus))
+            {
+                SyncFilterControls();
+            }
+        }
 
         void SyncFilterControls()
         {

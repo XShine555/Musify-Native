@@ -28,6 +28,13 @@ namespace Musify.Native.Core.Api
 
         Task<TrackStream> GetTrackStreamAsync(Guid trackId, CancellationToken cancellationToken);
 
+        Task<Page<Track>> GetUserTracksAsync(
+            string userId,
+            int pageNumber,
+            int pageSize,
+            UserTrackFilters filters,
+            CancellationToken cancellationToken);
+
         Task<Track> ChangeTrackAsync(
             Guid trackId,
             ChangeTrackRequest request,

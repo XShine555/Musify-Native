@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
-using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Shared;
 
@@ -8,66 +7,14 @@ namespace Musify.Native.Pages.Home
 {
     public partial class HomePage : View<HomeViewModel>
     {
-        HomeViewModel? _observedViewModel;
-
         public HomePage()
         {
             InitializeComponent();
             SizeChanged += (_, eventArgs) => UpdateLayoutForWidth(eventArgs.NewSize.Width);
-            DataContextChanged += (_, _) => BindViewModel();
             RecentItems.LayoutUpdated += (_, _) => UpdateRecentLayout();
             MixItems.LayoutUpdated += (_, _) => UpdateCollectionLayout(MixItems, isMix: true);
             PlaylistItems.LayoutUpdated += (_, _) => UpdateCollectionLayout(PlaylistItems, isMix: false);
-
-            HeroIntroduction.LayoutUpdated += (_, _) =>
-            {
-                var children = HeroIntroduction.Children.Where(child => child.IsVisible).ToArray();
-                var contentHeight = children.Sum(child => child.Bounds.Height + child.Margin.Top + child.Margin.Bottom)
-                    + Math.Max(0, children.Length - 1) * HeroIntroduction.Spacing;
-
-                var offset = ViewModel?.HasHomeContent == true
-                    ? Math.Min(0, (HeroGrid.Bounds.Height - contentHeight) / 2)
-                    : 0;
-
-                if (HeroIntroduction.RenderTransform is not Avalonia.Media.TranslateTransform transform
-                    || Math.Abs(transform.Y - offset) > 0.1)
-                    HeroIntroduction.RenderTransform = new Avalonia.Media.TranslateTransform(0, offset);
-            };
-
-            AttachedToVisualTree += (_, _) =>
-            {
-                BindViewModel();
-                UpdateLayoutForWidth(Bounds.Width);
-            };
-
-            DetachedFromVisualTree += (_, _) => UnbindViewModel();
-        }
-
-        void BindViewModel()
-        {
-            UnbindViewModel();
-            _observedViewModel = ViewModel;
-
-            if (_observedViewModel != null)
-                _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
-            UpdateLayoutForWidth(Bounds.Width);
-        }
-
-        void UnbindViewModel()
-        {
-            if (_observedViewModel == null)
-                return;
-
-            _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _observedViewModel = null;
-        }
-
-        void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
-        {
-            var propertyName = eventArgs.PropertyName;
-            if (propertyName == nameof(HomeViewModel.HasListeningStats)
-                || propertyName == nameof(HomeViewModel.HasHomeContent))
-                UpdateLayoutForWidth(Bounds.Width);
+            AttachedToVisualTree += (_, _) => UpdateLayoutForWidth(Bounds.Width);
         }
 
         void UpdateLayoutForWidth(double width)
@@ -77,18 +24,12 @@ namespace Musify.Native.Pages.Home
             var isTablet = applicationWidth > 600 && applicationWidth <= 1024;
             var responsive = applicationWidth <= 1024;
 
-            HeroSection.Classes.Set("responsive", responsive);
             HomeEmpty.Classes.Set("responsive", responsive);
             PageContent.Spacing = responsive ? 32 : 16;
             PageContent.Margin = isCompact ? new Avalonia.Thickness(24, 16, 24, 24)
                 : isTablet ? new Avalonia.Thickness(32, 26, 32, 24)
                 : new Avalonia.Thickness(24);
 
-            HeroSection.IsVisible = !isCompact || ViewModel?.HasHomeContent != true;
-            HeroIntroduction.VerticalAlignment = ViewModel?.HasHomeContent == true
-                ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Top;
-            var anonymous = ViewModel?.IsAnonymousHome == true;
-            HeroSection.Height = anonymous && responsive ? 254 : 242;
             HomeEmpty.Padding = new Avalonia.Thickness(responsive ? 24 : 48);
 
             HomeEmptyContent.ContentSized = true;
@@ -96,10 +37,6 @@ namespace Musify.Native.Pages.Home
             HomeEmptyContent.TitleFontSize = responsive ? 20 : 22;
             HomeEmptyContent.Gap = responsive ? 16 : 20;
             HomeEmptyContent.ActionHeight = responsive ? 48 : 40;
-
-            ListeningStats.IsVisible = applicationWidth > 600;
-            HeroGrid.ColumnDefinitions[1].Width = ListeningStats.IsVisible ? new GridLength(320) : new GridLength(0);
-            HeroGrid.ColumnSpacing = ListeningStats.IsVisible ? 32 : 0;
 
             UpdateRecentLayout();
         }

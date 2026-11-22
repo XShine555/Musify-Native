@@ -14,15 +14,9 @@ namespace Musify.Native.Shell
             if (trackEditor == null)
                 return;
 
-            if (isDesktop && PageHost.Content is MusicPage musicPage)
+            if (isDesktop && PageHost.Content is MusicPage musicPage
+                && (ReferenceEquals(musicPage.InlineEditor, trackEditor) || musicPage.MountInlineEditor(trackEditor)))
             {
-                if (!ReferenceEquals(musicPage.InlineEditor, trackEditor))
-                {
-                    if (ReferenceEquals(TrackEditorHost.Content, trackEditor))
-                        TrackEditorHost.Content = null;
-                    musicPage.MountInlineEditor(trackEditor);
-                }
-
                 TrackEditorHost.IsVisible = false;
                 trackEditor.SetInlineDesktopMode(isInline: true);
             }

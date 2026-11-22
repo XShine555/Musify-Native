@@ -15,6 +15,11 @@ namespace Musify.Native.Shared.Components
 {
     public partial class TopBar : View<MusifyViewModel>
     {
+        const double PageEdgeSpacing = 40;
+
+        // Keeps the caption buttons' hover surface from touching the account name.
+        const double CaptionLeadingSpacing = 16;
+
         NativeRoute _page = NativeRoute.Home;
 
         CancellationTokenSource? _searchDebounce;
@@ -65,7 +70,7 @@ namespace Musify.Native.Shared.Components
             TopBarGrid.ColumnDefinitions[3].Width = isCompact ? new GridLength(0) : GridLength.Auto;
             TopBarGrid.Margin = isCompact
                 ? new Thickness(24, 0)
-                : new Thickness(0, 0, 40 + (integrated ? _captionInset : 0), 0);
+                : new Thickness(0, 0, integrated ? _captionInset + CaptionLeadingSpacing : PageEdgeSpacing, 0);
 
             WindowDecorationProperties.SetElementRole(
                 TopBarGrid,

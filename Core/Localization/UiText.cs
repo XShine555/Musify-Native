@@ -141,6 +141,8 @@ namespace Musify.Native.Core.Localization
         public const string ExplicitContentCannotBeChangedAfter = "Explicit content cannot be changed after upload.";
 
         public const string ExploraMusicaNuevaYEncuentraAlgo = "Explora m\u00FAsica nueva y encuentra algo que te encante.";
+        public const string FilterByGenre = "Filter by genre";
+        public const string FilterByProcessingStatus = "Filter by processing status";
 
         public const string Explore = "Explore";
 
@@ -215,6 +217,8 @@ namespace Musify.Native.Core.Localization
         public const string NoSePudoReproducirElAudio = "No se pudo reproducir el audio.";
 
         public const string NoSongsMatchYourFilters = "No songs match your filters.";
+        public const string LoadingSongs = "Loading songs…";
+        public const string RetryLoadingSongs = "Retry loading songs";
 
         public const string NoSongsYet = "No songs yet";
 

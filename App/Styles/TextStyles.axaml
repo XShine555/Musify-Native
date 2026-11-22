@@ -58,7 +58,6 @@
     </Style>
 
     <Style Selector="TextBlock.metric-value">
-        <Setter Property="RenderTransform" Value="translate(0px,-4px)" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Metric}" />
         <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Metric}" />
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />

@@ -70,9 +70,20 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsExplicit => Track?.Track.IsExplicit == true;
 
-        public string SongPositionText => Track != null
-            ? $"Song {_library.MyTracks.IndexOf(Track) + 1} of {_library.MyTracks.Count}"
-            : string.Empty;
+        public string SongPositionText
+        {
+            get
+            {
+                if (Track == null)
+                    return string.Empty;
+
+                if (Track.ListTrackCount.HasValue && Track.RowNumber > 0)
+                    return $"Song {Track.RowNumber} of {Track.ListTrackCount.Value}";
+
+                var index = _library.MyTracks.TakeWhile(track => track.Id != Track.Id).Count();
+                return index < _library.MyTracks.Count ? $"Song {index + 1} of {_library.MyTracks.Count}" : string.Empty;
+            }
+        }
 
         public bool IsInlineLayout
         {

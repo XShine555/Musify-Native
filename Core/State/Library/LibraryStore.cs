@@ -125,6 +125,19 @@ namespace Musify.Native.Core.State.Library
             return new LibraryPlaylistRefreshResult(result.PlaylistEndpointSucceeded, result.Error);
         }
 
+        internal async Task LoadAllOwnedTracksAsync(SessionLease lease)
+        {
+            EnsureLease(lease);
+            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load tracks for the album.");
+            var request = BeginRefresh(_refreshVersions.BeginOwnedTracks);
+            var tracks = await _pageLoader.FetchAllPagesAsync(
+                lease,
+                (page, size, token) => _api.Tracks.GetUserTracksAsync(userId, page, size, token));
+            lease.ThrowIfStale();
+
+            TryCommitRefresh(lease, request, tracks.Where(track => track.OwnerUserId == userId), null, null, null, null);
+        }
+
         internal void UpsertPlaylistUnderLease(SessionLease lease, Playlist playlist)
         {
             ArgumentNullException.ThrowIfNull(playlist);
@@ -138,7 +151,7 @@ namespace Musify.Native.Core.State.Library
                 var current = SnapshotForAccount(lease.UserId, lease.Generation);
                 var existingIndex = current.Playlists.ToList().FindIndex(item => item.Playlist.Id == playlist.Id);
                 var existing = existingIndex >= 0 ? current.Playlists[existingIndex] : null;
-                var summary = new PlaylistSummary(playlist, existing?.TrackCount);
+                var summary = new PlaylistSummary(playlist, playlist.TrackCount ?? existing?.TrackCount);
                 var playlists = current.Playlists.ToList();
                 if (existingIndex >= 0)
                     playlists[existingIndex] = summary;

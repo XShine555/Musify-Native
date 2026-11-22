@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
@@ -13,10 +15,6 @@ namespace Musify.Native.Pages.Editors
         bool _isCompact;
 
         bool _isInlineDesktop;
-
-        bool? _inlineWideLayout;
-
-        bool? _inlineWideModeOverride;
 
         Bitmap? _preview;
 
@@ -37,11 +35,7 @@ namespace Musify.Native.Pages.Editors
             DetachedFromVisualTree += (_, _) => _filePickerCancellation?.Cancel();
             MobileCoverButton.SizeChanged += (_, _) => UpdateCoverSize();
 
-            SizeChanged += (_, _) =>
-            {
-                ApplyInlineGridLayout();
-                UpdateCoverSize();
-            };
+            SizeChanged += (_, _) => UpdateCoverSize();
         }
 
         async Task LoadGenreOptionsAsync(CancellationToken cancellationToken)
@@ -79,69 +73,49 @@ namespace Musify.Native.Pages.Editors
             UpdateCoverSize();
         }
 
-        public void SetInlineWideMode(bool isWide)
+        public void SetInlineTableLayout(Grid summary, bool isWide)
         {
-            if (_inlineWideModeOverride == isWide)
-                return;
+            InlineEditorGrid.ColumnDefinitions.Clear();
+            foreach (var column in summary.ColumnDefinitions)
+                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(column.Width));
 
-            _inlineWideModeOverride = isWide;
-            ApplyInlineGridLayout();
+            InlineEditorGrid.MinHeight = summary.MinHeight;
+            InlineEditorGrid.ColumnSpacing = summary.ColumnSpacing;
+
+            InlineIdentity.ColumnDefinitions.Clear();
+            InlineIdentity.ColumnDefinitions.Add(new ColumnDefinition(isWide
+                ? summary.ColumnDefinitions[0].Width : new GridLength(InlineCoverButton.Width)));
+            InlineIdentity.ColumnDefinitions.Add(new ColumnDefinition(isWide
+                ? summary.ColumnDefinitions[1].Width : new GridLength(1, GridUnitType.Star)));
+            InlineIdentity.ColumnSpacing = isWide ? 0 : 12;
+            Grid.SetColumn(InlineIdentity, isWide ? 0 : 1);
+            Grid.SetColumnSpan(InlineIdentity, isWide ? 2 : 1);
+            InlineCoverButton.Margin = isWide ? new Thickness(20, 0, 0, 0) : default;
+            InlineTitleInput.Margin = isWide ? new Thickness(0, 0, 28, 0) : default;
+
+            InlineWideAuthorPill.IsVisible = isWide;
+            InlineCompactArtist.IsVisible = !isWide;
+            Grid.SetColumn(InlineTagsInput, isWide ? 3 : 2);
+            InlineTagsInput.Margin = new Thickness(isWide ? 16 : 0, 12, 0, 12);
+            InlineTagsInput.ItemsAlignment = isWide ? WrapPanelItemsAlignment.End : WrapPanelItemsAlignment.Start;
+            Grid.SetColumn(InlineStatusText, isWide ? 4 : 3);
+            Grid.SetColumn(InlineAddedText, isWide ? 5 : 0);
+            Grid.SetColumn(InlineDurationText, isWide ? 6 : 4);
+            Grid.SetColumn(InlineEditorActions, isWide ? 7 : 5);
+            InlineAddedText.IsVisible = isWide;
+            InlineStatusText.HorizontalAlignment = InlineDurationText.HorizontalAlignment =
+                isWide ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            InlineEditorActions.HorizontalAlignment = isWide ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         }
 
         void ApplyEditorMode()
         {
-            ApplyInlineGridLayout();
-
             MobileEditor.IsVisible = _isCompact;
             InlineDesktopEditor.IsVisible = !_isCompact && _isInlineDesktop;
             DesktopEditor.IsVisible = !_isCompact && !_isInlineDesktop;
 
             if (ViewModel != null)
                 ViewModel.Editor.Track.IsInlineLayout = _isInlineDesktop && !_isCompact;
-        }
-
-        void ApplyInlineGridLayout()
-        {
-            if (InlineEditorGrid == null)
-                return;
-
-            var wide = !_isCompact
-                && _isInlineDesktop
-                && (_inlineWideModeOverride ?? InlineEditorGrid.Bounds.Width >= 1100);
-            if (_inlineWideLayout == wide)
-                return;
-
-            _inlineWideLayout = wide;
-            InlineDesktopEditor.Padding = wide ? new Avalonia.Thickness(0, 12) : new Avalonia.Thickness(12);
-            InlineEditorGrid.ColumnSpacing = wide ? 0 : 8;
-
-            var weights = new[] { 7.98005, 16.591334, 12.99096, 12.99096, 12.99096, 12.99096, 12.99096, 10.473815 };
-            InlineEditorGrid.ColumnDefinitions.Clear();
-            if (wide)
-            {
-                foreach (var weight in weights)
-                    InlineEditorGrid.ColumnDefinitions.Add(
-                        new ColumnDefinition(new GridLength(weight, GridUnitType.Star)));
-            }
-            else
-            {
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(48)));
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(2, GridUnitType.Star)));
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1, GridUnitType.Star)));
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(120)));
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(40)));
-                InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(112)));
-            }
-
-            InlineWideAuthorPill.IsVisible = wide;
-            InlineCompactArtist.IsVisible = !wide;
-            Grid.SetColumn(InlineTagsInput, wide ? 3 : 2);
-            Grid.SetColumn(InlineStatusText, wide ? 4 : 3);
-            Grid.SetColumn(InlineAddedText, wide ? 5 : 0);
-            Grid.SetColumn(InlineDurationText, wide ? 6 : 4);
-            Grid.SetColumn(InlineEditorActions, wide ? 7 : 5);
-            Grid.SetColumnSpan(InlineValidationMessage, wide ? 8 : 6);
-            InlineAddedText.IsVisible = wide;
         }
 
         void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
@@ -214,7 +188,6 @@ namespace Musify.Native.Pages.Editors
             _preview = null;
 
             editor.IsInlineLayout = _isInlineDesktop && !_isCompact;
-            ApplyInlineGridLayout();
         }
 
         void OnGenresChanged(object? sender, EventArgs eventArgs)

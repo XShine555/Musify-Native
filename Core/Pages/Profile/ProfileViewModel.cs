@@ -252,6 +252,9 @@ namespace Musify.Native.Core.Pages.Profile
             {
                 var results = await Task.WhenAll(batch.Select(async playlist =>
                 {
+                    if (playlist.TrackCount.HasValue && playlist.TrackCount.Value >= 0)
+                        return _createPlaylist(playlist, playlist.TrackCount.Value);
+
                     var tracks = await _api.Playlists.GetPlaylistTracksAsync(playlist.Id, 1, 1, cancellationToken);
                     if (tracks.TotalItemCount < 0)
                         throw new InvalidDataException("The Musify API returned an invalid playlist song count.");

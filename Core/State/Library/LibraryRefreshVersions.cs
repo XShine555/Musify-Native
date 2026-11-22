@@ -15,6 +15,8 @@ namespace Musify.Native.Core.State.Library
 
         public LibraryRefreshRequest BeginPlaylists() => new LibraryRefreshRequest(-1, -1, ++_playlists, -1);
 
+        public LibraryRefreshRequest BeginOwnedTracks() => new LibraryRefreshRequest(++_ownedTracks, -1, -1, -1);
+
         public void InvalidateOwnedTracks() => _ownedTracks++;
 
         public void InvalidatePlaylists() => _playlists++;

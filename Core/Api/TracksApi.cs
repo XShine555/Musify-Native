@@ -43,10 +43,27 @@ namespace Musify.Native.Core.Api
             int pageNumber,
             int pageSize,
             CancellationToken cancellationToken) =>
-            _http.GetAsync<Page<Track>>(
-                $"tracks/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
+            GetUserTracksAsync(userId, pageNumber, pageSize, new UserTrackFilters(null, null, null), cancellationToken);
+
+        public Task<Page<Track>> GetUserTracksAsync(
+            string userId,
+            int pageNumber,
+            int pageSize,
+            UserTrackFilters filters,
+            CancellationToken cancellationToken)
+        {
+            var query = MusifyApiHttp.BuildQuery(
+                ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)),
+                ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)),
+                ("search", filters.Search),
+                ("genre", filters.Genre),
+                ("audioStatus", filters.AudioStatus?.ToString()));
+
+            return _http.GetAsync<Page<Track>>(
+                $"tracks/users/{Uri.EscapeDataString(userId)}?{query}",
                 authenticated: false,
                 cancellationToken);
+        }
 
         public async Task<TrackStream> GetTrackStreamAsync(Guid trackId, CancellationToken cancellationToken)
         {

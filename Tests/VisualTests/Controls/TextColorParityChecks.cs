@@ -76,6 +76,13 @@ namespace Musify.Native.VisualTests.Controls
             CaptureSelectedComboItem(window, genreFilter, "All genres", samples);
             var statusFilter = music.FindControl<ComboBox>("StatusFilter")!;
             CaptureSelectedComboItem(window, statusFilter, "All statuses", samples);
+            var statusIndex = statusFilter.SelectedIndex;
+            statusFilter.Focus();
+            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            Wait(window, () => statusFilter.IsDropDownOpen);
+            Check(statusFilter.SelectedIndex == statusIndex, "Arrow Down opens the filter before changing its value");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Wait(window, () => !statusFilter.IsDropDownOpen);
 
             genreFilter.IsEnabled = false;
             VisualHarness.Pump(window);
@@ -83,6 +90,16 @@ namespace Musify.Native.VisualTests.Controls
             genreFilter.IsEnabled = true;
             VisualHarness.Pump(window);
             VisualHarness.Capture(window, directory, "text-color-parity-music-1360");
+
+            statusFilter.Focus();
+            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            Wait(window, () => statusFilter.IsDropDownOpen);
+            window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            Wait(window, () => !statusFilter.IsDropDownOpen && !fixture.ViewModel.Music.IsLoading
+                                && fixture.ViewModel.Music.DisplayedTracks.Count == 1);
+            Check(fixture.ViewModel.Music.DisplayedTracks[0].Title == "Something for You",
+                "Choosing Errors with the keyboard applies the status filter");
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
 
@@ -139,6 +156,7 @@ namespace Musify.Native.VisualTests.Controls
             CaptureButtons("Generic", genericRoot, samples,
                 button => button == primaryButton || button == secondaryButton);
             genericWindow.Close();
+            CheckInlineGenreDropdown();
 
             Directory.CreateDirectory(directory);
             var outputPath = Path.Combine(directory, "text-color-parity.json");
@@ -266,6 +284,22 @@ namespace Musify.Native.VisualTests.Controls
         {
             PageInteractionChecks.Click(window, comboBox);
             Wait(window, () => comboBox.IsDropDownOpen);
+            var popup = comboBox.GetVisualDescendants().OfType<Popup>().Single();
+            var surface = (Border)popup.Child!;
+            var origin = surface.PointToScreen(default);
+            var triggerBottom = comboBox.PointToScreen(new Point(0, comboBox.Bounds.Height));
+            Check(Math.Abs(surface.Bounds.Width - comboBox.Bounds.Width) <= 1
+                    && Math.Abs(origin.X - triggerBottom.X) <= 1,
+                $"{comboBox.Name} popup fits the width and left edge of its trigger");
+            Check(Math.Abs(origin.Y - triggerBottom.Y - 8) <= 1 && surface.Padding == new Thickness(4),
+                $"{comboBox.Name} popup uses the web gap and inset (gap {origin.Y - triggerBottom.Y}, inset {surface.Padding})");
+            Check(ColorOf(surface.Background) == ColorOf(comboBox.Background),
+                $"{comboBox.Name} popup uses the filter surface color");
+            var chevron = comboBox.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph");
+            var iconCenter = chevron.TranslatePoint(new Point(chevron.Bounds.Width / 2, 0), comboBox)!.Value.X;
+            Check(Math.Abs(comboBox.Bounds.Width - iconCenter - 28) <= 1,
+                $"{comboBox.Name} chevron uses the web inset ({comboBox.Bounds.Width - iconCenter})");
+            CheckChevronDirection(comboBox, chevron, pointsUp: true);
             var selected = FindPopupItems(comboBox).FirstOrDefault(item =>
                 string.Equals(item.Content?.ToString(), itemText, StringComparison.OrdinalIgnoreCase));
             Check(selected != null, $"Open {comboBox.Name} popup contains selected item '{itemText}'");
@@ -290,7 +324,72 @@ namespace Musify.Native.VisualTests.Controls
 
             PageInteractionChecks.Click(window, comboBox);
             Wait(window, () => !comboBox.IsDropDownOpen);
+            CheckChevronDirection(comboBox, chevron, pointsUp: false);
             return item;
+        }
+
+        static void CheckChevronDirection(ComboBox comboBox, PathIcon chevron, bool pointsUp)
+        {
+            var geometry = chevron.Data!;
+            var bounds = geometry.Bounds;
+            var centerX = bounds.Center.X;
+            var top = new Point(centerX, bounds.Top + 0.5);
+            var bottom = new Point(centerX, bounds.Bottom - 0.5);
+
+            Check(geometry.FillContains(top) == pointsUp && geometry.FillContains(bottom) != pointsUp
+                    && (chevron.RenderTransform?.Value.M22 ?? 1) > 0,
+                $"{comboBox.Name} chevron tip matches its open state");
+        }
+
+        static void CheckInlineGenreDropdown()
+        {
+            var picker = new GenrePicker
+            {
+                IsInline = true,
+                IconOnly = true,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
+            };
+            picker.SetOptions(new[] { "Pop", "Rock" }.Concat(Enumerable.Range(1, 15).Select(index => $"Genre {index}"))
+                .Select(genre => new Musify.Native.Core.Models.Tracks.AvailableGenre(genre, Array.Empty<string>())));
+            picker.SetSelected(["Pop"]);
+            var window = new Window
+            {
+                Width = 520,
+                Height = 650,
+                Content = new Border { Padding = new Thickness(32), Child = picker }
+            };
+            window.Show();
+            VisualHarness.Pump(window);
+
+            Button FindTrigger() => picker.GetVisualDescendants().OfType<Button>()
+                .Single(button => AutomationProperties.GetName(button) == "Add genre");
+
+            var trigger = FindTrigger();
+            trigger.Focus();
+            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            var menu = (MenuFlyout)trigger.Flyout!;
+            Wait(window, () => menu.IsOpen);
+            var selected = (MenuItem)menu.Items[0]!;
+            var presenter = selected.GetVisualAncestors().OfType<MenuFlyoutPresenter>().Single();
+            var menuTopRight = presenter.PointToScreen(new Point(presenter.Bounds.Width, 0));
+            var triggerBottomRight = trigger.PointToScreen(new Point(trigger.Bounds.Width, trigger.Bounds.Height));
+            Check(trigger.Bounds.Size == new Size(20, 20) && Math.Abs(presenter.Bounds.Width - 220) <= 1,
+                "Inline genre trigger and menu use their web widths");
+            Check(Math.Abs(menuTopRight.X - triggerBottomRight.X) <= 1 && Math.Abs(menuTopRight.Y - triggerBottomRight.Y - 8) <= 1,
+                "Inline genre menu drops below and aligns to the right edge of the plus button");
+            Check(presenter.Bounds.Height <= 328 && !selected.IsEnabled,
+                "Inline genre menu caps its height and keeps already selected options disabled");
+            var rock = (MenuItem)menu.Items[1]!;
+            var popupRoot = TopLevel.GetTopLevel(rock)!;
+            var rockCenter = rock.TranslatePoint(new Point(rock.Bounds.Width / 2, rock.Bounds.Height / 2), popupRoot)!.Value;
+            popupRoot.MouseMove(rockCenter, RawInputModifiers.None);
+            popupRoot.MouseDown(rockCenter, MouseButton.Left);
+            popupRoot.MouseUp(rockCenter, MouseButton.Left);
+            VisualHarness.Pump(window);
+            Check(picker.SelectedGenres.SequenceEqual(new[] { "Pop", "Rock" }) && !menu.IsOpen,
+                "Selecting a genre adds it and closes the inline dropdown");
+            Check(FindTrigger().IsFocused, "The inline dropdown restores focus to the plus button after selection");
+            window.Close();
         }
 
         static IEnumerable<ComboBoxItem> FindPopupItems(ComboBox comboBox)

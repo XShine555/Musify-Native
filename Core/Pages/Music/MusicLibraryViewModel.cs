@@ -2,8 +2,12 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Background;
+using Musify.Native.Core.State.Library;
+using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Music
@@ -11,6 +15,32 @@ namespace Musify.Native.Core.Pages.Music
     public sealed class MusicLibraryViewModel : ObservableObject, IDisposable
     {
         readonly LibraryViewModel _library;
+
+        readonly ITracksApi _tracks;
+
+        readonly SessionState _session;
+
+        readonly BackgroundWork _background;
+
+        readonly ILibraryShell _shell;
+
+        readonly TimeProvider _time;
+
+        static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(250);
+
+        CancellationTokenSource? _request;
+
+        bool _isActive;
+
+        int _nextPage = 1;
+
+        bool _hasMore;
+
+        bool _isLoading;
+
+        bool _hasLoadError;
+
+        readonly HashSet<Guid> _displayedIds = [];
 
         string _searchText = string.Empty;
 
@@ -34,14 +64,26 @@ namespace Musify.Native.Core.Pages.Music
 
         TrackViewModel? _pendingDeleteTrack;
 
-        public MusicLibraryViewModel(LibraryViewModel library)
+        public MusicLibraryViewModel(
+            LibraryViewModel library,
+            ITracksApi tracks,
+            SessionState session,
+            BackgroundWork background,
+            ILibraryShell shell,
+            TimeProvider time)
         {
             _library = library;
-            _library.MyTracks.CollectionChanged += OnTracksChanged;
+            _tracks = tracks;
+            _session = session;
+            _background = background;
+            _shell = shell;
+            _time = time;
+            _library.AvailableGenres.CollectionChanged += OnGenresChanged;
+            _library.TrackChanged += OnTrackChanged;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
             ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync);
-
-            Refresh();
+            RetryCommand = new AsyncRelayCommand(RetryAsync);
+            UpdateHeading(hasTracks: false);
         }
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
@@ -49,6 +91,34 @@ namespace Musify.Native.Core.Pages.Music
         public IRelayCommand<TrackViewModel?> RequestDeleteCommand { get; }
 
         public IAsyncRelayCommand ConfirmDeleteCommand { get; }
+
+        public IAsyncRelayCommand RetryCommand { get; }
+
+        public bool IsLoading
+        {
+            get => _isLoading;
+            private set
+            {
+                if (SetProperty(ref _isLoading, value))
+                    OnPropertyChanged(nameof(ShowEmptyState));
+            }
+        }
+
+        public bool HasLoadError
+        {
+            get => _hasLoadError;
+            private set
+            {
+                if (SetProperty(ref _hasLoadError, value))
+                    OnPropertyChanged(nameof(ShowEmptyState));
+            }
+        }
+
+        public bool ShowEmptyState => !HasTracks && !IsLoading && !HasLoadError;
+
+        internal bool RequiresFullPlaybackSource =>
+            _hasMore || !string.IsNullOrWhiteSpace(SearchText) || SelectedGenre != null
+            || SelectedStatus != MusicStatusFilter.All;
 
         public IReadOnlyList<string?> GenreOptions
         {
@@ -62,7 +132,7 @@ namespace Musify.Native.Core.Pages.Music
             set
             {
                 if (SetProperty(ref _selectedGenre, value))
-                    Refresh();
+                    ScheduleReload(debounce: false);
             }
         }
 
@@ -72,7 +142,7 @@ namespace Musify.Native.Core.Pages.Music
             set
             {
                 if (SetProperty(ref _selectedStatus, value))
-                    Refresh();
+                    ScheduleReload(debounce: false);
             }
         }
 
@@ -82,14 +152,18 @@ namespace Musify.Native.Core.Pages.Music
             set
             {
                 if (SetProperty(ref _searchText, value ?? string.Empty))
-                    Refresh();
+                    ScheduleReload(debounce: true);
             }
         }
 
         public bool HasTracks
         {
             get => _hasTracks;
-            private set => SetProperty(ref _hasTracks, value);
+            private set
+            {
+                if (SetProperty(ref _hasTracks, value))
+                    OnPropertyChanged(nameof(ShowEmptyState));
+            }
         }
 
         public bool HasNoMatchingTracks
@@ -122,13 +196,35 @@ namespace Musify.Native.Core.Pages.Music
             set => SetProperty(ref _isDeleteConfirmationOpen, value);
         }
 
-        public void Dispose() => _library.MyTracks.CollectionChanged -= OnTracksChanged;
+        public void Activate()
+        {
+            if (_isActive)
+                return;
+
+            _isActive = true;
+            ResetFilters();
+            ScheduleReload(debounce: false);
+            _background.Run(_library.LoadAvailableGenresAsync, "Load music filters");
+        }
+
+        public void Deactivate()
+        {
+            _isActive = false;
+            CancelRequest();
+        }
+
+        public void Dispose()
+        {
+            Deactivate();
+            _library.AvailableGenres.CollectionChanged -= OnGenresChanged;
+            _library.TrackChanged -= OnTrackChanged;
+        }
 
         public void ResetFilters()
         {
-            SearchText = string.Empty;
-            SelectedGenre = null;
-            SelectedStatus = MusicStatusFilter.All;
+            SetProperty(ref _searchText, string.Empty, nameof(SearchText));
+            SetProperty(ref _selectedGenre, null, nameof(SelectedGenre));
+            SetProperty(ref _selectedStatus, MusicStatusFilter.All, nameof(SelectedStatus));
         }
 
         public void RequestDelete(TrackViewModel? track)
@@ -141,70 +237,216 @@ namespace Musify.Native.Core.Pages.Music
             IsDeleteConfirmationOpen = true;
         }
 
-        public Task ConfirmDeleteAsync(CancellationToken cancellationToken)
+        public async Task ConfirmDeleteAsync(CancellationToken cancellationToken)
         {
             var track = _pendingDeleteTrack;
 
             if (track == null)
-                return Task.CompletedTask;
+                return;
 
             _pendingDeleteTrack = null;
 
-            return _library.DeleteTrackAsync(track.Id, token: cancellationToken);
+            await _library.DeleteMusicTrackAsync(track, cancellationToken);
+            await ReloadAsync(cancellationToken);
         }
 
-        void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
+        public Task ReloadAsync(CancellationToken cancellationToken) =>
+            ReloadAsync(debounce: false, cancellationToken);
 
-        void Refresh()
+        public Task LoadNextPageAsync(CancellationToken cancellationToken) =>
+            IsLoading || HasLoadError || !_hasMore
+                ? Task.CompletedTask
+                : LoadPageAsync(debounce: false, cancellationToken);
+
+        public void RequestNextPage()
         {
-            var genres = _library.MyTracks
-                .SelectMany(track => track.Track.Tags)
-                .Distinct()
-                .Order(StringComparer.Ordinal)
-                .ToArray();
-            string?[] options = [null, .. genres];
+            if (_isActive && !IsLoading && !HasLoadError && _hasMore)
+                _background.Run(LoadNextPageAsync, "Load more music");
+        }
 
-            if (!options.SequenceEqual(GenreOptions))
+        Task RetryAsync(CancellationToken cancellationToken) =>
+            IsLoading ? Task.CompletedTask : LoadPageAsync(debounce: false, cancellationToken);
+
+        void ScheduleReload(bool debounce)
+        {
+            if (_isActive)
+                _background.Run(token => ReloadAsync(debounce, token), "Load music");
+        }
+
+        internal void OnSessionChanged(SessionChange change)
+        {
+            if (change.IdentityChanged)
             {
-                GenreOptions = options;
-                if (_selectedGenre != null && !genres.Contains(_selectedGenre))
-                {
-                    _selectedGenre = null;
-                    OnPropertyChanged(nameof(SelectedGenre));
-                }
+                CancelRequest();
+                ResetFilters();
+                _nextPage = 1;
+                _hasMore = false;
+                HasLoadError = false;
+                _pendingDeleteTrack = null;
+                IsDeleteConfirmationOpen = false;
+                DisplayedTracks.Clear();
+                _displayedIds.Clear();
+                UpdateHeading(hasTracks: false);
             }
 
-            var query = _searchText.Trim();
-            DisplayedTracks.Clear();
-            foreach (var track in _library.MyTracks.Where(track => Matches(track, query)))
-                DisplayedTracks.Add(track);
+            ScheduleReload(debounce: false);
+        }
 
-            HasTracks = _library.MyTracks.Count > 0;
-            HasNoMatchingTracks = HasTracks && DisplayedTracks.Count == 0;
+        void OnGenresChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => UpdateGenreOptions();
+
+        void OnTrackChanged(Track track)
+        {
+            var filters = GetFilters();
+            if (filters.Search != null || filters.Genre != null || filters.AudioStatus.HasValue)
+            {
+                ScheduleReload(debounce: false);
+                return;
+            }
+
+            for (var index = 0; index < DisplayedTracks.Count; index++)
+            {
+                if (DisplayedTracks[index].Id != track.Id)
+                    continue;
+
+                var previous = DisplayedTracks[index];
+                var replacement = _library.CreateTrackViewModel(track);
+                replacement.RowNumber = previous.RowNumber;
+                replacement.ListTrackCount = previous.ListTrackCount;
+                DisplayedTracks[index] = replacement;
+                UpdateGenreOptions();
+                return;
+            }
+        }
+
+        void UpdateGenreOptions()
+        {
+            var genres = _library.AvailableGenres.Select(genre => genre.Genre)
+                .Concat(DisplayedTracks.SelectMany(track => track.Track.Tags))
+                .Concat(SelectedGenre == null ? [] : [SelectedGenre])
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal);
+            string?[] options = [null, .. genres];
+            if (!options.SequenceEqual(GenreOptions))
+                GenreOptions = options;
+        }
+
+        Task ReloadAsync(bool debounce, CancellationToken cancellationToken)
+        {
+            CancelRequest();
+            _nextPage = 1;
+            _hasMore = false;
+            return LoadPageAsync(debounce, cancellationToken);
+        }
+
+        void CancelRequest()
+        {
+            var request = _request;
+            _request = null;
+            request?.Cancel();
+            IsLoading = false;
+        }
+
+        async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
+        {
+            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            var userId = lease.UserId;
+            var pageNumber = _nextPage;
+            var filters = GetFilters();
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
+            _request = request;
+            IsLoading = true;
+            HasLoadError = false;
+
+            try
+            {
+                if (userId == null)
+                {
+                    ApplyFirstPage(hasTracks: false);
+                    return;
+                }
+
+                if (debounce)
+                    await Task.Delay(_searchDelay, _time, request.Token);
+
+                var page = await _tracks.GetUserTracksAsync(
+                    userId, pageNumber, LibraryPageLoader.PageSize, filters, request.Token);
+                request.Token.ThrowIfCancellationRequested();
+                lease.ThrowIfStale();
+                if (page.PageNumber != pageNumber || (page.HasNextPage && page.Items.Count == 0))
+                    throw new InvalidDataException("The Web API returned an invalid music page.");
+
+                if (pageNumber == 1)
+                    ApplyFirstPage(page.TotalItemCount > 0 || filters.Search != null
+                        || filters.Genre != null || filters.AudioStatus.HasValue);
+
+                foreach (var track in page.Items)
+                {
+                    if (track.OwnerUserId == userId && _displayedIds.Add(track.Id))
+                    {
+                        var row = _library.CreateTrackViewModel(track);
+                        row.RowNumber = DisplayedTracks.Count + 1;
+                        row.ListTrackCount = page.TotalItemCount;
+                        DisplayedTracks.Add(row);
+                    }
+                }
+
+                _nextPage++;
+                _hasMore = page.HasNextPage;
+                HasNoMatchingTracks = HasTracks && DisplayedTracks.Count == 0;
+                UpdateGenreOptions();
+            }
+            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                if (!request.IsCancellationRequested && lease.IsCurrent)
+                {
+                    HasLoadError = true;
+                    _shell.SetError(exception);
+                }
+            }
+            finally
+            {
+                if (ReferenceEquals(_request, request))
+                {
+                    _request = null;
+                    IsLoading = false;
+                }
+            }
+        }
+
+        void ApplyFirstPage(bool hasTracks)
+        {
+            DisplayedTracks.Clear();
+            _displayedIds.Clear();
+            UpdateHeading(hasTracks);
+        }
+
+        void UpdateHeading(bool hasTracks)
+        {
+            HasTracks = hasTracks;
+            HasNoMatchingTracks = false;
             HeadingText = HasTracks ? "Uploaded songs" : "Music";
             SubtitleText = HasTracks
                 ? "Tap a song to play it, or use the pencil to edit it."
                 : "Manage your songs and their details.";
         }
 
-        bool Matches(TrackViewModel track, string query) =>
-            (query.Length == 0 || $"{track.Title} {track.ArtistName}".Contains(query, StringComparison.OrdinalIgnoreCase))
-            && (_selectedGenre == null || track.Track.Tags.Contains(_selectedGenre))
-            && MatchesStatus(track);
-
-        bool MatchesStatus(TrackViewModel track)
+        UserTrackFilters GetFilters()
         {
-            var status = track.Track.AudioStatus;
-
-            return _selectedStatus switch
+            TrackAudioStatus? status = _selectedStatus switch
             {
-                MusicStatusFilter.All => true,
-                MusicStatusFilter.Processed => status == TrackAudioStatus.Completed,
-                MusicStatusFilter.Queued => status == TrackAudioStatus.Pending,
-                MusicStatusFilter.Processing => status == TrackAudioStatus.Processing,
-                MusicStatusFilter.Errors => status == TrackAudioStatus.Failed,
-                _ => false
+                MusicStatusFilter.Processed => TrackAudioStatus.Completed,
+                MusicStatusFilter.Queued => TrackAudioStatus.Pending,
+                MusicStatusFilter.Processing => TrackAudioStatus.Processing,
+                MusicStatusFilter.Errors => TrackAudioStatus.Failed,
+                _ => null
             };
+
+            var search = SearchText.Trim();
+            return new UserTrackFilters(search.Length == 0 ? null : search, SelectedGenre, status);
         }
     }
 }

@@ -20,6 +20,10 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Button.music-row-action components|MusifyIcon"><Setter Property="Size" Value="16" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" /></Style>
         <Style Selector="Button.music-row-action:disabled /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /><Setter Property="Opacity" Value="1" /></Style>
         <Style Selector="StackPanel.music-wide-actions"><Setter Property="Opacity" Value="0" /></Style>
+        <Style Selector="StackPanel.music-compact-actions"><Setter Property="Opacity" Value="0" /></Style>
+        <Style Selector="Grid.music-compact-row:pointerover StackPanel.music-compact-actions, Grid.music-compact-row:focus-within StackPanel.music-compact-actions"><Setter Property="Opacity" Value="1" /></Style>
+        <Style Selector="Grid.music-compact-header"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Border.music-library.music-table-wide Grid.music-compact-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.music-wide-row:pointerover StackPanel.music-wide-actions, Grid.music-wide-row:focus-within StackPanel.music-wide-actions"><Setter Property="Opacity" Value="1" /></Style>
         <Style Selector="Button.music-track"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
         <Style Selector="Grid.music-mobile"><Setter Property="IsVisible" Value="False" /></Style>
@@ -49,8 +53,12 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                             <ColumnDefinition Width="*" MaxWidth="200" />
                             <ColumnDefinition Width="*" MinWidth="200" />
                         </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="GenreFilter" PlaceholderText="{x:Static uitext:UiText.AllGenres}" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnGenreChanged" />
-                        <ComboBox x:Name="StatusFilter" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" Background="{DynamicResource Musify.Brush.Background.OnRaised}" CornerRadius="12" FontSize="13" SelectionChanged="OnStatusChanged">
+                        <ComboBox x:Name="GenreFilter" Classes="music-dropdown"
+                                  PlaceholderText="{x:Static uitext:UiText.AllGenres}" SelectionChanged="OnGenreChanged"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.FilterByGenre}" />
+                        <ComboBox x:Name="StatusFilter" Grid.Column="1" Classes="music-dropdown" SelectedIndex="0"
+                                  SelectionChanged="OnStatusChanged"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.FilterByProcessingStatus}">
                             <ComboBoxItem Content="{x:Static uitext:UiText.AllStatuses}" Tag="{x:Static music:MusicStatusFilter.All}" /><ComboBoxItem Content="{x:Static uitext:UiText.Processed}" Tag="{x:Static music:MusicStatusFilter.Processed}" /><ComboBoxItem Content="{x:Static uitext:UiText.Queued}" Tag="{x:Static music:MusicStatusFilter.Queued}" /><ComboBoxItem Content="{x:Static uitext:UiText.Processing}" Tag="{x:Static music:MusicStatusFilter.Processing}" /><ComboBoxItem Content="{x:Static uitext:UiText.Errors}" Tag="{x:Static music:MusicStatusFilter.Errors}" />
                         </ComboBox>
                         <Panel x:Name="SongFilterHost" Grid.Column="2">
@@ -71,11 +79,26 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <TextBlock Grid.Column="5" Classes="music-table-heading" Text="{x:Static uitext:UiText.Added}" />
                         <TextBlock Grid.Column="6" Classes="music-table-heading" Text="{x:Static uitext:UiText.Duration}" />
                     </Grid>
+                    <Grid x:Name="MusicCompactHeader" Classes="music-compact-header" Grid.Row="2" Height="40" Margin="12,0,12,0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="4" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="104" /><ColumnDefinition Width="40" /><ColumnDefinition Width="Auto" MinWidth="72" /><ColumnDefinition Width="4" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" Classes="music-table-heading" Text="{x:Static uitext:UiText.Title}" HorizontalAlignment="Left" Margin="60,0,0,0" />
+                        <TextBlock Grid.Column="2" Classes="music-table-heading" Text="{x:Static uitext:UiText.Genres}" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="3" Classes="music-table-heading" Text="{x:Static uitext:UiText.Status}" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="4" Classes="music-table-heading" Text="{x:Static uitext:UiText.Duration}" HorizontalAlignment="Left" />
+                    </Grid>
                     <ScrollViewer x:Name="DesktopTracksScroll" Classes="music-tracks-scroll" Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Hidden">
                         <ItemsControl x:Name="DesktopTracks" ItemsSource="{Binding Music.DisplayedTracks}" Width="{Binding Viewport.Width, ElementName=DesktopTracksScroll}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel CacheLength="0.5" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid x:Name="MusicTrackRow" Classes="music-track-row" RowDefinitions="Auto,Auto" MinHeight="72" Margin="0,8,0,0">
-                                    <Grid x:Name="MusicTrackSummary" Classes="music-compact-row" Classes.playable="{Binding CanPlay}" Background="Transparent" ColumnDefinitions="4,2*,*,120,40,112,4" ColumnSpacing="8" MinHeight="88" Focusable="True" KeyDown="OnTrackRowKeyDown" PointerReleased="OnTrackRowPointerReleased" AutomationProperties.Name="{Binding Title}">
+                                    <Grid x:Name="MusicTrackSummary" Classes="music-compact-row" Classes.playable="{Binding CanPlay}" Background="Transparent" ColumnSpacing="8" MinHeight="72" Focusable="True" KeyDown="OnTrackRowKeyDown" PointerReleased="OnTrackRowPointerReleased" AutomationProperties.Name="{Binding Title}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="104" /><ColumnDefinition Width="40" /><ColumnDefinition Width="Auto" MinWidth="72" /><ColumnDefinition Width="4" />
+                                    </Grid.ColumnDefinitions>
                                     <Border Classes="row-hover" Grid.ColumnSpan="7" IsHitTestVisible="False" />
                                     <Button Grid.Column="1" Classes="music-track" Command="{Binding PlayCommand}">
                                         <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
@@ -83,7 +106,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2"><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel>
                                         </Grid>
                                     </Button>
-                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Track.Tags}" VerticalAlignment="Center" ClipToBounds="True">
+                                    <ItemsControl Grid.Column="2" Margin="0,12" ItemsSource="{Binding Track.Tags}" VerticalAlignment="Center" ClipToBounds="True">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><Border Classes="row-pill" Padding="12,7" MaxWidth="{Binding $parent[ItemsControl].Bounds.Width}" CornerRadius="20"><TextBlock Text="{Binding Converter={x:Static components:GenrePicker.DisplayNameConverter}}" TextTrimming="CharacterEllipsis" FontSize="13" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></Border></DataTemplate></ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -91,7 +114,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                         <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Foreground, ElementName=StatusText}" VerticalAlignment="Center" /><TextBlock x:Name="StatusText" Text="{Binding AudioStatusText}" FontSize="13" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="4" Text="{Binding DurationText}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                                    <StackPanel Grid.Column="5" Classes="music-compact-actions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
                                         <Button Classes="music-row-action" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{x:Static uitext:UiText.EditSong}"><components:MusifyIcon Kind="Edit" Size="16" /></Button>
                                         <Button Classes="music-row-action" IsEnabled="False" ToolTip.Tip="{x:Static uitext:UiText.SongDeletionInteractionIsNotDesigned}" Command="{Binding #MusicRoot.DataContext.Music.RequestDeleteCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{x:Static uitext:UiText.DeleteSong}"><components:MusifyIcon Kind="Trash" Size="16" /></Button>
                                     </StackPanel>
@@ -101,7 +124,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                         <Border Classes="row-cover" Width="48" Height="48" Margin="20,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" ClipToBounds="True"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border>
                                         <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         <Border Classes="row-pill" Grid.Column="2" Margin="0,0,16,0" Padding="8,6" CornerRadius="20" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock Text="{Binding ArtistName}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></Border>
-                                        <ItemsControl Grid.Column="3" Margin="16,0,0,0" ItemsSource="{Binding Track.Tags}" VerticalAlignment="Center" ClipToBounds="True">
+                                        <ItemsControl Grid.Column="3" Margin="16,12,0,12" ItemsSource="{Binding Track.Tags}" VerticalAlignment="Center" ClipToBounds="True">
                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemsAlignment="End" ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><Border Classes="row-pill" Padding="12,7" MaxWidth="{Binding $parent[ItemsControl].Bounds.Width}" CornerRadius="20"><TextBlock Text="{Binding Converter={x:Static components:GenrePicker.DisplayNameConverter}}" TextTrimming="CharacterEllipsis" FontSize="13" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></Border></DataTemplate></ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -113,7 +136,8 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                             <Button Classes="music-row-action" IsEnabled="False" ToolTip.Tip="{x:Static uitext:UiText.SongDeletionInteractionIsNotDesigned}" Command="{Binding #MusicRoot.DataContext.Music.RequestDeleteCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{x:Static uitext:UiText.DeleteSong}"><components:MusifyIcon Kind="Trash" Size="16" /></Button>
                                         </StackPanel>
                                     </Grid>
-                                    <ContentControl x:Name="InlineEditorHost" Grid.Row="1" Grid.ColumnSpan="8" IsVisible="False" />
+                                    <ContentControl x:Name="InlineEditorHost" Grid.Row="1" HorizontalContentAlignment="Stretch" IsVisible="False"
+                                                    DataContextChanged="OnInlineEditorHostDataContextChanged" />
                                 </Grid>
                             </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -123,7 +147,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" IsVisible="{Binding Music.HasNoMatchingTracks}" />
                 </Grid>
             </Border>
-            <Border x:Name="DesktopEmptyArea" Grid.Row="1" IsVisible="{Binding !Music.HasTracks}"
+            <Border x:Name="DesktopEmptyArea" Grid.Row="1" IsVisible="{Binding Music.ShowEmptyState}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Padding="24" MinHeight="504">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
@@ -135,8 +159,11 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         </Grid>
         <Grid x:Name="MobileMusic" Classes="music-mobile" Margin="24,16,24,16" RowDefinitions="Auto,*" RowSpacing="16">
             <StackPanel Spacing="8"><TextBlock x:Name="MobileHeading" Text="{Binding Music.HeadingText}" FontSize="26" FontWeight="SemiBold" LineHeight="32" LetterSpacing="-0.4" /><TextBlock x:Name="MobileSubtitle" Text="{Binding Music.SubtitleText}" FontSize="14" LineHeight="20" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
-                <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Library.MyTracks}">
+            <ScrollViewer x:Name="MobileTracksScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+                <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Music.DisplayedTracks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Border Height="52" Margin="0,0,0,8" Padding="8" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.Surface}">
                             <Grid ColumnDefinitions="*,32">
@@ -147,7 +174,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-            <Border x:Name="MobileEmptyArea" Grid.Row="1" IsVisible="{Binding !Music.HasTracks}"
+            <Border x:Name="MobileEmptyArea" Grid.Row="1" IsVisible="{Binding Music.ShowEmptyState}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Padding="24">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
@@ -158,6 +185,12 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             </Border>
             <Button x:Name="FloatingUpload" Classes="library-mobile-create" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding Music.HasTracks}" Command="{Binding Library.Editor.UploadCommand}" AutomationProperties.Name="{x:Static uitext:UiText.UploadSongs}"><components:MusifyIcon Kind="Plus" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" /></Button>
         </Grid>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="{StaticResource Musify.Thickness.PageContent}">
+            <TextBlock IsVisible="{Binding Music.IsLoading}" Text="{x:Static uitext:UiText.LoadingSongs}"
+                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+            <Button IsVisible="{Binding Music.HasLoadError}" Content="{x:Static uitext:UiText.RetryLoadingSongs}"
+                    Command="{Binding Music.RetryCommand}" />
+        </StackPanel>
         <components:ConfirmationPanel x:Name="DeleteConfirmation" Message="{Binding Music.DeleteConfirmationMessage}" IsOpen="{Binding Music.IsDeleteConfirmationOpen, Mode=TwoWay}" ConfirmCommand="{Binding Music.ConfirmDeleteCommand}" />
     </Grid>
 </UserControl>

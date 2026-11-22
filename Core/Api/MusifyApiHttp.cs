@@ -51,14 +51,15 @@ namespace Musify.Native.Core.Api
             string emptyBodyMessage,
             CancellationToken cancellationToken)
         {
-            using var request = await CreateRequestAsync(method, path, authenticated, cancellationToken);
+            using var request = await CreateRequestAsync(method, path, authenticated, cancellationToken)
+                .ConfigureAwait(false);
             using var response = await _httpClient.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             await EnsureSuccessAsync(response, cancellationToken);
 
-            return await response.Content.ReadFromJsonAsync(TypeInfo<T>(), cancellationToken)
+            return await response.Content.ReadFromJsonAsync(TypeInfo<T>(), cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException(emptyBodyMessage);
         }
 
@@ -143,10 +144,11 @@ namespace Musify.Native.Core.Api
             bool authenticated,
             CancellationToken cancellationToken)
         {
-            using var response = await SendJsonAsync(method, path, body, authenticated, cancellationToken);
+            using var response = await SendJsonAsync(method, path, body, authenticated, cancellationToken)
+                .ConfigureAwait(false);
             await EnsureSuccessAsync(response, cancellationToken);
 
-            return await response.Content.ReadFromJsonAsync(TypeInfo<T>(), cancellationToken)
+            return await response.Content.ReadFromJsonAsync(TypeInfo<T>(), cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException(EmptyBodyMessage);
         }
 
@@ -157,14 +159,16 @@ namespace Musify.Native.Core.Api
             bool authenticated,
             CancellationToken cancellationToken)
         {
-            using var request = await CreateRequestAsync(method, path, authenticated, cancellationToken);
+            using var request = await CreateRequestAsync(method, path, authenticated, cancellationToken)
+                .ConfigureAwait(false);
 
             var jsonTypeInfo = MusifyJsonContext.Default.GetTypeInfo(body.GetType())
                 ?? throw new InvalidOperationException(
                     $"No source-generated JSON contract exists for {body.GetType().Name}.");
 
             request.Content = JsonContent.Create(body, jsonTypeInfo);
-            return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         async Task<HttpRequestMessage> CreateRequestAsync(

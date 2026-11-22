@@ -29,6 +29,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             var music = host.ViewModel.Music;
 
             music.SelectedStatus = filter;
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(expected, music.DisplayedTracks.Select(track => track.Title).ToArray());
         }
@@ -40,12 +41,15 @@ namespace Musify.Native.Core.Tests.Pages.Music
             var music = host.ViewModel.Music;
 
             music.SelectedGenre = "Rock";
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new[] { "Alpha", "Gamma" }, music.DisplayedTracks.Select(track => track.Title).ToArray());
 
             music.SearchText = "gam";
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
             Assert.Equal(new[] { "Gamma" }, music.DisplayedTracks.Select(track => track.Title).ToArray());
 
             music.SelectedStatus = MusicStatusFilter.Processed;
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
             Assert.True(music.HasNoMatchingTracks);
             Assert.True(music.HasTracks);
             Assert.Empty(music.DisplayedTracks);
@@ -57,6 +61,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             await using var host = await CreateHostAsync();
 
             host.ViewModel.Music.SearchText = "delta";
+            await host.ViewModel.Music.ReloadAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal("Delta", Assert.Single(host.ViewModel.Music.DisplayedTracks).Title);
         }
@@ -107,17 +112,101 @@ namespace Musify.Native.Core.Tests.Pages.Music
         }
 
         [Fact]
-        public async Task SelectedGenreIsClearedWhenItsLastSongIsRemoved()
+        public async Task SelectedGenreStaysAppliedWhenTheServerReturnsNoMatches()
         {
             await using var host = await CreateHostAsync();
             var music = host.ViewModel.Music;
             music.SelectedGenre = "Jazz";
             host.Server.OwnedTracks.RemoveAll(track => track.Tags.Contains("Jazz"));
 
-            await host.InitializeAsync();
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
 
-            Assert.Null(music.SelectedGenre);
-            Assert.DoesNotContain("Jazz", music.GenreOptions);
+            Assert.Equal("Jazz", music.SelectedGenre);
+            Assert.True(music.HasNoMatchingTracks);
+            Assert.Empty(music.DisplayedTracks);
+        }
+
+        [Fact]
+        public async Task OpeningMusicLoadsOnePageAndScrollingAppendsWithoutReplacingRows()
+        {
+            var server = new LibraryServer();
+            for (var index = 1; index <= 55; index++)
+                server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
+
+            await using var host = new ViewModelHost(
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var token = TestContext.Current.CancellationToken;
+            await host.InitializeAsync();
+            Assert.Equal(50, host.ViewModel.Library.MyTracks.Count);
+
+            var music = host.ViewModel.Music;
+            await music.ReloadAsync(token);
+            Assert.Equal(50, music.DisplayedTracks.Count);
+            var first = music.DisplayedTracks[0];
+
+            await music.LoadNextPageAsync(token);
+            Assert.Equal(55, music.DisplayedTracks.Count);
+            Assert.Same(first, music.DisplayedTracks[0]);
+            Assert.Equal("Song 55", music.DisplayedTracks[^1].Title);
+            host.ViewModel.Library.Editor.OpenTrackEditor(music.DisplayedTracks[^1]);
+            Assert.Equal("Song 55 of 55", host.ViewModel.Library.Editor.Track.SongPositionText);
+
+            var requests = server.Requests.Count;
+            await music.LoadNextPageAsync(token);
+            Assert.Equal(requests, server.Requests.Count);
+
+            await host.ViewModel.Library.LoadAllOwnedTracksAsync(token);
+            Assert.Equal(55, host.ViewModel.Library.MyTracks.Count);
+        }
+
+        [Fact]
+        public async Task FailedPageCanBeRetriedWithoutDiscardingTheFirstPage()
+        {
+            var server = new LibraryServer();
+            for (var index = 1; index <= 51; index++)
+                server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
+
+            server.Intercept = request => request.RequestUri?.Query.Contains("pageNumber=2", StringComparison.Ordinal) == true
+                ? TestResponses.Empty(System.Net.HttpStatusCode.ServiceUnavailable)
+                : null;
+            await using var host = new ViewModelHost(
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var music = host.ViewModel.Music;
+            var token = TestContext.Current.CancellationToken;
+            await music.ReloadAsync(token);
+            var first = music.DisplayedTracks[0];
+
+            await music.LoadNextPageAsync(token);
+            Assert.True(music.HasLoadError);
+            Assert.Equal(50, music.DisplayedTracks.Count);
+
+            server.Intercept = null;
+            await music.RetryCommand.ExecuteAsync(null);
+            Assert.False(music.HasLoadError);
+            Assert.Equal(51, music.DisplayedTracks.Count);
+            Assert.Same(first, music.DisplayedTracks[0]);
+
+            music.SearchText = "Song 51";
+            await music.ReloadAsync(token);
+            Assert.Equal("Song 51", Assert.Single(music.DisplayedTracks).Title);
+        }
+
+        [Fact]
+        public async Task LocalPlaybackCanQueueSongsBeyondTheDisplayedPage()
+        {
+            var server = new LibraryServer();
+            for (var index = 1; index <= 51; index++)
+                server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
+
+            await using var host = new ViewModelHost(
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var music = host.ViewModel.Music;
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
+
+            await music.DisplayedTracks[0].PlayCommand.ExecuteAsync(null);
+
+            Assert.Equal(50, music.DisplayedTracks.Count);
+            Assert.Contains(host.ViewModel.Queue.Items, item => item.Track.Id == server.OwnedTracks[^1].Id);
         }
 
         [Fact]
@@ -181,6 +270,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             ]);
             var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
             await host.InitializeAsync();
+            await host.ViewModel.Music.ReloadAsync(TestContext.Current.CancellationToken);
             return host;
         }
     }

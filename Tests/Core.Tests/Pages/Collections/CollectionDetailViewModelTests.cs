@@ -15,6 +15,21 @@ namespace Musify.Native.Core.Tests.Pages.Collections
         const string OriginalDescription = "Old text";
 
         [Fact]
+        public async Task LibraryUsesThePlaylistCountReturnedByTheServer()
+        {
+            var server = new LibraryServer();
+            var playlist = TestData.Playlist(1, "Mix") with { TrackCount = 7 };
+            server.OwnedPlaylists.Add(playlist);
+            await using var host = new ViewModelHost(
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+
+            await host.InitializeAsync();
+
+            Assert.Equal(7, Assert.Single(host.ViewModel.Library.Playlists).TrackCount);
+            Assert.DoesNotContain(server.Requests, request => request.Path == $"/api/playlists/{playlist.Id:D}/tracks");
+        }
+
+        [Fact]
         public async Task ActivatedPageShowsTheSelectedPlaylistCountsAndDescription()
         {
             await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);

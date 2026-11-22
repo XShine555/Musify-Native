@@ -10,5 +10,8 @@ namespace Musify.Native.Core.Models.Playlists
         PlaylistVisibility Visibility,
         DateTime CreatedAt,
         DateTime UpdatedAt,
-        IReadOnlyList<Guid> CoverTrackIds);
+        IReadOnlyList<Guid> CoverTrackIds)
+    {
+        public int? TrackCount { get; init; }
+    }
 }

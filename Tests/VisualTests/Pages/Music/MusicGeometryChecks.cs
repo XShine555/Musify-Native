@@ -26,8 +26,6 @@ namespace Musify.Native.VisualTests.Pages.Music
                 window.Show();
                 VisualHarness.Pump(window);
                 Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
-                VisualHarness.Navigate(view, width, "Music");
-
                 var customTracks = Enumerable.Range(1, 12)
                     .Select(index => new TrackViewModel(
                         new Track(
@@ -40,7 +38,9 @@ namespace Musify.Native.VisualTests.Pages.Music
                         new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null)))
                     .ToArray();
                 foreach (var track in customTracks)
-                    fixture.ViewModel.Library.MyTracks.Add(track);
+                    fixture.ExtraOwnedTracks.Add(track.Track);
+                VisualHarness.Navigate(view, width, "Music");
+                Wait(window, () => !fixture.ViewModel.Music.IsLoading && fixture.ViewModel.Music.DisplayedTracks.Count > 12);
                 VisualHarness.Pump(window);
 
                 var page = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -79,10 +79,17 @@ namespace Musify.Native.VisualTests.Pages.Music
                         Avalonia.Automation.AutomationProperties.GetName(button) == "Edit song");
                 PageInteractionChecks.Click(window, edit);
                 var editor = page.GetVisualDescendants().OfType<TrackEditorPage>()
-                    .Single(control => control.IsEffectivelyVisible);
+                    .SingleOrDefault(control => control.IsEffectivelyVisible)
+                    ?? throw new InvalidOperationException(
+                        $"{width}px inline editor did not open. Route: {view.FindControl<ContentControl>("TrackEditorHost")?.IsVisible}, "
+                        + $"selected: {fixture.ViewModel.Library.Editor.SelectedTrack?.Title}, "
+                        + $"scroll: {scroll.Offset.Y}/{scroll.Extent.Height}, edit: {edit.Bounds}.");
                 var editorGrid = editor.FindControl<Grid>("InlineEditorGrid")!;
-                Check(editorGrid.ColumnDefinitions.Count == (wide ? 8 : 6),
-                    $"{width}px inline editor follows the active table layout");
+                var editorTop = editor.TranslatePoint(default, scroll)!.Value.Y;
+                Check(editorTop >= -1 && editorTop + editor.Bounds.Height <= scroll.Viewport.Height + 1,
+                    $"{width}px opening the last row keeps the editor in view ({editorTop}, {scroll.Offset.Y})");
+                VisualHarness.Capture(window, directory, $"native-music-inline-editor-{width}x844");
+                CheckInlineAlignment(summary, editor, editorGrid, wide, width);
 
                 var title = editor.FindControl<TextBox>("InlineTitleInput")!;
                 PageInteractionChecks.Click(window, title);
@@ -93,7 +100,10 @@ namespace Musify.Native.VisualTests.Pages.Music
 
                 var cancel = editor.GetVisualDescendants().OfType<Button>()
                     .Single(button => button.Content as string == "Cancel" && button.IsEffectivelyVisible);
-                PageInteractionChecks.Click(window, cancel);
+                if (wide)
+                    window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                else
+                    PageInteractionChecks.Click(window, cancel);
                 VisualHarness.Pump(window);
 
                 page = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -147,6 +157,37 @@ namespace Musify.Native.VisualTests.Pages.Music
             {
                 var priorRight = cells[index - 1].Position.X + cells[index - 1].Control.Bounds.Width;
                 Check(cells[index].Position.X >= priorRight - 1, message);
+            }
+        }
+
+        static void CheckInlineAlignment(Grid summary, TrackEditorPage editor, Grid editorGrid, bool wide, int width)
+        {
+            Check(editorGrid.ColumnDefinitions.Select(column => column.Width).SequenceEqual(
+                    summary.ColumnDefinitions.Select(column => column.Width)),
+                $"{width}px inline editor follows the active table columns");
+
+            var row = (Grid)summary.Parent!;
+            var genres = editor.FindControl<Control>("InlineTagsInput")!;
+            var status = editor.FindControl<Control>("InlineStatusText")!;
+            var duration = editor.FindControl<Control>("InlineDurationText")!;
+            var cover = editor.FindControl<Button>("InlineCoverButton")!;
+            var summaryGenres = summary.Children.OfType<ItemsControl>().Single();
+            var summaryStatus = summary.Children.Single(control => control.Classes.Contains("track-status"));
+            var summaryDuration = summary.Children.OfType<TextBlock>()
+                .Single(control => Grid.GetColumn(control) == (wide ? 6 : 4));
+            var summaryCover = summary.GetVisualDescendants().OfType<Border>()
+                .Single(control => control.Classes.Contains("row-cover"));
+
+            foreach (var (field, display) in new (Control, Control)[]
+                     { (genres, summaryGenres), (status, summaryStatus), (duration, summaryDuration), (cover, summaryCover) })
+            {
+                var displayX = summary.Bounds.X + display.TranslatePoint(default, summary)!.Value.X;
+                var editX = field.TranslatePoint(default, row)!.Value.X;
+                Check(Math.Abs(displayX - editX) <= 2,
+                    $"{width}px {field.Name} keeps its column when editing ({displayX} → {editX})");
+                var center = field.TranslatePoint(new Point(0, field.Bounds.Height / 2), editorGrid)!.Value.Y;
+                Check(Math.Abs(center - editorGrid.Bounds.Height / 2) <= 1,
+                    $"{width}px {field.Name} is vertically centered in the edited row");
             }
         }
 

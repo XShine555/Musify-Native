@@ -1,4 +1,6 @@
+using System.Threading.Channels;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
@@ -11,6 +13,10 @@ namespace Musify.Native.Services
         ILogger<ArtworkLoader> logger)
     {
         const int DecodeWidthPixels = 512;
+
+        const int MaximumConcurrentLoads = 4;
+
+        readonly Channel<bool> _loadSlots = CreateLoadSlots();
 
         // The receiver owns and disposes the bitmap. Unexpected failures are reported through BackgroundWork.
         public void Load(string? address, Action<Bitmap> onLoaded, CancellationToken cancellationToken)
@@ -27,11 +33,37 @@ namespace Musify.Native.Services
             CancellationToken requestToken)
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(applicationLifetime, requestToken);
+            var cancellationToken = linked.Token;
+            try
+            {
+                await _loadSlots.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    // Downloads can complete synchronously, and bitmap decoding always does.
+                    await Task.Run(() => DownloadAndShowAsync(address, onLoaded, cancellationToken), cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                finally
+                {
+                    _loadSlots.Writer.TryWrite(true);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                logger.LogDebug("The artwork request was cancelled.");
+            }
+        }
 
-            var bytes = await downloader.DownloadAsync(address, linked.Token);
+        async Task DownloadAndShowAsync(
+            string? address,
+            Action<Bitmap> onLoaded,
+            CancellationToken cancellationToken)
+        {
+            var bytes = await downloader.DownloadAsync(address, cancellationToken);
             if (bytes == null)
                 return;
 
+            cancellationToken.ThrowIfCancellationRequested();
             using var stream = new MemoryStream(bytes, writable: false);
             Bitmap bitmap;
             try
@@ -44,13 +76,31 @@ namespace Musify.Native.Services
                 return;
             }
 
-            if (linked.IsCancellationRequested)
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(
+                    () =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        onLoaded(bitmap);
+                    },
+                    DispatcherPriority.Background,
+                    cancellationToken);
+            }
+            catch
             {
                 bitmap.Dispose();
-                return;
+                throw;
             }
+        }
 
-            onLoaded(bitmap);
+        static Channel<bool> CreateLoadSlots()
+        {
+            var slots = Channel.CreateBounded<bool>(MaximumConcurrentLoads);
+            for (var index = 0; index < MaximumConcurrentLoads; index++)
+                slots.Writer.TryWrite(true);
+
+            return slots;
         }
     }
 }

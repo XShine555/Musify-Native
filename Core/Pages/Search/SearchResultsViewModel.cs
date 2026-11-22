@@ -278,15 +278,18 @@ namespace Musify.Native.Core.Pages.Search
 
             TopSectionVisible = category == SearchCategory.All && _search.Tracks.Count > 0;
             TopResult = _search.Tracks.FirstOrDefault();
-            Songs.Replace(
+            UpdateResults(
+                Songs,
                 category == SearchCategory.All
                     ? _search.Tracks.Skip(1).Take(8)
                     : category == SearchCategory.Songs ? _search.Tracks : []);
-            Albums.Replace(
+            UpdateResults(
+                Albums,
                 category == SearchCategory.All
                     ? _search.Albums.Take(3)
                     : category == SearchCategory.Albums ? _search.Albums : []);
-            Users.Replace(
+            UpdateResults(
+                Users,
                 category == SearchCategory.All
                     ? _search.Users.Take(3)
                     : category == SearchCategory.Users ? _search.Users : []);
@@ -299,6 +302,15 @@ namespace Musify.Native.Core.Pages.Search
             SongCountText = CountLabel(_search.TrackResultCount, "song");
             AlbumCountText = CountLabel(_search.AlbumResultCount, "album");
             UserCountText = CountLabel(_search.UserResultCount, "user");
+        }
+
+        static void UpdateResults<T>(ObservableCollection<T> displayed, IEnumerable<T> results)
+        {
+            // Keep existing cards and their artwork when pagination only adds results at the end.
+            if (displayed.SequenceEqual(results.Take(displayed.Count)))
+                displayed.Append(results.Skip(displayed.Count));
+            else
+                displayed.Replace(results);
         }
 
         static string CountLabel(int count, string singular) =>

@@ -39,6 +39,10 @@
     <CornerRadius x:Key="Musify.Radius.CollectionShelfCard">15</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.CollectionShelfCover">13</CornerRadius>
     <x:Double x:Key="Musify.Size.SelectField.HeightDefault">44</x:Double>
+    <x:Double x:Key="Musify.Size.HomeHero.MinHeight">242</x:Double>
+    <x:Double x:Key="Musify.Size.HomeHero.AnonymousMinHeight">254</x:Double>
+    <x:Double x:Key="Musify.Size.HomeHero.StatMinHeight">48</x:Double>
+    <x:Double x:Key="Musify.Size.HomeHero.StatsMaxWidth">320</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.Width">389</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.Height">88</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.HeightCompact">72</x:Double>
@@ -56,6 +60,10 @@
     <x:Double x:Key="Musify.Size.NavigationRow.MinHeight">40</x:Double>
     <x:Double x:Key="Musify.Spacing.NavigationRowPaddingBlock">6</x:Double>
     <x:Double x:Key="Musify.Size.MenuItemHeight">40</x:Double>
+    <x:Double x:Key="Musify.Size.MusicDropdown.MenuMaxHeight">328</x:Double>
+    <x:Double x:Key="Musify.Size.MusicDropdown.GenreMenuWidth">220</x:Double>
+    <x:Double x:Key="Musify.Size.MusicDropdown.GenreTrigger">20</x:Double>
+    <x:Double x:Key="Musify.Size.MusicDropdown.GenreIcon">14</x:Double>
 
     <x:Double x:Key="Musify.Size.IconButton.Inline">24</x:Double>
     <x:Double x:Key="Musify.Size.IconButton.Notification">42</x:Double>
@@ -110,4 +118,6 @@
     <Thickness x:Key="Musify.Thickness.IconButtonPadding">0</Thickness>
     <Thickness x:Key="Musify.Thickness.InlineHorizontal">8,0</Thickness>
     <Thickness x:Key="Musify.Thickness.FlyoutPadding">4</Thickness>
+    <Thickness x:Key="Musify.Thickness.MusicDropdownLabel">16,0,20,0</Thickness>
+    <Thickness x:Key="Musify.Thickness.MusicDropdownChevron">0,0,22,0</Thickness>
 </ResourceDictionary>

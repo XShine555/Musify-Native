@@ -62,6 +62,8 @@ namespace Musify.Native.Core.ViewModels
 
         int _isDisposing;
 
+        int _trackPlayRequest;
+
         public MusifyViewModel(
             IMusifyApi api,
             IMediaPlayback playback,
@@ -120,7 +122,7 @@ namespace Musify.Native.Core.ViewModels
                 this,
                 this);
             Favorites = new FavoritesViewModel(Library);
-            Music = new MusicLibraryViewModel(Library);
+            Music = new MusicLibraryViewModel(Library, _api.Tracks, _session, _background, this, timeProvider);
             Albums = new AlbumsViewModel(Library);
             Search = new SearchViewModel(
                 _api,
@@ -486,7 +488,22 @@ namespace Musify.Native.Core.ViewModels
             await Playback.DisposeAsync();
         }
 
-        public Task PlayTrackAsync(TrackViewModel track) => Playback.PlayTrackAsync(track);
+        public async Task PlayTrackAsync(TrackViewModel track)
+        {
+            var request = Interlocked.Increment(ref _trackPlayRequest);
+            var generation = _session.Generation;
+            if (track.CanPlay && IsSignedIn && !_remoteQueue.IsRemoteSession && Music.RequiresFullPlaybackSource
+                && Music.DisplayedTracks.Contains(track))
+            {
+                await Library.LoadAllOwnedTracksAsync(_background.ApplicationLifetime);
+                if (request != Volatile.Read(ref _trackPlayRequest) || generation != _session.Generation)
+                    return;
+
+                track = Library.MyTracks.FirstOrDefault(item => item.Id == track.Id) ?? track;
+            }
+
+            await Playback.PlayTrackAsync(track);
+        }
 
         public Task SelectQueueEntryAsync(Guid queueEntryId) => Playback.SelectRemoteQueueEntryAsync(queueEntryId);
 
@@ -499,6 +516,7 @@ namespace Musify.Native.Core.ViewModels
             yield return Home.RecentTracks;
             yield return Library.FavoriteTracks;
             yield return Library.MyTracks;
+            yield return Music.DisplayedTracks;
             if (Library.SelectedCollection != null)
                 yield return Library.SelectedCollection.Tracks;
         }
@@ -553,7 +571,10 @@ namespace Musify.Native.Core.ViewModels
             _uiDispatcher.Post(() =>
             {
                 if (change.Generation == _session.Generation)
+                {
+                    Music.OnSessionChanged(change);
                     _sessionChanges.Writer.TryWrite(new PendingSessionChange(change, signInFlow));
+                }
             });
         }
 

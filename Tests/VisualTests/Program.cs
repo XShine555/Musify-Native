@@ -36,6 +36,7 @@ namespace Musify.Native.VisualTests
 
             Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).CompleteSynchronously();
             CompositionDialogChecks.Run();
+            ArtworkLoadingChecks.RunAsync().CompleteSynchronously();
 
             if (args.Length >= 2 && args[1] == "text-colors")
             {

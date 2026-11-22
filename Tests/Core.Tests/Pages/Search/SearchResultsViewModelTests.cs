@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.PlayBack;
@@ -44,6 +45,26 @@ namespace Musify.Native.Core.Tests.Pages.Search
             Assert.Equal("Songs", results.HeaderTitle);
             Assert.Equal("10 songs found for “tune”", results.HeaderSubtitle);
             Assert.False(results.SongsHeadingVisible);
+        }
+
+        [Fact]
+        public async Task LoadingAnotherSongsPageOnlyAddsNewCards()
+        {
+            await using var host = await CreateHostAsync(songs: 52, albums: 0, users: 0);
+            var results = host.ViewModel.Results;
+            results.SelectCategory(SearchCategory.Songs);
+            Assert.Equal(50, results.Songs.Count);
+
+            var changes = new List<NotifyCollectionChangedEventArgs>();
+            results.Songs.CollectionChanged += (_, args) => changes.Add(args);
+            await host.ViewModel.Search.LoadMoreTracksAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(52, results.Songs.Count);
+            Assert.Collection(
+                changes,
+                change => Assert.Equal(50, change.NewStartingIndex),
+                change => Assert.Equal(51, change.NewStartingIndex));
+            Assert.All(changes, change => Assert.Equal(NotifyCollectionChangedAction.Add, change.Action));
         }
 
         [Fact]

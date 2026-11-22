@@ -86,6 +86,13 @@ namespace Musify.Native.VisualTests.Support
 
         public void AllowTrackUpdates() => _handler.AllowTrackUpdates = true;
 
+        public List<Track> ExtraOwnedTracks => _handler.ExtraOwnedTracks;
+
+        public Track? LeadingOwnedTrack
+        {
+            set => _handler.LeadingOwnedTrack = value;
+        }
+
         public void AllowPlaylistWrites() => _handler.AllowPlaylistWrites = true;
 
         public void AllowAlbumPlaylistWrites() => _handler.AllowAlbumPlaylistWrites = true;
@@ -113,6 +120,10 @@ namespace Musify.Native.VisualTests.Support
             public TaskCompletionSource? CatalogGate { get; set; }
 
             public bool AllowTrackUpdates { get; set; }
+
+            public List<Track> ExtraOwnedTracks { get; } = [];
+
+            public Track? LeadingOwnedTrack { get; set; }
 
             public bool AllowPlaylistWrites { get; set; }
 
@@ -494,7 +505,7 @@ namespace Musify.Native.VisualTests.Support
                 if (!isFilled)
                     return EmptyUserResponseAsync(path);
 
-                return FilledUserResponseAsync(path);
+                return FilledUserResponseAsync(path, request.RequestUri.Query);
             }
 
             static Task<HttpResponseMessage> EmptyUserResponseAsync(string path)
@@ -515,7 +526,27 @@ namespace Musify.Native.VisualTests.Support
                 return NotFoundAsync(path);
             }
 
-            Task<HttpResponseMessage> FilledUserResponseAsync(string path)
+            static Page<Track> CreateOwnedTracksPage(IReadOnlyList<Track> tracks, string query)
+            {
+                var parameters = System.Web.HttpUtility.ParseQueryString(query);
+                var search = parameters["search"];
+                var genre = parameters["genre"];
+                var status = parameters["audioStatus"];
+                var matches = tracks.Where(track =>
+                    (search == null || $"{track.Title} {track.Artist}".Contains(search, StringComparison.OrdinalIgnoreCase))
+                    && (genre == null || track.Tags.Contains(genre))
+                    && (status == null || track.AudioStatus.ToString() == status)).ToArray();
+                var pageNumber = int.TryParse(parameters["pageNumber"], out var number) ? number : 1;
+                var pageSize = int.TryParse(parameters["pageSize"], out var size) ? size : 50;
+                var skip = (pageNumber - 1) * pageSize;
+                var page = matches.Skip(skip).Take(pageSize).ToArray();
+                var pageCount = (matches.Length + pageSize - 1) / pageSize;
+
+                return new Page<Track>(
+                    page, pageNumber, pageSize, pageCount, matches.Length, pageNumber > 1, pageNumber < pageCount);
+            }
+
+            Task<HttpResponseMessage> FilledUserResponseAsync(string path, string query)
             {
                 string[][] tags =
                 [
@@ -540,12 +571,15 @@ namespace Musify.Native.VisualTests.Support
                 var userTracks = _libraryTracks
                     .Select((track, index) => track with { AudioStatus = statuses[index], Tags = tags[index] })
                     .Concat([TrackOf(999, "Raging Wolf", "ZITADEL Admin", 166)])
+                    .Concat(ExtraOwnedTracks)
+                    .Prepend(LeadingOwnedTrack)
+                    .OfType<Track>()
                     .Select(track => _updatedTracks.GetValueOrDefault(track.Id, track))
                     .ToArray();
                 if (path == "/api/likes")
                     return JsonAsync(CreatePage(_libraryTracks));
                 if (path == "/api/tracks/users/" + LayoutUserId)
-                    return JsonAsync(CreatePage(ProfileMode ? _profileTracks : userTracks));
+                    return JsonAsync(CreateOwnedTracksPage(ProfileMode ? _profileTracks : userTracks, query));
                 if (path == "/api/playlists/users/" + LayoutUserId)
                 {
                     return JsonAsync(CreatePage(ProfileMode

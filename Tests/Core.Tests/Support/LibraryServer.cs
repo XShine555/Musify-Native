@@ -124,7 +124,7 @@ namespace Musify.Native.Core.Tests.Support
                 case ["likes"]:
                     return TestResponses.Page<Track>(Likes, totalCount: null, pageNumber: 1, hasNextPage: false);
                 case ["tracks", "users", var user]:
-                    return TestResponses.Page(TracksFor(user), totalCount: null, pageNumber: 1, hasNextPage: false);
+                    return ReadOwnedTracks(user, query);
                 case ["albums", "users", var user]:
                     return TestResponses.Page(AlbumsFor(user), totalCount: null, pageNumber: 1, hasNextPage: false);
                 case ["playlists", "users", var user]:
@@ -184,6 +184,25 @@ namespace Musify.Native.Core.Tests.Support
                 default:
                     return TestResponses.JsonText(EmptyPage, statusCode: HttpStatusCode.OK);
             }
+        }
+
+        HttpResponseMessage ReadOwnedTracks(string user, string query)
+        {
+            var parameters = System.Web.HttpUtility.ParseQueryString(query);
+            var search = parameters["search"];
+            var genre = parameters["genre"];
+            var status = parameters["audioStatus"];
+            var matches = TracksFor(user).Where(track =>
+                track.OwnerUserId == user
+                && (search == null || $"{track.Title} {track.Artist}".Contains(search, StringComparison.OrdinalIgnoreCase))
+                && (genre == null || track.Tags.Contains(genre))
+                && (status == null || track.AudioStatus.ToString() == status)).ToArray();
+            var pageNumber = ReadPageNumber(query);
+            var pageSize = int.TryParse(parameters["pageSize"], out var size) ? size : 50;
+            var skip = (pageNumber - 1) * pageSize;
+            var items = matches.Skip(skip).Take(pageSize).ToArray();
+
+            return TestResponses.Page(items, matches.Length, pageNumber, skip + items.Length < matches.Length);
         }
 
         HttpResponseMessage SearchPage(IReadOnlyList<object> items, int totalCount, string query)

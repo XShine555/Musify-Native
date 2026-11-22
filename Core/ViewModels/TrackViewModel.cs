@@ -43,6 +43,8 @@ namespace Musify.Native.Core.ViewModels
 
         public Track Track { get; }
 
+        internal int? ListTrackCount { get; set; }
+
         public Guid Id => Track.Id;
 
         public Guid? QueueEntryId { get; }

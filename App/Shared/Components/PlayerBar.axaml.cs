@@ -14,6 +14,8 @@ namespace Musify.Native.Shared.Components
     {
         MusifyViewModel? _observedViewModel;
 
+        bool _isDeviceFlyoutOpen;
+
         public event Action? QueueRequested;
 
         public event Action? NowPlayingRequested;
@@ -64,8 +66,28 @@ namespace Musify.Native.Shared.Components
             PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
         }
 
-        void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs) =>
+        public void SetQueueActive(bool isActive) => QueueActionIcon.SetTone(ToTone(isActive));
+
+        void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs)
+        {
+            _isDeviceFlyoutOpen = true;
+            UpdateDeviceTone();
             ViewModel?.Player.RefreshDevicesCommand.Execute(null);
+        }
+
+        void OnDeviceFlyoutClosed(object? sender, EventArgs eventArgs)
+        {
+            _isDeviceFlyoutOpen = false;
+            UpdateDeviceTone();
+        }
+
+        void UpdateDeviceTone()
+        {
+            var player = ViewModel?.Player;
+            var isHost = player != null && player.HasActiveDevice && player.IsPlaybackOwnedByThisDevice;
+
+            DeviceActionIcon.SetTone(ToTone(_isDeviceFlyoutOpen || isHost));
+        }
 
         void OnDeviceClicked(object? sender, RoutedEventArgs eventArgs)
         {
@@ -126,7 +148,9 @@ namespace Musify.Native.Shared.Components
                 || propertyName == nameof(PlayerViewModel.IsPlaying)
                 || propertyName == nameof(PlayerViewModel.Volume)
                 || propertyName == nameof(PlayerViewModel.IsShuffle)
-                || propertyName == nameof(PlayerViewModel.IsRepeat))
+                || propertyName == nameof(PlayerViewModel.IsRepeat)
+                || propertyName == nameof(PlayerViewModel.HasActiveDevice)
+                || propertyName == nameof(PlayerViewModel.IsPlaybackOwnedByThisDevice))
                 UpdateIconStates();
         }
 
@@ -139,6 +163,7 @@ namespace Musify.Native.Shared.Components
             UpdatePlaybackIcon(viewModel.Player.IsPlaying);
             ShuffleActionIcon.SetTone(ToTone(viewModel.Player.IsShuffle));
             RepeatActionIcon.SetTone(ToTone(viewModel.Player.IsRepeat));
+            UpdateDeviceTone();
             VolumeIcon.Kind = viewModel.Player.Volume <= 0
                 ? "VolumeOff"
                 : viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";

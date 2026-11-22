@@ -224,6 +224,7 @@ namespace Musify.Native.Shell
             Workspace.IsVisible = !isFullScreenQueue;
             PlayerBar.IsVisible = hasPlayer && !isFullScreenQueue && !fullScreenEditor;
             DesktopQueue.IsVisible = queueOpen;
+            PlayerBar.SetQueueActive(queueOpen);
             Workspace.Classes.Set("mobile", !isDesktop);
             Workspace.Classes.Set("queue-open", queueOpen);
             Workspace.Classes.Set("fullscreen-editor", fullScreenEditor);

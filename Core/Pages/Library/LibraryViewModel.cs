@@ -83,6 +83,7 @@ namespace Musify.Native.Core.Pages.Library
                 () => MyTracks,
                 collection => SelectedCollection = collection,
                 collection => Playlists.Any(item => item.Playlist?.Id == collection.Playlist?.Id),
+                session,
                 _albums.ResetCreationBlock,
                 () => OnPropertyChanged(nameof(IsAlbumCreationBlocked)),
                 playlistEditor,
@@ -111,6 +112,8 @@ namespace Musify.Native.Core.Pages.Library
         }
 
         public event Action? PlaylistsChanged;
+
+        internal event Action<Track>? TrackChanged;
 
         public LibraryEditorViewModel Editor { get; }
 
@@ -418,7 +421,11 @@ namespace Musify.Native.Core.Pages.Library
             UploadTrackAsync(request, navigateToMusic: true, token);
 
         public Task ChangeTrackAsync(Guid id, ChangeTrackRequest request, CancellationToken token) =>
-            RunWriteAsync(async lease => await _tracks.ChangeAsync(lease, id, request), suppliedLease: null, token);
+            RunWriteAsync(async lease =>
+            {
+                var track = await _tracks.ChangeAsync(lease, id, request);
+                TrackChanged?.Invoke(track);
+            }, suppliedLease: null, token);
 
         public Task ChangeTrackWithCoverAsync(
             Guid id,
@@ -427,7 +434,11 @@ namespace Musify.Native.Core.Pages.Library
             Stream content,
             CancellationToken token) =>
             RunWriteAsync(
-                async lease => await _tracks.ChangeWithCoverAsync(lease, id, request, picture, content),
+                async lease =>
+                {
+                    var track = await _tracks.ChangeWithCoverAsync(lease, id, request, picture, content);
+                    TrackChanged?.Invoke(track);
+                },
                 suppliedLease: null,
                 token);
 
@@ -436,6 +447,19 @@ namespace Musify.Native.Core.Pages.Library
             if (HasOwnedTrack(lease, id))
                 await _tracks.DeleteAsync(lease, id);
         }, suppliedLease: null, token);
+
+        internal Task DeleteMusicTrackAsync(TrackViewModel track, CancellationToken cancellationToken) =>
+            RunWriteAsync(async lease =>
+            {
+                if (track.Track.OwnerUserId == lease.UserId)
+                    await _tracks.DeleteAsync(lease, track.Id);
+            }, suppliedLease: null, cancellationToken);
+
+        public Task LoadAllOwnedTracksAsync(CancellationToken cancellationToken) => _shell.RunLoadingAsync(async token =>
+        {
+            using var lease = _session.Capture(requireSignedIn: true, token);
+            await _store.LoadAllOwnedTracksAsync(lease);
+        }, cancellationToken);
 
         public Task CreateAlbumWithCoverAsync(
             string title,

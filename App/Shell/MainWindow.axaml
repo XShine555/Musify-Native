@@ -29,14 +29,21 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Template"><ControlTemplate><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" /></ControlTemplate></Setter>
         </Style>
-        <Style Selector="Button.window-caption:pointerover">
+        <Style Selector="Button.window-caption:pointerover, Button.window-caption:pressed">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.window-close:pointerover, Button.window-close:pressed">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+        </Style>
+        <Style Selector="Button.window-caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
-        <Style Selector="Button.window-caption:pressed">
+        <Style Selector="Button.window-caption:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
-        <Style Selector="Button.window-close:pointerover, Button.window-close:pressed">
+        <Style Selector="Button.window-close:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Status.Error}" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Style>

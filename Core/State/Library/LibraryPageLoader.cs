@@ -22,9 +22,7 @@ namespace Musify.Native.Core.State.Library
                     (page, size, token) => api.Listening.GetLikedTracksAsync(page, size, token)));
             var ownedTracksTask = TryLoadAsync(
                 lease,
-                () => FetchAllPagesAsync(
-                    lease,
-                    (page, size, token) => api.Tracks.GetUserTracksAsync(userId, page, size, token)));
+                () => api.Tracks.GetUserTracksAsync(userId, 1, PageSize, lease.Token));
             var playlistsTask = TryLoadAsync(
                 lease,
                 () => FetchAllPagesAsync(
@@ -58,7 +56,7 @@ namespace Musify.Native.Core.State.Library
             return new LibraryReadResult(
                 favorites.Error == null ? favorites.Value : null,
                 favorites.Error,
-                ownedTracks.Value?.Where(track => track.OwnerUserId == userId).ToArray(),
+                ownedTracks.Value?.Items.Where(track => track.OwnerUserId == userId).ToArray(),
                 ownedTracks.Error,
                 playlistSummaries?.Summaries,
                 playlistSummaries?.Errors ?? [],
@@ -144,6 +142,9 @@ namespace Musify.Native.Core.State.Library
 
             async Task<PlaylistSummaryItem> LoadPlaylistSummaryAsync(Playlist playlist)
             {
+                if (playlist.TrackCount.HasValue && playlist.TrackCount.Value >= 0)
+                    return new PlaylistSummaryItem(new PlaylistSummary(playlist, playlist.TrackCount.Value), null);
+
                 try
                 {
                     lease.ThrowIfStale();

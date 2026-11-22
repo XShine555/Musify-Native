@@ -143,6 +143,14 @@ namespace Musify.Native.Shell
             FullscreenQueue.IsVisible = false;
             TopBar.SetPage(pageRoute);
 
+            if (pageRoute == NativeRoute.Music && previousTrackEditor != null && PageHost.Content is MusicPage)
+            {
+                NavigationBar.SetActivePage(pageRoute);
+                DesktopNavigation.SetActivePage(pageRoute);
+                UpdateLayoutMode();
+                return;
+            }
+
             Control page = pageRoute switch
             {
                 NativeRoute.Search => new SearchPage(),

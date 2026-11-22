@@ -16,20 +16,43 @@ namespace Musify.Native.Pages.Editors
 
         CancellationTokenSource? _filePickerCancellation;
 
+        CancellationTokenSource? _tracksRequest;
+
         public IFilePickerService? FilePickerService { get; set; }
 
         public AlbumEditorPage()
         {
             InitializeComponent();
             SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
+            AttachedToVisualTree += (_, _) => BackgroundTasks.Run(LoadTracksAsync, "Load album editor tracks");
 
             DetachedFromVisualTree += (_, _) =>
             {
                 _filePickerCancellation?.Cancel();
+                _tracksRequest?.Cancel();
                 DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
                 _preview?.Dispose();
                 _preview = null;
             };
+        }
+
+        async Task LoadTracksAsync(CancellationToken cancellationToken)
+        {
+            var viewModel = ViewModel;
+            if (viewModel == null)
+                return;
+
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _tracksRequest = request;
+            try
+            {
+                await viewModel.LoadAllOwnedTracksAsync(request.Token);
+            }
+            finally
+            {
+                if (ReferenceEquals(_tracksRequest, request))
+                    _tracksRequest = null;
+            }
         }
 
         void UpdateSongHeading()

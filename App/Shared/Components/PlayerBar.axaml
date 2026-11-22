@@ -148,11 +148,11 @@
                 <Button x:Name="DeviceButton" Width="24" Classes="player-icon-button"
                         IsVisible="{Binding Player.CanChoosePlaybackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
                         AutomationProperties.Name="{x:Static uitext:UiText.ConnectToADevice}">
-                    <components:MusifyIcon Kind="Monitor" Size="24"
+                    <components:MusifyIcon x:Name="DeviceActionIcon" Kind="Monitor" Size="24"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     <Button.Flyout>
                         <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-4" FlyoutPresenterClasses="profile-menu device-menu"
-                                Opening="OnDeviceFlyoutOpening">
+                                Opening="OnDeviceFlyoutOpening" Closed="OnDeviceFlyoutClosed">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="{x:Static uitext:UiText.ConnectToADevice}" FontSize="14" FontWeight="Medium"
                                            Foreground="{DynamicResource Musify.Brush.Text.Primary}" Margin="4,0" />
@@ -203,7 +203,7 @@
                 <Button x:Name="QueueButton" Grid.Column="3" Width="24" Classes="player-icon-button" Click="OnQueueClicked"
                         IsVisible="{Binding IsSignedIn}" ToolTip.Tip="{x:Static uitext:UiText.OpenQueue}"
                         AutomationProperties.Name="{x:Static uitext:UiText.OpenQueue}">
-                    <components:MusifyIcon Kind="Queue" Size="24"
+                    <components:MusifyIcon x:Name="QueueActionIcon" Kind="Queue" Size="24"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
             </Grid>

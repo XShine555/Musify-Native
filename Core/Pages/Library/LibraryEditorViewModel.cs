@@ -6,6 +6,7 @@ using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Shared;
+using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
 using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 
@@ -31,7 +32,7 @@ namespace Musify.Native.Core.Pages.Library
 
         public LibraryEditorViewModel(INavigationService navigation, Func<bool> isLoading,
             Func<IEnumerable<TrackViewModel>> ownedTracks, Action<CollectionViewModel?> selectCollection,
-            Func<CollectionViewModel, bool> canEditPlaylist, Action resetAlbumCreation,
+            Func<CollectionViewModel, bool> canEditPlaylist, SessionState session, Action resetAlbumCreation,
             Action albumCreationBlockChanged, PlaylistEditorViewModel playlist, AlbumEditorViewModel album,
             TrackEditorViewModel track)
         {
@@ -60,7 +61,7 @@ namespace Musify.Native.Core.Pages.Library
                 OpenPlaylistEditorAsync,
                 collection => collection != null && _canEditPlaylist(collection));
             EditTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(OpenTrackEditorAsync,
-                track => track != null && _ownedTracks().Contains(track));
+                track => track != null && session.AccountId == track.Track.OwnerUserId);
         }
 
         public PlaylistEditorViewModel Playlist { get; }
