@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Favorites
@@ -10,12 +10,15 @@ namespace Musify.Native.Core.Pages.Favorites
     {
         readonly LibraryViewModel _library;
 
+        readonly SearchDebouncer _searchDebouncer;
+
         string _searchText = string.Empty;
 
         public FavoritesViewModel(LibraryViewModel library)
         {
             _library = library;
-            _library.FavoriteTracks.CollectionChanged += OnFavoritesChanged;
+            _searchDebouncer = library.CreateSearchDebouncer(Refresh);
+            _library.FavoritesChanged += Refresh;
             Refresh();
         }
 
@@ -27,27 +30,27 @@ namespace Musify.Native.Core.Pages.Favorites
             set
             {
                 if (SetProperty(ref _searchText, value ?? string.Empty))
-                    Refresh();
+                    _searchDebouncer.Request();
             }
         }
 
-        public void Dispose() => _library.FavoriteTracks.CollectionChanged -= OnFavoritesChanged;
-
-        void OnFavoritesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
+        public void Dispose()
+        {
+            _library.FavoritesChanged -= Refresh;
+            _searchDebouncer.Dispose();
+        }
 
         void Refresh()
         {
             var query = SearchText.Trim();
             var tracks = _library.FavoriteTracks.Where(track =>
                 string.IsNullOrEmpty(query) ||
-                ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase));
+                ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            DisplayedTracks.Clear();
-            foreach (var track in tracks)
-            {
-                track.RowNumber = DisplayedTracks.Count + 1;
-                DisplayedTracks.Add(track);
-            }
+            LibraryProjection.Reconcile(DisplayedTracks, tracks);
+
+            for (var index = 0; index < DisplayedTracks.Count; index++)
+                DisplayedTracks[index].RowNumber = index + 1;
         }
     }
 }

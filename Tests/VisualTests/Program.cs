@@ -104,6 +104,12 @@ namespace Musify.Native.VisualTests
                 return 0;
             }
 
+            if (args.Length >= 2 && args[1] == "virtualization")
+            {
+                VirtualizationChecks.Run();
+                return 0;
+            }
+
             if (args.Length >= 2 && args[1] == "lists")
             {
                 ListAuditChecks.Run(outputDirectory);

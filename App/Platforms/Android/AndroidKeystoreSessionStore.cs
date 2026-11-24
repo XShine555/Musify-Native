@@ -29,7 +29,18 @@ namespace Musify.Native.Platforms.Android
 
         static readonly Lock _gate = new Lock();
 
-        public ValueTask<string?> LoadAsync(CancellationToken cancellationToken)
+        // KeyStore crypto and SharedPreferences commits block, so every operation runs off the caller's thread.
+        public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken) =>
+            await Task.Run(Load, cancellationToken);
+
+        public async ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken) =>
+            await Task.Run(() => Save(value), cancellationToken);
+
+        // A clear removes the stored credential, so it must not be skipped when the caller was already cancelled.
+        public async ValueTask ClearAsync(CancellationToken cancellationToken) =>
+            await Task.Run(Clear, CancellationToken.None);
+
+        string? Load()
         {
             lock (_gate)
             {
@@ -40,14 +51,14 @@ namespace Musify.Native.Platforms.Android
                     var ivText = preferences.GetString(IvKey, null);
                     if (ciphertextText == null || ivText == null)
                     {
-                        return ValueTask.FromResult<string?>(null);
+                        return null;
                     }
 
                     var key = GetKey(createIfMissing: false);
                     if (key == null)
                     {
                         ClearPreferences();
-                        return ValueTask.FromResult<string?>(null);
+                        return null;
                     }
 
                     var cipher = Required(Cipher.GetInstance(Transformation), "Cipher.GetInstance");
@@ -56,7 +67,7 @@ namespace Musify.Native.Platforms.Android
                         key,
                         new GCMParameterSpec(TagLengthBits, Convert.FromBase64String(ivText)));
                     var plaintext = Required(cipher.DoFinal(Convert.FromBase64String(ciphertextText)), "Cipher.DoFinal");
-                    return ValueTask.FromResult<string?>(Encoding.UTF8.GetString(plaintext));
+                    return Encoding.UTF8.GetString(plaintext);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
@@ -64,12 +75,12 @@ namespace Musify.Native.Platforms.Android
                         "Session store could not decrypt the stored session: {ExceptionType}",
                         exception.GetType().Name);
                     Remove();
-                    return ValueTask.FromResult<string?>(null);
+                    return null;
                 }
             }
         }
 
-        public ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken)
+        bool Save(string value)
         {
             lock (_gate)
             {
@@ -86,7 +97,7 @@ namespace Musify.Native.Platforms.Android
                     editor.PutString(IvKey, Convert.ToBase64String(iv));
                     editor.Commit();
 
-                    return ValueTask.FromResult(true);
+                    return true;
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
@@ -94,19 +105,17 @@ namespace Musify.Native.Platforms.Android
                         "Session store could not save the session: {ExceptionType}",
                         exception.GetType().Name);
                     Remove();
-                    return ValueTask.FromResult(false);
+                    return false;
                 }
             }
         }
 
-        public ValueTask ClearAsync(CancellationToken cancellationToken)
+        void Clear()
         {
             lock (_gate)
             {
                 Remove();
             }
-
-            return ValueTask.CompletedTask;
         }
 
         void Remove()

@@ -55,12 +55,6 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
         </Style>
-        <Style Selector="Border.album-song-row.filtered-out">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Grid.mobile-album-track-row.filtered-out">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
         <Style Selector="Button.mobile-album-action">
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -175,11 +169,14 @@
                                 </Border>
                             </Grid>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="AvailableSongs" ItemsSource="{Binding MyTracks}">
+                                <ItemsControl x:Name="AvailableSongs" ItemsSource="{Binding Editor.Album.AvailableSongs}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TrackViewModel">
-                                            <Border Classes="album-song-row available-song-row" Classes.filtered-out="{Binding IsFilteredOutOfAlbumSearch}"
-                                                    Tag="{Binding}" IsVisible="{Binding !IsAlbumTrackSelected}">
+                                            <Border Classes="album-song-row available-song-row"
+                                                    Tag="{Binding}">
                                                 <Button Classes="album-song-button" Tag="{Binding}" Click="OnAddSongClicked"
                                                         AutomationProperties.Name="{x:Static uitext:UiText.AddSongToAlbum}">
                                                     <Grid ColumnDefinitions="42,*,28" ColumnSpacing="10">
@@ -213,10 +210,13 @@
                         <Grid RowDefinitions="Auto,*" MinHeight="0">
                             <TextBlock Text="{x:Static uitext:UiText.AddedSongs}" Classes="section-title" Margin="0,0,0,16" MinHeight="40" VerticalAlignment="Center" />
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="AddedSongs" ItemsSource="{Binding MyTracks}">
+                                <ItemsControl x:Name="AddedSongs" ItemsSource="{Binding Editor.Album.AddedSongs}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TrackViewModel">
-                                            <Border Classes="album-song-row" IsVisible="{Binding IsAlbumTrackSelected}">
+                                            <Border Classes="album-song-row">
                                                 <Button Classes="album-song-button" Tag="{Binding}" Click="OnRemoveSongClicked"
                                                         AutomationProperties.Name="{x:Static uitext:UiText.RemoveSongFromAlbum}">
                                                     <Grid ColumnDefinitions="42,*,28" ColumnSpacing="10">
@@ -305,10 +305,13 @@
                                Classes="page-subtitle" />
                     <TextBox x:Name="MobileSongSearch" Classes="album-field" Height="48"
                              Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.SearchSongs}" />
-                    <ItemsControl x:Name="MobileAvailableSongs" ItemsSource="{Binding MyTracks}">
+                    <ItemsControl x:Name="MobileAvailableSongs" ItemsSource="{Binding Editor.Album.MatchingSongs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
-                                <Grid Classes="mobile-album-track-row" Classes.filtered-out="{Binding IsFilteredOutOfAlbumSearch}" ColumnDefinitions="40,*,24"
+                                <Grid Classes="mobile-album-track-row" ColumnDefinitions="40,*,24"
                                       ColumnSpacing="12" Height="56" Margin="0,0,0,8" Tag="{Binding}"
                                       Background="{DynamicResource Musify.Brush.Background.Surface}">
                                     <Border Width="40" Height="40" CornerRadius="8"

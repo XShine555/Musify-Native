@@ -149,7 +149,7 @@ namespace Musify.Native.App
             services.AddSingleton<IPlaybackPresence, PlaybackHubPresence>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
-            services.AddSingleton(_ => PlayBackFactory.Create());
+            services.AddSingleton(provider => PlayBackFactory.Create(provider.GetRequiredService<ILoggerFactory>()));
 
             AddViewModelServices(services);
         }

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using LibVLCSharp.Shared;
+using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.PlayBack;
 
@@ -10,6 +11,8 @@ namespace Musify.Native.Platforms.Desktop
 {
     public sealed class VlcMediaPlayback : IMediaPlayback
     {
+        readonly ILogger<VlcMediaPlayback> _logger;
+
         LibVLC? _library;
 
         MediaPlayer? _player;
@@ -28,12 +31,19 @@ namespace Musify.Native.Platforms.Desktop
 
         double? _pendingSeekSeconds;
 
+        // libvlc 3 joins its input thread on stop, so every call that can block runs here, off the UI thread. The
+        // operations are chained in call order so a stop can never run after the play that follows it.
+        Task _nativeOperations = Task.CompletedTask;
+
+        bool _isStopRequested;
+
         public event Action<MediaPlaybackState>? StateChanged;
 
         public event Action? Ended;
 
-        public VlcMediaPlayback()
+        public VlcMediaPlayback(ILogger<VlcMediaPlayback> logger)
         {
+            _logger = logger;
             _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             _timer.Tick += (_, _) => PublishState();
         }
@@ -59,10 +69,13 @@ namespace Musify.Native.Platforms.Desktop
             ObjectDisposedException.ThrowIf(_disposed, this);
 
             _pendingSeekSeconds = null;
+            _isStopRequested = false;
             _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
 
             // Stopping the previous stream and opening a network stream can block, so they stay off the UI thread.
-            var isOpened = await Task.Run(() => OpenStream(engine, streamUri), cancellationToken);
+            var opening = ChainNativeAsync(() => OpenStream(engine, streamUri), cancellationToken);
+            _nativeOperations = opening;
+            var isOpened = await opening;
             if (!isOpened)
             {
                 throw new InvalidOperationException("The audio stream could not be opened.");
@@ -70,6 +83,52 @@ namespace Musify.Native.Platforms.Desktop
 
             engine.Player.Volume = (int)(_volume * 100);
             _timer.Start();
+        }
+
+        Task<T> ChainNativeAsync<T>(Func<T> work, CancellationToken cancellationToken)
+        {
+            var previous = _nativeOperations;
+
+            return Task.Run(
+                async () =>
+                {
+                    // WhenAny does not throw when the previous operation failed; its own caller owns that failure.
+#pragma warning disable VSTHRD003 // reason: previous is a native operation started by this class, only awaited for order
+                    await Task.WhenAny(previous);
+#pragma warning restore VSTHRD003
+
+                    return work();
+                },
+                cancellationToken);
+        }
+
+        void StopNative(MediaPlayer? player, LibVLC? library, bool isDisposing)
+        {
+            if (player == null)
+                return;
+
+            // The task is tracked by the chain, so the next play or the dispose runs after it. Its failure is
+            // logged here because no caller awaits a stop.
+            _nativeOperations = ChainNativeAsync(
+                () =>
+                {
+                    try
+                    {
+                        player.Stop();
+                        if (isDisposing)
+                        {
+                            player.Dispose();
+                            library?.Dispose();
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogError(exception, "The audio engine failed to stop.");
+                    }
+
+                    return true;
+                },
+                CancellationToken.None); // A stop must run even when the play that preceded it was cancelled.
         }
 
         static bool OpenStream(Engine engine, Uri streamUri)
@@ -148,8 +207,12 @@ namespace Musify.Native.Platforms.Desktop
         {
             _timer.Stop();
             _pendingSeekSeconds = null;
-            _player?.Stop();
-            PublishState();
+            _isStopRequested = true;
+            StopNative(_player, _library, isDisposing: false);
+
+            // The native stop is still running, so the state is published as stopped instead of read back.
+            if (!_disposed && _player != null)
+                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, Error: null));
         }
 
         public void Seek(double positionSeconds)
@@ -174,7 +237,7 @@ namespace Musify.Native.Platforms.Desktop
 
         void PublishState()
         {
-            if (_disposed || _player == null)
+            if (_disposed || _player == null || _isStopRequested)
                 return;
 
             if (_pendingSeekSeconds != null && _player.IsSeekable && _player.Length > 0)
@@ -210,9 +273,7 @@ namespace Musify.Native.Platforms.Desktop
 
             _disposed = true;
             _timer.Stop();
-            _player?.Stop();
-            _player?.Dispose();
-            _library?.Dispose();
+            StopNative(_player, _library, isDisposing: true);
         }
     }
 }

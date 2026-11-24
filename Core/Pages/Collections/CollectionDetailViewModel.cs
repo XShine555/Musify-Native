@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Collections
@@ -13,6 +13,8 @@ namespace Musify.Native.Core.Pages.Collections
     public sealed class CollectionDetailViewModel : ObservableObject
     {
         const string DescriptionPlaceholder = "Add a description";
+
+        readonly SearchDebouncer _searchDebouncer;
 
         CollectionViewModel? _collection;
 
@@ -38,6 +40,7 @@ namespace Musify.Native.Core.Pages.Collections
             ICommand exploreCommand)
         {
             Library = library;
+            _searchDebouncer = library.CreateSearchDebouncer(RefreshTracks);
             ExploreTracks = exploreTracks;
             ExploreCommand = exploreCommand;
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
@@ -78,7 +81,7 @@ namespace Musify.Native.Core.Pages.Collections
             set
             {
                 if (SetProperty(ref _searchText, value ?? string.Empty))
-                    RefreshTracks();
+                    _searchDebouncer.Request();
             }
         }
 
@@ -136,6 +139,7 @@ namespace Musify.Native.Core.Pages.Collections
 
             _isActive = true;
             Library.PropertyChanged += OnLibraryPropertyChanged;
+            Library.CollectionTracksChanged += OnCollectionTracksChanged;
 
             SetCollection(Library.SelectedCollection);
         }
@@ -147,6 +151,8 @@ namespace Musify.Native.Core.Pages.Collections
 
             _isActive = false;
             Library.PropertyChanged -= OnLibraryPropertyChanged;
+            Library.CollectionTracksChanged -= OnCollectionTracksChanged;
+            _searchDebouncer.Cancel();
 
             SetCollection(null);
         }
@@ -238,11 +244,8 @@ namespace Musify.Native.Core.Pages.Collections
 
         void SetCollection(CollectionViewModel? collection)
         {
-            if (_collection != null)
-                _collection.Tracks.CollectionChanged -= OnTracksChanged;
             _collection = collection;
-            if (_collection != null)
-                _collection.Tracks.CollectionChanged += OnTracksChanged;
+            _searchDebouncer.Cancel();
 
             RefreshCollectionMetadata();
             RefreshTracks();
@@ -250,8 +253,11 @@ namespace Musify.Native.Core.Pages.Collections
             OnPropertyChanged(nameof(Collection));
         }
 
-        void OnTracksChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+        void OnCollectionTracksChanged(CollectionViewModel collection)
         {
+            if (!ReferenceEquals(collection, _collection))
+                return;
+
             RefreshCollectionMetadata();
             RefreshTracks();
         }
@@ -282,19 +288,17 @@ namespace Musify.Native.Core.Pages.Collections
 
         void RefreshTracks()
         {
-            DisplayedTracks.Clear();
+            var query = SearchText.Trim();
+            var tracks = _collection == null
+                ? []
+                : _collection.Tracks.Where(track =>
+                    string.IsNullOrEmpty(query)
+                    || ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            if (_collection != null)
-            {
-                var query = SearchText.Trim();
-                foreach (var track in _collection.Tracks.Where(track =>
-                             string.IsNullOrEmpty(query)
-                             || ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)))
-                {
-                    track.RowNumber = DisplayedTracks.Count + 1;
-                    DisplayedTracks.Add(track);
-                }
-            }
+            LibraryProjection.Reconcile(DisplayedTracks, tracks);
+
+            for (var index = 0; index < DisplayedTracks.Count; index++)
+                DisplayedTracks[index].RowNumber = index + 1;
 
             OnPropertyChanged(nameof(HasCollection));
             OnPropertyChanged(nameof(HasTracks));

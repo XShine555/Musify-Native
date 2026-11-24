@@ -51,7 +51,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                     $"{width}px music switches to wide headings at the shared content-width threshold");
 
                 var custom = customTracks[^1];
-                var scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
+                var scroll = page.FindControl<ScrollViewer>("DesktopMusicScroll")!;
                 var wheelPoint = scroll.TranslatePoint(
                     new Point(scroll.Viewport.Width / 2, scroll.Viewport.Height / 2),
                     window)!.Value;
@@ -110,7 +110,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                 row = page.GetVisualDescendants().OfType<Grid>()
                     .Single(grid => grid.Name == "MusicTrackRow"
                                     && (grid.DataContext as TrackViewModel)?.Id == custom.Id);
-                scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
+                scroll = page.FindControl<ScrollViewer>("DesktopMusicScroll")!;
                 Check(!view.GetVisualDescendants().OfType<TrackEditorPage>().Any(control => control.IsEffectivelyVisible) &&
                       page.InlineEditor == null && row.IsEffectivelyVisible && custom.Title == new string('L', 200),
                     $"{width}px cancellation discards the unsaved title and restores its row");
@@ -181,14 +181,58 @@ namespace Musify.Native.VisualTests.Pages.Music
             foreach (var (field, display) in new (Control, Control)[]
                      { (genres, summaryGenres), (status, summaryStatus), (duration, summaryDuration), (cover, summaryCover) })
             {
-                var displayX = summary.Bounds.X + display.TranslatePoint(default, summary)!.Value.X;
-                var editX = field.TranslatePoint(default, row)!.Value.X;
-                Check(Math.Abs(displayX - editX) <= 2,
-                    $"{width}px {field.Name} keeps its column when editing ({displayX} → {editX})");
+                Check(Grid.GetColumn(field) == Grid.GetColumn(display) || ReferenceEquals(field, cover),
+                    $"{width}px {field.Name} uses the same column as the song row");
+
+                // The compact WebApp row sizes its actions column as minmax(72px, max-content), so Save and Cancel
+                // widen it while editing and the proportional columns give up that width. Only the wide table and
+                // the fixed cover column keep their exact position.
+                if (wide || ReferenceEquals(field, cover))
+                {
+                    var displayX = summary.Bounds.X + display.TranslatePoint(default, summary)!.Value.X;
+                    var editX = field.TranslatePoint(default, row)!.Value.X;
+                    Check(Math.Abs(displayX - editX) <= 2,
+                        $"{width}px {field.Name} keeps its column when editing ({displayX} → {editX})");
+                }
+                else
+                {
+                    var columnStart = editorGrid.ColumnDefinitions.Take(Grid.GetColumn(field))
+                        .Sum(column => column.ActualWidth);
+                    var fieldStart = field.TranslatePoint(default, editorGrid)!.Value.X - field.Margin.Left;
+                    Check(Math.Abs(fieldStart - columnStart) <= 2,
+                        $"{width}px {field.Name} starts at its column in the edited row ({columnStart} → {fieldStart})");
+                }
+
                 var center = field.TranslatePoint(new Point(0, field.Bounds.Height / 2), editorGrid)!.Value.Y;
                 Check(Math.Abs(center - editorGrid.Bounds.Height / 2) <= 1,
                     $"{width}px {field.Name} is vertically centered in the edited row");
             }
+
+            if (!wide)
+                CheckCompactEditColumns(summary, editor, editorGrid, width);
+        }
+
+        // Fixed columns keep their width while editing, and the actions column only grows to fit Save and Cancel.
+        static void CheckCompactEditColumns(Grid summary, TrackEditorPage editor, Grid editorGrid, int width)
+        {
+            for (var index = 0; index < summary.ColumnDefinitions.Count; index++)
+            {
+                if (!summary.ColumnDefinitions[index].Width.IsAbsolute)
+                    continue;
+
+                Check(Math.Abs(editorGrid.ColumnDefinitions[index].ActualWidth
+                               - summary.ColumnDefinitions[index].ActualWidth) <= 1,
+                    $"{width}px fixed column {index} keeps its width while editing");
+            }
+
+            var actions = editor.FindControl<Control>("InlineEditorActions")!;
+            var actionsColumn = Grid.GetColumn(actions);
+            var editedWidth = editorGrid.ColumnDefinitions[actionsColumn].ActualWidth;
+            var neededWidth = Math.Max(
+                summary.ColumnDefinitions[actionsColumn].ActualWidth,
+                actions.Bounds.Width + actions.Margin.Left + actions.Margin.Right + editorGrid.ColumnSpacing);
+            Check(Math.Abs(editedWidth - neededWidth) <= 1,
+                $"{width}px the actions column only grows to fit Save and Cancel ({editedWidth} vs {neededWidth})");
         }
 
         static void CheckWideRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,

@@ -102,7 +102,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
-        public async Task SelectingSongsUpdatesTheCountAndFiltersTheSharedRows()
+        public async Task SelectingSongsUpdatesTheCountAndTheAvailableAndAddedLists()
         {
             await using var host = await CreateHostAsync();
             var editor = host.ViewModel.Library.Editor.Album;
@@ -114,8 +114,9 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.Contains("1 song", editor.SelectedSongsText, StringComparison.Ordinal);
 
             editor.SongSearchText = "bet";
-            Assert.True(alpha.IsFilteredOutOfAlbumSearch);
-            Assert.False(beta.IsFilteredOutOfAlbumSearch);
+            Assert.Equal(new[] { alpha }, editor.AddedSongs.ToArray());
+            Assert.Equal(new[] { beta }, editor.AvailableSongs.ToArray());
+            Assert.Equal(new[] { beta }, editor.MatchingSongs.ToArray());
 
             editor.RemoveSong(alpha);
             Assert.False(alpha.IsAlbumTrackSelected);
@@ -123,6 +124,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             editor.AddSong(beta);
             editor.ClearSongSelection();
             Assert.False(alpha.IsAlbumTrackSelected || beta.IsAlbumTrackSelected);
+            Assert.Empty(editor.AddedSongs);
         }
 
         [Fact]

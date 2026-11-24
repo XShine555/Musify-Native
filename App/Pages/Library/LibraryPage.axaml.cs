@@ -10,14 +10,33 @@ namespace Musify.Native.Pages.Library
 {
     public partial class LibraryPage : View<LibraryViewModel>
     {
+        // Layout runs after every layout pass of the window, so the gallery is only walked again after its width or
+        // its cards changed. The flag stays set until the cards exist.
+        bool _isGalleryStale = true;
+
         public event Action<NativeRoute>? PageRequested;
 
         public LibraryPage()
         {
             InitializeComponent();
-            SizeChanged += (_, eventArgs) => UpdateMeasuredLayout(eventArgs.NewSize.Width);
-            PlaylistGallery.LayoutUpdated += (_, _) => ApplyGallerySizing(Bounds.Width);
-            AttachedToVisualTree += (_, _) => UpdateMeasuredLayout(Bounds.Width);
+            SizeChanged += (_, eventArgs) =>
+            {
+                _isGalleryStale = true;
+                UpdateMeasuredLayout(eventArgs.NewSize.Width);
+            };
+
+            PlaylistGallery.ContainerPrepared += (_, _) => _isGalleryStale = true;
+            PlaylistGallery.LayoutUpdated += (_, _) =>
+            {
+                if (_isGalleryStale)
+                    _isGalleryStale = !ApplyGallerySizing(Bounds.Width);
+            };
+
+            AttachedToVisualTree += (_, _) =>
+            {
+                _isGalleryStale = true;
+                UpdateMeasuredLayout(Bounds.Width);
+            };
         }
 
         void UpdateMeasuredLayout(double width)
@@ -43,7 +62,7 @@ namespace Musify.Native.Pages.Library
                 PageRequested?.Invoke(page);
         }
 
-        void ApplyGallerySizing(double width)
+        bool ApplyGallerySizing(double width)
         {
             var applicationWidth = ApplicationWidth(width);
             var isDesktop = applicationWidth > 1024;
@@ -93,6 +112,8 @@ namespace Musify.Native.Pages.Library
                     }
                 }
             }
+
+            return playlistCards.Length > 0 || !PlaylistGallery.IsEffectivelyVisible || PlaylistGallery.ItemCount == 0;
         }
     }
 }

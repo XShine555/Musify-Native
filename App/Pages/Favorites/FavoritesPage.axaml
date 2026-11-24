@@ -127,6 +127,9 @@
                         <TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Duration}" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Grid>
                     <ItemsControl x:Name="DesktopTracks" ItemsSource="{Binding Favorites.DisplayedTracks}" Grid.Row="1">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <components:SongTableRow RemoveCommand="{Binding ToggleLikeCommand}" RemoveCommandParameter="{x:Null}" RemoveLabel="Remove from favorites" RemoveIcon="Close" />
@@ -176,6 +179,9 @@
                     IsVisible="{Binding Library.HasFavoriteTracks}">
                 <ScrollViewer x:Name="MobileTracksScroll" VerticalScrollBarVisibility="Hidden">
                 <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Favorites.DisplayedTracks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Grid ColumnDefinitions="*,24" Height="72" Margin="12,0" ColumnSpacing="12">

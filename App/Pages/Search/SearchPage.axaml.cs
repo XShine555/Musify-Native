@@ -11,6 +11,10 @@ namespace Musify.Native.Pages.Search
     {
         SearchResultsViewModel? _results;
 
+        // Layout runs after every layout pass of the window, so the result lists are only walked again after their
+        // inputs changed. The flag stays set until every visible list could be measured.
+        bool _isLayoutStale = true;
+
         public SearchPage()
         {
             InitializeComponent();
@@ -18,14 +22,35 @@ namespace Musify.Native.Pages.Search
             AttachedToVisualTree += (_, _) =>
             {
                 BindResults();
-                UpdateLayoutForWidth();
+                RequestLayout();
             };
             DetachedFromVisualTree += (_, _) => UnbindResults();
-            SizeChanged += (_, _) => UpdateLayoutForWidth();
-            SongResults.LayoutUpdated += (_, _) => UpdateLayoutForWidth();
-            AlbumResults.LayoutUpdated += (_, _) => UpdateLayoutForWidth();
-            UserResults.LayoutUpdated += (_, _) => UpdateLayoutForWidth();
+            SizeChanged += (_, _) => RequestLayout();
+            SongResults.ContainerPrepared += (_, _) => _isLayoutStale = true;
+            AlbumResults.ContainerPrepared += (_, _) => _isLayoutStale = true;
+            UserResults.ContainerPrepared += (_, _) => _isLayoutStale = true;
+            TopResultHost.PropertyChanged += (_, eventArgs) =>
+            {
+                if (eventArgs.Property == ContentControl.ContentProperty)
+                    _isLayoutStale = true;
+            };
+
+            SongResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
+            AlbumResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
+            UserResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
             ResultsScroll.ScrollChanged += (_, _) => LoadNextPage();
+        }
+
+        void RequestLayout()
+        {
+            _isLayoutStale = true;
+            UpdateLayoutForWidth();
+        }
+
+        void ApplyStaleLayout()
+        {
+            if (_isLayoutStale)
+                _isLayoutStale = !UpdateLayoutForWidth();
         }
 
         void BindResults()
@@ -38,7 +63,7 @@ namespace Musify.Native.Pages.Search
 
             _results.PropertyChanged += OnResultsChanged;
             UpdateCategoryButtons();
-            UpdateLayoutForWidth();
+            RequestLayout();
         }
 
         void UnbindResults()
@@ -54,7 +79,7 @@ namespace Musify.Native.Pages.Search
                 ResultsScroll.Offset = default;
 
             UpdateCategoryButtons();
-            UpdateLayoutForWidth();
+            RequestLayout();
         }
 
         void UpdateCategoryButtons()
@@ -71,7 +96,7 @@ namespace Musify.Native.Pages.Search
         static void SetCategoryActive(Button button, SearchCategory category, SearchCategory selectedCategory) =>
             button.Classes.Set("active", category == selectedCategory);
 
-        void UpdateLayoutForWidth()
+        bool UpdateLayoutForWidth()
         {
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
                 ?? Bounds.Width;
@@ -79,7 +104,7 @@ namespace Musify.Native.Pages.Search
             PageContent.Margin = compact ? new Thickness(24, 16, 24, 24) : new Thickness(24);
 
             if (Bounds.Width <= 48)
-                return;
+                return false;
 
             var available = Math.Max(0, Bounds.Width - 48);
 
@@ -187,7 +212,11 @@ namespace Musify.Native.Pages.Search
                     button.Classes.Set("compact", compact);
                 }
             }
+
+            return IsPanelReady(SongResults) && IsPanelReady(UserResults);
         }
+
+        static bool IsPanelReady(ItemsControl items) => !items.IsEffectivelyVisible || items.ItemsPanelRoot is WrapPanel;
 
         void LoadNextPage()
         {

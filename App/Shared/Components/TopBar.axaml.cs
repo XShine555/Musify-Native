@@ -1,8 +1,8 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -28,6 +28,10 @@ namespace Musify.Native.Shared.Components
         bool _desktopHeaderIntegrated;
 
         double _captionInset;
+
+        // The search width is fitted after every layout pass of the window, so the text is only measured again after
+        // one of its inputs changed.
+        SearchFitInputs _fittedSearch;
 
         public event Action<NativeRoute>? RouteRequested;
 
@@ -66,6 +70,9 @@ namespace Musify.Native.Shared.Components
         {
             var isCompact = IsCompact;
             var integrated = _desktopHeaderIntegrated && !isCompact;
+
+            // The column widths below are reset, so the next layout pass must fit the search again.
+            _fittedSearch = default;
             TopBarGrid.ColumnDefinitions[0].Width = isCompact ? new GridLength(0) : new GridLength(160);
             TopBarGrid.ColumnDefinitions[1].Width =
                 isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
@@ -92,6 +99,17 @@ namespace Musify.Native.Shared.Components
             if (IsCompact || TopBarGrid.Bounds.Width <= 0)
                 return;
 
+            var inputs = new SearchFitInputs(
+                TopBarGrid.Bounds.Width,
+                ActionsPanel.Bounds.Width,
+                GreetingHeading.IsVisible,
+                string.Concat(GreetingHeading.Children.OfType<TextBlock>().Select(text => text.Text)),
+                SubtitleText.Text ?? string.Empty);
+            if (inputs == _fittedSearch)
+                return;
+
+            _fittedSearch = inputs;
+
             var headingWidth = GreetingHeading.IsVisible
                 ? GreetingHeading.Children.OfType<TextBlock>().Sum(MeasureNaturalTextWidth)
                 : 0;
@@ -104,6 +122,13 @@ namespace Musify.Native.Shared.Components
             if (Math.Abs(TopBarGrid.ColumnDefinitions[2].Width.Value - searchWidth) > 0.5)
                 TopBarGrid.ColumnDefinitions[2].Width = new GridLength(searchWidth);
         }
+
+        readonly record struct SearchFitInputs(
+            double GridWidth,
+            double ActionsWidth,
+            bool IsHeadingVisible,
+            string HeadingText,
+            string SubtitleText);
 
         static double MeasureNaturalTextWidth(TextBlock text) =>
             new FormattedText(

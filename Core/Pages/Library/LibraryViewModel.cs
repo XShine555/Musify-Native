@@ -33,6 +33,8 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly IUiDispatcher _dispatcher;
 
+        readonly TimeProvider _time;
+
         readonly INavigationService _navigation;
 
         readonly ILibraryPlayback _playback;
@@ -59,7 +61,8 @@ namespace Musify.Native.Core.Pages.Library
             IUiDispatcher dispatcher,
             INavigationService navigation,
             ILibraryPlayback playback,
-            ILibraryShell shell)
+            ILibraryShell shell,
+            TimeProvider time)
         {
             _api = api;
             _session = session;
@@ -68,6 +71,7 @@ namespace Musify.Native.Core.Pages.Library
             _playlists = playlists;
             _albums = albums;
             _dispatcher = dispatcher;
+            _time = time;
             _navigation = navigation;
             _playback = playback;
             _shell = shell;
@@ -80,7 +84,6 @@ namespace Musify.Native.Core.Pages.Library
             Editor = new LibraryEditorViewModel(
                 navigation,
                 () => _shell.IsLoading,
-                () => MyTracks,
                 collection => SelectedCollection = collection,
                 collection => Playlists.Any(item => item.Playlist?.Id == collection.Playlist?.Id),
                 session,
@@ -112,6 +115,14 @@ namespace Musify.Native.Core.Pages.Library
         }
 
         public event Action? PlaylistsChanged;
+
+        // Raised once per snapshot, after the favorites are reconciled, so views refresh once instead of per item.
+        public event Action? FavoritesChanged;
+
+        // Raised once after a collection's tracks are reconciled, for the same reason.
+        public event Action<CollectionViewModel>? CollectionTracksChanged;
+
+        internal event Action? OwnedTracksChanged;
 
         internal event Action<Track>? TrackChanged;
 
@@ -485,8 +496,7 @@ namespace Musify.Native.Core.Pages.Library
                 return;
             }
 
-            foreach (var track in MyTracks)
-                track.IsAlbumTrackSelected = false;
+            Editor.Album.ClearSongSelection();
 
             if (result.Error != null)
             {
@@ -542,6 +552,8 @@ namespace Musify.Native.Core.Pages.Library
 
         public Task RemoveTrackFromAlbumAsync(Guid albumId, Guid trackId, CancellationToken token) =>
             RunWriteAsync(async lease => await _albums.RemoveTrackAsync(lease, albumId, trackId), suppliedLease: null, token);
+
+        public SearchDebouncer CreateSearchDebouncer(Action refresh) => new SearchDebouncer(_time, _dispatcher, refresh);
 
         public void Dispose()
         {
@@ -620,11 +632,13 @@ namespace Musify.Native.Core.Pages.Library
                 _projection.ProjectTracks(FavoriteTracks, snapshot.FavoriteTracks, snapshot));
             LibraryProjection.Reconcile(
                 Playlists,
-                snapshot.Playlists.Select(summary => _projection.ProjectPlaylist(Playlists, summary)).ToArray());
+                _projection.ProjectPlaylists(Playlists, snapshot.Playlists));
             LibraryProjection.Reconcile(
                 Albums,
-                snapshot.Albums.Select(album => _projection.ProjectAlbum(Albums, album)).ToArray());
+                _projection.ProjectAlbums(Albums, snapshot.Albums));
             LibraryProjection.Reconcile(Collections, Playlists.Concat(Albums).ToArray());
+            OwnedTracksChanged?.Invoke();
+            FavoritesChanged?.Invoke();
 
             OnPropertyChanged(nameof(HasFavoriteTracks));
             OnPropertyChanged(nameof(FavoriteTrackCount));
@@ -673,6 +687,7 @@ namespace Musify.Native.Core.Pages.Library
 
             lease.ThrowIfStale();
             LibraryProjection.Reconcile(collection.Tracks, _projection.ProjectTracks(collection.Tracks, loaded, _snapshot));
+            CollectionTracksChanged?.Invoke(collection);
         }
 
         async Task OpenCollectionAsync(CollectionViewModel? collection, SessionLease lease)

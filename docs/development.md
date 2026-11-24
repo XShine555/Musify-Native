@@ -36,6 +36,7 @@ The default run captures every route at 390, 768, 1025, 1200 and 1360 px (95 PNG
 | `scroll-extent <state>`, `compact-hover`, `progress-track` | Scroll extents, hover states, range tracks |
 | `now-playing` | The full-screen player at 390, 768 and 1360 px |
 | `pages`, `editors`, `lists`, `catalog`, `states` | Navigation, dialogs, editors, long lists, search, errors |
+| `virtualization` | Realized row containers of the long track lists with 500 rows, at the top and mid-scroll |
 | `album-parity`, `album-context`, `library-profile`, `music-geometry` | Layout parity and geometry |
 | `profile`, `collections`, `upload` | Profile, collection detail, upload flows |
 | `live` | Read-only replay of a private snapshot at `.artifacts/page-audit/api-snapshot.json`; rejects mutations |

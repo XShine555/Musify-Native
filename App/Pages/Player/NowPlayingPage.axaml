@@ -132,6 +132,9 @@
                                FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                     <ItemsControl ItemsSource="{Binding Queue.Items}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid Height="72" ColumnDefinitions="48,*" ColumnSpacing="8" Margin="0">

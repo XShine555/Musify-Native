@@ -112,51 +112,86 @@ namespace Musify.Native.Core.Pages.Library
             }).ToArray();
         }
 
-        public CollectionViewModel ProjectPlaylist(ObservableCollection<CollectionViewModel> current,
-            PlaylistSummary summary)
+        public CollectionViewModel[] ProjectPlaylists(ObservableCollection<CollectionViewModel> current,
+            IEnumerable<PlaylistSummary> summaries)
         {
-            var existing = current.FirstOrDefault(item => item.Playlist?.Id == summary.Playlist.Id);
+            var existingById = new Dictionary<Guid, CollectionViewModel>();
+            foreach (var item in current)
+            {
+                if (item.Playlist != null)
+                    existingById.TryAdd(item.Playlist.Id, item);
+            }
 
-            return existing?.Playlist != null && SamePlaylist(existing.Playlist, summary.Playlist) &&
-                existing.TrackCount == summary.TrackCount ? existing : CreatePlaylist(summary.Playlist, summary.TrackCount);
+            return summaries.Select(summary =>
+                existingById.TryGetValue(summary.Playlist.Id, out var existing)
+                && existing.Playlist != null
+                && SamePlaylist(existing.Playlist, summary.Playlist)
+                && existing.TrackCount == summary.TrackCount
+                    ? existing
+                    : CreatePlaylist(summary.Playlist, summary.TrackCount)).ToArray();
         }
 
-        public CollectionViewModel ProjectAlbum(ObservableCollection<CollectionViewModel> current, Album album)
+        public CollectionViewModel[] ProjectAlbums(ObservableCollection<CollectionViewModel> current,
+            IEnumerable<Album> albums)
         {
-            var existing = current.FirstOrDefault(item => item.Album?.Id == album.Id);
-            var artistName = _shell.ArtistForOwner(album.OwnerUserId) ?? string.Empty;
+            var existingById = new Dictionary<Guid, CollectionViewModel>();
+            foreach (var item in current)
+            {
+                if (item.Album != null)
+                    existingById.TryAdd(item.Album.Id, item);
+            }
 
-            return existing?.Album != null
-                && SameAlbum(existing.Album, album)
-                && existing.ArtistName == artistName
-                ? existing
-                : CreateAlbum(album);
+            return albums.Select(album =>
+            {
+                var artistName = _shell.ArtistForOwner(album.OwnerUserId) ?? string.Empty;
+
+                return existingById.TryGetValue(album.Id, out var existing)
+                    && existing.Album != null
+                    && SameAlbum(existing.Album, album)
+                    && existing.ArtistName == artistName
+                        ? existing
+                        : CreateAlbum(album);
+            }).ToArray();
         }
 
+        // Applies the minimal moves, replaces and adds that turn target into next. The counts of the items still
+        // ahead of the cursor tell whether an item can be moved up, so no index scans for items that are not there.
         public static void Reconcile<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+            where T : notnull
         {
+            var ahead = new Dictionary<T, int>();
+            foreach (var item in target)
+                ahead[item] = ahead.GetValueOrDefault(item) + 1;
+
             for (var index = 0; index < next.Count; index++)
             {
                 var item = next[index];
                 if (index < target.Count && EqualityComparer<T>.Default.Equals(target[index], item))
-                    continue;
-
-                var found = -1;
-                for (var candidate = index + 1; candidate < target.Count; candidate++)
                 {
-                    if (EqualityComparer<T>.Default.Equals(target[candidate], item))
-                    {
-                        found = candidate;
-                        break;
-                    }
+                    ahead[item]--;
+                    continue;
                 }
 
-                if (found >= 0)
+                if (ahead.GetValueOrDefault(item) > 0)
+                {
+                    var found = index + 1;
+                    while (!EqualityComparer<T>.Default.Equals(target[found], item))
+                        found++;
+
                     target.Move(found, index);
-                else if (index < target.Count)
+                    ahead[item]--;
+                    continue;
+                }
+
+                if (index < target.Count)
+                {
+                    ahead[target[index]]--;
                     target[index] = item;
+                }
                 else
+                {
                     target.Add(item);
+                }
             }
 
             while (target.Count > next.Count)

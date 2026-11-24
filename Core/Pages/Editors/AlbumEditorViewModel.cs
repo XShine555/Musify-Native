@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.Uploads;
@@ -9,6 +11,8 @@ namespace Musify.Native.Core.Pages.Editors
     public sealed partial class AlbumEditorViewModel : ObservableObject
     {
         readonly LibraryViewModel _library;
+
+        readonly HashSet<TrackViewModel> _observedTracks = [];
 
         string _title = string.Empty;
 
@@ -24,6 +28,8 @@ namespace Musify.Native.Core.Pages.Editors
 
         bool _isSaving;
 
+        bool _isChangingSelection;
+
         string _validationMessage = string.Empty;
 
         public AlbumEditorViewModel(LibraryViewModel library)
@@ -32,7 +38,18 @@ namespace Musify.Native.Core.Pages.Editors
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !_isSaving);
             MobileSubmitCommand = new AsyncRelayCommand(SubmitMobileStepAsync);
             MobileBackCommand = new RelayCommand(() => SetChoosingSongs(choosing: false));
+            _library.OwnedTracksChanged += RefreshSongLists;
+            RefreshSongLists();
         }
+
+        // Owned songs that are not added and match the search.
+        public ObservableCollection<TrackViewModel> AvailableSongs { get; } = [];
+
+        // Owned songs that are added to the album.
+        public ObservableCollection<TrackViewModel> AddedSongs { get; } = [];
+
+        // Owned songs that match the search, added or not.
+        public ObservableCollection<TrackViewModel> MatchingSongs { get; } = [];
 
         public IAsyncRelayCommand SaveCommand { get; }
 
@@ -64,7 +81,7 @@ namespace Musify.Native.Core.Pages.Editors
             set
             {
                 if (SetProperty(ref _songSearchText, value))
-                    ApplySongSearch();
+                    RefreshSongLists();
             }
         }
 
@@ -138,34 +155,78 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void ClearValidation() => ValidationMessage = string.Empty;
 
-        public void AddSong(TrackViewModel track)
-        {
-            track.IsAlbumTrackSelected = true;
-            OnPropertyChanged(nameof(SelectedSongsText));
-        }
+        public void AddSong(TrackViewModel track) => track.IsAlbumTrackSelected = true;
 
-        public void RemoveSong(TrackViewModel track)
-        {
-            track.IsAlbumTrackSelected = false;
-            OnPropertyChanged(nameof(SelectedSongsText));
-        }
+        public void RemoveSong(TrackViewModel track) => track.IsAlbumTrackSelected = false;
 
         public void ClearSongSelection()
         {
-            foreach (var track in _library.MyTracks)
-                track.IsAlbumTrackSelected = false;
-            OnPropertyChanged(nameof(SelectedSongsText));
+            // The lists are rebuilt once for the whole clear instead of once per song.
+            _isChangingSelection = true;
+            try
+            {
+                foreach (var track in _library.MyTracks)
+                    track.IsAlbumTrackSelected = false;
+            }
+            finally
+            {
+                _isChangingSelection = false;
+            }
+
+            RefreshSongLists();
         }
 
-        void ApplySongSearch()
+        void OnTrackPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
+            if (_isChangingSelection || eventArgs.PropertyName != nameof(TrackViewModel.IsAlbumTrackSelected))
+                return;
+
+            RefreshSongLists();
+        }
+
+        void ObserveOwnedTracks()
+        {
+            var owned = _library.MyTracks.ToHashSet();
+            foreach (var track in _observedTracks.Where(track => !owned.Contains(track)).ToArray())
+            {
+                track.PropertyChanged -= OnTrackPropertyChanged;
+                _observedTracks.Remove(track);
+            }
+
+            foreach (var track in owned)
+            {
+                if (_observedTracks.Add(track))
+                    track.PropertyChanged += OnTrackPropertyChanged;
+            }
+        }
+
+        void RefreshSongLists()
+        {
+            ObserveOwnedTracks();
+
             var query = SongSearchText.Trim();
+            var available = new List<TrackViewModel>();
+            var added = new List<TrackViewModel>();
+            var matching = new List<TrackViewModel>();
 
             foreach (var track in _library.MyTracks)
             {
-                track.IsFilteredOutOfAlbumSearch = !track.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    && !track.ArtistName.Contains(query, StringComparison.OrdinalIgnoreCase);
+                if (track.IsAlbumTrackSelected)
+                    added.Add(track);
+
+                if (!track.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    && !track.ArtistName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                matching.Add(track);
+                if (!track.IsAlbumTrackSelected)
+                    available.Add(track);
             }
+
+            LibraryProjection.Reconcile(AvailableSongs, available);
+            LibraryProjection.Reconcile(AddedSongs, added);
+            LibraryProjection.Reconcile(MatchingSongs, matching);
+            OnPropertyChanged(nameof(SelectedSongsText));
         }
 
         Task SubmitMobileStepAsync()

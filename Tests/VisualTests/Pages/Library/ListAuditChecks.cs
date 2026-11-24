@@ -11,6 +11,7 @@ using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Collections;
@@ -91,7 +92,7 @@ namespace Musify.Native.VisualTests.Pages.Library
 
             var page = Page<MusicPage>(view);
             var items = page.FindControl<ItemsControl>("DesktopTracks")!;
-            var scroll = page.FindControl<ScrollViewer>("DesktopTracksScroll")!;
+            var scroll = page.FindControl<ScrollViewer>("DesktopMusicScroll")!;
             Require(items.GetVisualDescendants().OfType<Grid>().Count(grid => grid.Name == "MusicTrackSummary") < 50,
                 "Desktop Music virtualizes the first page");
             Grid[] RealizedRows() => items.GetVisualDescendants().OfType<Grid>()
@@ -105,9 +106,16 @@ namespace Musify.Native.VisualTests.Pages.Library
                     $"Music did not materialize the long row at offset {scroll.Offset.Y}. Visible rows: "
                     + string.Join(", ", rows.Select(row => ((TrackViewModel)row.DataContext!).Title)));
             Require(expandedRow.Bounds.Height > 88, "Desktop music rows grow to show wrapped genre chips");
-            scroll.Offset = new Vector(0, Math.Max(0, expandedRow.Bounds.Height - scroll.Viewport.Height / 2));
+            // The page scrolls as a whole, so the row starts below the page header and the filters.
+            var expandedTop = expandedRow.TranslatePoint(default, scroll)!.Value.Y + scroll.Offset.Y;
+            scroll.Offset = new Vector(
+                0,
+                Math.Max(0, expandedTop + expandedRow.Bounds.Height - scroll.Viewport.Height / 2));
             Pump(window);
             rows = RealizedRows();
+
+            // Scrolling can recycle the row's container, so the expanded row is found again by its track.
+            expandedRow = rows.Single(row => ((TrackViewModel)row.DataContext!).Title == longTrack.Title);
             var nextRow = rows.First(row =>
                 row.TranslatePoint(default, window)!.Value.Y > expandedRow.TranslatePoint(default, window)!.Value.Y);
             Require(nextRow.TranslatePoint(default, window)!.Value.Y
@@ -167,17 +175,20 @@ namespace Musify.Native.VisualTests.Pages.Library
             var view = new MainView(fixture.Composition);
             var window = Show(view, 390, 520);
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
-            AddTracks(fixture.ViewModel.Library.FavoriteTracks, 80, "Compact favorite stress");
             VisualHarness.Navigate(view, 390, "Favorites");
+            Pump(window);
+
+            // The favorites view refreshes once per library snapshot, so the stress rows go straight to the view.
+            AddTracks(fixture.ViewModel.Favorites.DisplayedTracks, 80, "Compact favorite stress");
             Pump(window);
 
             var page = Page<FavoritesPage>(view);
             var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
-            var lastRow = page.FindControl<ItemsControl>("MobileTracks")!.GetVisualDescendants().OfType<Grid>()
-                .Where(grid => grid.DataContext is TrackViewModel)
-                .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
-                .Last();
-            VerifyLastRowReachable(window, scroll, lastRow);
+            var tracks = page.FindControl<ItemsControl>("MobileTracks")!;
+            var lastTrack = fixture.ViewModel.Favorites.DisplayedTracks[^1];
+            // The row and its inner layout share the track as data context; the first match is the outer row.
+            VerifyLastRowReachable(window, scroll, () => tracks.GetVisualDescendants().OfType<Grid>()
+                .First(grid => grid.IsEffectivelyVisible && ReferenceEquals(grid.DataContext, lastTrack)));
             Close(window, view);
         }
 
@@ -191,19 +202,24 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Navigate(view, width, "Library");
             fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection != null);
-            AddTracks(fixture.ViewModel.Library.SelectedCollection!.Tracks, 100, "Collection stress");
             Pump(window);
 
             var page = Page<CollectionDetailPage>(view);
             var scroll = page.FindControl<ScrollViewer>("CollectionScroll")!;
-            var rows = page.FindControl<ItemsControl>("TrackList")!.GetVisualDescendants().OfType<Grid>()
-                .Where(grid => grid.Classes.Contains("collection-row"))
-                .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
-                .ToArray();
-            Require(rows.Length >= 100, "Collection detail contains the full long track list");
+            var trackList = page.FindControl<ItemsControl>("TrackList")!;
+            var detail = (CollectionDetailViewModel)page.DataContext!;
+
+            // The detail view refreshes once per collection load, so the stress rows go straight to the view.
+            AddTracks(detail.DisplayedTracks, 100, "Collection stress");
+            Pump(window);
             Require(scroll.Viewport.Height > 0,
                 $"Collection page retains a usable viewport at {width}x{height} with the player visible");
-            VerifyLastRowReachable(window, scroll, rows[^1]);
+
+            var lastTrack = detail.DisplayedTracks[^1];
+            VerifyLastRowReachable(window, scroll, () => trackList.GetVisualDescendants().OfType<Grid>()
+                .Single(grid => grid.Classes.Contains("collection-row")
+                                && grid.IsEffectivelyVisible
+                                && ReferenceEquals(grid.DataContext, lastTrack)));
             Close(window, view);
         }
 
@@ -418,9 +434,14 @@ namespace Musify.Native.VisualTests.Pages.Library
                 target.Add(CreateTrack($"{prefix} {index + 1}", ["Pop"]));
         }
 
-        static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow)
+        static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow) =>
+            VerifyLastRowReachable(window, scroll, () => lastRow);
+
+        // A virtualized list only realizes its last row after scrolling, so the row is looked up afterwards.
+        static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Func<Control> findLastRow)
         {
             ScrollToEnd(window, scroll);
+            var lastRow = findLastRow();
 
             var bottom = lastRow.TranslatePoint(new Point(0, lastRow.Bounds.Height), scroll)!.Value.Y;
             Require(bottom <= scroll.Viewport.Height + 2 && bottom > 0,

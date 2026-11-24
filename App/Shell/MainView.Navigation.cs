@@ -45,7 +45,14 @@ namespace Musify.Native.Shell
                 backgroundView.AttachBackgroundTasks(_viewModel.Background);
         }
 
-        void RequestNavigation(NativeRoute route) => _navigation.Navigate(route, recordHistory: true);
+        void RequestNavigation(NativeRoute route)
+        {
+            // Selecting the page that is already loaded would only reload it.
+            if (route == _navigation.CurrentRoute && route != NativeRoute.Account)
+                return;
+
+            _navigation.Navigate(route, recordHistory: true);
+        }
 
         void OnNavigationRequested(NativeRoute route)
         {

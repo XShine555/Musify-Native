@@ -217,7 +217,8 @@ namespace Musify.Native.Core.Tests.Library
                 new ImmediateUiDispatcher(),
                 navigation,
                 new InertLibraryPlayback(),
-                shell);
+                shell,
+                TimeProvider.System);
 
             library.Editor.BeginPlaylistCreation();
             library.Editor.Playlist.Name = created.Name;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Platforms.Desktop;
 
@@ -27,7 +28,7 @@ namespace Musify.Native.AudioBenchmarks
         public VlcMediaPlayback Playback { get; }
 
         public static async Task<PlaybackProbe> CreateAsync()
-            => await Dispatcher.UIThread.InvokeAsync(() => new PlaybackProbe(new VlcMediaPlayback()));
+            => await Dispatcher.UIThread.InvokeAsync(() => new PlaybackProbe(new VlcMediaPlayback(NullLogger<VlcMediaPlayback>.Instance)));
 
         public async Task DisposeAsync()
             => await Dispatcher.UIThread.InvokeAsync(Playback.Dispose);

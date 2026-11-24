@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Background;
@@ -22,6 +23,7 @@ namespace Musify.Native.Core.Tests.Support
         public MusifyTestComposition(IMusifyApi api, IMediaPlayback playback, IAuthenticationSession authentication,
             IRemoteQueue remoteQueue, IUiDispatcher dispatcher, INavigationService navigation)
         {
+            Time = TestClock.Create();
             _session = new SessionState(authentication);
             _library = new LibraryStore(api, _session, NullLogger<LibraryStore>.Instance);
             _background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
@@ -30,8 +32,10 @@ namespace Musify.Native.Core.Tests.Support
                 new PlaylistLibraryService(api, _session, _library),
                 new AlbumLibraryService(api, _session, _library), remoteQueue, dispatcher, navigation,
                 _background,
-                TestClock.Create(), NullLogger<MusifyViewModel>.Instance, NullLogger<PlaybackCoordinator>.Instance);
+                Time, NullLogger<MusifyViewModel>.Instance, NullLogger<PlaybackCoordinator>.Instance);
         }
+
+        public FakeTimeProvider Time { get; }
 
         public MusifyViewModel ViewModel { get; }
 

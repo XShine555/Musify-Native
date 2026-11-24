@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -52,11 +53,46 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
 
             host.Detail.SearchText = "  BETA ";
+            host.Host.Time.Advance(SearchDebouncer.SearchDelay);
             Assert.Equal(new[] { "Beta" }, host.Detail.DisplayedTracks.Select(track => track.Title).ToArray());
             Assert.Equal(1, host.Detail.DisplayedTracks[0].RowNumber);
 
             host.Detail.SearchText = "   ";
+            host.Host.Time.Advance(SearchDebouncer.SearchDelay);
             Assert.Equal(2, host.Detail.DisplayedTracks.Count);
+        }
+
+        [Fact]
+        public async Task SearchWaitsForTypingToPauseAndRefreshesOnce()
+        {
+            await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
+            var changes = 0;
+            host.Detail.DisplayedTracks.CollectionChanged += (_, _) => changes++;
+
+            host.Detail.SearchText = "b";
+            host.Host.Time.Advance(SearchDebouncer.SearchDelay - TimeSpan.FromMilliseconds(1));
+            host.Detail.SearchText = "be";
+            host.Host.Time.Advance(SearchDebouncer.SearchDelay - TimeSpan.FromMilliseconds(1));
+
+            Assert.Equal(2, host.Detail.DisplayedTracks.Count);
+            Assert.Equal(0, changes);
+
+            host.Host.Time.Advance(TimeSpan.FromMilliseconds(1));
+
+            Assert.Equal(new[] { "Beta" }, host.Detail.DisplayedTracks.Select(track => track.Title).ToArray());
+            Assert.Equal(2, changes);
+        }
+
+        [Fact]
+        public async Task SearchKeepsTheRowsThatStillMatchInPlace()
+        {
+            await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
+            var beta = host.Detail.DisplayedTracks[1];
+
+            host.Detail.SearchText = "beta";
+            host.Host.Time.Advance(SearchDebouncer.SearchDelay);
+
+            Assert.Same(beta, Assert.Single(host.Detail.DisplayedTracks));
         }
 
         [Fact]

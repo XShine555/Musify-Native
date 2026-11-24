@@ -18,8 +18,6 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly Func<bool> _isLoading;
 
-        readonly Func<IEnumerable<TrackViewModel>> _ownedTracks;
-
         readonly Action<CollectionViewModel?> _selectCollection;
 
         readonly Func<CollectionViewModel, bool> _canEditPlaylist;
@@ -31,7 +29,7 @@ namespace Musify.Native.Core.Pages.Library
         NativeRoute _returnRoute = NativeRoute.Library;
 
         public LibraryEditorViewModel(INavigationService navigation, Func<bool> isLoading,
-            Func<IEnumerable<TrackViewModel>> ownedTracks, Action<CollectionViewModel?> selectCollection,
+            Action<CollectionViewModel?> selectCollection,
             Func<CollectionViewModel, bool> canEditPlaylist, SessionState session, Action resetAlbumCreation,
             Action albumCreationBlockChanged, PlaylistEditorViewModel playlist, AlbumEditorViewModel album,
             TrackEditorViewModel track)
@@ -41,7 +39,6 @@ namespace Musify.Native.Core.Pages.Library
             Track = track;
             _navigation = navigation;
             _isLoading = isLoading;
-            _ownedTracks = ownedTracks;
             _selectCollection = selectCollection;
             _canEditPlaylist = canEditPlaylist;
             _resetAlbumCreation = resetAlbumCreation;
@@ -140,8 +137,7 @@ namespace Musify.Native.Core.Pages.Library
             _resetAlbumCreation();
             _albumCreationBlockChanged();
 
-            foreach (var track in _ownedTracks())
-                track.IsAlbumTrackSelected = false;
+            Album.ClearSongSelection();
 
             _returnRoute = NativeRoute.Albums;
             _navigation.Navigate(NativeRoute.AlbumEditor, recordHistory: true);
@@ -161,8 +157,7 @@ namespace Musify.Native.Core.Pages.Library
             Playlist.ResetForCreation();
             Album.ResetForCreation();
 
-            foreach (var track in _ownedTracks())
-                track.IsAlbumTrackSelected = false;
+            Album.ClearSongSelection();
         }
 
         public void FinishAlbumCreation() => Album.ResetForCreation();

@@ -1,6 +1,7 @@
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Favorites;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Favorites
@@ -26,12 +27,15 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
             var favorites = host.ViewModel.Favorites;
 
             favorites.SearchText = "  ALPHA  ";
+            host.Time.Advance(SearchDebouncer.SearchDelay);
             Assert.Equal(new[] { "Alpha Song" }, favorites.DisplayedTracks.Select(track => track.Title).ToArray());
 
             favorites.SearchText = "artist";
+            host.Time.Advance(SearchDebouncer.SearchDelay);
             Assert.Equal(3, favorites.DisplayedTracks.Count);
 
             favorites.SearchText = "no such song";
+            host.Time.Advance(SearchDebouncer.SearchDelay);
             Assert.Empty(favorites.DisplayedTracks);
         }
 
@@ -42,6 +46,7 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
             var favorites = host.ViewModel.Favorites;
 
             favorites.SearchText = "gamma";
+            host.Time.Advance(SearchDebouncer.SearchDelay);
 
             var only = Assert.Single(favorites.DisplayedTracks);
             Assert.Equal(1, only.RowNumber);
@@ -53,8 +58,10 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
             await using var host = await CreateHostAsync();
             var favorites = host.ViewModel.Favorites;
             favorites.SearchText = "beta";
+            host.Time.Advance(SearchDebouncer.SearchDelay);
 
             favorites.SearchText = null!;
+            host.Time.Advance(SearchDebouncer.SearchDelay);
 
             Assert.Equal(3, favorites.DisplayedTracks.Count);
             Assert.Equal(string.Empty, favorites.SearchText);
@@ -71,6 +78,29 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
 
             Assert.Equal(4, favorites.DisplayedTracks.Count);
             Assert.Equal(4, favorites.DisplayedTracks[3].RowNumber);
+        }
+
+        [Fact]
+        public async Task ReloadRefreshesTheListOnceWhateverTheNumberOfChanges()
+        {
+            await using var host = await CreateHostAsync();
+            var favorites = host.ViewModel.Favorites;
+            var changes = 0;
+            favorites.DisplayedTracks.CollectionChanged += (_, _) => changes++;
+            host.Server.Likes.Clear();
+            host.Server.Likes.AddRange([
+                LibrarySeed.Track(7, "Epsilon", status: TrackAudioStatus.Completed),
+                LibrarySeed.Track(8, "Zeta", status: TrackAudioStatus.Completed),
+                LibrarySeed.Track(1, "Alpha Song", status: TrackAudioStatus.Completed),
+            ]);
+
+            await host.InitializeAsync();
+
+            Assert.Equal(
+                new[] { "Epsilon", "Zeta", "Alpha Song" },
+                favorites.DisplayedTracks.Select(track => track.Title).ToArray());
+            Assert.Equal(new[] { 1, 2, 3 }, favorites.DisplayedTracks.Select(track => track.RowNumber).ToArray());
+            Assert.True(changes <= 3);
         }
 
         [Fact]

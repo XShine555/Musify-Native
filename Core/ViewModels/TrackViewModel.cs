@@ -19,9 +19,6 @@ namespace Musify.Native.Core.ViewModels
         bool _isAlbumTrackSelected;
 
         [ObservableProperty]
-        bool _isFilteredOutOfAlbumSearch;
-
-        [ObservableProperty]
         int _rowNumber;
 
         public TrackViewModel(Track track, ITrackActions actions, TrackRowOptions options)

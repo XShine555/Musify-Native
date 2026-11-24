@@ -8,6 +8,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Services;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
 
@@ -22,6 +23,12 @@ namespace Musify.Native.Pages.Editors
         readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
 
         bool _detached;
+
+        // Rows are prepared after every layout pass of the window, so they are only walked again after a row was
+        // created or a draft changed its status.
+        bool _isRowsStale = true;
+
+        int _preparedRowsSignature;
 
         CancellationTokenSource? _filePickerCancellation;
 
@@ -41,7 +48,8 @@ namespace Musify.Native.Pages.Editors
             UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
             RemoveConfirmation.ConfirmCommand = new RelayCommand(OnRemoveConfirmed);
             DataContextChanged += (_, _) => AttachViewModel();
-            DraftItems.LayoutUpdated += (_, _) => PrepareRows();
+            DraftItems.ContainerPrepared += (_, _) => _isRowsStale = true;
+            DraftItems.LayoutUpdated += (_, _) => PrepareChangedRows();
 
             EditorGenres.SelectionChanged += (_, _) =>
             {
@@ -74,6 +82,8 @@ namespace Musify.Native.Pages.Editors
             if (viewModel == null)
                 return;
 
+            _isRowsStale = true;
+
             viewModel.Batch.PropertyChanged += (_, _) => EditorVisibilityChanged?.Invoke();
             viewModel.Editor.Closed += OnEditorClosed;
             EditorVisibilityChanged?.Invoke();
@@ -97,6 +107,33 @@ namespace Musify.Native.Pages.Editors
                 await viewModel.Library.LoadAvailableGenresAsync(cancellationToken);
 
             PrepareRows();
+        }
+
+        void PrepareChangedRows()
+        {
+            var viewModel = ViewModel;
+            if (viewModel == null)
+                return;
+
+            var signature = GetRowsSignature(viewModel);
+            if (!_isRowsStale && signature == _preparedRowsSignature)
+                return;
+
+            PrepareRows();
+            _isRowsStale = false;
+            _preparedRowsSignature = signature;
+        }
+
+        static int GetRowsSignature(UploadViewModel viewModel)
+        {
+            var signature = new HashCode();
+            foreach (var draft in viewModel.Batch.Drafts)
+            {
+                signature.Add(draft.Stage);
+                signature.Add(draft.IsReady);
+            }
+
+            return signature.ToHashCode();
         }
 
         void PrepareRows()
@@ -198,8 +235,7 @@ namespace Musify.Native.Pages.Editors
                 if (asset == null || _detached || pickerCancellation.IsCancellationRequested)
                     return;
 
-                await using var stream = await asset.OpenRead();
-                var bitmap = new Bitmap(stream);
+                var bitmap = await CoverPreviewLoader.LoadAsync(asset, pickerCancellation.Token);
 
                 if (_detached || pickerCancellation.IsCancellationRequested)
                 {

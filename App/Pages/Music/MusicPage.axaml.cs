@@ -40,7 +40,7 @@ namespace Musify.Native.Pages.Music
         public MusicPage()
         {
             InitializeComponent();
-            DesktopTracksScroll.ScrollChanged += OnTracksScrollChanged;
+            DesktopMusicScroll.ScrollChanged += OnTracksScrollChanged;
             MobileTracksScroll.ScrollChanged += OnTracksScrollChanged;
             GenreFilter.AddHandler(KeyDownEvent, OnFilterArrowKey, RoutingStrategies.Tunnel);
             StatusFilter.AddHandler(KeyDownEvent, OnFilterArrowKey, RoutingStrategies.Tunnel);
@@ -79,7 +79,7 @@ namespace Musify.Native.Pages.Music
 
         void OnTracksScrollChanged(object? sender, ScrollChangedEventArgs eventArgs)
         {
-            if (ReferenceEquals(sender, DesktopTracksScroll) && _inlineEditorToReveal != null)
+            if (ReferenceEquals(sender, DesktopMusicScroll) && _inlineEditorToReveal != null)
                 RevealInlineEditor();
 
             if (sender is ScrollViewer scroll && scroll.IsEffectivelyVisible && scroll.Viewport.Height > 0
@@ -158,10 +158,10 @@ namespace Musify.Native.Pages.Music
                 return;
             }
 
-            if (host.Bounds.Height <= 0 || host.TranslatePoint(default, DesktopTracksScroll) is not Point position)
+            if (host.Bounds.Height <= 0 || host.TranslatePoint(default, DesktopMusicScroll) is not Point position)
                 return;
 
-            var availableTop = Math.Max(0, DesktopTracksScroll.Viewport.Height - host.Bounds.Height);
+            var availableTop = Math.Max(0, DesktopMusicScroll.Viewport.Height - host.Bounds.Height);
             var adjustment = position.Y - Math.Clamp(position.Y, 0, availableTop);
             if (Math.Abs(adjustment) <= 1)
             {
@@ -170,7 +170,7 @@ namespace Musify.Native.Pages.Music
             }
 
             // Virtualization can revise the extent after a row grows, so recheck on ScrollChanged.
-            DesktopTracksScroll.Offset += new Vector(0, adjustment);
+            DesktopMusicScroll.Offset += new Vector(0, adjustment);
         }
 
         void ApplyInlineTableLayout(TrackEditorPage editor, Grid row)
@@ -224,7 +224,7 @@ namespace Musify.Native.Pages.Music
                 || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedGenre)
                 || eventArgs.PropertyName == nameof(MusicLibraryViewModel.SelectedStatus))
             {
-                DesktopTracksScroll.Offset = default;
+                DesktopMusicScroll.Offset = default;
                 MobileTracksScroll.Offset = default;
             }
 

@@ -7,14 +7,56 @@ namespace Musify.Native.Pages.Home
 {
     public partial class HomePage : View<HomeViewModel>
     {
+        // Layout runs after every layout pass of the window, so each shelf is only walked again after its width or
+        // its containers changed. The flags stay set until the shelf could be measured.
+        bool _isRecentStale = true;
+
+        bool _isMixStale = true;
+
+        bool _isPlaylistStale = true;
+
         public HomePage()
         {
             InitializeComponent();
-            SizeChanged += (_, eventArgs) => UpdateLayoutForWidth(eventArgs.NewSize.Width);
-            RecentItems.LayoutUpdated += (_, _) => UpdateRecentLayout();
-            MixItems.LayoutUpdated += (_, _) => UpdateCollectionLayout(MixItems, isMix: true);
-            PlaylistItems.LayoutUpdated += (_, _) => UpdateCollectionLayout(PlaylistItems, isMix: false);
-            AttachedToVisualTree += (_, _) => UpdateLayoutForWidth(Bounds.Width);
+            SizeChanged += (_, eventArgs) =>
+            {
+                MarkShelvesStale();
+                UpdateLayoutForWidth(eventArgs.NewSize.Width);
+            };
+
+            RecentItems.ContainerPrepared += (_, _) => _isRecentStale = true;
+            MixItems.ContainerPrepared += (_, _) => _isMixStale = true;
+            PlaylistItems.ContainerPrepared += (_, _) => _isPlaylistStale = true;
+            RecentItems.LayoutUpdated += (_, _) =>
+            {
+                if (_isRecentStale)
+                    _isRecentStale = !UpdateRecentLayout();
+            };
+
+            MixItems.LayoutUpdated += (_, _) =>
+            {
+                if (_isMixStale)
+                    _isMixStale = !UpdateCollectionLayout(MixItems, isMix: true);
+            };
+
+            PlaylistItems.LayoutUpdated += (_, _) =>
+            {
+                if (_isPlaylistStale)
+                    _isPlaylistStale = !UpdateCollectionLayout(PlaylistItems, isMix: false);
+            };
+
+            AttachedToVisualTree += (_, _) =>
+            {
+                MarkShelvesStale();
+                UpdateLayoutForWidth(Bounds.Width);
+            };
+        }
+
+        void MarkShelvesStale()
+        {
+            _isRecentStale = true;
+            _isMixStale = true;
+            _isPlaylistStale = true;
         }
 
         void UpdateLayoutForWidth(double width)
@@ -41,10 +83,10 @@ namespace Musify.Native.Pages.Home
             UpdateRecentLayout();
         }
 
-        void UpdateRecentLayout()
+        bool UpdateRecentLayout()
         {
-            if (RecentItems.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
-                return;
+            if (RecentItems.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0 || !RecentItems.IsEffectivelyVisible)
+                return false;
 
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
                 ?? Bounds.Width;
@@ -72,12 +114,14 @@ namespace Musify.Native.Pages.Home
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("recent-cover")))
                 cover.Width = cover.Height = responsive ? 48 : 64;
+
+            return true;
         }
 
-        void UpdateCollectionLayout(ItemsControl items, bool isMix)
+        bool UpdateCollectionLayout(ItemsControl items, bool isMix)
         {
-            if (items.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0)
-                return;
+            if (items.ItemsPanelRoot is not WrapPanel panel || Bounds.Width <= 0 || !items.IsEffectivelyVisible)
+                return false;
 
             var width = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width;
             var available = Math.Max(0, Bounds.Width - PageContent.Margin.Left - PageContent.Margin.Right);
@@ -108,6 +152,8 @@ namespace Musify.Native.Pages.Home
                 foreach (var artwork in cover.GetVisualDescendants().OfType<Musify.Native.Shared.Components.ArtworkImage>())
                     artwork.Width = artwork.Height = cover.Width;
             }
+
+            return true;
         }
     }
 }

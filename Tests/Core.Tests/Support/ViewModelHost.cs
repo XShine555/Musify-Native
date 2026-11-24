@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
@@ -44,6 +45,8 @@ namespace Musify.Native.Core.Tests.Support
         public NavigationService Navigation { get; }
 
         public MusifyTestComposition Composition { get; }
+
+        public FakeTimeProvider Time => Composition.Time;
 
         public MusifyViewModel ViewModel => Composition.ViewModel;
 

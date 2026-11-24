@@ -5,6 +5,7 @@ using Avalonia.Media.Imaging;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Services;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
 
@@ -143,8 +144,7 @@ namespace Musify.Native.Pages.Editors
                     pickerCancellation.Token);
                 if (selectedAsset != null && !pickerCancellation.IsCancellationRequested)
                 {
-                    await using var stream = await selectedAsset.OpenRead();
-                    var preview = new Bitmap(stream);
+                    var preview = await CoverPreviewLoader.LoadAsync(selectedAsset, pickerCancellation.Token);
 
                     if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
                     {

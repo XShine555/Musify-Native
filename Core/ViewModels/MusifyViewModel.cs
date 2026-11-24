@@ -120,7 +120,8 @@ namespace Musify.Native.Core.ViewModels
                 _uiDispatcher,
                 _navigation,
                 this,
-                this);
+                this,
+                timeProvider);
             Favorites = new FavoritesViewModel(Library);
             Music = new MusicLibraryViewModel(Library, _api.Tracks, _session, _background, this, timeProvider);
             Albums = new AlbumsViewModel(Library);

@@ -6,6 +6,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Services;
 using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Editors
@@ -117,8 +118,7 @@ namespace Musify.Native.Pages.Editors
                     && !pickerCancellation.IsCancellationRequested
                     && TopLevel.GetTopLevel(this) != null)
                 {
-                    await using var stream = await selectedAsset.OpenRead();
-                    var preview = new Bitmap(stream);
+                    var preview = await CoverPreviewLoader.LoadAsync(selectedAsset, pickerCancellation.Token);
 
                     if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
                     {

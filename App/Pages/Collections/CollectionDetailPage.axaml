@@ -198,6 +198,9 @@
                     </Grid>
                     <ScrollViewer x:Name="TracksScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
                         <ItemsControl x:Name="TrackList" ItemsSource="{Binding DisplayedTracks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TrackViewModel">
                                     <components:SongTableRow behaviors:ViewPortClasses.IsTracked="True" RemoveCommand="{Binding #DetailPage.DataContext.Library.RemoveTrackFromSelectedPlaylistCommand}"
@@ -220,6 +223,9 @@
             </Border>
             <Expander x:Name="AddSongsPanel" Classes="collection-add-songs" Grid.Row="3" Header="{x:Static uitext:UiText.AddSongs}" IsVisible="False" HorizontalAlignment="Stretch">
                 <ItemsControl ItemsSource="{Binding ExploreTracks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Grid ColumnDefinitions="*,Auto" Margin="0,8">
                             <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
