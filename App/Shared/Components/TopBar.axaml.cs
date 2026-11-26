@@ -115,7 +115,8 @@ namespace Musify.Native.Shared.Components
                 : 0;
             var greetingWidth = Math.Min(
                 350,
-                Math.Max(headingWidth, MeasureNaturalTextWidth(SubtitleText)) + GreetingPanel.Margin.Left);
+                Math.Max(headingWidth, SubtitleText.IsVisible ? MeasureNaturalTextWidth(SubtitleText) : 0)
+                    + GreetingPanel.Margin.Left);
             var available = TopBarGrid.Bounds.Width - 160 - ActionsPanel.Bounds.Width - TopBarGrid.ColumnSpacing * 3;
             var searchWidth = Math.Clamp(available - greetingWidth, 140, 350);
 
@@ -142,7 +143,7 @@ namespace Musify.Native.Shared.Components
         public void SetPage(NativeRoute page)
         {
             _page = page;
-            SubtitleText.Text = GetSubtitle(page, ViewModel != null && ViewModel.IsSignedIn);
+            SubtitleText.Text = GetSubtitle(page);
         }
 
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -218,14 +219,14 @@ namespace Musify.Native.Shared.Components
 
         void UpdateGreeting(bool isSignedIn)
         {
+            // A guest has no name to greet, so the whole greeting is hidden instead of leaving the subtitle alone.
             GreetingHeading.IsVisible = isSignedIn;
-            HeadingPlaceholder.IsVisible = !isSignedIn;
-            SubtitleText.Text = GetSubtitle(_page, isSignedIn);
+            SubtitleText.IsVisible = isSignedIn;
+            SubtitleText.Text = GetSubtitle(_page);
         }
 
-        static string GetSubtitle(NativeRoute page, bool isSignedIn) => page switch
+        static string GetSubtitle(NativeRoute page) => page switch
         {
-            NativeRoute.Home when !isSignedIn => UiText.HomeSignedOutSubtitle,
             NativeRoute.Home => UiText.YourSoundtrackStartsHere,
             NativeRoute.Explore => UiText.ExploreSubtitle,
             NativeRoute.Search => UiText.SearchSubtitle,

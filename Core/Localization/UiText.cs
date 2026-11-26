@@ -468,8 +468,6 @@ namespace Musify.Native.Core.Localization
 
         public const string ChooseSupportedFileWithReadableContent = "Choose a supported file with readable content.";
 
-        public const string HomeSignedOutSubtitle = "Explore new music and find your next favorites.";
-
         public const string ExploreSubtitle = "Explore new sounds and find your next favorite song.";
 
         public const string Loading = "Loading…";
