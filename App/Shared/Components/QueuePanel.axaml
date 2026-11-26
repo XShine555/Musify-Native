@@ -14,9 +14,9 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
             <Setter Property="CornerRadius" Value="0" />
         </Style>
-        <Style Selector="Control.queue-desktop-only.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Control.queue-mobile-only"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Control.queue-mobile-only.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector=":is(Control).queue-desktop-only.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector=":is(Control).queue-mobile-only"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector=":is(Control).queue-mobile-only.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Grid.queue-up-next-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
         <Style Selector="Grid.queue-up-next-header.viewport-compact"><Setter Property="Margin" Value="0,24,0,8" /></Style>
         <Style Selector="TextBlock.queue-up-next-label"><Setter Property="FontSize" Value="12" /></Style>
@@ -27,7 +27,7 @@
             CornerRadius="{DynamicResource Musify.Radius.ShellQueue}"
             ClipToBounds="True" behaviors:ViewPortClasses.IsTracked="True">
         <DockPanel>
-            <Grid x:Name="DesktopHeader" Classes="queue-desktop-only" DockPanel.Dock="Top" ColumnDefinitions="*,40" Margin="0,0,0,8"
+            <Grid x:Name="DesktopHeader" Classes="queue-desktop-only" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8"
                   behaviors:ViewPortClasses.IsTracked="True">
                 <TextBlock Text="{x:Static uitext:UiText.NOWPLAYING}" FontSize="14" FontWeight="Medium"
                            VerticalAlignment="Center" />
@@ -46,7 +46,7 @@
                     <components:ArtworkImage Cover="{Binding Player.CurrentTrack.Cover}"
                                                Width="247" Height="247" />
                 </Border>
-                <Grid ColumnDefinitions="*,32" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel VerticalAlignment="Center" Spacing="4">
                         <TextBlock Text="{Binding Player.CurrentTrack.Title}" FontSize="18" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
@@ -118,7 +118,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
-                            <Grid ColumnDefinitions="*,32" ColumnSpacing="8" Margin="0,0,0,12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,12">
                                 <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">
                                     <Grid ColumnDefinitions="46,*" ColumnSpacing="10">
                                         <Border Width="46" Height="46" CornerRadius="8" ClipToBounds="True"

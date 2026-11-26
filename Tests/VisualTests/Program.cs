@@ -92,6 +92,12 @@ namespace Musify.Native.VisualTests
                 return 0;
             }
 
+            if (args.Length >= 2 && args[1] == "queue")
+            {
+                QueueChecks.Run(outputDirectory);
+                return 0;
+            }
+
             if (args.Length >= 2 && args[1] == "pages")
             {
                 PageInteractionChecks.Run(outputDirectory);
@@ -196,6 +202,7 @@ namespace Musify.Native.VisualTests
                 RouteCaptureChecks.CaptureFilledRoutes(width, outputDirectory);
             }
 
+            QueueChecks.Run(outputDirectory);
             Console.WriteLine($"Rendered Native parity captures to {outputDirectory}");
             return 0;
         }
