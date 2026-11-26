@@ -163,7 +163,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var album = new Album(Guid.NewGuid(), title, null, null, "layout-sample", 0,
                 null, null, null, now, now, Array.Empty<Guid>());
             return new CollectionViewModel(title, null, 0, new InertViewModelActions(),
-                album: album, artistName: artist, playlist: null, mix: null, coverUrl: null);
+                album: album, artistName: artist, playlist: null, mix: null, cover: null);
         }
 
         static T Page<T>(MainView view) where T : Control =>

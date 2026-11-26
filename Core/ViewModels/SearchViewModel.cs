@@ -85,13 +85,13 @@ namespace Musify.Native.Core.ViewModels
 
         public event EventHandler<UserProfileRequestEventArgs>? UserProfileRequested;
 
-        public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> Tracks { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> Albums { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> Albums { get; } = [];
 
-        public ObservableCollection<UserSummary> Users { get; } = [];
+        public BatchedObservableCollection<UserSummary> Users { get; } = [];
 
-        public ObservableCollection<PopulatedGenre> Genres { get; } = [];
+        public BatchedObservableCollection<PopulatedGenre> Genres { get; } = [];
 
         public bool HasTracks => Tracks.Count > 0;
 
@@ -229,10 +229,10 @@ namespace Musify.Native.Core.ViewModels
                 TrackResultCount = tracksPage.TotalItemCount;
                 AlbumResultCount = albumsPage.TotalItemCount;
                 UserResultCount = usersPage.TotalItemCount;
-                Tracks.Replace(tracksPage.Items.Select(_createTrack));
+                Tracks.ReplaceAll(tracksPage.Items.Select(_createTrack));
                 OnPropertyChanged(nameof(HasTracks));
-                Albums.Replace(albumsPage.Items.Select(_createAlbum));
-                Users.Replace(usersPage.Items);
+                Albums.ReplaceAll(albumsPage.Items.Select(_createAlbum));
+                Users.ReplaceAll(usersPage.Items);
 
                 _trackPage = tracksPage.PageNumber;
                 _albumPage = albumsPage.PageNumber;
@@ -253,7 +253,7 @@ namespace Musify.Native.Core.ViewModels
             await RunAsync(async token =>
             {
                 var genres = await _api.Tracks.GetPopulatedGenresAsync(token);
-                Genres.Replace(genres);
+                Genres.ReplaceAll(genres);
             }, cancellationToken);
         }
 
@@ -281,7 +281,7 @@ namespace Musify.Native.Core.ViewModels
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Tracks.Append(page.Items.Select(_createTrack));
+            Tracks.AppendRange(page.Items.Select(_createTrack));
             OnPropertyChanged(nameof(HasTracks));
 
             _trackPage = page.PageNumber;
@@ -296,7 +296,7 @@ namespace Musify.Native.Core.ViewModels
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Albums.Append(page.Items.Select(_createAlbum));
+            Albums.AppendRange(page.Items.Select(_createAlbum));
 
             _albumPage = page.PageNumber;
             HasMoreAlbums = page.HasNextPage;
@@ -310,7 +310,7 @@ namespace Musify.Native.Core.ViewModels
             if (generation != Volatile.Read(ref _searchGeneration) || !IsSearchContextCurrent)
                 return;
 
-            Users.Append(page.Items);
+            Users.AppendRange(page.Items);
 
             _userPage = page.PageNumber;
             HasMoreUsers = page.HasNextPage;

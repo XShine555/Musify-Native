@@ -122,7 +122,7 @@
                                 <Grid Classes="recent-identity" ColumnDefinitions="64,*" ColumnSpacing="12">
                                     <Border Classes="recent-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Address="{Binding CoverUrl}" />
+                                        <components:ArtworkImage Cover="{Binding Cover}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" />
@@ -150,7 +150,7 @@
                                 <StackPanel Spacing="8">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                        <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
                                     </Border>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
@@ -176,7 +176,7 @@
                                 <StackPanel Spacing="8">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                        <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
                                     </Border>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />

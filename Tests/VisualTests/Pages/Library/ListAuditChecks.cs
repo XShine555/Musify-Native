@@ -383,7 +383,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             return new TrackViewModel(
                 track,
                 new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null));
+                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null));
         }
 
         static void StartPlayer(MusifyViewModel viewModel)
@@ -406,7 +406,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 playlist: playlist,
                 album: null,
                 mix: null,
-                coverUrl: null,
+                cover: null,
                 artistName: null);
         }
 
@@ -423,7 +423,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 album: album,
                 playlist: null,
                 mix: null,
-                coverUrl: null,
+                cover: null,
                 artistName: null);
         }
 

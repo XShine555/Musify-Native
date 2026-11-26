@@ -33,7 +33,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <Border x:Name="MobileCoverFrame" Width="200" Height="200"
                             CornerRadius="{DynamicResource Musify.Radius.Large}" ClipToBounds="True">
                         <Grid>
-                            <components:ArtworkImage Address="{Binding Editor.SelectedTrack.CoverUrl}" />
+                            <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" />
                             <Image x:Name="MobileCoverPreview" Stretch="UniformToFill" />
                             <TextBlock x:Name="MobileCoverPlaceholder" Text="{x:Static uitext:UiText.AddCover}" IsVisible="{Binding Editor.Track.ShowCoverPlaceholder}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
@@ -81,7 +81,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="16">
             <Button x:Name="DesktopCoverButton" Width="136" Height="136" Padding="0" HorizontalAlignment="Center" Click="OnChooseCoverClicked" BorderThickness="0" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.Raised}" AutomationProperties.Name="{x:Static uitext:UiText.ChooseCover}">
-              <Border Width="136" Height="136" CornerRadius="12" ClipToBounds="True"><Grid><components:ArtworkImage Address="{Binding Editor.SelectedTrack.CoverUrl}" /><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /></Grid></Border>
+              <Border Width="136" Height="136" CornerRadius="12" ClipToBounds="True"><Grid><components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" /><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /></Grid></Border>
             </Button>
             <StackPanel Spacing="16" MaxWidth="400" HorizontalAlignment="Stretch">
               <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.TITLE}" FontSize="11" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBox x:Name="DesktopTitleInput" PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}" Height="44" MaxLength="200" Text="{Binding Editor.Track.Title, Mode=TwoWay}" /></StackPanel>
@@ -111,7 +111,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                           <Border Width="48" Height="48" CornerRadius="{StaticResource Musify.Radius.Small}"
                                   ClipToBounds="True">
                               <Grid>
-                                  <components:ArtworkImage Address="{Binding Editor.SelectedTrack.CoverUrl}" />
+                                  <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" />
                                   <Image x:Name="InlineCoverPreview" Stretch="UniformToFill" />
                               </Grid>
                           </Border>

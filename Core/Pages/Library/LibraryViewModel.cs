@@ -138,7 +138,7 @@ namespace Musify.Native.Core.Pages.Library
 
         public ObservableCollection<CollectionViewModel> Albums { get; } = [];
 
-        public ObservableCollection<AvailableGenre> AvailableGenres { get; } = [];
+        public BatchedObservableCollection<AvailableGenre> AvailableGenres { get; } = [];
 
         public int FavoriteTrackCount => FavoriteTracks.Count;
 
@@ -238,7 +238,7 @@ namespace Musify.Native.Core.Pages.Library
                 using var lease = _session.Capture(requireSignedIn: false, token);
                 var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
                 lease.ThrowIfStale();
-                AvailableGenres.Replace(genres);
+                AvailableGenres.ReplaceAll(genres);
             }, cancellationToken);
         }
 
@@ -626,17 +626,11 @@ namespace Musify.Native.Core.Pages.Library
 
             _projection.ApplyLikeState(snapshot);
             _snapshot = snapshot;
-            LibraryProjection.Reconcile(MyTracks, _projection.ProjectTracks(MyTracks, snapshot.OwnedTracks, snapshot));
-            LibraryProjection.Reconcile(
-                FavoriteTracks,
-                _projection.ProjectTracks(FavoriteTracks, snapshot.FavoriteTracks, snapshot));
-            LibraryProjection.Reconcile(
-                Playlists,
-                _projection.ProjectPlaylists(Playlists, snapshot.Playlists));
-            LibraryProjection.Reconcile(
-                Albums,
-                _projection.ProjectAlbums(Albums, snapshot.Albums));
-            LibraryProjection.Reconcile(Collections, Playlists.Concat(Albums).ToArray());
+            MyTracks.Reconcile(_projection.ProjectTracks(MyTracks, snapshot.OwnedTracks, snapshot));
+            FavoriteTracks.Reconcile(_projection.ProjectTracks(FavoriteTracks, snapshot.FavoriteTracks, snapshot));
+            Playlists.Reconcile(_projection.ProjectPlaylists(Playlists, snapshot.Playlists));
+            Albums.Reconcile(_projection.ProjectAlbums(Albums, snapshot.Albums));
+            Collections.Reconcile(Playlists.Concat(Albums).ToArray());
             OwnedTracksChanged?.Invoke();
             FavoritesChanged?.Invoke();
 
@@ -686,7 +680,7 @@ namespace Musify.Native.Core.Pages.Library
                         : [];
 
             lease.ThrowIfStale();
-            LibraryProjection.Reconcile(collection.Tracks, _projection.ProjectTracks(collection.Tracks, loaded, _snapshot));
+            collection.Tracks.Reconcile(_projection.ProjectTracks(collection.Tracks, loaded, _snapshot));
             CollectionTracksChanged?.Invoke(collection);
         }
 

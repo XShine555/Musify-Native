@@ -11,7 +11,7 @@
              x:DataType="lib:LibraryViewModel">
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="PlaylistDesktopPanel">
-            <StackPanel Orientation="Horizontal" />
+            <VirtualizingStackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="PlaylistPhonePanel">
             <WrapPanel Orientation="Horizontal" />
@@ -82,7 +82,7 @@
                                 <Border Classes="library-gallery-cover" Width="185" Height="185"
                                         CornerRadius="13" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                    <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
+                                    <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
                                 </Border>
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />

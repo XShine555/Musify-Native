@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Playlists;
@@ -12,7 +13,7 @@ namespace Musify.Native.Core.ViewModels
     {
         readonly ICollectionActions _actions;
 
-        readonly string? _coverUrl;
+        readonly CoverSource? _cover;
 
         public CollectionViewModel(
             string title,
@@ -22,7 +23,7 @@ namespace Musify.Native.Core.ViewModels
             Playlist? playlist,
             Album? album,
             Mix? mix,
-            string? coverUrl,
+            CoverSource? cover,
             string? artistName)
         {
             Title = title;
@@ -32,7 +33,7 @@ namespace Musify.Native.Core.ViewModels
             Playlist = playlist;
             Album = album;
             Mix = mix;
-            _coverUrl = coverUrl;
+            _cover = cover;
             _actions = actions;
 
             OpenCommand = new AsyncRelayCommand(
@@ -47,7 +48,7 @@ namespace Musify.Native.Core.ViewModels
 
         public string ArtistName { get; }
 
-        public string? CoverUrl => _coverUrl;
+        public CoverSource? Cover => _cover;
 
         public int? TrackCount { get; }
 

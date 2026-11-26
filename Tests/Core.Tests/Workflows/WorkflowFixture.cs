@@ -219,7 +219,7 @@ namespace Musify.Native.Core.Tests.Workflows
             return new TrackViewModel(
                 track,
                 new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null)).AudioStatusText;
+                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null)).AudioStatusText;
         }
     }
 }

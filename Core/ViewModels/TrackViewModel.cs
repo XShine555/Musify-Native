@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 
@@ -10,7 +11,7 @@ namespace Musify.Native.Core.ViewModels
     {
         readonly ITrackActions _actions;
 
-        readonly string? _coverUrl;
+        readonly CoverSource? _cover;
 
         [ObservableProperty]
         bool _isLiked;
@@ -25,7 +26,7 @@ namespace Musify.Native.Core.ViewModels
         {
             Track = track;
             _actions = actions;
-            _coverUrl = options.CoverUrl;
+            _cover = options.Cover;
             QueueEntryId = options.QueueEntryId;
             _isLiked = options.IsLiked;
 
@@ -70,7 +71,7 @@ namespace Musify.Native.Core.ViewModels
 
         public string AddedDateText => FormatAddedDate(Track.CreatedAt);
 
-        public string? CoverUrl => _coverUrl;
+        public CoverSource? Cover => _cover;
 
         public bool CanPlay => Track.AudioStatus == TrackAudioStatus.Completed;
 

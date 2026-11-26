@@ -17,7 +17,7 @@
             <Grid ColumnDefinitions="48,*" ColumnSpacing="16">
                 <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                    <components:ArtworkImage Address="{Binding CoverUrl}" Width="48" Height="48" />
+                    <components:ArtworkImage Cover="{Binding Cover}" Width="48" Height="48" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" />

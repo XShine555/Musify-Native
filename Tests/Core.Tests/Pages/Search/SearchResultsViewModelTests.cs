@@ -60,11 +60,10 @@ namespace Musify.Native.Core.Tests.Pages.Search
             await host.ViewModel.Search.LoadMoreTracksAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(52, results.Songs.Count);
-            Assert.Collection(
-                changes,
-                change => Assert.Equal(50, change.NewStartingIndex),
-                change => Assert.Equal(51, change.NewStartingIndex));
-            Assert.All(changes, change => Assert.Equal(NotifyCollectionChangedAction.Add, change.Action));
+            var change = Assert.Single(changes);
+            Assert.Equal(NotifyCollectionChangedAction.Add, change.Action);
+            Assert.Equal(50, change.NewStartingIndex);
+            Assert.Equal(2, change.NewItems?.Count);
         }
 
         [Fact]

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
@@ -36,7 +37,7 @@ namespace Musify.Native.Core.Pages.Library
                 _trackActions,
                 new TrackRowOptions(
                     IsLiked: snapshot.IsLiked(track.Id),
-                    CoverUrl: _api.Tracks.GetTrackCoverUri(track.Id, size: CoverSize.Medium).ToString(),
+                    Cover: CreateCover(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt, imageKey: null),
                     QueueEntryId: queueEntryId));
             _trackRows.Add(new WeakReference<TrackViewModel>(row));
 
@@ -52,7 +53,10 @@ namespace Musify.Native.Core.Pages.Library
             album.TrackCount,
             _collectionActions,
             album: album,
-            coverUrl: _api.Albums.GetAlbumCoverUri(album.Id, size: CoverSize.Medium).ToString(),
+            cover: CreateCover(
+                size => _api.Albums.GetAlbumCoverUri(album.Id, size),
+                album.UpdatedAt,
+                album.LargeImageKeyName),
             artistName: _shell.ArtistForOwner(album.OwnerUserId),
             playlist: null,
             mix: null);
@@ -63,10 +67,28 @@ namespace Musify.Native.Core.Pages.Library
             count,
             _collectionActions,
             playlist: playlist,
-            coverUrl: _api.Playlists.GetPlaylistCoverUri(playlist.Id, size: CoverSize.Medium).ToString(),
+            cover: CreateCover(
+                size => _api.Playlists.GetPlaylistCoverUri(playlist.Id, size),
+                playlist.UpdatedAt,
+                playlist.LargeImageKeyName),
             album: null,
             mix: null,
             artistName: null);
+
+        // Cover URLs do not change when the picture does, and decoded covers are cached by URL, so the version of the
+        // entity is appended. The API ignores the extra query value.
+        static CoverSource CreateCover(Func<CoverSize, Uri> coverUri, DateTime updatedAt, string? imageKey)
+        {
+            var version = Uri.EscapeDataString(
+                imageKey == null
+                    ? updatedAt.Ticks.ToString(CultureInfo.InvariantCulture)
+                    : $"{updatedAt.Ticks.ToString(CultureInfo.InvariantCulture)}-{imageKey}");
+
+            return new CoverSource(
+                Small: $"{coverUri(CoverSize.Small)}&v={version}",
+                Medium: $"{coverUri(CoverSize.Medium)}&v={version}",
+                Large: $"{coverUri(CoverSize.Large)}&v={version}");
+        }
 
         public void ApplyLikeState(LibrarySnapshot snapshot)
         {
@@ -152,50 +174,6 @@ namespace Musify.Native.Core.Pages.Library
                         ? existing
                         : CreateAlbum(album);
             }).ToArray();
-        }
-
-        // Applies the minimal moves, replaces and adds that turn target into next. The counts of the items still
-        // ahead of the cursor tell whether an item can be moved up, so no index scans for items that are not there.
-        public static void Reconcile<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-            where T : notnull
-        {
-            var ahead = new Dictionary<T, int>();
-            foreach (var item in target)
-                ahead[item] = ahead.GetValueOrDefault(item) + 1;
-
-            for (var index = 0; index < next.Count; index++)
-            {
-                var item = next[index];
-                if (index < target.Count && EqualityComparer<T>.Default.Equals(target[index], item))
-                {
-                    ahead[item]--;
-                    continue;
-                }
-
-                if (ahead.GetValueOrDefault(item) > 0)
-                {
-                    var found = index + 1;
-                    while (!EqualityComparer<T>.Default.Equals(target[found], item))
-                        found++;
-
-                    target.Move(found, index);
-                    ahead[item]--;
-                    continue;
-                }
-
-                if (index < target.Count)
-                {
-                    ahead[target[index]]--;
-                    target[index] = item;
-                }
-                else
-                {
-                    target.Add(item);
-                }
-            }
-
-            while (target.Count > next.Count)
-                target.RemoveAt(target.Count - 1);
         }
 
         static bool SameTrack(Track left, Track right) =>

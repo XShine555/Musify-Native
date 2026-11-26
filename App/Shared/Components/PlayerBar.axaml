@@ -68,7 +68,6 @@
     </UserControl.Styles>
     <Border x:Name="PlayerSurface" Classes="player-surface" Background="{DynamicResource Musify.Brush.Background.Surface}"
             CornerRadius="{DynamicResource Musify.Radius.Large}"
-            BoxShadow="{DynamicResource Musify.Elevation.Floating}"
             ClipToBounds="True" behaviors:ViewPortClasses.IsTracked="True">
         <Grid x:Name="RootGrid" Classes="player-root" ColumnDefinitions="275*,396*,235*" behaviors:ViewPortClasses.IsTracked="True">
             <Grid x:Name="CurrentTrackPanel" Classes="player-track" ColumnDefinitions="56,*,Auto"
@@ -77,7 +76,7 @@
                         Cursor="Hand" Focusable="True" AutomationProperties.Name="{x:Static uitext:UiText.OpenNowPlaying}"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         PointerReleased="OnCoverPointerReleased" KeyDown="OnCoverKeyDown" behaviors:ViewPortClasses.IsTracked="True">
-                    <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}"
+                    <components:ArtworkImage Cover="{Binding Player.CurrentTrack.Cover}"
                                                 />
                 </Border>
                 <StackPanel x:Name="CurrentDetails" Classes="player-details" Grid.Column="1" VerticalAlignment="Center" Spacing="2" behaviors:ViewPortClasses.IsTracked="True">

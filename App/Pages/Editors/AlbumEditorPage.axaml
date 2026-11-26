@@ -232,7 +232,7 @@
                                                         <Border Classes="album-song-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                                             <components:ArtworkImage Width="48" Height="48"
-                                                                Address="{Binding CoverUrl}"
+                                                                Cover="{Binding Cover}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
@@ -272,7 +272,7 @@
                                                         <Border Classes="album-song-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                                             <components:ArtworkImage Width="48" Height="48"
-                                                                Address="{Binding CoverUrl}"
+                                                                Cover="{Binding Cover}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
@@ -365,7 +365,7 @@
                                       Background="{DynamicResource Musify.Brush.Background.Surface}">
                                     <Border Width="40" Height="40" CornerRadius="8"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Width="40" Height="40" Address="{Binding CoverUrl}"
+                                        <components:ArtworkImage Width="40" Height="40" Cover="{Binding Cover}"
                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14"

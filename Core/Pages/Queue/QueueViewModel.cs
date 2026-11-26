@@ -28,7 +28,7 @@ namespace Musify.Native.Core.Pages.Queue
                 MoveQueueEntryCommand.NotifyCanExecuteChanged();
             };
 
-            _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+            _playback.PropertyChanged += (_, eventArgs) => OnPlaybackPropertyChanged(eventArgs.PropertyName);
             _playback.Queue.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         }
 
@@ -45,5 +45,17 @@ namespace Musify.Native.Core.Pages.Queue
         public AsyncRelayCommand<TrackViewModel> RemoveQueueEntryCommand { get; }
 
         public AsyncRelayCommand<QueueEntryMoveRequest> MoveQueueEntryCommand { get; }
+
+        // The coordinator also reports the playback position several times per second, which this page never shows.
+        void OnPlaybackPropertyChanged(string? propertyName)
+        {
+            if (string.IsNullOrEmpty(propertyName)
+                || propertyName == nameof(CurrentTrack)
+                || propertyName == nameof(HasCurrentTrack)
+                || propertyName == nameof(IsSignedIn))
+            {
+                OnPropertyChanged(propertyName);
+            }
+        }
     }
 }

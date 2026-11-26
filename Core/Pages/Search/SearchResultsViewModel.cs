@@ -93,11 +93,11 @@ namespace Musify.Native.Core.Pages.Search
 
         public bool IsAllCategory => _category == SearchCategory.All;
 
-        public ObservableCollection<TrackViewModel> Songs { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> Songs { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> Albums { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> Albums { get; } = [];
 
-        public ObservableCollection<UserSummary> Users { get; } = [];
+        public BatchedObservableCollection<UserSummary> Users { get; } = [];
 
         public TrackViewModel? TopResult
         {
@@ -344,13 +344,13 @@ namespace Musify.Native.Core.Pages.Search
             UserCountText = CountLabel(_search.UserResultCount, "user");
         }
 
-        static void UpdateResults<T>(ObservableCollection<T> displayed, IEnumerable<T> results)
+        static void UpdateResults<T>(BatchedObservableCollection<T> displayed, IEnumerable<T> results)
         {
             // Keep existing cards and their artwork when pagination only adds results at the end.
             if (displayed.SequenceEqual(results.Take(displayed.Count)))
-                displayed.Append(results.Skip(displayed.Count));
+                displayed.AppendRange(results.Skip(displayed.Count));
             else
-                displayed.Replace(results);
+                displayed.ReplaceAll(results);
         }
 
         static string CountLabel(int count, string singular) =>

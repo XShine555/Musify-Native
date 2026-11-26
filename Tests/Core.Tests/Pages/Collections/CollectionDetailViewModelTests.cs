@@ -245,7 +245,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 playlist: LibrarySeed.Playlist(9, "Foreign", description: null),
                 album: null,
                 mix: null,
-                coverUrl: null,
+                cover: null,
                 artistName: null);
             await host.Host.ViewModel.Library.OpenCollectionAsync(foreign, TestContext.Current.CancellationToken);
 

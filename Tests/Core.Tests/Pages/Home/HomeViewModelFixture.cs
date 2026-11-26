@@ -75,7 +75,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 playlist: null,
                 album: null,
                 mix: null,
-                coverUrl: null,
+                cover: null,
                 artistName: null)).ToArray();
             localHome.SetHomePlaylists(playlists);
             Check(localHome.HasHomePlaylists && localHome.HomePlaylists.SequenceEqual(playlists),
@@ -187,7 +187,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 track => new TrackViewModel(
                     track,
                     new InertViewModelActions(),
-                    new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null)),
+                    new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null)),
                 new CollectionPlayActions(playCollection ?? (_ => Task.CompletedTask)),
                 playedTracks ?? (_ => Task.CompletedTask),
                 startRemote ?? ((_, _) => Task.CompletedTask),

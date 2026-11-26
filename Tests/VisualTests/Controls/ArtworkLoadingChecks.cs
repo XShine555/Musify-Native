@@ -14,6 +14,8 @@ namespace Musify.Native.VisualTests.Controls
     {
         public static async Task RunAsync()
         {
+            RunCacheChecks();
+
             using var image = new WriteableBitmap(
                 new PixelSize(16, 16),
                 new Vector(96, 96),
@@ -37,10 +39,10 @@ namespace Musify.Native.VisualTests.Controls
             {
                 var completion = loaded[index];
                 var token = index == loaded.Length - 1 ? cancelledRequest.Token : timeout.Token;
-                loader.Load($"https://covers.test/{index}", bitmap =>
+                loader.Load(new ArtworkKey($"https://covers.test/{index}", 64), lease =>
                 {
-                    using (bitmap)
-                        completion.TrySetResult(Dispatcher.UIThread.CheckAccess() && bitmap.PixelSize.Width > 0);
+                    using (lease)
+                        completion.TrySetResult(Dispatcher.UIThread.CheckAccess() && lease.Bitmap.PixelSize.Width > 0);
                 }, token);
             }
 
@@ -50,11 +52,70 @@ namespace Musify.Native.VisualTests.Controls
             var results = await Task.WhenAll(loaded.Take(4).Select(completion => completion.Task))
                 .WaitAsync(timeout.Token);
 
+            var isCachedImageShared = false;
+            loader.Load(new ArtworkKey("https://covers.test/0", 64), lease =>
+            {
+                using (lease)
+                    isCachedImageShared = true;
+            }, timeout.Token);
+
+            if (!isCachedImageShared)
+            {
+                throw new InvalidOperationException("A cached artwork image must be handed out without a new request.");
+            }
+
             if (handler.RequestCount != 4 || handler.RequestStartedOnUi || results.Any(loadedOnUi => !loadedOnUi)
                 || loaded[4].Task.IsCompleted)
             {
                 throw new InvalidOperationException(
                     "Artwork loads must be bounded, skip cancelled requests, and publish decoded images on the UI thread.");
+            }
+        }
+
+        static void RunCacheChecks()
+        {
+            var cache = new ArtworkCache(maximumBytes: 2048);
+            var first = new ArtworkKey("first", 16);
+            var second = new ArtworkKey("second", 16);
+            var third = new ArtworkKey("third", 16);
+            var firstBitmap = CreateBitmap();
+            var secondBitmap = CreateBitmap();
+            cache.Add(first, firstBitmap);
+            cache.Add(second, secondBitmap);
+            var lease = cache.TryAcquire(first);
+            cache.Add(third, CreateBitmap());
+            cache.Trim();
+
+            if (lease == null || cache.TryAcquire(second) != null || IsDisposed(firstBitmap) || !IsDisposed(secondBitmap))
+            {
+                throw new InvalidOperationException(
+                    "The cache must evict the least recently used unleased image and keep a leased one.");
+            }
+
+            lease.Dispose();
+            lease.Dispose();
+            cache.Add(new ArtworkKey("fourth", 16), CreateBitmap());
+            cache.Trim();
+
+            if (cache.TotalBytes > 2048 || cache.Count != 2)
+                throw new InvalidOperationException("The cache must stay within its byte budget once leases are returned.");
+        }
+
+        static WriteableBitmap CreateBitmap() => new WriteableBitmap(
+            new PixelSize(16, 16),
+            new Vector(96, 96),
+            PixelFormat.Bgra8888,
+            AlphaFormat.Premul);
+
+        static bool IsDisposed(Bitmap bitmap)
+        {
+            try
+            {
+                return bitmap.PixelSize.Width == 0;
+            }
+            catch (ObjectDisposedException)
+            {
+                return true;
             }
         }
 

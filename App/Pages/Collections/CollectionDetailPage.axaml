@@ -144,11 +144,11 @@
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
                     <Grid>
-                        <components:ArtworkImage x:Name="PlaylistCover" Classes="collection-cover-art" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                        <components:ArtworkImage x:Name="PlaylistCover" Classes="collection-cover-art" Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Playlist"
                                                    IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
-                        <components:ArtworkImage x:Name="AlbumCover" Classes="collection-cover-art" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Album"
+                        <components:ArtworkImage x:Name="AlbumCover" Classes="collection-cover-art" Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Album"
                                                    IsVisible="{Binding Library.SelectedCollection.IsAlbum}" />
-                        <components:ArtworkImage x:Name="MixCover" Classes="collection-cover-art" Address="{Binding Library.SelectedCollection.CoverUrl}" CoverKind="Playlist"
+                        <components:ArtworkImage x:Name="MixCover" Classes="collection-cover-art" Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Playlist"
                                                    IsVisible="{Binding Library.SelectedCollection.IsMix}" />
                     </Grid>
                 </Border>

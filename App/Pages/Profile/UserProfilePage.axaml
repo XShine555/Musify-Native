@@ -312,7 +312,7 @@
                             <Button Classes="profile-card" Command="{Binding OpenCommand}">
                                 <DockPanel Classes="profile-card-content">
                                     <Border Classes="profile-card-cover" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="profile-card-art" Address="{Binding CoverUrl}" CoverKind="Playlist" />
+                                        <components:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Playlist" />
                                     </Border>
                                     <StackPanel Classes="profile-card-details" Spacing="2">
                                         <TextBlock Text="{Binding Title}" Classes="profile-card-title"
@@ -343,7 +343,7 @@
                                 <Grid Classes="created-song-content" ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                     <Border Classes="created-song-cover" CornerRadius="8" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="created-song-art" Address="{Binding CoverUrl}" />
+                                        <components:ArtworkImage Classes="created-song-art" Cover="{Binding Cover}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                         <TextBlock Classes="created-song-title" Text="{Binding Title}" FontSize="16" LineHeight="21"
@@ -365,7 +365,7 @@
                             <Button Classes="profile-card" Command="{Binding OpenCommand}">
                                 <DockPanel Classes="profile-card-content">
                                     <Border Classes="profile-card-cover" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="profile-card-art" Address="{Binding CoverUrl}" CoverKind="Album" />
+                                        <components:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Album" />
                                     </Border>
                                     <StackPanel Classes="profile-card-details" Spacing="2">
                                         <TextBlock Text="{Binding Title}" Classes="profile-card-title"

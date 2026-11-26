@@ -1,4 +1,6 @@
+using Musify.Native.Core.Api;
+
 namespace Musify.Native.Core.ViewModels
 {
-    public sealed record TrackRowOptions(bool IsLiked, string? CoverUrl, Guid? QueueEntryId);
+    public sealed record TrackRowOptions(bool IsLiked, CoverSource? Cover, Guid? QueueEntryId);
 }

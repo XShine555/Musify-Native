@@ -99,6 +99,48 @@ namespace Musify.Native.Core.PlayBack
             return true;
         }
 
+        // Rows are reused by queue entry so a snapshot that only changes the play state leaves the queue list alone.
+        List<TrackViewModel> BuildQueueTracks(
+            IReadOnlyList<PlaybackQueueEntry> entries,
+            Dictionary<Guid, PlaybackTrack> tracks,
+            out int reusedCount)
+        {
+            var previousRows = new Dictionary<Guid, TrackViewModel>();
+            foreach (var row in _queue)
+            {
+                if (row.QueueEntryId.HasValue)
+                    previousRows.TryAdd(row.QueueEntryId.Value, row);
+            }
+
+            reusedCount = 0;
+            var queueTracks = new List<TrackViewModel>(entries.Count);
+            foreach (var entry in entries)
+            {
+                if (!tracks.TryGetValue(entry.TrackId, out var track))
+                    continue;
+
+                if (previousRows.TryGetValue(entry.Id, out var previous) && IsSameQueueTrack(previous, entry, track))
+                {
+                    queueTracks.Add(previous);
+                    reusedCount++;
+                }
+                else
+                {
+                    queueTracks.Add(_createQueueTrack(entry, track));
+                }
+            }
+
+            return queueTracks;
+        }
+
+        static bool IsSameQueueTrack(TrackViewModel row, PlaybackQueueEntry entry, PlaybackTrack track) =>
+            row.QueueEntryId == entry.Id
+            && row.Id == entry.TrackId
+            && row.Track.Title == track.Title
+            && row.Track.Artist == track.Artist
+            && row.Track.Duration == track.DurationSeconds
+            && row.Track.OwnerUserId == (track.ArtistUserId ?? string.Empty);
+
         public void ApplyRemoteSnapshot(PlaybackSnapshot snapshot)
         {
             if (!_remoteQueue.IsRemoteSession)
@@ -112,13 +154,14 @@ namespace Musify.Native.Core.PlayBack
             var tracks = snapshot.Tracks
                 .GroupBy(track => track.Id)
                 .ToDictionary(group => group.Key, group => group.First());
-            var queueTracks = snapshot.State.Items
-                .Where(entry => tracks.ContainsKey(entry.TrackId))
-                .Select(entry => _createQueueTrack(entry, tracks[entry.TrackId]))
-                .ToList();
+            var queueTracks = BuildQueueTracks(snapshot.State.Items, tracks, out var reusedCount);
             _queue.Clear();
             _queue.AddRange(queueTracks);
-            Queue.Replace(queueTracks);
+            if (reusedCount == 0)
+                Queue.ReplaceAll(queueTracks);
+            else
+                Queue.Reconcile(queueTracks);
+
             var currentEntryId = snapshot.State.CurrentEntryId;
             _queueIndex = currentEntryId != null
                 ? _queue.FindIndex(item => item.QueueEntryId == currentEntryId)

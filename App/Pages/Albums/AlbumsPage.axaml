@@ -60,19 +60,19 @@
             <ItemsControl x:Name="AlbumGallery" ItemsSource="{Binding Albums.Items}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="16" />
+                        <VirtualizingStackPanel Orientation="Horizontal" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionViewModel">
-                        <Button Classes="library-gallery-card" Width="205" Click="OnAlbumCardClicked"
+                        <Button Classes="library-gallery-card" Width="205" Margin="0,0,16,0" Click="OnAlbumCardClicked"
                                 KeyDown="OnAlbumCardKeyDown" ContextRequested="OnAlbumCardContextRequested"
                                 Background="{DynamicResource Musify.Brush.Background.Raised}">
                             <StackPanel Spacing="8">
                                 <Border Classes="library-gallery-cover" Width="185" Height="185"
                                         CornerRadius="13" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                    <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="185" Height="185" />
+                                    <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Album" Width="185" Height="185" />
                                 </Border>
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
@@ -85,19 +85,19 @@
             </ItemsControl>
             </StackPanel>
             <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewPortClasses.IsTracked="True"
-                          Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}">
+                          Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}" Margin="0,0,0,-8">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionViewModel">
                         <Button Classes="library-gallery-card mobile-album-card" Command="{Binding OpenCommand}"
-                                HorizontalAlignment="Stretch" Padding="8" MinHeight="88"
+                                HorizontalAlignment="Stretch" Padding="8" MinHeight="88" Margin="0,0,0,8"
                                 CornerRadius="{DynamicResource Musify.Radius.Medium}">
                             <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
                         <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                    <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="64" Height="64" />
+                                    <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Album" Width="64" Height="64" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" FontSize="16"

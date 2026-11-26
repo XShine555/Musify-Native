@@ -66,7 +66,7 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public bool ShowCoverPlaceholder => string.IsNullOrWhiteSpace(Track?.CoverUrl) && CoverAsset == null;
+        public bool ShowCoverPlaceholder => Track?.Cover == null && CoverAsset == null;
 
         public bool IsExplicit => Track?.Track.IsExplicit == true;
 

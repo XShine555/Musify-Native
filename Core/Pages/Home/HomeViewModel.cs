@@ -68,11 +68,11 @@ namespace Musify.Native.Core.Pages.Home
             };
         }
 
-        public ObservableCollection<TrackViewModel> RecentTracks { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> RecentTracks { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> HomePlaylists { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> HomePlaylists { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> Mixes { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> Mixes { get; } = [];
 
         public int ListeningTracksThisWeek { get; private set; }
 
@@ -144,7 +144,7 @@ namespace Musify.Native.Core.Pages.Home
             OnPropertyChanged(nameof(EmptyStateActionCommand));
         }
 
-        public void SetHomePlaylists(IEnumerable<CollectionViewModel> playlists) => HomePlaylists.Replace(playlists);
+        public void SetHomePlaylists(IEnumerable<CollectionViewModel> playlists) => HomePlaylists.ReplaceAll(playlists);
 
         public void ClearForAnonymousInitialization()
         {
@@ -191,7 +191,7 @@ namespace Musify.Native.Core.Pages.Home
             }
 
             if (IsLatestRequest(request, lease))
-                Mixes.Replace(mixes.Take(6).Select(mix => new CollectionViewModel(
+                Mixes.ReplaceAll(mixes.Take(6).Select(mix => new CollectionViewModel(
                     mix.Title,
                     mix.Subtitle,
                     mix.ItemCount,
@@ -199,7 +199,7 @@ namespace Musify.Native.Core.Pages.Home
                     mix: mix,
                     playlist: null,
                     album: null,
-                    coverUrl: null,
+                    cover: null,
                     artistName: null)));
 
             return null;
@@ -223,7 +223,7 @@ namespace Musify.Native.Core.Pages.Home
             if (historyResult.Error != null)
                 errors.Add(historyResult.Error);
             else if (historyResult.Value != null && IsLatestRequest(request, lease))
-                RecentTracks.Replace(historyResult.Value.Take(10).Select(_createTrack));
+                RecentTracks.ReplaceAll(historyResult.Value.Take(10).Select(_createTrack));
 
             var statsResult = await TryLoadAsync(
                 () => _api.Listening.GetListeningStatsAsync(request.UserId, lease.Token),

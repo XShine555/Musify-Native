@@ -2,14 +2,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Musify.Native.Core.Api;
 using Musify.Native.Services;
 
 namespace Musify.Native.Shared.Components
 {
     public sealed class ArtworkImage : Control
     {
-        public static readonly StyledProperty<string?> AddressProperty =
-            AvaloniaProperty.Register<ArtworkImage, string?>(nameof(Address));
+        public static readonly StyledProperty<CoverSource?> CoverProperty =
+            AvaloniaProperty.Register<ArtworkImage, CoverSource?>(nameof(Cover));
 
         public static readonly AttachedProperty<ArtworkLoader?> LoaderProperty =
             AvaloniaProperty.RegisterAttached<ArtworkImage, Control, ArtworkLoader?>("Loader", inherits: true);
@@ -22,11 +23,13 @@ namespace Musify.Native.Shared.Components
 
         CancellationTokenSource? _request;
 
-        string? _requestedAddress;
+        CoverSource? _requestedCover;
+
+        int _requestedWidthPixels;
 
         bool _isAttached;
 
-        Bitmap? _bitmap;
+        ArtworkLease? _lease;
 
         Bitmap? _source;
 
@@ -40,10 +43,10 @@ namespace Musify.Native.Shared.Components
             }
         }
 
-        public string? Address
+        public CoverSource? Cover
         {
-            get => GetValue(AddressProperty);
-            set => SetValue(AddressProperty, value);
+            get => GetValue(CoverProperty);
+            set => SetValue(CoverProperty, value);
         }
 
         public string CoverKind
@@ -99,7 +102,7 @@ namespace Musify.Native.Shared.Components
         {
             base.OnPropertyChanged(change);
 
-            if (change.Property == AddressProperty || change.Property == LoaderProperty)
+            if (change.Property == CoverProperty || change.Property == LoaderProperty || change.Property == BoundsProperty)
                 StartLoad();
         }
 
@@ -124,49 +127,80 @@ namespace Musify.Native.Shared.Components
             if (!_isAttached)
                 return;
 
-            var address = Address;
-            if (_request != null && _requestedAddress == address)
+            var cover = Cover;
+            var widthPixels = GetNeededWidthPixels();
+            var isSameCover = cover == _requestedCover;
+            if (_request != null && isSameCover && widthPixels <= _requestedWidthPixels)
                 return;
 
-            ReleaseArtwork();
-            _requestedAddress = address;
+            // A larger size for the same cover keeps the shown image until the sharper one arrives.
+            if (isSameCover)
+                CancelRequest();
+            else
+                ReleaseArtwork();
+
+            _requestedCover = cover;
+            _requestedWidthPixels = widthPixels;
 
             var loader = GetValue(LoaderProperty);
-            if (loader == null || string.IsNullOrWhiteSpace(address))
+            if (loader == null || cover == null || widthPixels == 0)
                 return;
 
+            var size = CoverSource.SizeForPixels(widthPixels);
+            var key = new ArtworkKey(cover.Select(size), Math.Min(widthPixels, CoverSource.NativePixels(size)));
             var request = new CancellationTokenSource();
             _request = request;
-            loader.Load(address, bitmap => ShowArtwork(request, bitmap), request.Token);
+            loader.Load(key, lease => ShowArtwork(request, lease), request.Token);
         }
 
-        void ShowArtwork(CancellationTokenSource request, Bitmap bitmap)
+        int GetNeededWidthPixels()
+        {
+            var length = Math.Max(Bounds.Width, Bounds.Height);
+            if (length <= 0 && !double.IsNaN(Width) && !double.IsNaN(Height))
+                length = Math.Max(Width, Height);
+
+            if (length <= 0)
+                return 0;
+
+            var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+
+            return CoverSource.BucketPixels(length * scaling);
+        }
+
+        void ShowArtwork(CancellationTokenSource request, ArtworkLease lease)
         {
             if (!ReferenceEquals(request, _request))
             {
-                bitmap.Dispose();
+                lease.Dispose();
                 return;
             }
 
-            _bitmap = bitmap;
-            Source = bitmap;
+            var previous = _lease;
+            _lease = lease;
+            Source = lease.Bitmap;
+            previous?.Dispose();
+        }
+
+        void CancelRequest()
+        {
+            var request = _request;
+            _request = null;
+            if (request == null)
+                return;
+
+            request.Cancel();
+            request.Dispose();
         }
 
         void ReleaseArtwork()
         {
-            var request = _request;
-            _request = null;
-            _requestedAddress = null;
-
-            if (request != null)
-            {
-                request.Cancel();
-                request.Dispose();
-            }
+            CancelRequest();
+            _requestedCover = null;
+            _requestedWidthPixels = 0;
 
             Source = null;
-            _bitmap?.Dispose();
-            _bitmap = null;
+            _lease?.Dispose();
+            _lease = null;
         }
     }
 }

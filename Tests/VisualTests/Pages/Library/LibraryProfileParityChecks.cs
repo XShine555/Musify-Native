@@ -268,7 +268,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                     playlist: playlist,
                     album: null,
                     mix: null,
-                    coverUrl: null,
+                    cover: null,
                     artistName: null));
             }
         }
@@ -290,7 +290,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                     album: album,
                     playlist: null,
                     mix: null,
-                    coverUrl: null,
+                    cover: null,
                     artistName: null));
             }
         }

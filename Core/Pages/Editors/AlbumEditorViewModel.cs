@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
@@ -223,9 +224,9 @@ namespace Musify.Native.Core.Pages.Editors
                     available.Add(track);
             }
 
-            LibraryProjection.Reconcile(AvailableSongs, available);
-            LibraryProjection.Reconcile(AddedSongs, added);
-            LibraryProjection.Reconcile(MatchingSongs, matching);
+            AvailableSongs.Reconcile(available);
+            AddedSongs.Reconcile(added);
+            MatchingSongs.Reconcile(matching);
             OnPropertyChanged(nameof(SelectedSongsText));
         }
 

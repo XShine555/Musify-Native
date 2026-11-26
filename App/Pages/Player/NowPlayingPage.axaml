@@ -44,7 +44,7 @@
                     <Border x:Name="Artwork" Width="300" Height="300" CornerRadius="13" ClipToBounds="True"
                             HorizontalAlignment="Center"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                        <components:ArtworkImage Address="{Binding Player.CurrentTrack.CoverUrl}" />
+                        <components:ArtworkImage Cover="{Binding Player.CurrentTrack.Cover}" />
                     </Border>
                     <StackPanel x:Name="Metadata" Spacing="4" HorizontalAlignment="Center">
                         <TextBlock x:Name="TitleText" Text="{Binding Player.CurrentTrack.Title}" TextAlignment="Center"
@@ -141,7 +141,7 @@
                                     <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                             Margin="8,0,0,0"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Address="{Binding CoverUrl}" />
+                                        <components:ArtworkImage Cover="{Binding Cover}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="8,0,8,0">
                                         <TextBlock Text="{Binding Title}"

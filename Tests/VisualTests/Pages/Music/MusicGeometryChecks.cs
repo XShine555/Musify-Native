@@ -35,7 +35,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                             ["Alternative rock", "Dream pop", "Electronic", "Indie", "Latin urban", "Synthpop"],
                             IsExplicit: false),
                         new InertViewModelActions(),
-                        new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null)))
+                        new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null)))
                     .ToArray();
                 foreach (var track in customTracks)
                     fixture.ExtraOwnedTracks.Add(track.Track);

@@ -157,7 +157,7 @@ namespace Musify.Native.VisualTests.Shell
             return new TrackViewModel(
                 track,
                 new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null));
+                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null));
         }
 
         static T Page<T>(MainView view)

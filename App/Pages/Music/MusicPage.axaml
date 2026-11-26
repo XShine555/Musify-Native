@@ -98,7 +98,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                     <Border Classes="row-hover" Grid.ColumnSpan="7" IsHitTestVisible="False" />
                                     <Button Grid.Column="1" Classes="music-track" Command="{Binding PlayCommand}">
                                         <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
-                                            <Border Classes="row-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border>
+                                            <Border Classes="row-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"><components:ArtworkImage Cover="{Binding Cover}" /></Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2"><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel>
                                         </Grid>
                                     </Button>
@@ -117,7 +117,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                     </Grid>
                                     <Grid x:Name="MusicTrackWideSummary" Grid.Row="0" Classes="music-wide-row" Classes.playable="{Binding CanPlay}" Background="Transparent" ColumnDefinitions="7.98005*,16.591334*,12.99096*,12.99096*,12.99096*,12.99096*,12.99096*,10.473815*" Height="{StaticResource Musify.Size.TableRow}" Focusable="True" KeyDown="OnTrackRowKeyDown" PointerReleased="OnTrackRowPointerReleased" AutomationProperties.Name="{Binding Title}">
                                         <Border Classes="row-hover" Grid.ColumnSpan="8" IsHitTestVisible="False" />
-                                        <Border Classes="row-cover" Width="48" Height="48" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" ClipToBounds="True"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border>
+                                        <Border Classes="row-cover" Width="48" Height="48" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" ClipToBounds="True"><components:ArtworkImage Cover="{Binding Cover}" /></Border>
                                         <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0" />
                                         <Border Classes="row-pill" Grid.Column="2" Margin="0,0,16,0" Padding="8,6" CornerRadius="20" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock Text="{Binding ArtistName}" FontSize="13" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></Border>
                                         <ItemsControl Grid.Column="3" Margin="16,12,0,12" ItemsSource="{Binding Track.Tags}" VerticalAlignment="Center" Height="30" ClipToBounds="True">
@@ -164,7 +164,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Border Height="52" Margin="0,0,0,8" Padding="8" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.OnRaised}">
                             <Grid>
-                                <Button Classes="music-track" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" HorizontalAlignment="Stretch"><Grid ColumnDefinitions="32,*" ColumnSpacing="8"><Border Width="32" Height="32" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Address="{Binding CoverUrl}" /></Border><TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></Grid></Button>
+                                <Button Classes="music-track" Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" HorizontalAlignment="Stretch"><Grid ColumnDefinitions="32,*" ColumnSpacing="8"><Border Width="32" Height="32" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Cover="{Binding Cover}" /></Border><TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></Grid></Button>
                             </Grid>
                         </Border>
                     </DataTemplate></ItemsControl.ItemTemplate>

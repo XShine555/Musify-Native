@@ -169,7 +169,7 @@ namespace Musify.Native.Core.PlayBack
 
         public event Action? CommandsChanged;
 
-        public ObservableCollection<TrackViewModel> Queue { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> Queue { get; } = [];
 
         public IReadOnlyList<TrackViewModel> CurrentQueue => _queue;
 
@@ -254,7 +254,8 @@ namespace Musify.Native.Core.PlayBack
             get => _positionSeconds;
             private set
             {
-                if (SetProperty(ref _positionSeconds, value))
+                var previousText = PositionText;
+                if (SetProperty(ref _positionSeconds, value) && PositionText != previousText)
                     OnPropertyChanged(nameof(PositionText));
             }
         }
@@ -761,6 +762,9 @@ namespace Musify.Native.Core.PlayBack
         // can be told apart from an event that really was late.
         public void TraceButtonInput(string button, TimeSpan inputQueueDelay)
         {
+            if (!_logger.IsEnabled(LogLevel.Debug))
+                return;
+
             var receivedAt = _timeProvider.GetTimestamp();
             _lastButtonInput = new ButtonInput(button, receivedAt, inputQueueDelay);
             _logger.LogDebug(
@@ -781,6 +785,9 @@ namespace Musify.Native.Core.PlayBack
 
         void TraceEngineCommand(string command, long requestedAt, bool expectedIsPlaying)
         {
+            if (!_logger.IsEnabled(LogLevel.Debug))
+                return;
+
             var engineCalledAt = _timeProvider.GetTimestamp();
             var input = _lastButtonInput;
             if (input != null && _timeProvider.GetElapsedTime(input.ReceivedAt, requestedAt) > _inputTraceWindow)
@@ -796,6 +803,9 @@ namespace Musify.Native.Core.PlayBack
 
         void TraceEngineConfirmation(MediaPlaybackState state)
         {
+            if (!_logger.IsEnabled(LogLevel.Debug))
+                return;
+
             var pending = _pendingToggle;
             if (pending == null || state.IsPlaying != pending.ExpectedIsPlaying)
                 return;
@@ -889,7 +899,7 @@ namespace Musify.Native.Core.PlayBack
 
         void ReplaceQueue()
         {
-            Queue.Replace(_queue);
+            Queue.ReplaceAll(_queue);
             CommandsChanged?.Invoke();
         }
 

@@ -191,7 +191,7 @@ namespace Musify.Native.Core.ViewModels
 
         public HomeViewModel Home { get; }
 
-        public ObservableCollection<TrackViewModel> ExploreTracks { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> ExploreTracks { get; } = [];
 
         public FavoritesViewModel Favorites { get; }
 
@@ -340,7 +340,7 @@ namespace Musify.Native.Core.ViewModels
 
                 await Search.LoadGenresAsync(lease.Token);
                 await Search.SearchAsync(lease.Token);
-                ExploreTracks.Replace(Search.Tracks);
+                ExploreTracks.ReplaceAll(Search.Tracks);
                 _hasMoreSearchResults = Search.HasMoreTracks;
                 LoadMoreCommand.NotifyCanExecuteChanged();
 
@@ -365,7 +365,7 @@ namespace Musify.Native.Core.ViewModels
             await RunLoadingAsync(async token =>
             {
                 await Search.SearchAsync(token);
-                ExploreTracks.Replace(Search.Tracks);
+                ExploreTracks.ReplaceAll(Search.Tracks);
                 _hasMoreSearchResults = Search.HasMoreTracks;
                 LoadMoreCommand.NotifyCanExecuteChanged();
             }, cancellationToken: _background.ApplicationLifetime);
@@ -376,7 +376,7 @@ namespace Musify.Native.Core.ViewModels
 
             ClearError();
             await Search.LoadMoreTracksAsync(cancellationToken);
-            ExploreTracks.Replace(Search.Tracks);
+            ExploreTracks.ReplaceAll(Search.Tracks);
             _hasMoreSearchResults = Search.HasMoreTracks;
             LoadMoreCommand.NotifyCanExecuteChanged();
         }

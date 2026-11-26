@@ -96,11 +96,11 @@ namespace Musify.Native.Core.Pages.Profile
 
         public bool IsLoading => Volatile.Read(ref _loadingCount) > 0;
 
-        public ObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> ProfileAlbums { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> ProfileAlbums { get; } = [];
 
-        public ObservableCollection<CollectionViewModel> ProfilePlaylists { get; } = [];
+        public BatchedObservableCollection<CollectionViewModel> ProfilePlaylists { get; } = [];
 
         public IAsyncRelayCommand ToggleFollowCommand { get; }
 
@@ -165,13 +165,13 @@ namespace Musify.Native.Core.Pages.Profile
                 ProfileUser = profile;
                 IsFollowingProfile = profile.IsFollowing;
 
-                ProfileTracks.Replace((await tracksTask)
+                ProfileTracks.ReplaceAll((await tracksTask)
                     .Where(track =>
                         track.OwnerUserId == userId
                         && track.AudioStatus == TrackAudioStatus.Completed)
                     .Select(_createTrack));
-                ProfileAlbums.Replace((await albumsTask).Select(_createAlbum));
-                ProfilePlaylists.Replace(profilePlaylists);
+                ProfileAlbums.ReplaceAll((await albumsTask).Select(_createAlbum));
+                ProfilePlaylists.ReplaceAll(profilePlaylists);
 
                 _navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
             }

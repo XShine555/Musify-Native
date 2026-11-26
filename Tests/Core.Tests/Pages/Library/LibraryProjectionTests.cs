@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Tests.Pages.Library
 {
@@ -12,7 +13,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
             var target = new ObservableCollection<string> { "a", "b" };
             var actions = Record(target);
 
-            LibraryProjection.Reconcile(target, ["a", "b", "c", "d"]);
+            target.Reconcile(["a", "b", "c", "d"]);
 
             Assert.Equal(new[] { "a", "b", "c", "d" }, target.ToArray());
             Assert.Equal(new[] { NotifyCollectionChangedAction.Add, NotifyCollectionChangedAction.Add }, actions);
@@ -24,7 +25,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
             var target = new ObservableCollection<string> { "a", "b", "c" };
             var actions = Record(target);
 
-            LibraryProjection.Reconcile(target, ["c", "a", "b"]);
+            target.Reconcile(["c", "a", "b"]);
 
             Assert.Equal(new[] { "c", "a", "b" }, target.ToArray());
             Assert.Equal(new[] { NotifyCollectionChangedAction.Move }, actions);
@@ -36,7 +37,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
             var target = new ObservableCollection<string> { "a", "b", "c" };
             var actions = Record(target);
 
-            LibraryProjection.Reconcile(target, ["a", "x"]);
+            target.Reconcile(["a", "x"]);
 
             Assert.Equal(new[] { "a", "x" }, target.ToArray());
             Assert.Equal(new[] { NotifyCollectionChangedAction.Replace, NotifyCollectionChangedAction.Remove }, actions);
@@ -48,7 +49,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
             var target = new ObservableCollection<string> { "a", "b" };
             var actions = Record(target);
 
-            LibraryProjection.Reconcile(target, ["a", "b"]);
+            target.Reconcile(["a", "b"]);
 
             Assert.Empty(actions);
         }
@@ -63,7 +64,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
                 var target = new ObservableCollection<string>(pool.OrderBy(_ => random.Next()).Take(random.Next(0, 10)));
                 var next = pool.OrderBy(_ => random.Next()).Take(random.Next(0, 10)).ToArray();
 
-                LibraryProjection.Reconcile(target, next);
+                target.Reconcile(next);
 
                 Assert.Equal(next, target.ToArray());
             }
@@ -74,7 +75,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
         {
             var target = new ObservableCollection<string> { "a", "b", "a" };
 
-            LibraryProjection.Reconcile(target, ["a", "a", "b", "a"]);
+            target.Reconcile(["a", "a", "b", "a"]);
 
             Assert.Equal(new[] { "a", "a", "b", "a" }, target.ToArray());
         }

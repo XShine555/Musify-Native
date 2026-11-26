@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Favorites
@@ -47,7 +48,7 @@ namespace Musify.Native.Core.Pages.Favorites
                 string.IsNullOrEmpty(query) ||
                 ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            LibraryProjection.Reconcile(DisplayedTracks, tracks);
+            DisplayedTracks.Reconcile(tracks);
 
             for (var index = 0; index < DisplayedTracks.Count; index++)
                 DisplayedTracks[index].RowNumber = index + 1;

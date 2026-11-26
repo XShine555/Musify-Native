@@ -71,7 +71,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <Button x:Name="ChooseCoverButton" Classes="playlist-cover" Click="OnChooseCoverClicked" Background="{DynamicResource Musify.Brush.Background.Raised}" BorderThickness="0" CornerRadius="14" Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" HorizontalAlignment="Center">
                             <Grid>
                                 <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
-                                <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}" ClipToBounds="True"><components:ArtworkImage Address="{Binding SelectedCollection.CoverUrl}" CoverKind="Playlist" /></Border>
+                                <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}" ClipToBounds="True"><components:ArtworkImage Cover="{Binding SelectedCollection.Cover}" CoverKind="Playlist" /></Border>
                                 <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="16">
                                     <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="16" FontWeight="Medium" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                     <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}" Classes="page-subtitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />

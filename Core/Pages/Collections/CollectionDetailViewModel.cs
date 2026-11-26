@@ -7,6 +7,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Collections
@@ -299,7 +300,7 @@ namespace Musify.Native.Core.Pages.Collections
                     string.IsNullOrEmpty(query)
                     || ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            LibraryProjection.Reconcile(DisplayedTracks, tracks);
+            DisplayedTracks.Reconcile(tracks);
 
             for (var index = 0; index < DisplayedTracks.Count; index++)
                 DisplayedTracks[index].RowNumber = index + 1;

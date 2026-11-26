@@ -59,7 +59,7 @@ namespace Musify.Native.Core.Tests.Support
             new TrackViewModel(
                 TestData.Track(id, owner: "owner", title: null) with { AudioStatus = status, Duration = duration },
                 new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: null));
+                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null));
 
         public BackgroundWork Background { get; }
 
@@ -73,6 +73,6 @@ namespace Musify.Native.Core.Tests.Support
             new TrackViewModel(new Track(track.Id, track.Title, track.Artist, TrackAudioStatus.Completed, track.DurationSeconds, 0, DateTime.UnixEpoch,
                     DateTime.UnixEpoch, track.ArtistUserId, [], IsExplicit: false),
                 new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, CoverUrl: null, QueueEntryId: entry.Id));
+                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: entry.Id));
     }
 }
