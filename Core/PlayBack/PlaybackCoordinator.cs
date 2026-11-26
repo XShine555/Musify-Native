@@ -72,6 +72,8 @@ namespace Musify.Native.Core.PlayBack
 
         double _volume = 1;
 
+        bool _isMuted;
+
         double _positionSeconds;
 
         double _seekPositionSeconds;
@@ -244,10 +246,43 @@ namespace Musify.Native.Core.PlayBack
             get => _volume;
             set
             {
-                if (SetProperty(ref _volume, Math.Clamp(value, 0, 1)))
-                    _playback.SetVolume(_volume);
+                if (!SetProperty(ref _volume, Math.Clamp(value, 0, 1)))
+                    return;
+
+                ApplyVolume();
+                OnPropertyChanged(nameof(VolumeLevel));
             }
         }
+
+        public bool IsMuted
+        {
+            get => _isMuted;
+            private set
+            {
+                if (!SetProperty(ref _isMuted, value))
+                    return;
+
+                ApplyVolume();
+                OnPropertyChanged(nameof(VolumeLevel));
+            }
+        }
+
+        // Muting keeps the chosen volume. The slider shows silence while muted, and raising it unmutes, as on the web
+        // player.
+        public double VolumeLevel
+        {
+            get => IsMuted ? 0 : Volume;
+            set
+            {
+                Volume = value;
+                if (IsMuted && Volume > 0)
+                    IsMuted = false;
+            }
+        }
+
+        public void ToggleMute() => IsMuted = !IsMuted;
+
+        void ApplyVolume() => _playback.SetVolume(IsMuted ? 0 : _volume);
 
         public double PositionSeconds
         {

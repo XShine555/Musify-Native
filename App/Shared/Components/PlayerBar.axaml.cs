@@ -1,10 +1,12 @@
 using System;
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
@@ -13,6 +15,27 @@ namespace Musify.Native.Shared.Components
 {
     public partial class PlayerBar : View<MusifyViewModel>
     {
+        // Flex bases of the web player footer groups, and the footer gap between them.
+        const double TrackBasisWidth = 275;
+
+        const double PlaybackBasisWidth = 396;
+
+        const double DeviceBasisWidth = 235;
+
+        const double SignedOutDeviceBasisWidth = 152;
+
+        const double GroupGapWidth = 24;
+
+        const int TrackColumn = 0;
+
+        const int LeadingGapColumn = 1;
+
+        const int PlaybackColumn = 2;
+
+        const int TrailingGapColumn = 3;
+
+        const int DeviceColumn = 4;
+
         MusifyViewModel? _observedViewModel;
 
         bool _isDeviceFlyoutOpen;
@@ -52,14 +75,29 @@ namespace Musify.Native.Shared.Components
         void ApplyGridDefinitions()
         {
             var isCompact = PlayerSurface.Classes.Contains(ViewPortClasses.NarrowClass);
+            var isSignedIn = ViewModel != null && ViewModel.IsSignedIn;
 
-            RootGrid.ColumnDefinitions[0].Width = new GridLength(isCompact ? 1 : 275, GridUnitType.Star);
-            RootGrid.ColumnDefinitions[1].Width = isCompact
-                ? GridLength.Auto
-                : new GridLength(396, GridUnitType.Star);
-            RootGrid.ColumnDefinitions[2].Width = isCompact
-                ? new GridLength(0)
-                : new GridLength(235, GridUnitType.Star);
+            if (isCompact)
+            {
+                SetColumn(TrackColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
+                SetColumn(LeadingGapColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
+                SetColumn(PlaybackColumn, GridLength.Auto, maximumWidth: double.PositiveInfinity);
+                SetColumn(TrailingGapColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
+                SetColumn(DeviceColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
+                RootGrid.ColumnDefinitions[LeadingGapColumn].MinWidth = 0;
+                RootGrid.ColumnDefinitions[TrailingGapColumn].MinWidth = 0;
+            }
+            else
+            {
+                var deviceWidth = isSignedIn ? DeviceBasisWidth : SignedOutDeviceBasisWidth;
+                SetColumn(TrackColumn, new GridLength(TrackBasisWidth, GridUnitType.Star), TrackBasisWidth);
+                SetColumn(LeadingGapColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
+                SetColumn(PlaybackColumn, new GridLength(PlaybackBasisWidth, GridUnitType.Star), PlaybackBasisWidth);
+                SetColumn(TrailingGapColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
+                SetColumn(DeviceColumn, new GridLength(deviceWidth, GridUnitType.Star), deviceWidth);
+                RootGrid.ColumnDefinitions[LeadingGapColumn].MinWidth = GroupGapWidth;
+                RootGrid.ColumnDefinitions[TrailingGapColumn].MinWidth = GroupGapWidth;
+            }
 
             CurrentTrackPanel.ColumnDefinitions[0].Width = new GridLength(isCompact ? 48 : 56);
             CurrentTrackPanel.ColumnDefinitions[1].Width = isCompact
@@ -68,6 +106,13 @@ namespace Musify.Native.Shared.Components
 
             PlaybackPanel.RowDefinitions[0].Height = new GridLength(isCompact ? 48 : 40);
             PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
+        }
+
+        void SetColumn(int column, GridLength width, double maximumWidth)
+        {
+            var definition = RootGrid.ColumnDefinitions[column];
+            definition.Width = width;
+            definition.MaxWidth = maximumWidth;
         }
 
         public void SetQueueActive(bool isActive) => QueueActionIcon.SetTone(ToTone(isActive));
@@ -136,6 +181,7 @@ namespace Musify.Native.Shared.Components
 
             _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdateIconStates();
+            ApplyGridDefinitions();
         }
 
         void StopObserving()
@@ -148,9 +194,13 @@ namespace Musify.Native.Shared.Components
         void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             var propertyName = eventArgs.PropertyName;
+            if (propertyName == nameof(MusifyViewModel.IsSignedIn))
+                ApplyGridDefinitions();
+
             if (propertyName == nameof(PlayerViewModel.CurrentTrack)
                 || propertyName == nameof(PlayerViewModel.IsPlaying)
                 || propertyName == nameof(PlayerViewModel.Volume)
+                || propertyName == nameof(PlayerViewModel.IsMuted)
                 || propertyName == nameof(PlayerViewModel.IsShuffle)
                 || propertyName == nameof(PlayerViewModel.IsRepeat)
                 || propertyName == nameof(PlayerViewModel.HasActiveDevice)
@@ -168,9 +218,19 @@ namespace Musify.Native.Shared.Components
             ShuffleActionIcon.SetTone(ToTone(viewModel.Player.IsShuffle));
             RepeatActionIcon.SetTone(ToTone(viewModel.Player.IsRepeat));
             UpdateDeviceTone();
-            VolumeIcon.Kind = viewModel.Player.Volume <= 0
-                ? "VolumeOff"
-                : viewModel.Player.Volume <= 0.5 ? "VolumeDown" : "Volume";
+            UpdateVolumeIcon(viewModel.Player.IsMuted, viewModel.Player.Volume);
+        }
+
+        void UpdateVolumeIcon(bool isMuted, double volume)
+        {
+            if (isMuted || volume <= 0)
+                VolumeIcon.Kind = "VolumeOff";
+            else
+                VolumeIcon.Kind = volume <= 0.5 ? "VolumeDown" : "Volume";
+
+            var label = isMuted ? UiText.Unmute : UiText.Mute;
+            ToolTip.SetTip(MuteButton, label);
+            AutomationProperties.SetName(MuteButton, label);
         }
 
         static IconTone ToTone(bool accent) => accent ? IconTone.Accent : IconTone.Secondary;

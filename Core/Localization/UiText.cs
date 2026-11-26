@@ -402,6 +402,12 @@ namespace Musify.Native.Core.Localization
 
         public const string Volume = "Volume";
 
+        public const string Mute = "Mute";
+
+        public const string Unmute = "Unmute";
+
+        public const string PlayingOnPrefix = "Playing on ";
+
         public const string WebPlayer = "Web player";
 
         public const string WhatDoYouWantToListen = "What do you want to listen to…";

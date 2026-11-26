@@ -37,6 +37,7 @@ namespace Musify.Native.Core.Pages.Player
                 () => _playback.TakeOverPlaybackAsync(),
                 () => _playback.CanTakeOver);
             RefreshDevicesCommand = new RelayCommand(_playback.RequestDevicesRefresh);
+            ToggleMuteCommand = new RelayCommand(_playback.ToggleMute);
             TransferPlaybackCommand = new AsyncRelayCommand<PlaybackDeviceViewModel>(
                 device => device == null ? Task.CompletedTask : _playback.TransferPlaybackAsync(device.Id));
 
@@ -62,6 +63,8 @@ namespace Musify.Native.Core.Pages.Player
         public AsyncRelayCommand TakeOverPlaybackCommand { get; }
 
         public RelayCommand RefreshDevicesCommand { get; }
+
+        public RelayCommand ToggleMuteCommand { get; }
 
         public AsyncRelayCommand<PlaybackDeviceViewModel> TransferPlaybackCommand { get; }
 
@@ -103,6 +106,14 @@ namespace Musify.Native.Core.Pages.Player
         {
             get => _playback.Volume;
             set => _playback.Volume = value;
+        }
+
+        public bool IsMuted => _playback.IsMuted;
+
+        public double VolumeLevel
+        {
+            get => _playback.VolumeLevel;
+            set => _playback.VolumeLevel = value;
         }
 
         public double PositionSeconds => _playback.PositionSeconds;

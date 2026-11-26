@@ -39,8 +39,7 @@
         <Style Selector="Border.player-surface"><Setter Property="Padding" Value="24,24,64,24" /></Style>
         <Style Selector="Border.player-surface.viewport-compact"><Setter Property="Padding" Value="24,24,20,24" /></Style>
         <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
-        <Style Selector="Grid.player-root"><Setter Property="ColumnSpacing" Value="24" /></Style>
-        <Style Selector="Grid.player-root.viewport-narrow"><Setter Property="ColumnSpacing" Value="0" /></Style>
+        <Style Selector="Grid.player-root"><Setter Property="ColumnSpacing" Value="0" /></Style>
         <Style Selector="Grid.player-track"><Setter Property="ColumnSpacing" Value="12" /><Setter Property="HorizontalAlignment" Value="Left" /></Style>
         <Style Selector="Grid.player-track.viewport-narrow"><Setter Property="ColumnSpacing" Value="8" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
         <Style Selector="Border.player-cover"><Setter Property="Width" Value="56" /><Setter Property="Height" Value="56" /></Style>
@@ -60,19 +59,20 @@
         <Style Selector="Button.player-play"><Setter Property="Width" Value="40" /><Setter Property="Height" Value="40" /><Setter Property="Padding" Value="0" /></Style>
         <Style Selector="Button.player-play.viewport-narrow"><Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" /></Style>
         <Style Selector="Grid.player-progress.viewport-narrow"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Grid.player-device"><Setter Property="MinWidth" Value="200" /></Style>
-        <Style Selector="Grid.player-device.viewport-compact"><Setter Property="MinWidth" Value="160" /></Style>
-        <Style Selector="Grid.player-device.viewport-narrow"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="components|PlayBackRange.volume-range"><Setter Property="MinWidth" Value="80" /></Style>
-        <Style Selector="components|PlayBackRange.volume-range.viewport-compact"><Setter Property="MinWidth" Value="40" /></Style>
+        <Style Selector="StackPanel.player-device"><Setter Property="MinWidth" Value="124" /></Style>
+        <Style Selector="StackPanel.player-device.viewport-narrow"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="components|PlayBackRange.volume-range"><Setter Property="MinWidth" Value="40" /></Style>
+        <Style Selector="components|PlayBackRange.volume-range.signed-out"><Setter Property="MaxWidth" Value="112" /><Setter Property="HorizontalAlignment" Value="Left" /></Style>
     </UserControl.Styles>
     <Border x:Name="PlayerSurface" Classes="player-surface" Background="{DynamicResource Musify.Brush.Background.Surface}"
             CornerRadius="{DynamicResource Musify.Radius.Large}"
             ClipToBounds="True" behaviors:ViewPortClasses.IsTracked="True">
-        <Grid x:Name="RootGrid" Classes="player-root" ColumnDefinitions="275*,396*,235*" behaviors:ViewPortClasses.IsTracked="True">
+        <!-- Mirrors the web footer: each group keeps its flex basis as a maximum and shrinks in proportion to it, and the
+             spacer columns share what is left, like justify-content: space-between. -->
+        <Grid x:Name="RootGrid" Classes="player-root" ColumnDefinitions="275*,*,396*,*,235*" behaviors:ViewPortClasses.IsTracked="True">
             <Grid x:Name="CurrentTrackPanel" Classes="player-track" ColumnDefinitions="56,*,Auto"
                   VerticalAlignment="Center" MinWidth="0" behaviors:ViewPortClasses.IsTracked="True">
-                <Border x:Name="CurrentCover" Classes="player-cover" CornerRadius="8" ClipToBounds="True"
+                <Border x:Name="CurrentCover" Classes="player-cover" CornerRadius="{DynamicResource Musify.Radius.PlayerCover}" ClipToBounds="True"
                         Cursor="Hand" Focusable="True" AutomationProperties.Name="{x:Static uitext:UiText.OpenNowPlaying}"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         PointerReleased="OnCoverPointerReleased" KeyDown="OnCoverKeyDown" behaviors:ViewPortClasses.IsTracked="True">
@@ -93,7 +93,7 @@
                     <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" ArtworkScale="1.1,1.1" />
                 </Button>
             </Grid>
-            <Grid x:Name="PlaybackPanel" Classes="player-playback" Grid.Column="1" RowDefinitions="40,14"
+            <Grid x:Name="PlaybackPanel" Classes="player-playback" Grid.Column="2" RowDefinitions="40,14"
                   VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
                 <StackPanel x:Name="PlaybackButtons" Classes="player-buttons" Orientation="Horizontal"
                             HorizontalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
@@ -129,7 +129,7 @@
                 </StackPanel>
                 <Grid x:Name="ProgressPanel" Classes="player-progress" Grid.Row="1" ColumnDefinitions="30,*,30"
                       ColumnSpacing="16" Height="14" VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
-                    <TextBlock Text="{Binding Player.PositionText}" FontSize="11"
+                    <TextBlock Text="{Binding Player.PositionText}" FontSize="11" FontWeight="Medium" LineHeight="14"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                VerticalAlignment="Center" />
                     <components:PlayBackRange x:Name="ProgressSlider" IsValueAnimated="True" Classes="musify-range" Grid.Column="1" Minimum="0"
@@ -137,14 +137,16 @@
                             Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
                             AutomationProperties.Name="{x:Static uitext:UiText.PlaybackPosition}"
                             IsEnabled="{Binding Player.CanSeek}" SmallChange="0.1" LargeChange="10" MinWidth="40" />
-                    <TextBlock Grid.Column="2" Text="{Binding Player.DurationText}" FontSize="11"
+                    <TextBlock Grid.Column="2" Text="{Binding Player.DurationText}" FontSize="11" FontWeight="Medium" LineHeight="14"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                               VerticalAlignment="Center" />
+                               TextAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
             </Grid>
-            <Grid x:Name="DevicePanel" Classes="player-device" Grid.Column="2" ColumnDefinitions="24,24,*,24" ColumnSpacing="16"
-                        VerticalAlignment="Center" MaxWidth="235" behaviors:ViewPortClasses.IsTracked="True">
-                <Button x:Name="DeviceButton" Width="24" Classes="player-icon-button"
+            <StackPanel x:Name="DevicePanel" Classes="player-device" Grid.Column="4" Spacing="2"
+                        VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
+            <!-- A dock keeps hidden buttons from leaving gaps, like the web flex gap. -->
+            <DockPanel x:Name="DeviceRow" Margin="0,0,4,0">
+                <Button x:Name="DeviceButton" DockPanel.Dock="Left" Margin="0,0,16,0" Width="24" Classes="player-icon-button"
                         IsVisible="{Binding Player.CanChoosePlaybackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
                         AutomationProperties.Name="{x:Static uitext:UiText.ConnectToADevice}">
                     <components:MusifyIcon x:Name="DeviceActionIcon" Kind="Monitor" Size="24"
@@ -193,19 +195,33 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <components:MusifyIcon x:Name="VolumeIcon" Grid.Column="1" Kind="Volume" Size="24"
-                                       Foreground="{DynamicResource Musify.Brush.Icon.Secondary}"
-                                       VerticalAlignment="Center" />
-                <components:PlayBackRange x:Name="VolumeSlider" ThumbSize="0" Grid.Column="2" Classes="musify-range volume-range" Foreground="{DynamicResource Musify.Brush.Text.Primary}" Minimum="0" Maximum="1"
-                        Value="{Binding Player.Volume, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1"
-                        ToolTip.Tip="{x:Static uitext:UiText.Volume}" VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
-                <Button x:Name="QueueButton" Grid.Column="3" Width="24" Classes="player-icon-button" Click="OnQueueClicked"
+                <Button x:Name="MuteButton" DockPanel.Dock="Left" Margin="0,0,16,0" Width="24" Classes="player-icon-button"
+                        Command="{Binding Player.ToggleMuteCommand}"
+                        ToolTip.Tip="{x:Static uitext:UiText.Mute}" AutomationProperties.Name="{x:Static uitext:UiText.Mute}">
+                    <components:MusifyIcon x:Name="VolumeIcon" Kind="Volume" Size="24"
+                                           Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                </Button>
+                <Button x:Name="QueueButton" DockPanel.Dock="Right" Margin="16,0,0,0" Width="24" Classes="player-icon-button" Click="OnQueueClicked"
                         IsVisible="{Binding IsSignedIn}" ToolTip.Tip="{x:Static uitext:UiText.OpenQueue}"
                         AutomationProperties.Name="{x:Static uitext:UiText.OpenQueue}">
                     <components:MusifyIcon x:Name="QueueActionIcon" Kind="Queue" Size="24"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
-            </Grid>
+                <components:PlayBackRange x:Name="VolumeSlider" ThumbSize="0" Classes="musify-range volume-range"
+                        Classes.signed-out="{Binding !IsSignedIn}" Foreground="{DynamicResource Musify.Brush.Text.Primary}" Minimum="0" Maximum="1"
+                        Value="{Binding Player.VolumeLevel, Mode=TwoWay}" SmallChange="0.01" LargeChange="0.1"
+                        ToolTip.Tip="{x:Static uitext:UiText.Volume}" AutomationProperties.Name="{x:Static uitext:UiText.Volume}"
+                        VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
+            </DockPanel>
+            <!-- Shown only while another known device plays, as on the web player. -->
+            <Panel IsVisible="{Binding Player.IsPlayingOnAnotherDevice}">
+                <TextBlock x:Name="RemoteDeviceText" FontSize="11" LineHeight="16" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Musify.Brush.Icon.Accent}"
+                           IsVisible="{Binding Player.HasActiveDevice}">
+                    <Run Text="{x:Static uitext:UiText.PlayingOnPrefix}" /><Run Text="{Binding Player.ActiveDeviceName}" />
+                </TextBlock>
+            </Panel>
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>
