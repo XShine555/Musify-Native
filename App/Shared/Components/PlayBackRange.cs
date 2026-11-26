@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
 {
@@ -62,7 +63,7 @@ namespace Musify.Native.Shared.Components
 
             if (change.Property == IsValueAnimatedProperty)
             {
-                Transitions = IsValueAnimated
+                Transitions = IsValueAnimated && MotionSettings.IsEnabled
                     ? new Transitions
                     {
                         new DoubleTransition

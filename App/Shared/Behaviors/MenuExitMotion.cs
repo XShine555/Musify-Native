@@ -1,9 +1,8 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,7 +15,7 @@ namespace Musify.Native.Shared.Behaviors
     {
         const double OffsetPixels = 4;
 
-        static readonly TimeSpan ExitDuration = TimeSpan.FromMilliseconds(100);
+        static readonly TimeSpan _exitDuration = TimeSpan.FromMilliseconds(100);
 
         public static void Attach(PopupFlyoutBase flyout)
         {
@@ -24,7 +23,7 @@ namespace Musify.Native.Shared.Behaviors
 
             flyout.Closing += (_, eventArgs) =>
             {
-                if (isExiting)
+                if (isExiting || !MotionSettings.IsEnabled)
                     return;
 
                 var presenter = FindPresenter(flyout);
@@ -49,7 +48,10 @@ namespace Musify.Native.Shared.Behaviors
 
             menu.Closing += (_, eventArgs) =>
             {
-                if (isExiting)
+                if (isExiting || !MotionSettings.IsEnabled)
+                    return;
+
+                if (menu.GetLogicalParent() is not Popup popup)
                     return;
 
                 eventArgs.Cancel = true;
@@ -58,7 +60,8 @@ namespace Musify.Native.Shared.Behaviors
                     menu,
                     () =>
                     {
-                        menu.Close();
+                        // A canceled close can leave Popup.IsOpen false while its host is still open.
+                        popup.Close();
                         isExiting = false;
                     });
             };
@@ -82,25 +85,25 @@ namespace Musify.Native.Shared.Behaviors
 
         static void Run(Control target, Action close)
         {
-            var easing = new SplineEasing(0.55, 0.055, 0.675, 0.19);
+            var easing = MotionSettings.EaseIn;
 
             target.IsHitTestVisible = false;
             target.Transitions = null;
-            target.RenderTransform = TransformOperations.Parse("translateY(0px)");
+            target.RenderTransform = TransformOperations.Parse("translateY(0px) scale(1)");
             target.Transitions = new Transitions
             {
-                new DoubleTransition { Property = Visual.OpacityProperty, Duration = ExitDuration, Easing = easing },
+                new DoubleTransition { Property = Visual.OpacityProperty, Duration = _exitDuration, Easing = easing },
                 new TransformOperationsTransition
                 {
                     Property = Visual.RenderTransformProperty,
-                    Duration = ExitDuration,
+                    Duration = _exitDuration,
                     Easing = easing
                 }
             };
             target.Opacity = 0;
-            target.RenderTransform = TransformOperations.Parse($"translateY({-OffsetPixels}px)");
+            target.RenderTransform = TransformOperations.Parse($"translateY({-OffsetPixels}px) scale(0.97)");
 
-            var timer = new DispatcherTimer { Interval = ExitDuration + TimeSpan.FromMilliseconds(20) };
+            var timer = new DispatcherTimer { Interval = _exitDuration + TimeSpan.FromMilliseconds(20) };
             timer.Tick += (_, _) =>
             {
                 timer.Stop();

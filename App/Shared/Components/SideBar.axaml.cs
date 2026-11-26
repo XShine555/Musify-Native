@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Shared.Components
 {
@@ -32,14 +33,27 @@ namespace Musify.Native.Shared.Components
             _activePage = page;
 
             foreach (var button in NavigationStack.GetVisualDescendants().OfType<Button>())
-            {
-                var isActive = button.Tag is NativeRoute route && route == page;
-                button.Classes.Set("active", isActive);
+                SetActiveButton(button);
+        }
 
-                var icon = button.GetVisualDescendants().OfType<NavigationIcon>().FirstOrDefault();
-                if (icon != null)
-                    icon.IsActive = isActive;
+        void OnPlaylistLoaded(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (sender is Button button)
+                SetActiveButton(button);
+        }
+
+        void SetActiveButton(Button button)
+        {
+            var isActive = button.Tag is NativeRoute route && route == _activePage;
+            if (_activePage == NativeRoute.Collection
+                && button.Tag is CollectionViewModel collection
+                && DataContext is MusifyViewModel viewModel)
+            {
+                isActive = collection.Playlist != null
+                    && collection.Playlist.Id == viewModel.Library.SelectedCollection?.Playlist?.Id;
             }
+
+            button.Classes.Set("active", isActive);
         }
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
@@ -52,7 +66,7 @@ namespace Musify.Native.Shared.Components
 
         void OnPlaylistClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button button && button.Tag is Musify.Native.Core.ViewModels.CollectionViewModel collection)
+            if (sender is Button button && button.Tag is CollectionViewModel collection)
             {
                 collection.OpenCommand.Execute(null);
             }

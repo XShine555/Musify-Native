@@ -68,6 +68,31 @@ namespace Musify.Native.Core.Tests.Pages.Search
         }
 
         [Fact]
+        public async Task SongsPaginationShowsOnlyTheListLoadingState()
+        {
+            await using var host = await CreateHostAsync(songs: 52, albums: 0, users: 0);
+            var results = host.ViewModel.Results;
+            results.SelectCategory(SearchCategory.Songs);
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.TrackSearchGate = response.Task;
+
+            var pending = host.ViewModel.Search.LoadMoreTracksCommand.ExecuteAsync(null);
+            try
+            {
+                Assert.True(results.IsLoadingMore);
+                Assert.False(results.IsLoadingInitial);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+
+            Assert.False(results.IsLoadingMore);
+            Assert.False(results.IsLoadingInitial);
+        }
+
+        [Fact]
         public async Task AlbumAndUserCategoriesShowOnlyTheirOwnList()
         {
             await using var host = await CreateHostAsync(songs: 2, albums: 4, users: 2);
@@ -116,7 +141,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
             await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
 
             Assert.False(host.ViewModel.Results.NoResultsVisible);
-            Assert.Equal(string.Empty, host.ViewModel.Results.HeaderSubtitle);
+            Assert.Equal("Find songs, albums, playlists and users.", host.ViewModel.Results.HeaderSubtitle);
         }
 
         [Fact]

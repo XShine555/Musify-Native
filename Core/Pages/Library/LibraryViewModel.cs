@@ -280,7 +280,7 @@ namespace Musify.Native.Core.Pages.Library
             if (collection == null)
                 return Task.CompletedTask;
 
-            return _shell.RunLoadingAsync(async token =>
+            return _shell.RunPageLoadingAsync(async token =>
             {
                 using var lease = _session.Capture(requireSignedIn: false, token);
                 await OpenCollectionAsync(collection, lease);

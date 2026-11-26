@@ -86,7 +86,9 @@ namespace Musify.Native.Shell
             }
 
             eventArgs.Cancel = true;
-            IsEnabled = false;
+            // Hide instead of disabling: IsEnabled = false switches every control to its
+            // :disabled style (light Fluent backgrounds) while the cleanup below runs.
+            Hide();
 
             EventTask.RunTraced("Native shutdown cleanup", CompleteShutdownAsync);
         }

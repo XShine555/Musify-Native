@@ -146,7 +146,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var save = editor.FindControl<Button>("InlineSaveButton")!;
             Wait(window, () => save.IsEnabled);
             Click(window, save);
-            Wait(window, () => save.Content as string == "Save"
+            Wait(window, () => Avalonia.Automation.AutomationProperties.GetName(save) == "Save"
                                && editor.FindControl<TextBlock>("InlineValidationMessage")!.IsVisible);
             Check(host.IsVisible && editor.FindControl<TextBlock>("InlineValidationMessage")!.IsVisible,
                 "A failed save keeps the inline editor open and displays its error");
@@ -164,8 +164,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(((TrackEditorPage)restoredHost.Content!).FindControl<TextBox>("InlineTitleInput")!.Text == title,
                 "Resizing back to desktop preserves the unsaved title in the inline editor");
 
-            var cancel = restoredHost.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Content as string == "Cancel" && button.IsEffectivelyVisible);
+            var cancel = ((TrackEditorPage)restoredHost.Content!).FindControl<Button>("InlineCancelButton")!;
             Click(window, cancel);
             Check(!restoredHost.IsVisible && fixture.ViewModel.Library.MyTracks[0].Title != title,
                 "Pointer cancellation discards the unsaved title and restores the song row");

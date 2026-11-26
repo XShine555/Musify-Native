@@ -16,8 +16,8 @@
     </Style>
 
     <Style Selector="Button.navigation-item.active">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarSelected}" />
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
     </Style>
 
     <Style Selector="Button.recent-track">
@@ -34,7 +34,7 @@
     </Style>
 
     <Style Selector="Button.collection-shelf-card">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -69,7 +69,7 @@
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonNeutralPadding}" />
     </Style>
     <Style Selector="Button.neutral-rounded:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Elevated}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
     </Style>
 
     <Style Selector="Button.track-table-row">
@@ -80,20 +80,58 @@
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
     </Style>
     <Style Selector="Button.track-table-row:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.RowHoverContent}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
     <Style Selector="Button.track-table-row.in-row:pointerover /template/ ContentPresenter, Button.track-table-row.in-row:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Grid.song-table-row:pointerover > Border.row-hover, Grid.song-table-row:focus-within > Border.row-hover">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
-    <Style Selector="Grid.song-table-row.compact > Border.row-hover"><Setter Property="IsVisible" Value="False" /></Style>
+
     <Style Selector="Button.song-table-remove"><Setter Property="Opacity" Value="0" /></Style>
     <Style Selector="Grid.song-table-row:pointerover Button.song-table-remove, Grid.song-table-row:focus-within Button.song-table-remove"><Setter Property="Opacity" Value="1" /></Style>
     <Style Selector="Border.row-hover">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
     </Style>
 
+    <Style Selector="Button.table-action">
+        <Setter Property="Width" Value="{StaticResource Musify.Size.TableAction}" />
+        <Setter Property="Height" Value="{StaticResource Musify.Size.TableAction}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.table-action components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+    </Style>
+    <Style Selector="Button.table-action.save-action components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+    <Style Selector="Button.table-action.delete-action components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.table-action:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.table-action.save-action">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+    <Style Selector="Button.table-action.delete-action">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.table-action:disabled components|MusifyIcon">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.table-action:pointerover /template/ ContentPresenter, Button.table-action:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
 </Styles>

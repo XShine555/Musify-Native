@@ -97,6 +97,47 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         }
 
         [Fact]
+        public async Task QuickOperationIsBusyWithoutShowingTheLoadingIndicator()
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var run = _shell.RunAsync(
+                _ => gate.Task.WaitAsync(TestContext.Current.CancellationToken),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.True(_shell.IsBusy);
+            Assert.False(_shell.ShowsLoadingIndicator);
+
+            gate.SetResult();
+            await run;
+        }
+
+        [Fact]
+        public async Task PageLoadShowsTheLoadingIndicatorUntilItFinishes()
+        {
+            var pageLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var quickAction = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var pageRun = _shell.RunAsync(
+                _ => pageLoad.Task.WaitAsync(TestContext.Current.CancellationToken),
+                showIndicator: true,
+                TestContext.Current.CancellationToken);
+            var quickRun = _shell.RunAsync(
+                _ => quickAction.Task.WaitAsync(TestContext.Current.CancellationToken),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.True(_shell.ShowsLoadingIndicator);
+
+            pageLoad.SetResult();
+            await pageRun;
+
+            Assert.False(_shell.ShowsLoadingIndicator);
+            Assert.True(_shell.IsBusy);
+
+            quickAction.SetResult();
+            await quickRun;
+        }
+
+        [Fact]
         public async Task FailureIsShownAndClearedByTheNextOperation()
         {
             await _shell.RunAsync(

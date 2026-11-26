@@ -80,7 +80,6 @@ namespace Musify.Native.Pages.Editors
             foreach (var column in summary.ColumnDefinitions)
                 InlineEditorGrid.ColumnDefinitions.Add(new ColumnDefinition(column.Width));
 
-            InlineEditorGrid.MinHeight = summary.MinHeight;
             InlineEditorGrid.ColumnSpacing = summary.ColumnSpacing;
 
             InlineIdentity.ColumnDefinitions.Clear();
@@ -91,7 +90,10 @@ namespace Musify.Native.Pages.Editors
             InlineIdentity.ColumnSpacing = isWide ? 0 : 12;
             Grid.SetColumn(InlineIdentity, isWide ? 0 : 1);
             Grid.SetColumnSpan(InlineIdentity, isWide ? 2 : 1);
-            InlineCoverButton.Margin = isWide ? new Thickness(20, 0, 0, 0) : default;
+            InlineSongText.Margin = isWide ? summary.Children.OfType<TextBlock>().First(title => Grid.GetColumn(title) == 1).Margin : default;
+            InlineCoverButton.Margin = isWide
+                ? summary.Children.OfType<Border>().First(cover => cover.Classes.Contains("row-cover")).Margin
+                : default;
             InlineTitleInput.Margin = isWide ? new Thickness(0, 0, 28, 0) : default;
 
             InlineWideAuthorPill.IsVisible = isWide;
@@ -106,7 +108,7 @@ namespace Musify.Native.Pages.Editors
             InlineAddedText.IsVisible = isWide;
             InlineStatusText.HorizontalAlignment = InlineDurationText.HorizontalAlignment =
                 isWide ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-            InlineEditorActions.HorizontalAlignment = isWide ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+            InlineEditorActions.HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         void ApplyEditorMode()

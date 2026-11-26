@@ -139,7 +139,7 @@ namespace Musify.Native.Core.ViewModels
                 track => Library.CreateTrackViewModel(track),
                 Library.CreateAlbumViewModel,
                 (playlist, count) => Library.CreatePlaylistViewModel(playlist, count),
-                RunLoadingAsync,
+                (action, showIndicator, token) => Shell.RunAsync(action, showIndicator, token),
                 ClearError,
                 () => IsLoading,
                 UpdateSearchFollowState);
@@ -230,6 +230,8 @@ namespace Musify.Native.Core.ViewModels
 
         public bool IsBusy => Shell.IsBusy;
 
+        public bool ShowsLoadingIndicator => Shell.ShowsLoadingIndicator;
+
         public bool HasExploreTracks => ExploreTracks.Count > 0;
 
         public bool IsSignedIn => _session.CurrentUser != null;
@@ -271,7 +273,7 @@ namespace Musify.Native.Core.ViewModels
             var privateDataLoadErrors = new List<Exception>();
             HomeLoadRequest? homeLoadRequest = null;
 
-            await RunLoadingAsync(async token =>
+            await RunPageLoadingAsync(async token =>
             {
                 if (_session.IsConfigured && _session.CurrentUser == null && !Volatile.Read(ref _isSigningIn))
                 {
@@ -390,7 +392,7 @@ namespace Musify.Native.Core.ViewModels
                 return;
             }
 
-            await RunLoadingAsync(async token =>
+            await RunPageLoadingAsync(async token =>
             {
                 using var lease = _session.Capture(requireSignedIn: true, token);
                 _loadedAccountId = lease.UserId;
@@ -408,7 +410,7 @@ namespace Musify.Native.Core.ViewModels
                 return;
 
             ClearError();
-            await RunLoadingAsync(async token =>
+            await RunPageLoadingAsync(async token =>
             {
                 Volatile.Write(ref _isSigningIn, true);
                 try
@@ -439,7 +441,7 @@ namespace Musify.Native.Core.ViewModels
             if (!_session.IsConfigured)
                 return;
 
-            await RunLoadingAsync(async token =>
+            await RunPageLoadingAsync(async token =>
             {
                 await Playback.FlushListenProgressAsync();
                 await Playback.ResetListenTrackingAsync();
@@ -644,6 +646,12 @@ namespace Musify.Native.Core.ViewModels
         Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             Shell.RunAsync(action, cancellationToken);
 
+        Task RunPageLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+            Shell.RunAsync(action, showIndicator: true, cancellationToken);
+
+        Task ILibraryShell.RunPageLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+            RunPageLoadingAsync(action, cancellationToken);
+
         Task ILibraryShell.RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             RunLoadingAsync(action, cancellationToken);
 
@@ -670,6 +678,7 @@ namespace Musify.Native.Core.ViewModels
         {
             OnPropertyChanged(nameof(IsLoading));
             OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(ShowsLoadingIndicator));
             SearchCommand.NotifyCanExecuteChanged();
             LoadMoreCommand.NotifyCanExecuteChanged();
             RefreshCommand.NotifyCanExecuteChanged();

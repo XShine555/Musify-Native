@@ -156,9 +156,8 @@ namespace Musify.Native.Shared.Components
 
             IconBadge.Classes.Remove("raised");
             IconBadge.Classes.Remove("on-raised");
-            IconBadge.Classes.Remove("elevated");
             var tone = BadgeTone.Trim().ToLowerInvariant();
-            if (tone == "raised" || tone == "on-raised" || tone == "elevated")
+            if (tone == "raised" || tone == "on-raised")
                 IconBadge.Classes.Add(tone);
 
             EmptyLayout.Classes.Remove("centered");

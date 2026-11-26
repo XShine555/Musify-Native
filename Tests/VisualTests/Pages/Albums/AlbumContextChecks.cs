@@ -10,8 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Core.Models.Albums;
-using Musify.Native.Core.ViewModels;
+using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Shared.Components;
 using Musify.Native.VisualTests.Support;
@@ -33,26 +32,16 @@ namespace Musify.Native.VisualTests.Pages.Albums
         public static void Run(string directory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
+            fixture.PrepareProfile();
+            fixture.AllowAlbumPlaylistWrites();
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
 
-            var album = new Album(Guid.Parse("10000000-0000-0000-0000-000000000001"), "Context fixture album",
-                null, null, "layout-sample", 3, null, null, null, TimeProvider.System.GetUtcNow().UtcDateTime, TimeProvider.System.GetUtcNow().UtcDateTime, Array.Empty<Guid>());
-            var albumViewModel = new CollectionViewModel(
-                album.Title,
-                album.Description,
-                album.TrackCount,
-                new InertViewModelActions(),
-                album: album,
-                playlist: null,
-                mix: null,
-                coverUrl: null,
-                artistName: null);
-            fixture.ViewModel.Library.Albums.Add(albumViewModel);
-            fixture.ViewModel.Library.Collections.Add(albumViewModel);
-            fixture.AllowAlbumPlaylistWrites();
+            var albumViewModel = fixture.ViewModel.Library.Albums[0];
+            var album = albumViewModel.Album
+                ?? throw new InvalidOperationException("The fixture did not load its owned album.");
 
             PageInteractionChecks.Navigate(window, view, 1360, "Albums");
             var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -66,6 +55,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var contextMenu = card.ContextMenu;
             Check(contextMenu != null && contextMenu.IsOpen, "Clicking an album card opens its context menu");
 
+            Wait(window, () => contextMenu!.Opacity >= 0.999);
             var menuItems = Flatten(contextMenu!.Items).ToArray();
             var menuSamples = CaptureMenuStyles(contextMenu, menuItems);
             var menuVisuals = CaptureMenuVisuals(menuItems);
@@ -75,45 +65,45 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 new JsonSerializerOptions { WriteIndented = true }));
             CaptureTopLevel(TopLevel.GetTopLevel(contextMenu) ?? window, directory, "album-context-popup");
 
-            Check(menuItems.Any(item => MenuHeaderText(item) == "Reproducir a continuación" && !item.IsEnabled),
+            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.PlayNext && !item.IsEnabled),
                 "Play next remains visibly disabled like the WebApp action");
-            Check(menuItems.Any(item => MenuHeaderText(item) == "Añadir a la cola" && !item.IsEnabled),
+            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AddToQueue && !item.IsEnabled),
                 "Add to queue remains visibly disabled like the WebApp action");
-            Check(menuItems.Any(item => MenuHeaderText(item) == "Añadir álbum a una playlist" && item.IsEnabled),
+            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AddAlbumToPlaylist && item.IsEnabled),
                 "Adding an album to a playlist is the supported menu action");
             WriteFocusDiagnostics(window, contextMenu, menuItems, directory, "album-menu-focus-diagnostics");
 
-            CheckMenuStyle(menuSamples, "ContextMenu", null, background: "#1E1E21", foreground: null, opacity: null,
+            CheckMenuStyle(menuSamples, "ContextMenu", null, background: "#222227", foreground: null, opacity: null,
                 fontSize: null, height: null);
-            CheckMenuStyle(menuSamples, "MenuItem", "Añadir álbum a una playlist", foreground: "#B8BDC1", fontSize: 12,
+            CheckMenuStyle(menuSamples, "MenuItem", UiText.AddAlbumToPlaylist, foreground: "#B8BDC1", fontSize: 12,
                 height: 36, background: null, opacity: null);
-            CheckMenuStyle(menuSamples, "MenuItem", "Reproducir a continuación", foreground: "#B8BDC1", opacity: 0.48,
+            CheckMenuStyle(menuSamples, "MenuItem", UiText.PlayNext, foreground: "#B8BDC1", opacity: 0.48,
                 fontSize: 12, height: 36, background: null);
-            CheckMenuStyle(menuSamples, "MenuItem", "Añadir a la cola", foreground: "#B8BDC1", opacity: 0.48,
+            CheckMenuStyle(menuSamples, "MenuItem", UiText.AddToQueue, foreground: "#B8BDC1", opacity: 0.48,
                 fontSize: 12, height: 36, background: null);
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Añadir álbum a una playlist" &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddAlbumToPlaylist &&
                                             sample.TextTrimming == "CharacterEllipsis"),
                 "Long playlist action labels use Web-style end ellipsis instead of hard clipping");
             Check(menuSamples.Any(sample => sample.Element == "ContextMenu" && Math.Abs(sample.Width - 240) < 1),
                 "Album context menu width matches the WebApp 240 px menu");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Reproducir a continuación" &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
                                             sample.IconKind == "QueuePlayNext"),
                 "Disabled Play next action uses the matching packaged icon");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Añadir a la cola" &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddToQueue &&
                                             sample.IconKind == "QueueAdd"),
                 "Disabled Add to queue action uses the matching packaged icon");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Reproducir a continuación" &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
                                             sample.IconSize == 18) &&
-                  menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == "Añadir a la cola" &&
+                  menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddToQueue &&
                                             sample.IconSize == 18),
                 "Unavailable actions use 18 px menu icons");
 
             var playlistActionText = menuVisuals.FirstOrDefault(node =>
-                node.ParentText == "Añadir álbum a una playlist" &&
+                node.ParentText == UiText.AddAlbumToPlaylist &&
                 (node.Type == nameof(TextBlock) || node.Type == "AccessText") &&
-                node.Text == "Añadir álbum a una playlist");
+                node.Text == UiText.AddAlbumToPlaylist);
             var trailingSubmenuGlyph = menuVisuals.FirstOrDefault(node =>
-                node.ParentText == "Añadir álbum a una playlist" &&
+                node.ParentText == UiText.AddAlbumToPlaylist &&
                 (node.Type.Contains("Path", StringComparison.OrdinalIgnoreCase) ||
                  node.Name?.Contains("SubMenu", StringComparison.OrdinalIgnoreCase) == true ||
                  node.Name?.Contains("Arrow", StringComparison.OrdinalIgnoreCase) == true) &&
@@ -125,7 +115,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var menuTopLevel = TopLevel.GetTopLevel(contextMenu) ?? window;
             menuTopLevel.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             VisualHarness.Pump(window);
-            Check(!contextMenu.IsOpen, "Escape closes the album context menu");
+            WaitForClose(contextMenu);
             Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Escape leaves the user on the album gallery");
             Check(fixture.ViewModel.Library.SelectedCollection == null,
@@ -136,7 +126,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var reopenedMenu = card.ContextMenu;
             Check(reopenedMenu != null && reopenedMenu.IsOpen, "The album menu can be reopened for the supported action");
             var addToPlaylist = Flatten(reopenedMenu!.Items)
-                .Single(item => MenuHeaderText(item) == "Añadir álbum a una playlist");
+                .Single(item => MenuHeaderText(item) == UiText.AddAlbumToPlaylist);
             var playlist = fixture.ViewModel.Library.Playlists.First(item => item.Playlist != null).Playlist!;
             var playlistItem = addToPlaylist.Items.OfType<MenuItem>()
                 .Single(item => MenuHeaderText(item) == fixture.ViewModel.Library.Playlists
@@ -148,6 +138,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             WriteFocusDiagnostics(window, reopenedMenu, Flatten(reopenedMenu.Items).ToArray(), directory,
                 "album-playlist-focus-diagnostics");
 
+            Wait(window, () => reopenedMenu.Opacity >= 0.999);
             var submenuSamples = CaptureMenuStyles(reopenedMenu, Flatten(reopenedMenu.Items).ToArray());
             var submenuVisuals = CaptureMenuVisuals(Flatten(reopenedMenu.Items).ToArray());
             var submenuSurface = CaptureSubmenuSurface(addToPlaylist);
@@ -156,9 +147,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 new { Styles = submenuSamples, Visuals = submenuVisuals, Surface = submenuSurface },
                 new JsonSerializerOptions { WriteIndented = true }));
             CaptureTopLevel(TopLevel.GetTopLevel(playlistItem) ?? window, directory, "album-playlist-submenu-popup");
-            Check(submenuSurface.Background == "#1E1E21",
-                $"Playlist submenu surface background is {submenuSurface.Background ?? "unset"}; expected #1E1E21");
-            CheckMenuStyle(submenuSamples, "MenuItem", playlist.Name, foreground: "#DEDFD9", background: "#18181B",
+            Check(submenuSurface.Background == "#222227",
+                $"Playlist submenu surface background is {submenuSurface.Background ?? "unset"}; expected #222227");
+            CheckMenuStyle(submenuSamples, "MenuItem", playlist.Name, foreground: "#DEDFD9", background: "#1B1B1F",
                 fontSize: 14, height: 40, opacity: null);
 
             var submenuTopLevel = TopLevel.GetTopLevel(playlistItem) ?? window;
@@ -172,14 +163,14 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 PhysicalKey.Escape,
                 null);
             VisualHarness.Pump(window);
-            Check(!reopenedMenu.IsOpen, "A second Escape closes the album menu");
+            WaitForClose(reopenedMenu);
             Check(fixture.AlbumPlaylistWrites.Count == 0,
                 "Dismissing both menu levels does not send an album playlist write");
 
             Click(window, card);
             reopenedMenu = card.ContextMenu;
             addToPlaylist = Flatten(reopenedMenu!.Items)
-                .Single(item => MenuHeaderText(item) == "Añadir álbum a una playlist");
+                .Single(item => MenuHeaderText(item) == UiText.AddAlbumToPlaylist);
             playlistItem = addToPlaylist.Items.OfType<MenuItem>().Single(item => MenuHeaderText(item) == playlist.Name);
             Click(window, addToPlaylist);
             Wait(window, () => addToPlaylist.IsSubMenuOpen && playlistItem.IsEffectivelyVisible);
@@ -298,7 +289,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
         {
             var popup = menuItem.GetVisualDescendants().OfType<Popup>().FirstOrDefault(item => item.IsOpen);
             var child = popup?.Child as Control;
-            var border = child?.GetVisualDescendants().OfType<Border>().FirstOrDefault();
+            var border = child is Border surface
+                ? surface
+                : child?.GetVisualDescendants().OfType<Border>().FirstOrDefault();
             return new SubmenuSurfaceSample(popup?.GetType().Name, child?.GetType().Name, border?.Name,
                 border == null ? null : ColorOf(border.Background), border?.Bounds.Size.ToString());
         }
@@ -377,6 +370,28 @@ namespace Musify.Native.VisualTests.Pages.Albums
             frame.Render(topLevel);
 
             frame.Save(Path.Combine(directory, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        }
+
+        static void WaitForClose(ContextMenu menu)
+        {
+            if (!menu.IsOpen)
+                return;
+
+            Check(!menu.IsHitTestVisible, "Escape starts dismissing the album menu");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            menu.Closed += OnClosed;
+            try
+            {
+                Dispatcher.UIThread.MainLoop(timeout.Token);
+            }
+            finally
+            {
+                menu.Closed -= OnClosed;
+            }
+
+            Check(!menu.IsOpen, "The album menu closes after the exit transition");
+
+            void OnClosed(object? sender, EventArgs eventArgs) => timeout.Cancel();
         }
 
         static void Wait(Window window, Func<bool> ready)

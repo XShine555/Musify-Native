@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Pages.Explore;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Profile;
@@ -104,7 +105,8 @@ namespace Musify.Native.VisualTests.Pages.Library
                                   && fixture.Profile.ProfileUser?.Id == selectedUser.Id
                                   && !fixture.ViewModel.IsBusy);
                 var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-                Check(profile.DataContext == fixture.Profile && fixture.Profile.ProfileUser?.Id == selectedUser.Id,
+                Check(profile.DataContext is UserProfilePageViewModel profilePage
+                      && profilePage.Profile.ProfileUser?.Id == selectedUser.Id,
                     "Clicking a user result opens that user's profile");
 
                 var homeButton = navigation.GetVisualDescendants().OfType<Button>()

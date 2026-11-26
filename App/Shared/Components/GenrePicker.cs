@@ -38,7 +38,7 @@ namespace Musify.Native.Shared.Components
             set => _panel.ItemsAlignment = value;
         }
 
-        public string PillBackgroundResource { get; set; } = "Musify.Brush.Background.Raised";
+        public string PillBackgroundResource { get; set; } = "Musify.Brush.Background.OnRaised";
 
         public GenrePicker()
         {

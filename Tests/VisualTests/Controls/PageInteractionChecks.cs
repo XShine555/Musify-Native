@@ -34,7 +34,10 @@ namespace Musify.Native.VisualTests.Controls
 
                 Navigate(window, view, width, "Music");
                 Require(Page(view) is MusicPage, "Music route");
-                var edit = Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song");
+                Wait(window, () => !fixture.ViewModel.Music.IsLoading && fixture.ViewModel.Music.HasTracks);
+                var edit = width > 1024
+                    ? Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song")
+                    : Buttons(Page(view)).First(button => button.Classes.Contains("music-track"));
                 Click(window, edit);
                 Require(
                     view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible),
@@ -45,7 +48,7 @@ namespace Musify.Native.VisualTests.Controls
                 var songEditor = view.GetVisualDescendants()
                     .OfType<TrackEditorPage>()
                     .Single(editor => editor.IsEffectivelyVisible);
-                Click(window, Buttons(songEditor).First(button => button.Content as string == "Cancel"));
+                Click(window, songEditor.FindControl<Button>(width > 1024 ? "InlineCancelButton" : "MobileCancelButton")!);
                 Require(
                     !view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible)
                         && Page(view) is MusicPage,
@@ -98,6 +101,7 @@ namespace Musify.Native.VisualTests.Controls
                 Require(Page(view) is AlbumsPage, "Album cancel returns to albums");
 
                 Navigate(window, view, width, "Music");
+                Wait(window, () => !fixture.ViewModel.Music.IsLoading && fixture.ViewModel.Music.HasTracks);
                 Click(
                     window,
                     Buttons(Page(view)).First(button => width > 1024

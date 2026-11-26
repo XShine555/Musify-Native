@@ -98,8 +98,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                 VisualHarness.Pump(window);
                 Check(title.Text == "Unsaved geometry draft", $"{width}px inline editor accepts an unsaved title");
 
-                var cancel = editor.GetVisualDescendants().OfType<Button>()
-                    .Single(button => button.Content as string == "Cancel" && button.IsEffectivelyVisible);
+                var cancel = editor.FindControl<Button>("InlineCancelButton")!;
                 if (wide)
                     window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
                 else

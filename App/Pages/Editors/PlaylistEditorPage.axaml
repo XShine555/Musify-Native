@@ -5,9 +5,9 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
     <UserControl.Styles>
         <Style Selector="TextBlock.playlist-label"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /><Setter Property="LetterSpacing" Value="0.4" /></Style>
         <Style Selector="ToggleButton.playlist-public"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="24" /><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="{DynamicResource Musify.Brush.Border.Subtle}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" /><Setter Property="Template"><ControlTemplate><Border CornerRadius="12" Background="{TemplateBinding Background}"><Ellipse Width="18" Height="18" Margin="3" Fill="{TemplateBinding Foreground}" /></Border></ControlTemplate></Setter></Style>
-        <Style Selector="ToggleButton.playlist-public /template/ Ellipse"><Setter Property="HorizontalAlignment" Value="Left" /></Style>
+        <Style Selector="ToggleButton.playlist-public /template/ Ellipse"><Setter Property="HorizontalAlignment" Value="Left" /><Setter Property="RenderTransform" Value="translateX(0px)" /></Style>
         <Style Selector="ToggleButton.playlist-public:checked"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Background.Base}" /></Style>
-        <Style Selector="ToggleButton.playlist-public:checked /template/ Ellipse"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+        <Style Selector="ToggleButton.playlist-public:checked /template/ Ellipse"><Setter Property="RenderTransform" Value="translateX(20px)" /></Style>
         <Style Selector="Border.playlist-dialog">
             <Setter Property="MaxWidth" Value="840" />
             <Setter Property="MaxHeight" Value="520" />
@@ -58,7 +58,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         </Style>
     </UserControl.Styles>
     <Grid Classes="playlist-editor" behaviors:ViewPortClasses.IsTracked="True" Background="{DynamicResource Musify.Brush.Modal.Backdrop}">
-        <Border x:Name="DialogSurface" Classes="playlist-dialog" CornerRadius="16"
+        <Border x:Name="DialogSurface" Classes="playlist-dialog modal-entry" CornerRadius="16"
                 KeyboardNavigation.TabNavigation="Cycle"
                 Background="{DynamicResource Musify.Brush.Background.Surface}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <Grid x:Name="DialogLayout" Classes="playlist-dialog-layout" RowDefinitions="Auto,*,Auto,Auto">

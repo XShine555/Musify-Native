@@ -19,6 +19,7 @@ namespace Musify.Native.Core.Tests.Support
         public Func<HttpRequestMessage, HttpResponseMessage?>? Intercept { get; set; }
 
         public Dictionary<Guid, Task> StreamGates { get; } = [];
+        public Task? TrackSearchGate { get; set; }
 
         public Guid? ListenId { get; set; }
 
@@ -75,6 +76,9 @@ namespace Musify.Native.Core.Tests.Support
             var intercepted = Intercept?.Invoke(request);
             if (intercepted != null)
                 return intercepted;
+
+            if (path == "/api/tracks" && TrackSearchGate != null)
+                await TrackSearchGate.WaitAsync(cancellationToken);
 
             var segments = path.Trim('/').Split('/');
             if (segments.Length == 4 && segments[0] == "api" && segments[1] == "tracks" && segments[3] == "stream")

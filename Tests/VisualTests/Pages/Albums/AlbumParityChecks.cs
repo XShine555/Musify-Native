@@ -18,7 +18,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
     {
         public static void Run(string directory)
         {
-            foreach (var width in new[] { 1360, 1025, 390 })
+            foreach (var width in new[] { 1360, 1025, 768, 390 })
             {
                 using var fixture = new VisualFixture(VisualState.Filled);
                 var view = new MainView(fixture.Composition);
@@ -36,15 +36,23 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 var page = Page<AlbumsPage>(view);
                 var scroll = page.FindControl<ScrollViewer>("AlbumScroll")!;
 
-                if (width > 1024)
+                if (width > 600)
                 {
                     CheckDesktopGallery(window, page, scroll);
-                    if (width == 1360)
+                    if (width == 1360 || width == 768)
                     {
                         PageInteractionChecks.Click(window, page.FindControl<Button>("DesktopCreateCard")!);
                         Require(Page<AlbumEditorPage>(view) != null, "Desktop create tile opens the album editor");
-                        var cancel = Page<AlbumEditorPage>(view).GetVisualDescendants().OfType<Button>()
+                        var editor = Page<AlbumEditorPage>(view);
+                        if (width == 768)
+                            CheckTabletEditor(editor);
+
+                        var cancel = editor.GetVisualDescendants().OfType<Button>()
                             .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel");
+                        if (width == 768)
+                            cancel.BringIntoView();
+
+                        VisualHarness.Pump(window);
                         PageInteractionChecks.Click(window, cancel);
                         Require(Page<AlbumsPage>(view) != null, "Cancel returns from the album editor");
                     }
@@ -58,6 +66,19 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 window.Close();
                 view.DisposeAsync().CompleteSynchronously();
             }
+        }
+
+        static void CheckTabletEditor(AlbumEditorPage editor)
+        {
+            var cover = editor.FindControl<Button>("DesktopCoverButton")!;
+            var available = editor.FindControl<ItemsControl>("AvailableSongs")!;
+            var added = editor.FindControl<ItemsControl>("AddedSongs")!;
+            var availablePosition = available.TranslatePoint(default, editor)!.Value;
+            var addedPosition = added.TranslatePoint(default, editor)!.Value;
+
+            Require(cover.Bounds.Width == 178 && cover.Bounds.Height == 178, "Tablet cover is 178 pixels square");
+            Require(availablePosition.X == addedPosition.X && addedPosition.Y > availablePosition.Y,
+                "Tablet song lists stack vertically");
         }
 
         static void CheckDesktopGallery(Window window, AlbumsPage page, ScrollViewer scroll)

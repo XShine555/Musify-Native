@@ -138,7 +138,7 @@
             <StackPanel x:Name="MixShelf" IsVisible="{Binding HasMixes}" Spacing="12">
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
-                    <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="21" Classes="page-subtitle" />
+                    <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="MixItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding Mixes}">
                     <ItemsControl.ItemsPanel>
@@ -147,7 +147,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="5">
+                                <StackPanel Spacing="8">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />
@@ -164,7 +164,7 @@
             <StackPanel x:Name="PlaylistShelf" Spacing="16" IsVisible="{Binding HasHomePlaylists}">
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.ReturnToYourPlaylists}" Classes="section-title" />
-                    <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="21" Classes="page-subtitle" />
+                    <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="PlaylistItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding HomePlaylists}">
                     <ItemsControl.ItemsPanel>
@@ -173,7 +173,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="5">
+                                <StackPanel Spacing="8">
                                     <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Playlist" Width="185" Height="185" />

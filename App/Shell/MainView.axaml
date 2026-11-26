@@ -59,8 +59,8 @@
                 ClipToBounds="True">
             <Grid>
                 <ContentControl x:Name="PageHost" ClipToBounds="True" />
-                <Image x:Name="PageSnapshot" IsHitTestVisible="False" IsVisible="False" Stretch="None"
-                       HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <components:LoadingIndicator IsActive="{Binding ShowsLoadingIndicator}" Delay="0:0:0.3"
+                                             YieldsToPageIndicators="True" />
             </Grid>
         </Border>
         <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"

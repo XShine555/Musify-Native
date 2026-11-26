@@ -1,7 +1,5 @@
-using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Shared.Components
@@ -22,21 +20,16 @@ namespace Musify.Native.Shared.Components
         public void SetActivePage(NativeRoute page)
         {
             _activePage = page;
-            SetActive(HomeNavigation, page == NativeRoute.Home, "Home", "HomeActive");
-            SetActive(ExploreNavigation, page == NativeRoute.Explore, "Explore", "ExploreActive");
-            SetActive(
-                LibraryNavigation,
+            HomeNavigation.Classes.Set("active", page == NativeRoute.Home);
+            ExploreNavigation.Classes.Set("active", page == NativeRoute.Explore || page == NativeRoute.Search);
+            LibraryNavigation.Classes.Set(
+                "active",
                 page == NativeRoute.Library
                     || page == NativeRoute.Albums
                     || page == NativeRoute.Favorites
-                    || page == NativeRoute.Music,
-                "Library",
-                "LibraryActive");
-            SetActive(
-                ProfileNavigation,
-                page == NativeRoute.Account || page == NativeRoute.UserProfile,
-                "User",
-                "User");
+                    || page == NativeRoute.Music
+                    || page == NativeRoute.Collection);
+            ProfileNavigation.Classes.Set("active", page == NativeRoute.Account || page == NativeRoute.UserProfile);
         }
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)
@@ -54,17 +47,6 @@ namespace Musify.Native.Shared.Components
             NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
                 ? new Avalonia.Thickness(0, 8, 0, 8)
                 : new Avalonia.Thickness(0, 8, 0, 16);
-        }
-
-        static void SetActive(Button button, bool isActive, string defaultIcon, string activeIcon)
-        {
-            button.Classes.Set("active", isActive);
-
-            var icon = button.GetVisualDescendants().OfType<MusifyIcon>().FirstOrDefault();
-            if (icon != null)
-            {
-                icon.Kind = defaultIcon;
-            }
         }
     }
 }

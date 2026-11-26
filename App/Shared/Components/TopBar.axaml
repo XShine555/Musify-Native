@@ -79,7 +79,7 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <Button.Flyout>
-                    <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="profile-menu">
+                    <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="12" FlyoutPresenterClasses="profile-menu">
                         <StackPanel Spacing="4" Width="192">
                             <Button Classes="profile-menu-item" Click="OnAccountClicked">
                                 <StackPanel Orientation="Horizontal" Spacing="8">

@@ -9,23 +9,24 @@
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
         <Style Selector="Grid.albums-content"><Setter Property="Margin" Value="24" /></Style>
-        <Style Selector="Grid.albums-content.viewport-compact"><Setter Property="Margin" Value="24,16,24,24" /></Style>
+        <Style Selector="Grid.albums-content.viewport-compact:not(.viewport-narrow)"><Setter Property="Margin" Value="32,16,32,24" /></Style>
+        <Style Selector="Grid.albums-content.viewport-narrow"><Setter Property="Margin" Value="24,16,24,24" /></Style>
         <Style Selector="components|PageHeader.albums-header">
             <Setter Property="Subtitle" Value="Create albums and organize your songs in one place." />
         </Style>
-        <Style Selector="components|PageHeader.albums-header.viewport-compact">
+        <Style Selector="components|PageHeader.albums-header.viewport-narrow">
             <Setter Property="Subtitle" Value="Create albums and organize your music." />
         </Style>
         <Style Selector="ScrollViewer.albums-scroll"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
-        <Style Selector="ScrollViewer.albums-scroll.viewport-compact"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
-        <Style Selector="ScrollViewer.albums-scroll.viewport-compact.no-albums"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="StackPanel.albums-desktop-gallery.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ScrollViewer.albums-scroll.viewport-narrow"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
+        <Style Selector="ScrollViewer.albums-scroll.viewport-narrow.no-albums"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.albums-desktop-gallery.viewport-narrow"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Border.albums-empty"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Border.albums-empty.viewport-compact.no-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Border.albums-empty.viewport-narrow.no-albums"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="ItemsControl.albums-mobile-gallery"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="ItemsControl.albums-mobile-gallery.viewport-compact.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="ItemsControl.albums-mobile-gallery.viewport-narrow.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Button.library-mobile-create"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Button.library-mobile-create.viewport-compact.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Button.library-mobile-create.viewport-narrow.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
     </UserControl.Styles>
     <Grid>
         <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="16">
@@ -95,7 +96,7 @@
                                 CornerRadius="{DynamicResource Musify.Radius.Medium}">
                             <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
                         <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
-                                        Background="{DynamicResource Musify.Brush.Background.Elevated}">
+                                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                     <components:ArtworkImage Address="{Binding CoverUrl}" CoverKind="Album" Width="64" Height="64" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">

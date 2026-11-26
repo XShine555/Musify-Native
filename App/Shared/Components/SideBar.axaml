@@ -21,29 +21,29 @@
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Home}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Home" />
-                            <TextBlock Text="{x:Static uitext:UiText.Home}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="HomeActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Home}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Explore}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Explore" />
-                            <TextBlock Text="{x:Static uitext:UiText.Explore}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="ExploreActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Explore}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Music}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Music" />
-                            <TextBlock Text="{x:Static uitext:UiText.Music}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="MusicActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Music}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Albums}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Albums" />
-                            <TextBlock Text="{x:Static uitext:UiText.Albums}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="Album" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Albums}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Border Height="1"
@@ -52,27 +52,30 @@
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Library}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Library" />
-                            <TextBlock Text="{x:Static uitext:UiText.YourLibrary}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="LibraryActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.YourLibrary}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Favorites}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
-                            <components:NavigationIcon Kind="Heart" />
-                            <TextBlock Text="{x:Static uitext:UiText.Favorites}" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            <components:MusifyIcon Kind="Favorite" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Favorites}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Border Height="1" Background="{DynamicResource Musify.Brush.Border.Subtle}"
                             IsVisible="{Binding Library.HasPlaylists}" />
                     <ItemsControl ItemsSource="{Binding Library.Playlists}" IsVisible="{Binding Library.HasPlaylists}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:CollectionViewModel">
-                                <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
-                                        Click="OnPlaylistClicked" Tag="{Binding}">
-                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Medium"
-                                                       TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center" />
+                                <Button Classes="sidebar-item sidebar-playlist" HorizontalAlignment="Stretch"
+                                        Loaded="OnPlaylistLoaded" Click="OnPlaylistClicked" Tag="{Binding}">
+                                    <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

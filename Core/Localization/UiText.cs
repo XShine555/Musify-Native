@@ -128,11 +128,11 @@ namespace Musify.Native.Core.Localization
 
         public const string EditTheSelectedSongSDetails = "Edit the selected song's details.";
 
-        public const string EnterSongTitle = "Enter song title";
+        public const string EnterSongTitle = "Enter song title…";
 
-        public const string EnterTheAlbumTitle = "Enter the album title";
+        public const string EnterTheAlbumTitle = "Enter the album title…";
 
-        public const string EnterThePlaylistName = "Enter the playlist name";
+        public const string EnterThePlaylistName = "Enter the playlist name…";
 
         public const string Errors = "Errors";
 
@@ -312,19 +312,21 @@ namespace Musify.Native.Core.Localization
 
         public const string SaveTheSongsYouLoveAnd = "Save the songs you love and they\u2019ll show up here.";
 
-        public const string SearchAvailableSongs = "Search available songs";
+        public const string SearchAvailableSongs = "Search available songs…";
 
-        public const string SearchByName = "Search by name";
+        public const string SearchByName = "Search by name…";
 
-        public const string SearchLikedSongs = "Search liked songs...";
+        public const string SearchLikedSongs = "Search liked songs…";
 
-        public const string SearchSongs = "Search songs";
+        public const string SearchSongs = "Search songs…";
 
-        public const string SearchThisPlaylist = "Search this playlist";
+        public const string SearchThisMix = "Search this mix…";
 
-        public const string SearchYourLikedSongs = "Search your liked songs";
+        public const string SearchThisPlaylist = "Search this playlist…";
 
-        public const string SearchYourSongs = "Search your songs";
+        public const string SearchYourLikedSongs = "Search your liked songs…";
+
+        public const string SearchYourSongs = "Search your songs…";
 
         public const string SeeAll = "See all";
 
@@ -368,9 +370,9 @@ namespace Musify.Native.Core.Localization
 
         public const string TITLE = "TITLE *";
 
-        public const string TellUsAboutThisAlbum = "Tell us about this album...";
+        public const string TellUsAboutThisAlbum = "Tell us about this album…";
 
-        public const string TellUsAboutThisPlaylist = "Tell us about this playlist...";
+        public const string TellUsAboutThisPlaylist = "Tell us about this playlist…";
 
         public const string ThisPlaylistIsEmpty = "This playlist is empty";
 
@@ -402,7 +404,7 @@ namespace Musify.Native.Core.Localization
 
         public const string WebPlayer = "Web player";
 
-        public const string WhatDoYouWantToListen = "What do you want to listen to?";
+        public const string WhatDoYouWantToListen = "What do you want to listen to…";
 
         public const string YouCanEditTheseDetailsLater = "You can edit these details later.";
 
@@ -469,6 +471,10 @@ namespace Musify.Native.Core.Localization
         public const string HomeSignedOutSubtitle = "Explore new music and find your next favorites.";
 
         public const string ExploreSubtitle = "Explore new sounds and find your next favorite song.";
+
+        public const string Loading = "Loading…";
+
+        public const string SearchResultsFor = "Results for “{0}”";
 
         public const string SearchSubtitle = "Find songs, albums, playlists and users.";
 

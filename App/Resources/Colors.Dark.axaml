@@ -45,12 +45,14 @@
     <SolidColorBrush x:Key="Musify.Brush.Status.Error" Color="#FA9E99" />
     <SolidColorBrush x:Key="Musify.Brush.Status.Processed" Color="#5AD89C" />
     <SolidColorBrush x:Key="Musify.Brush.CoverPlaceholder.Blue" Color="#A0C8E6" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.ImagePlaceholder" Color="#222227" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.ImagePlaceholder" Color="#2A2A30" />
     <SolidColorBrush x:Key="Musify.Brush.Background.Hover" Color="#1B1B1F" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.Elevated" Color="#1E1E21" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.RowHoverContent" Color="#2A2A30" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.SidebarHover" Color="#18181B" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.SidebarSelected" Color="#1B1B1F" />
-    <SolidColorBrush x:Key="Musify.Brush.Background.Dropdown" Color="#1E1E21" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.Dropdown" Color="#222227" />
     <SolidColorBrush x:Key="Musify.Brush.EmptyState.BadgeRaised" Color="#18181B" />
+    <SolidColorBrush x:Key="Musify.Brush.Accent.Primary.Hover" Color="#48AC88" />
+    <SolidColorBrush x:Key="Musify.Brush.Accent.Primary.Pressed" Color="#3E9677" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.OnRaised.Hover" Color="#25252B" />
+    <SolidColorBrush x:Key="Musify.Brush.Background.OnRaised.Pressed" Color="#212125" />
+    <SolidColorBrush x:Key="Musify.Brush.Icon.Secondary.Hover" Color="#E6ECF1" />
+    <SolidColorBrush x:Key="Musify.Brush.Icon.Secondary.Pressed" Color="#AFB4B7" />
 </ResourceDictionary>

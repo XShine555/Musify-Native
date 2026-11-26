@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -24,6 +23,7 @@ using Musify.Native.Pages.Player;
 using Musify.Native.Pages.Profile;
 using Musify.Native.PlayBack;
 using Musify.Native.Shared;
+using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components;
 using Musify.Native.Shell.Services;
 
@@ -41,7 +41,7 @@ namespace Musify.Native.Shell
 
         readonly MusifyViewModel _viewModel;
 
-        static readonly TimeSpan QueueMotionDuration = TimeSpan.FromMilliseconds(480);
+        static readonly TimeSpan _queueMotionDuration = MotionSettings.Slow;
 
         const double QueueSlideDistance = 301;
 
@@ -50,8 +50,6 @@ namespace Musify.Native.Shell
         bool _isQueueOpen;
 
         bool _isQueueClosing;
-
-        readonly PageTransition _pageTransition;
 
         readonly DispatcherTimer _queueMotionTimer;
 
@@ -78,16 +76,13 @@ namespace Musify.Native.Shell
         public MainView(AppComposition composition)
         {
             InitializeComponent();
-            _pageTransition = new PageTransition(PageHost, PageSnapshot);
-
-            // Same duration and ease-in-out curve as the web queue panel.
-            var queueEasing = new SplineEasing(0.42, 0, 0.58, 1);
+            var queueEasing = MotionSettings.Standard;
             _workspaceMarginTransitions = new Transitions
             {
                 new ThicknessTransition
                 {
                     Property = MarginProperty,
-                    Duration = QueueMotionDuration,
+                    Duration = _queueMotionDuration,
                     Easing = queueEasing
                 }
             };
@@ -96,11 +91,11 @@ namespace Musify.Native.Shell
                 new TransformOperationsTransition
                 {
                     Property = RenderTransformProperty,
-                    Duration = QueueMotionDuration,
+                    Duration = _queueMotionDuration,
                     Easing = queueEasing
                 }
             };
-            _queueMotionTimer = new DispatcherTimer { Interval = QueueMotionDuration + TimeSpan.FromMilliseconds(40) };
+            _queueMotionTimer = new DispatcherTimer { Interval = _queueMotionDuration + TimeSpan.FromMilliseconds(40) };
             _queueMotionTimer.Tick += (_, _) => OnQueueMotionCompleted();
             DesktopQueue.RenderTransform = TransformOperations.Parse($"translateX({QueueSlideDistance}px)");
             _composition = composition;
@@ -224,6 +219,18 @@ namespace Musify.Native.Shell
 
         void SetDesktopQueueOpen(bool isOpen)
         {
+            if (_isQueueOpen == isOpen || _queueMotionTimer.IsEnabled)
+                return;
+
+            if (!MotionSettings.IsEnabled)
+            {
+                _isQueueOpen = isOpen;
+                DesktopQueue.RenderTransform = TransformOperations.Parse(
+                    isOpen ? "translateX(0px)" : $"translateX({QueueSlideDistance}px)");
+                UpdateLayoutMode();
+                return;
+            }
+
             Workspace.Transitions = _workspaceMarginTransitions;
             DesktopQueue.Transitions = null;
             _isQueueClosing = !isOpen && _isQueueOpen;
@@ -269,7 +276,7 @@ namespace Musify.Native.Shell
             }
 
             var fullScreenEditor = !isDesktop
-                && (_navigation.CurrentRoute == NativeRoute.AlbumEditor
+                && ((_navigation.CurrentRoute == NativeRoute.AlbumEditor && isCompact)
                     || (PageHost.Content is UploadPage uploadPage && uploadPage.HasFiles));
             var queueOpen = isDesktop && _isQueueOpen && hasPlayer && _viewModel.IsSignedIn && !isFullScreenQueue;
 

@@ -6,7 +6,7 @@
              x:Name="Root"
              x:DataType="components:ConfirmationPanel">
     <Grid IsVisible="{Binding IsOpen, ElementName=Root}" Background="{StaticResource Musify.Brush.Modal.Scrim}">
-        <Border MaxWidth="420" Margin="24" Padding="24"
+        <Border Classes="modal-entry" MaxWidth="420" Margin="24" Padding="24"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="{DynamicResource Musify.Brush.Background.Raised}"
                 CornerRadius="{DynamicResource Musify.Radius.Large}">

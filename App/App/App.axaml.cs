@@ -6,7 +6,9 @@ using Avalonia.Media;
 using Microsoft.Extensions.Configuration;
 using Musify.Native.Core.Services.Authentication;
 using Musify.Native.Services;
+using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shell;
+using Musify.Native.Styles;
 
 namespace Musify.Native.App
 {
@@ -16,9 +18,14 @@ namespace Musify.Native.App
         public IAuthenticationRedirectFlow AuthenticationRedirectFlow { get; } =
             AuthenticationRedirectFlowFactory.Create();
 
+        public bool AreAnimationsEnabled { get; } = MotionSettings.ReadSystemPreference();
+
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
+            if (AreAnimationsEnabled)
+                Styles.Add(new MotionStyles());
+
             Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
                 TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
         }

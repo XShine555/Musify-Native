@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             x:Class="Musify.Native.Shared.Components.LoadingIndicator"
+             HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+    <Border Classes="loading-surface" Padding="{StaticResource Musify.Thickness.LoadingPadding}"
+            CornerRadius="{StaticResource Musify.Radius.Large}"
+            Background="{DynamicResource Musify.Brush.Background.Surface}">
+        <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" HorizontalAlignment="Center">
+            <Grid Classes="loading-spinner" Width="{StaticResource Musify.Size.TableAction}"
+                  Height="{StaticResource Musify.Size.TableAction}" HorizontalAlignment="Center">
+                <Ellipse Stroke="{DynamicResource Musify.Brush.Accent.Primary}" StrokeThickness="3" Opacity="0.22" />
+                <!-- A 115-degree arc leaves the rest of the ring visible at low opacity. -->
+                <Path Data="M16,1.5 A14.5,14.5 0 0 1 29.14,22.13"
+                      Stroke="{DynamicResource Musify.Brush.Accent.Primary}" StrokeThickness="3" />
+            </Grid>
+            <TextBlock Text="{x:Static uitext:UiText.Loading}" Classes="page-subtitle"
+                       FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </Border>
+</UserControl>

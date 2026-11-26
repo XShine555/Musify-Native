@@ -39,7 +39,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.profile-menu-item:pointerover /template/ ContentPresenter, Button.profile-menu-item:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
 
@@ -51,4 +51,7 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
     </Style>
 
+    <Style Selector="ScrollViewer">
+        <Setter Property="IsScrollInertiaEnabled" Value="False" />
+    </Style>
 </Styles>

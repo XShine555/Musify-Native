@@ -68,6 +68,9 @@ namespace Musify.Native.Shell
                 return;
             }
 
+            if (route != NativeRoute.UserProfile)
+                _viewModel.Profile.InvalidatePendingRequests();
+
             RenderRoute(route);
         }
 
@@ -191,7 +194,7 @@ namespace Musify.Native.Shell
                 _ => _viewModel
             };
 
-            _pageTransition.Run(() => PageHost.Content = page);
+            PageHost.Content = page;
 
             if (page is UploadPage uploadPage)
                 uploadPage.EditorVisibilityChanged += UpdateLayoutMode;

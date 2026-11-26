@@ -11,8 +11,8 @@ using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Pages.Albums;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
-using Musify.Native.Shared.Components;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components;
 
 namespace Musify.Native.Pages.Albums
 {

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
@@ -74,6 +75,8 @@ namespace Musify.Native.Core.Pages.Collections
         public bool ShowDescriptionAfterEdit =>
             !string.IsNullOrWhiteSpace(_collection?.Playlist?.Description)
             || CanEditMetadata;
+
+        public string SearchPlaceholder => _collection?.IsMix == true ? UiText.SearchThisMix : UiText.SearchThisPlaylist;
 
         public string SearchText
         {
@@ -251,6 +254,7 @@ namespace Musify.Native.Core.Pages.Collections
             RefreshTracks();
 
             OnPropertyChanged(nameof(Collection));
+            OnPropertyChanged(nameof(SearchPlaceholder));
         }
 
         void OnCollectionTracksChanged(CollectionViewModel collection)

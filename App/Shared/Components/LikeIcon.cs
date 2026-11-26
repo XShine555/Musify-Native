@@ -8,6 +8,8 @@ using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
+using Musify.Native.Shared.Behaviors;
+
 namespace Musify.Native.Shared.Components
 {
     public sealed class LikeIcon : UserControl
@@ -140,7 +142,8 @@ namespace Musify.Native.Shared.Components
 
         void Animate(bool liked)
         {
-            EventTask.RunTraced(nameof(Animate), () => AnimateAsync(liked));
+            if (MotionSettings.IsEnabled && _animation == null)
+                EventTask.RunTraced(nameof(Animate), () => AnimateAsync(liked));
         }
 
         async Task AnimateAsync(bool liked)
@@ -174,6 +177,14 @@ namespace Musify.Native.Shared.Components
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+            }
+            finally
+            {
+                if (ReferenceEquals(_animation, cancellation))
+                {
+                    _animation = null;
+                    cancellation.Dispose();
+                }
             }
         }
     }

@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
@@ -11,6 +14,8 @@ namespace Musify.Native.Core.Pages.Search
 {
     public sealed class SearchResultsViewModel : ObservableObject, IDisposable
     {
+        static readonly CompositeFormat _resultsForQuery = CompositeFormat.Parse(UiText.SearchResultsFor);
+
         readonly SearchViewModel _search;
 
         readonly Func<bool> _hasError;
@@ -61,6 +66,9 @@ namespace Musify.Native.Core.Pages.Search
             search.Tracks.CollectionChanged += OnResultsChanged;
             search.Albums.CollectionChanged += OnResultsChanged;
             search.Users.CollectionChanged += OnResultsChanged;
+            search.LoadMoreTracksCommand.PropertyChanged += OnPaginationChanged;
+            search.LoadMoreAlbumsCommand.PropertyChanged += OnPaginationChanged;
+            search.LoadMoreUsersCommand.PropertyChanged += OnPaginationChanged;
             SelectCategoryCommand = new RelayCommand<SearchCategory>(SelectCategory);
 
             Refresh();
@@ -69,6 +77,19 @@ namespace Musify.Native.Core.Pages.Search
         public IRelayCommand<SearchCategory> SelectCategoryCommand { get; }
 
         public SearchCategory Category => _category;
+
+        public bool IsLoadingMore => _category switch
+        {
+            SearchCategory.Songs => _search.LoadMoreTracksCommand.IsRunning,
+            SearchCategory.Albums => _search.LoadMoreAlbumsCommand.IsRunning,
+            SearchCategory.Users => _search.LoadMoreUsersCommand.IsRunning,
+            _ => false
+        };
+
+        public bool IsLoadingInitial => _search.IsLoading
+            && !_search.LoadMoreTracksCommand.IsRunning
+            && !_search.LoadMoreAlbumsCommand.IsRunning
+            && !_search.LoadMoreUsersCommand.IsRunning;
 
         public bool IsAllCategory => _category == SearchCategory.All;
 
@@ -190,6 +211,7 @@ namespace Musify.Native.Core.Pages.Search
             }
 
             OnPropertyChanged(nameof(Category));
+            NotifyLoadingState();
             OnPropertyChanged(nameof(IsAllCategory));
             Refresh();
         }
@@ -217,12 +239,30 @@ namespace Musify.Native.Core.Pages.Search
             _search.Tracks.CollectionChanged -= OnResultsChanged;
             _search.Albums.CollectionChanged -= OnResultsChanged;
             _search.Users.CollectionChanged -= OnResultsChanged;
+            _search.LoadMoreTracksCommand.PropertyChanged -= OnPaginationChanged;
+            _search.LoadMoreAlbumsCommand.PropertyChanged -= OnPaginationChanged;
+            _search.LoadMoreUsersCommand.PropertyChanged -= OnPaginationChanged;
         }
 
         void OnSearchChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
+            if (eventArgs.PropertyName == nameof(SearchViewModel.IsLoading))
+                NotifyLoadingState();
+
             if (!_search.IsLoading)
                 Refresh();
+        }
+
+        void OnPaginationChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
+                NotifyLoadingState();
+        }
+
+        void NotifyLoadingState()
+        {
+            OnPropertyChanged(nameof(IsLoadingMore));
+            OnPropertyChanged(nameof(IsLoadingInitial));
         }
 
         void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
@@ -255,7 +295,7 @@ namespace Musify.Native.Core.Pages.Search
                 _ => "Search"
             };
             HeaderSubtitle = category == SearchCategory.All
-                ? (query.Length > 0 ? $"Results for “{query}”" : string.Empty)
+                ? (query.Length > 0 ? string.Format(CultureInfo.CurrentCulture, _resultsForQuery, query) : UiText.SearchSubtitle)
                 : $"{CountLabel(count, category == SearchCategory.Users ? "user" : category == SearchCategory.Albums ? "album" : "song")} found"
                     + (query.Length > 0
                         ? $" for “{query}”"

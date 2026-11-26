@@ -1,60 +1,158 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:motion="using:Musify.Native.Shared.Behaviors"
+        x:Class="Musify.Native.Styles.MotionStyles">
     <Styles.Resources>
-        <!-- Mirrors the web menuTransition: 160ms ease-out entry with a 4px upward offset. -->
         <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.16"
-                   Easing="0.215,0.61,0.355,1" FillMode="None">
+                   Easing="{x:Static motion:MotionSettings.EaseOut}" FillMode="None">
             <KeyFrame Cue="0%">
                 <Setter Property="Opacity" Value="0" />
                 <Setter Property="TranslateTransform.Y" Value="-4" />
+                <Setter Property="ScaleTransform.ScaleX" Value="0.97" />
+                <Setter Property="ScaleTransform.ScaleY" Value="0.97" />
             </KeyFrame>
             <KeyFrame Cue="100%">
                 <Setter Property="Opacity" Value="1" />
                 <Setter Property="TranslateTransform.Y" Value="0" />
+                <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                <Setter Property="ScaleTransform.ScaleY" Value="1" />
             </KeyFrame>
         </Animation>
     </Styles.Resources>
-
-    <Style Selector="FlyoutPresenter, MenuFlyoutPresenter, ContextMenu.musify-album-context">
+    <Style Selector="FlyoutPresenter, MenuFlyoutPresenter, ContextMenu.musify-album-context, ComboBox /template/ Border#PopupBorder, Border.modal-entry">
         <Setter Property="RenderTransform">
-            <TranslateTransform />
+            <TransformGroup>
+                <ScaleTransform />
+                <TranslateTransform />
+            </TransformGroup>
         </Setter>
+    </Style>
+    <Style Selector="FlyoutPresenter, MenuFlyoutPresenter, ContextMenu.musify-album-context, ComboBox:dropdownopen /template/ Border#PopupBorder">
         <Style.Animations>
             <StaticResource ResourceKey="Musify.Motion.MenuEnter" />
         </Style.Animations>
     </Style>
-    <Style Selector="ComboBox /template/ Border#PopupBorder">
-        <Setter Property="RenderTransform">
-            <TranslateTransform />
-        </Setter>
-    </Style>
-    <Style Selector="ComboBox:dropdownopen /template/ Border#PopupBorder">
+    <Style Selector="Border.modal-entry">
         <Style.Animations>
-            <StaticResource ResourceKey="Musify.Motion.MenuEnter" />
+            <Animation Duration="{x:Static motion:MotionSettings.Slow}" Easing="{x:Static motion:MotionSettings.EaseOut}">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="TranslateTransform.Y" Value="8" />
+                    <Setter Property="ScaleTransform.ScaleX" Value="0.98" />
+                    <Setter Property="ScaleTransform.ScaleY" Value="0.98" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="TranslateTransform.Y" Value="0" />
+                    <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                    <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                </KeyFrame>
+            </Animation>
         </Style.Animations>
     </Style>
-
-    <!-- Dropdown chevron rotates over 160ms, as on the web. -->
+    <Style Selector="UserControl.loading-visible Grid.loading-spinner">
+        <Setter Property="RenderTransform"><RotateTransform /></Setter>
+        <Style.Animations>
+            <Animation Duration="0:0:0.9" IterationCount="Infinite">
+                <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector="UserControl.loading-visible > Border.loading-surface">
+        <Style.Animations>
+            <Animation Duration="{x:Static motion:MotionSettings.Base}" Easing="{x:Static motion:MotionSettings.EaseOut}">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
     <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
         <Setter Property="Transitions">
             <Transitions>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"
-                                               Easing="0.215,0.61,0.355,1" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Base}"
+                                               Easing="{x:Static motion:MotionSettings.Standard}" />
             </Transitions>
         </Setter>
     </Style>
-
-    <!-- Album song row hover surface fades over 120ms, as on the web. -->
-    <Style Selector="Grid.song-table-row > Border.row-hover">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
-        <Setter Property="Opacity" Value="0" />
+    <Style Selector="ContentControl#PageHost ScrollViewer">
+        <Setter Property="IsScrollInertiaEnabled" Value="True" />
+    </Style>
+    <Style Selector="Border.row-hover, Border.album-song-row">
         <Setter Property="Transitions">
             <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.12" Easing="0.25,0.1,0.25,1" />
+                <BrushTransition Property="Background" Duration="{x:Static motion:MotionSettings.Fast}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Grid.song-table-row:pointerover > Border.row-hover, Grid.song-table-row:focus-within > Border.row-hover">
-        <Setter Property="Opacity" Value="1" />
+    <Style Selector="Button.song-table-remove, StackPanel.music-wide-actions, StackPanel.music-compact-actions">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="{x:Static motion:MotionSettings.Fast}"
+                                  Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.playlist-public /template/ Ellipse">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Base}"
+                                               Easing="{x:Static motion:MotionSettings.EaseOut}" />
+                <BrushTransition Property="Fill" Duration="{x:Static motion:MotionSettings.Base}"
+                                 Easing="{x:Static motion:MotionSettings.EaseOut}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{x:Static motion:MotionSettings.Fast}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+                <BrushTransition Property="BorderBrush" Duration="{x:Static motion:MotionSettings.Fast}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <!-- Transparent button surfaces can flash when Avalonia interpolates their brush colors. -->
+    <Style Selector="Button /template/ ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Foreground" Duration="{x:Static motion:MotionSettings.Fast}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.primary-action /template/ ContentPresenter, Button.secondary-action /template/ ContentPresenter,
+                     Button.icon-button /template/ ContentPresenter, Button.table-action /template/ ContentPresenter">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.primary-action /template/ ContentPresenter, Button.secondary-action /template/ ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{x:Static motion:MotionSettings.Base}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+                <BrushTransition Property="Foreground" Duration="{x:Static motion:MotionSettings.Base}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Base}"
+                                               Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.icon-button /template/ ContentPresenter, Button.table-action /template/ ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Foreground" Duration="{x:Static motion:MotionSettings.Base}"
+                                 Easing="{x:Static motion:MotionSettings.Standard}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Base}"
+                                               Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.primary-action:pressed /template/ ContentPresenter, Button.secondary-action:pressed /template/ ContentPresenter">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Button.table-action:pressed /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter">
+        <Setter Property="RenderTransform" Value="scale(0.92)" />
     </Style>
 </Styles>

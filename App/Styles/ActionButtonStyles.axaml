@@ -4,7 +4,7 @@
     <Style Selector="Button.sidebar-item">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
@@ -13,12 +13,18 @@
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.NavigationItemPadding}" />
     </Style>
-    <Style Selector="Button.sidebar-item.active">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarSelected}" />
+    <Style Selector="Button.sidebar-item components|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
     </Style>
-    <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.SidebarHover}" />
+    <Style Selector="Button.sidebar-item.active components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+    <Style Selector="Button.sidebar-item.active">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+    <Style Selector="Button.sidebar-playlist.active">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
 
     <Style Selector="TextBlock.collection-card-title">
@@ -66,7 +72,7 @@
     </Style>
 
     <Style Selector="Button.secondary-action">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
@@ -77,13 +83,14 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.secondary-action:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Elevated}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
     </Style>
 
     <Style Selector="Button.icon-button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.IconButtonPadding}" />
         <Setter Property="MinWidth" Value="{DynamicResource Musify.Size.IconButton.Minimum}" />
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.IconButton.Minimum}" />
