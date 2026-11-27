@@ -13,5 +13,11 @@ namespace Musify.Native.Core.Api
         IListeningApi Listening { get; }
 
         IUploadsApi Uploads { get; }
+
+        ICoAuthorsApi CoAuthors { get; }
+
+        INotificationsApi Notifications { get; }
+
+        IAdminApi Admin { get; }
     }
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
@@ -28,6 +29,27 @@ namespace Musify.Native.Core.Tests.Pages.Collections
 
             Assert.Equal(7, Assert.Single(host.ViewModel.Library.Playlists).TrackCount);
             Assert.DoesNotContain(server.Requests, request => request.Path == $"/api/playlists/{playlist.Id:D}/tracks");
+        }
+
+        [Fact]
+        public async Task APlaylistCoauthorCanEditAndLeaveButCannotDeleteThePlaylist()
+        {
+            var server = new LibraryServer();
+            var playlist = TestData.Playlist(1, "Shared") with { Role = ResourceRole.CoAuthor, TrackCount = 0 };
+            server.OwnedPlaylists.Add(playlist);
+            await using var host = new ViewModelHost(
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            await host.InitializeAsync();
+            var library = host.ViewModel.Library;
+            var token = TestContext.Current.CancellationToken;
+            await library.OpenCollectionAsync(Assert.Single(library.Playlists), token);
+
+            Assert.True(library.CanManageSelectedCollection);
+            Assert.True(library.CanLeaveSelectedPlaylist);
+            Assert.False(library.CanDeleteSelectedPlaylist);
+            await library.DeletePlaylistAsync(playlist.Id, token);
+
+            Assert.DoesNotContain(server.Requests, request => request.Method == HttpMethod.Delete);
         }
 
         [Fact]

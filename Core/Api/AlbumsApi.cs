@@ -41,6 +41,9 @@ namespace Musify.Native.Core.Api
                 result.HasNextPage);
         }
 
+        public Task<Album> GetAlbumAsync(Guid albumId, CancellationToken cancellationToken) =>
+            _http.GetAsync<Album>($"albums/{albumId}", authenticated: false, cancellationToken);
+
         public Task<Page<Album>> GetUserAlbumsAsync(
             string userId,
             int pageNumber,

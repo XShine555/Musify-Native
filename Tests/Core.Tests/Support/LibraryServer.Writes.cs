@@ -84,14 +84,15 @@ namespace Musify.Native.Core.Tests.Support
                         statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlistId, "tracks"]:
                     var added = TrackById(JsonElement.Parse(body!).GetProperty("trackId").GetGuid());
-                    if (added != null)
-                        PlaylistTracksFor(Guid.Parse(playlistId)).Add(added);
+                    if (added == null)
+                        return Status(HttpStatusCode.NotFound);
 
-                    return Status(HttpStatusCode.NoContent);
-                case ["playlists", _, "albums", _]:
-                    return TestResponses.JsonText(
-                        JsonSerializer.Serialize(new { addedCount = AlbumAddCount }),
-                        statusCode: HttpStatusCode.OK);
+                    var playlistTracks = PlaylistTracksFor(Guid.Parse(playlistId));
+                    if (playlistTracks.Any(track => track.Id == added.Id))
+                        return Status(HttpStatusCode.Conflict);
+
+                    playlistTracks.Add(added);
+                    return TestResponses.Json(added, statusCode: HttpStatusCode.Created);
                 case ["albums", _, "tracks", _]:
                 case ["users", _, "follow"]:
                     return Status(HttpStatusCode.NoContent);

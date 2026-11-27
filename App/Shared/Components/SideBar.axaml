@@ -49,6 +49,51 @@
                     <Border Height="1"
                             Background="{DynamicResource Musify.Brush.Border.Subtle}"
                             IsVisible="{Binding IsSignedIn}" />
+                    <!-- The administration area, shown only to administrators as in the web. -->
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminOverview}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="Dashboard" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Overview}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminSongs}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="MusicActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Songs}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminPlaylists}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="LibraryActive" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Playlists}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminAlbums}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="Album" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Albums}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminUsers}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="Person" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.Users}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
+                            Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminActivity}" IsVisible="{Binding IsAdministrator}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <components:MusifyIcon Kind="NotificationFilled" Size="24" HorizontalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.ActivityLog}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Height="1" Background="{DynamicResource Musify.Brush.Border.Subtle}"
+                            IsVisible="{Binding IsAdministrator}" />
                     <Button Classes="sidebar-item" HorizontalAlignment="Stretch"
                             Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.Library}" IsVisible="{Binding IsSignedIn}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -64,8 +109,8 @@
                         </StackPanel>
                     </Button>
                     <Border Height="1" Background="{DynamicResource Musify.Brush.Border.Subtle}"
-                            IsVisible="{Binding Library.HasPlaylists}" />
-                    <ItemsControl ItemsSource="{Binding Library.Playlists}" IsVisible="{Binding Library.HasPlaylists}">
+                            IsVisible="{Binding ShowsPlaylistLinks}" />
+                    <ItemsControl ItemsSource="{Binding Library.Playlists}" IsVisible="{Binding ShowsPlaylistLinks}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" />

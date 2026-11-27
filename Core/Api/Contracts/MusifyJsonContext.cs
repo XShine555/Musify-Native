@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
 
+using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Albums;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Mixes;
+using Musify.Native.Core.Models.Notifications;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
@@ -13,11 +16,32 @@ namespace Musify.Native.Core.Api.Contracts
 {
     [JsonSourceGenerationOptions(
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-        Converters = [typeof(JsonStringEnumConverter<TrackAudioStatus>), typeof(JsonStringEnumConverter<PlaylistVisibility>)])]
+        Converters = [
+            typeof(JsonStringEnumConverter<TrackAudioStatus>), typeof(JsonStringEnumConverter<PlaylistVisibility>),
+            typeof(JsonStringEnumConverter<CoAuthorStatus>), typeof(JsonStringEnumConverter<ResourceRole>),
+            typeof(JsonStringEnumConverter<CoAuthorResource>), typeof(JsonStringEnumConverter<NotificationType>),
+            typeof(JsonStringEnumConverter<LifeCycleStatus>), typeof(JsonStringEnumConverter<UserRole>),
+            typeof(JsonStringEnumConverter<AdminChange>), typeof(JsonStringEnumConverter<AdminResourceKind>)])]
     [JsonSerializable(typeof(Track))]
+    [JsonSerializable(typeof(AdminOverview))]
+    [JsonSerializable(typeof(StorageUsage))]
+    [JsonSerializable(typeof(AdminCollectionTracks))]
+    [JsonSerializable(typeof(AdminTrack))]
+    [JsonSerializable(typeof(AdminPlaylist))]
+    [JsonSerializable(typeof(AdminAlbum))]
+    [JsonSerializable(typeof(AdminChangeTrackRequest))]
+    [JsonSerializable(typeof(AdminChangePlaylistRequest))]
+    [JsonSerializable(typeof(AdminChangeAlbumRequest))]
+    [JsonSerializable(typeof(AdminDeletionRequest))]
+    [JsonSerializable(typeof(Page<AdminTrack>))]
+    [JsonSerializable(typeof(Page<AdminPlaylist>))]
+    [JsonSerializable(typeof(Page<AdminAlbum>))]
+    [JsonSerializable(typeof(Page<AdminUser>))]
+    [JsonSerializable(typeof(Page<AdminActivity>))]
     [JsonSerializable(typeof(Album))]
     [JsonSerializable(typeof(Playlist))]
     [JsonSerializable(typeof(TrackStream))]
+    [JsonSerializable(typeof(PlaybackPublicConfig))]
     [JsonSerializable(typeof(UploadReservation))]
     [JsonSerializable(typeof(Page<Track>))]
     [JsonSerializable(typeof(Page<Album>))]
@@ -36,7 +60,11 @@ namespace Musify.Native.Core.Api.Contracts
     [JsonSerializable(typeof(CreateTrackRequest))]
     [JsonSerializable(typeof(ToggleLikeRequest))]
     [JsonSerializable(typeof(AddPlaylistTrackRequest))]
-    [JsonSerializable(typeof(AlbumPlaylistAddResult))]
+    [JsonSerializable(typeof(CoAuthorMembersResponse))]
+    [JsonSerializable(typeof(CoAuthorMember))]
+    [JsonSerializable(typeof(InviteCoAuthorRequest))]
+    [JsonSerializable(typeof(Page<Notification>))]
+    [JsonSerializable(typeof(UnreadNotificationCount))]
     [JsonSerializable(typeof(ListeningProgressRequest))]
     [JsonSerializable(typeof(ChangeTrackRequest))]
     [JsonSerializable(typeof(ChangeTrackImageRequest))]

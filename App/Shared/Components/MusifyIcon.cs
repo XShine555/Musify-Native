@@ -31,24 +31,8 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<Vector> ArtworkScaleProperty =
             AvaloniaProperty.Register<MusifyIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
 
-        static IBrush CreateBrandBrush(double x, double width) => new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint((1 - x) / width, 0.5, RelativeUnit.Relative),
-            EndPoint = new RelativePoint((35 - x) / width, 0.5, RelativeUnit.Relative),
-            GradientStops = [new GradientStop(Color.Parse("#3CA887"), 0), new GradientStop(Color.Parse("#42AA8B"), 1)]
-        };
-
         static readonly Geometry _brandPlay =
             Geometry.Parse("M24.25 8.02C24.25 6.37 26.13 5.45 27.42 6.46L34.37 11.91C35.4 12.72 35.4 14.28 34.37 15.09L27.42 20.54C26.13 21.55 24.25 20.63 24.25 18.98V8.02Z");
-
-        static readonly IBrush[] _brandBrushes =
-        [
-            CreateBrandBrush(1.25, 3.5),
-            CreateBrandBrush(7, 3.5),
-            CreateBrandBrush(12.75, 3.5),
-            CreateBrandBrush(18.5, 3.5),
-            CreateBrandBrush(_brandPlay.Bounds.X, _brandPlay.Bounds.Width)
-        ];
 
         static MusifyIcon()
         {
@@ -113,7 +97,7 @@ namespace Musify.Native.Shared.Components
         {
             if (kind == "Brand")
             {
-                DrawBrand(context, bounds);
+                DrawBrand(context, bounds, foreground);
                 return;
             }
 
@@ -134,15 +118,15 @@ namespace Musify.Native.Shared.Components
             }
         }
 
-        static void DrawBrand(DrawingContext context, Rect bounds)
+        static void DrawBrand(DrawingContext context, Rect bounds, IBrush? foreground)
         {
             using (context.PushTransform(CreateFitTransform(bounds, BrandWidth, BrandHeight)))
             {
-                context.DrawRectangle(_brandBrushes[0], null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
-                context.DrawRectangle(_brandBrushes[1], null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
-                context.DrawRectangle(_brandBrushes[2], null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
-                context.DrawRectangle(_brandBrushes[3], null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
-                context.DrawGeometry(_brandBrushes[4], null, _brandPlay);
+                context.DrawRectangle(foreground, null, new Rect(1.25, 11, 3.5, 5), 1.75, 1.75);
+                context.DrawRectangle(foreground, null, new Rect(7, 9, 3.5, 9), 1.75, 1.75);
+                context.DrawRectangle(foreground, null, new Rect(12.75, 6, 3.5, 15), 1.75, 1.75);
+                context.DrawRectangle(foreground, null, new Rect(18.5, 3, 3.5, 21), 1.75, 1.75);
+                context.DrawGeometry(foreground, null, _brandPlay);
             }
         }
 

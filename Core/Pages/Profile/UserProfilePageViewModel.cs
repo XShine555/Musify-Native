@@ -36,6 +36,10 @@ namespace Musify.Native.Core.Pages.Profile
 
         string _profileCountsText = string.Empty;
 
+        string _followersText = string.Empty;
+
+        string _followingText = string.Empty;
+
         string _followButtonText = string.Empty;
 
         string _emptyActionLabel = string.Empty;
@@ -133,6 +137,18 @@ namespace Musify.Native.Core.Pages.Profile
             private set => SetProperty(ref _profileCountsText, value);
         }
 
+        public string FollowersText
+        {
+            get => _followersText;
+            private set => SetProperty(ref _followersText, value);
+        }
+
+        public string FollowingText
+        {
+            get => _followingText;
+            private set => SetProperty(ref _followingText, value);
+        }
+
         public string FollowButtonText
         {
             get => _followButtonText;
@@ -217,8 +233,9 @@ namespace Musify.Native.Core.Pages.Profile
             SeeAllSongsVisible = !ShowAllSongs;
 
             AllSongsCountText = $"{trackCount} {(trackCount == 1 ? "song" : "songs")}";
-            ProfileCountsText = $"{profile.FollowersCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} followers · "
-                + $"{profile.FollowingCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} following";
+            FollowersText = $"{profile.FollowersCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} followers";
+            FollowingText = $"{profile.FollowingCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} following";
+            ProfileCountsText = $"{FollowersText} · {FollowingText}";
             FollowButtonText = following ? "Unfollow" : "Follow";
             FollowButtonVisible = !_profile.IsOwnProfile;
             EmptyActionLabel = following ? "Dejar de seguir" : "Seguir";

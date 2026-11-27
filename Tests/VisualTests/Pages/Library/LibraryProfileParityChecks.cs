@@ -44,13 +44,11 @@ namespace Musify.Native.VisualTests.Pages.Library
             var page = Page<LibraryPage>(view);
             var scroll = page.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
-            var cards = gallery.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.DataContext is CollectionViewModel).ToArray();
-            var lastCard = cards.Single(button =>
-                ((CollectionViewModel)button.DataContext!).Title == "Desktop parity playlist 20");
-
-            Require(cards.Length >= 20, "Desktop Library displays all twenty fixture playlists");
-            Require((gallery.ItemsPanelRoot as StackPanel)?.Orientation == Avalonia.Layout.Orientation.Horizontal,
+            // The gallery virtualizes its cards: the item count proves the fixture, and the last card exists only
+            // once the gallery has been scrolled to its end.
+            Require(gallery.ItemCount >= 20, "Desktop Library displays all twenty fixture playlists");
+            Require(gallery.ItemsPanelRoot is VirtualizingStackPanel panel
+                    && panel.Orientation == Avalonia.Layout.Orientation.Horizontal,
                 "Desktop playlist cards use a single horizontal row");
             Require(scroll.HorizontalScrollBarVisibility == Avalonia.Controls.Primitives.ScrollBarVisibility.Auto &&
                     scroll.Extent.Width > scroll.Viewport.Width,
@@ -58,6 +56,11 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Capture(window, directory, "library-profile-library-before-scroll-1360");
 
             ScrollHorizontallyToEnd(window, scroll);
+            var lastCard = gallery.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(button => button.IsEffectivelyVisible
+                    && button.DataContext is CollectionViewModel collection
+                    && collection.Title == "Desktop parity playlist 20");
             var lastCardPosition = lastCard.TranslatePoint(default, scroll)!.Value;
             Require(lastCardPosition.X >= 0 && lastCardPosition.X + lastCard.Bounds.Width <= scroll.Viewport.Width + 2,
                 "The twentieth desktop playlist is reachable at the end of the horizontal gallery");

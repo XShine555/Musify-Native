@@ -9,10 +9,16 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
+            <Setter Property="FontWeight" Value="{StaticResource Musify.Typography.Weight.Medium}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.bottom-navigation-item TextBlock">
+            <Setter Property="LineHeight" Value="16" />
         </Style>
         <Style Selector="Button.bottom-navigation-item components|MusifyIcon">
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
@@ -20,43 +26,90 @@
         <Style Selector="Button.bottom-navigation-item.active components|MusifyIcon">
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
         </Style>
+        <Style Selector="Border.bottom-navigation-unavailable TextBlock">
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
+            <Setter Property="FontWeight" Value="{StaticResource Musify.Typography.Weight.Medium}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
         <Style Selector="Button.bottom-navigation-item.active">
-            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
-            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
     </UserControl.Styles>
     <Border x:Name="NavigationBorder" Background="{DynamicResource Musify.Brush.Background.Surface}"
-            Padding="0,8,0,16">
-        <Grid ColumnDefinitions="*,*,*,*">
+            Padding="0,12,0,16">
+        <Grid>
+        <Grid x:Name="MainItems" ColumnDefinitions="*,*,*,*">
             <Button x:Name="HomeNavigation" Grid.Column="0" Classes="bottom-navigation-item active"
-                    Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Home}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="HomeActive" Size="24" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.Home}" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Home}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button x:Name="ExploreNavigation" Grid.Column="1" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Explore}" Click="OnNavigationClicked">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <Button x:Name="LibraryNavigation" Grid.Column="1" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.Library}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Playlists}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MenuBook" Size="24" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="ExploreNavigation" Grid.Column="2" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.Explore}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Discover}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="ExploreActive" Size="24" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.Discover}" FontSize="12" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Discover}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button x:Name="LibraryNavigation" Grid.Column="2" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Library}" Click="OnNavigationClicked">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="LibraryActive" Size="24" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.Playlists}" FontSize="12" HorizontalAlignment="Center" />
-                </StackPanel>
-            </Button>
+            <!-- The web "More" item opens the profile for accounts without an administration area. -->
             <Button x:Name="ProfileNavigation" Grid.Column="3" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Account}" Click="OnNavigationClicked">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="UserFilled" Size="24" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.Profile}" FontSize="12" HorizontalAlignment="Center" />
+                    Tag="{x:Static routes:NativeRoute.Account}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.More}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="ListBulleted" Size="24" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.More}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
+        </Grid>
+        <!-- Administration pages switch to their own items, as in the web. -->
+        <Grid x:Name="AdminItems" ColumnDefinitions="*,*,*,*" IsVisible="False">
+            <Button x:Name="AdminOverviewNavigation" Grid.Column="0" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Overview}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="Dashboard" Size="24" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Overview}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="AdminSongsNavigation" Grid.Column="1" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.AdminSongs}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Songs}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MusicActive" Size="24" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Songs}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="AdminPlaylistsNavigation" Grid.Column="2" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.AdminPlaylists}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Playlists}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MenuBook" Size="24" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Border x:Name="AdminMoreNavigation" Grid.Column="3" Classes="bottom-navigation-unavailable" Background="Transparent"
+                    ToolTip.Tip="{x:Static uitext:UiText.AdminMoreMenuIsNotDesignedYet}"
+                    AutomationProperties.Name="{x:Static uitext:UiText.More}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="ListBulleted" Size="24" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                    <TextBlock Text="{x:Static uitext:UiText.More}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
         </Grid>
     </Border>
 </UserControl>

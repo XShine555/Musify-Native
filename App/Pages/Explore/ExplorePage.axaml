@@ -20,7 +20,7 @@
             <Setter Property="MinHeight" Value="30" />
             <Setter Property="Height" Value="30" />
             <Setter Property="Padding" Value="12,6,10,6" />
-            <Setter Property="Margin" Value="0,0,16,16" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="StackPanel.explore-content">
             <Setter Property="Margin" Value="24" />
@@ -28,8 +28,10 @@
         <Style Selector="StackPanel.explore-content.viewport-compact">
             <Setter Property="Margin" Value="24,16,24,24" />
         </Style>
+        <!-- The web pill sets a 48 px content-box minimum: with its padding it is 70 px wide. -->
         <Style Selector="Button.genre-pill.viewport-compact">
-            <Setter Property="MinWidth" Value="48" />
+            <Setter Property="MinWidth" Value="70" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
         </Style>
     </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -39,7 +41,7 @@
             <ItemsControl x:Name="GenreList" ItemsSource="{Binding Search.Genres}" MaxWidth="620" HorizontalAlignment="Left">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="16" LineSpacing="16" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

@@ -1,0 +1,292 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components"
+        xmlns:behaviors="using:Musify.Native.Shared.Behaviors">
+    <!-- Administration pages mirror the WebApp admin components and its shared data-table tokens. -->
+    <Style Selector="StackPanel.admin-page">
+        <Setter Property="Margin" Value="24,24,24,12" />
+        <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+    </Style>
+    <Style Selector="StackPanel.admin-page.viewport-compact">
+        <Setter Property="Margin" Value="24,16,24,24" />
+    </Style>
+
+    <!-- The 32 px line height would clip descenders; the padding gives them room without moving the layout. -->
+    <Style Selector="TextBlock.admin-title">
+        <Setter Property="Padding" Value="0,0,0,8" />
+        <Setter Property="Margin" Value="0,0,0,-8" />
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.PageTitle}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.admin-title.viewport-compact">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingLarge}" />
+        <Setter Property="LetterSpacing" Value="-0.4" />
+    </Style>
+    <Style Selector="TextBlock.admin-description">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Content that only one layout shows, such as the web's full and compact descriptions. -->
+    <Style Selector=":is(Control).compact-only">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).compact-only.viewport-compact">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Control).wide-only.viewport-compact">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="TextBlock.admin-section-title">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
+        <Setter Property="LetterSpacing" Value="-0.2" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.admin-section-title.viewport-compact">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Large}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingMedium}" />
+        <Setter Property="LetterSpacing" Value="0" />
+    </Style>
+
+    <!-- Desktop tables: a 40 px header row, then 72 px raised rows 12 px apart. -->
+    <Style Selector="TextBlock.admin-heading">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="16,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.admin-cell">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="16,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.admin-heading.end, TextBlock.admin-cell.end">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBlock.admin-cell.primary">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Grid.admin-header">
+        <Setter Property="Height" Value="40" />
+    </Style>
+    <Style Selector="Border.admin-row">
+        <Setter Property="Height" Value="72" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="Border.admin-row:pointerover, Border.admin-row:focus-within">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+    <Style Selector="Border.admin-row.activatable">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.admin-row StackPanel.admin-row-actions">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Border.admin-row:pointerover StackPanel.admin-row-actions, Border.admin-row:focus-within StackPanel.admin-row-actions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Border.admin-tile">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" />
+    </Style>
+    <Style Selector="Border.admin-tile.compact">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+    </Style>
+    <Style Selector="Border.admin-tile.round">
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+    </Style>
+
+    <!-- Compact lists: raised rows of at least 64 px with a 32 px tile. -->
+    <Style Selector="Border.admin-compact-row">
+        <Setter Property="MinHeight" Value="64" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="Border.admin-compact-row.activatable">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="TextBlock.admin-compact-name">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.admin-compact-meta">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style Selector=":is(Control).admin-wide">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(Control).admin-wide.viewport-compact">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).admin-compact">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).admin-compact.viewport-compact">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <Style Selector="StackPanel.admin-status">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.admin-status Ellipse">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Processed}" />
+    </Style>
+    <Style Selector="StackPanel.admin-status TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Processed}" />
+    </Style>
+    <Style Selector="StackPanel.admin-status.draft Ellipse">
+        <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Queued}" />
+    </Style>
+    <Style Selector="StackPanel.admin-status.draft TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Queued}" />
+    </Style>
+
+    <Style Selector="Button.admin-row-action">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+    </Style>
+    <Style Selector="Button.admin-row-action:pointerover:not(:disabled) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+    </Style>
+    <Style Selector="Button.admin-row-action:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.admin-row-action.delete">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+    </Style>
+    <Style Selector="Button.admin-row-action.delete:disabled">
+        <Setter Property="Cursor" Value="No" />
+    </Style>
+
+    <Style Selector="ItemsControl.admin-activity TextBlock.reason">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ItemsControl.admin-activity.with-reason TextBlock.reason">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <Style Selector="TextBlock.admin-empty">
+        <Setter Property="Margin" Value="0,24,0,0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+
+    <Style Selector="Border.admin-search">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Width" Value="350" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="Border.admin-search.viewport-compact">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Border.admin-search.picker">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="components|SearchableDropdown.admin-filter">
+        <Setter Property="Width" Value="200" />
+    </Style>
+    <!-- In edit dialogs the chosen owner reads as a value, in primary text. -->
+    <Style Selector="components|SearchableDropdown.edit-owner TextBlock.searchable-dropdown-value">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <!-- On compact screens every filter takes a full row. -->
+    <Style Selector="WrapPanel.admin-filters.viewport-compact > :is(Control)">
+        <Setter Property="Width" Value="{Binding $parent[WrapPanel].Bounds.Width}" />
+    </Style>
+    <!-- The design system's Modal/Error: a centered card with an error mark, used for deletion and failures. -->
+    <Style Selector="Grid.admin-alert-scrim">
+        <Setter Property="Background" Value="{StaticResource Musify.Brush.Modal.Scrim}" />
+    </Style>
+    <Style Selector="Border.admin-alert">
+        <Setter Property="Width" Value="400" />
+        <Setter Property="MaxWidth" Value="400" />
+        <Setter Property="Margin" Value="16" />
+        <Setter Property="Padding" Value="24" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="BoxShadow" Value="{StaticResource Musify.Elevation.Floating}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.viewport-compact Border.admin-alert">
+        <Setter Property="Width" Value="NaN" />
+    </Style>
+    <Style Selector="Border.admin-alert-mark">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="CornerRadius" Value="24" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Status.ErrorBackground}" />
+    </Style>
+    <Style Selector="Border.admin-alert-mark TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+    </Style>
+    <Style Selector="TextBlock.admin-alert-title">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="LineHeight" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.admin-alert-description">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+</Styles>

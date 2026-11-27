@@ -11,6 +11,7 @@
         <Style Selector="Border.home-hero">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.HomeHero.MinHeight}" />
+            <Setter Property="Padding" Value="32" />
         </Style>
         <Style Selector="Border.home-hero.viewport-compact">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
@@ -18,14 +19,71 @@
         <Style Selector="Border.home-hero.viewport-compact.anonymous">
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.HomeHero.AnonymousMinHeight}" />
         </Style>
-        <Style Selector="Border.home-hero.viewport-narrow.has-content, Border.home-hero.viewport-narrow StackPanel.home-hero-stats">
-            <Setter Property="IsVisible" Value="False" />
+        <Style Selector="TextBlock.home-hero-title">
+            <Setter Property="LineHeight" Value="44" />
+            <Setter Property="LetterSpacing" Value="-0.8" />
+        </Style>
+        <Style Selector="Border.home-hero-stats">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow">
+            <Setter Property="Padding" Value="24" />
+        </Style>
+        <!-- Up to 600 px the web hero stacks the statistics under the introduction, behind a divider. -->
+        <Style Selector="Border.home-hero.viewport-narrow Grid.home-hero-grid">
+            <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
         <Style Selector="Border.home-hero.viewport-narrow StackPanel.home-hero-intro">
             <Setter Property="Grid.ColumnSpan" Value="2" />
         </Style>
-        <Style Selector="Border.home-hero.has-content StackPanel.home-hero-intro">
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="Border.home-hero.viewport-narrow Border.home-hero-stats">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Padding" Value="0,16,0,0" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="Border.home-hero-stats > StackPanel">
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow Border.home-hero-stats > StackPanel">
+            <Setter Property="Spacing" Value="0" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow:not(.has-content) Border.home-hero-stats">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow TextBlock.home-hero-title">
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="LineHeight" Value="36" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow Grid.home-hero-actions">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="TextBlock.home-hero-description-narrow">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow TextBlock.home-hero-description-narrow">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-narrow TextBlock.home-hero-description-wide">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The web Explore link sits on the on-raised background beside the raised hero, and on the raised
+             background when the hero uses the surface color. -->
+        <Style Selector="Border.home-hero.viewport-compact Button.home-explore">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
+        <Style Selector="Border.home-hero.viewport-compact Button.home-explore:pointerover /template/ ContentPresenter, Border.home-hero.viewport-compact Button.home-explore:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        </Style>
+        <Style Selector="Button.home-explore">
+            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.home-hero-actions > Button.primary-action">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Grid.home-stat">
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.HomeHero.StatMinHeight}" />
@@ -46,10 +104,6 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
             <Setter Property="Height" Value="72" />
         </Style>
-        <Style Selector="TextBlock.home-hero-title">
-            <Setter Property="LineHeight" Value="44" />
-            <Setter Property="LetterSpacing" Value="-0.8" />
-        </Style>
         <Style Selector="Button.collection-shelf-card"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Padding" Value="10,10,10,12" /></Style>
         <Style Selector="Button.collection-shelf-card.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
         <Style Selector="TextBlock.collection-card-subtitle"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /></Style>
@@ -59,9 +113,9 @@
             <Border x:Name="HeroSection" Classes="home-hero" behaviors:ViewPortClasses.IsTracked="True"
                     Classes.anonymous="{Binding IsAnonymousHome}" Classes.has-content="{Binding HasHomeContent}"
                     ClipToBounds="True"
-                    CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
-                    Padding="32">
-                <Grid x:Name="HeroGrid" ColumnSpacing="{StaticResource Musify.Spacing.ExtraLarge}">
+                    CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}">
+                <Grid x:Name="HeroGrid" Classes="home-hero-grid" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="{StaticResource Musify.Spacing.ExtraLarge}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" MaxWidth="{StaticResource Musify.Size.HomeHero.StatsMaxWidth}" />
@@ -71,36 +125,46 @@
                                    TextWrapping="Wrap" IsVisible="{Binding !IsAnonymousHome}" />
                         <TextBlock Text="{x:Static uitext:UiText.DescubreTuProximaCancion}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding IsAnonymousHome}" />
-                        <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFrom}"
-                                   Classes="page-subtitle" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
-                                   IsVisible="{Binding !IsAnonymousHome}" />
+                        <!-- The web drops the description line break up to 600 px. -->
+                        <Panel IsVisible="{Binding !IsAnonymousHome}">
+                            <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFrom}"
+                                       Classes="page-subtitle home-hero-description-wide" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFromSingleLine}"
+                                       Classes="page-subtitle home-hero-description-narrow" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap" />
+                        </Panel>
                         <TextBlock Text="{x:Static uitext:UiText.ExploraMusicaNuevaYEncuentraAlgo}"
                                    Classes="page-subtitle" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
                                    IsVisible="{Binding IsAnonymousHome}" />
-                        <WrapPanel ItemSpacing="{StaticResource Musify.Spacing.Large}"
-                                   LineSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,16,0,0"
-                                   IsVisible="{Binding HasHomeContent}">
+                        <Grid Classes="home-hero-actions" ColumnSpacing="{StaticResource Musify.Spacing.Small}"
+                              Grid.IsSharedSizeScope="True" HorizontalAlignment="Left" Margin="0,16,0,0"
+                              IsVisible="{Binding HasHomeContent}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="HeroAction" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="HeroAction" />
+                            </Grid.ColumnDefinitions>
                             <Button Content="{x:Static uitext:UiText.ListenNow}" Classes="primary-action" FontSize="14"
                                     Command="{Binding ListenNowCommand}" />
-                            <Button Content="{x:Static uitext:UiText.Explore}" Command="{Binding ExploreCommand}"
-                                    Classes="text-action" Foreground="{DynamicResource Musify.Brush.Text.Primary}"
-                                    FontSize="14" FontWeight="Medium" Padding="0" Height="40" />
-                        </WrapPanel>
-                    </StackPanel>
-                    <StackPanel x:Name="ListeningStats" Classes="home-hero-stats" Grid.Column="1" VerticalAlignment="Center" Spacing="16">
-                        <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
-                            <TextBlock Text="{x:Static uitext:UiText.NewSongsThisWeek}" Classes="page-subtitle" />
-                            <TextBlock Grid.Column="1" Text="{Binding HomeNewSongsText}" Classes="metric-value" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
-                            <TextBlock Text="{x:Static uitext:UiText.ListeningTimeThisWeek}" Classes="page-subtitle" />
-                            <TextBlock Grid.Column="1" Text="{Binding HomeListeningTimeText}" Classes="metric-value" />
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
-                            <TextBlock Text="{x:Static uitext:UiText.ListeningStreak}" Classes="page-subtitle" />
-                            <TextBlock Grid.Column="1" Text="{Binding HomeStreakText}" Classes="metric-value" />
+                            <Button Grid.Column="1" Content="{x:Static uitext:UiText.Explore}" Command="{Binding ExploreCommand}"
+                                    Classes="secondary-action home-explore" FontSize="14" />
                         </Grid>
                     </StackPanel>
+                    <Border x:Name="ListeningStats" Classes="home-hero-stats" VerticalAlignment="Center"
+                            BorderBrush="{DynamicResource Musify.Brush.Border.Subtle}">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
+                                <TextBlock Text="{x:Static uitext:UiText.NewSongsThisWeek}" Classes="page-subtitle" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeNewSongsText}" Classes="metric-value" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
+                                <TextBlock Text="{x:Static uitext:UiText.ListeningTimeThisWeek}" Classes="page-subtitle" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeListeningTimeText}" Classes="metric-value" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
+                                <TextBlock Text="{x:Static uitext:UiText.ListeningStreak}" Classes="page-subtitle" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeStreakText}" Classes="metric-value" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
 

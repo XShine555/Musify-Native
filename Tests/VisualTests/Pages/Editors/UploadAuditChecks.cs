@@ -50,17 +50,17 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
                 var firstRow = page.FindControl<ItemsControl>("DraftItems")!.GetVisualDescendants().OfType<Grid>()
                     .First(grid => grid.Classes.Contains("upload-row"));
-                var picker = firstRow.GetVisualDescendants().OfType<GenrePicker>().Single();
-                VerifyGenreSelection(window, picker);
-                picker.SetSelected(manyGenres);
-                page.Batch!.Drafts[0].Tags = picker.SelectedGenres;
+                Check(!firstRow.GetVisualDescendants().OfType<TextBox>().Any(), "Upload review rows are read-only");
+                page.Batch!.Drafts[0].Tags = manyGenres;
                 VisualHarness.Pump(window);
+                var genrePills = firstRow.GetVisualDescendants().OfType<ItemsControl>()
+                    .Single(control => control.Classes.Contains("draft-genres"));
 
                 var review = page.FindControl<ScrollViewer>("ReviewScroll")!;
                 Check(review.Extent.Height > review.Viewport.Height, "Stress upload list exceeds its viewport");
-                var genreBounds = picker.TranslatePoint(default, window)!.Value;
-                var genreBottom = genreBounds.Y + picker.Bounds.Height;
-                var genreRight = genreBounds.X + picker.Bounds.Width;
+                var genreBounds = genrePills.TranslatePoint(default, window)!.Value;
+                var genreBottom = genreBounds.Y + genrePills.Bounds.Height;
+                var genreRight = genreBounds.X + genrePills.Bounds.Width;
                 var rowBounds = firstRow.TranslatePoint(default, window)!.Value;
                 var status = firstRow.GetVisualDescendants().OfType<Border>()
                     .Single(border => border.Classes.Contains("draft-status"));
@@ -68,17 +68,6 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 Check(genreBottom <= rowBounds.Y + firstRow.Bounds.Height + 1 &&
                       genreRight <= statusBounds.X + 1,
                     "Expanded genre pills fit within the row without overlapping status");
-
-                var titleInput = firstRow.GetVisualDescendants().OfType<TextBox>()
-                    .Single(box => box.Classes.Contains("draft-title"));
-                if (width > 1024)
-                {
-                    Click(window, titleInput);
-                    titleInput.SelectAll();
-                    window.KeyTextInput("Edited title");
-                    VisualHarness.Pump(window);
-                    Check(page.Batch.Drafts[0].Title == "Edited title", "Desktop row title remains editable by keyboard");
-                }
 
                 var originalOffset = review.Offset.Y;
                 var wheelPoint = review.TranslatePoint(
@@ -108,30 +97,21 @@ namespace Musify.Native.VisualTests.Pages.Editors
                       && lastRowBottom <= reviewBottom + 1,
                     "The final upload draft can be brought into the review viewport");
                 var finalAction = lastRow.GetVisualDescendants().OfType<Button>()
-                    .First(button => button.IsEffectivelyVisible &&
-                                     (width <= 1024
-                                         ? button.Classes.Contains("draft-mobile-main")
-                                         : button.Classes.Contains("icon-button")));
+                    .Single(button => button.Classes.Contains("draft-remove"));
                 Check(finalAction.IsEffectivelyVisible && finalAction.Bounds.Width > 0,
-                    "Final row inline actions remain reachable");
-                if (width <= 1024)
-                {
-                    var editAction = lastRow.GetVisualDescendants().OfType<Button>().First(button =>
-                        button.IsEffectivelyVisible
-                        && (width <= 1024 ? button.Classes.Contains("draft-mobile-main") : false));
-                    Click(window, editAction);
-                    Check(page.IsEditorOpen, "Pointer opens the final draft editor");
+                    "The remove action keeps its place in the final row");
+                Click(window, lastRow);
+                Check(page.IsEditorOpen, "Clicking the row opens the final draft editor");
 
-                    var editorTitle = page.FindControl<TextBox>("EditorTitle")!;
-                    Click(window, editorTitle);
-                    editorTitle.SelectAll();
-                    window.KeyTextInput("Final row editable");
-                    VisualHarness.Pump(window);
-                    Check(editorTitle.Text == "Final row editable", "Final draft title accepts keyboard input");
-                    Click(window, page.GetVisualDescendants().OfType<Button>()
-                        .Single(button => button.Content as string == "Save changes"));
-                    Check(!page.IsEditorOpen, "Saving the edited draft closes its editor");
-                }
+                var editorTitle = page.FindControl<TextBox>("EditorTitle")!;
+                Click(window, editorTitle);
+                editorTitle.SelectAll();
+                window.KeyTextInput("Final row editable");
+                VisualHarness.Pump(window);
+                Check(editorTitle.Text == "Final row editable", "Final draft title accepts keyboard input");
+                Click(window, view.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.Content as string == "Save changes"));
+                Check(!page.IsEditorOpen, "Saving the edited draft closes its editor");
 
                 File.WriteAllText(
                     Path.Combine(directory, $"native-upload-stress-{width}.json"),
@@ -142,7 +122,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                         draftCount = page.Batch.Drafts.Count,
                         genreCount = manyGenres.Length,
                         rowHeight = firstRow.Bounds.Height,
-                        genreHeight = picker.Bounds.Height,
+                        genreHeight = genrePills.Bounds.Height,
                         reviewViewport = review.Viewport.Height,
                         reviewExtent = review.Extent.Height,
                         finalActionVisible = finalAction.IsEffectivelyVisible
@@ -163,7 +143,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VerifyFailedDraftRemoval(390, 520);
             VerifyFailedDraftRemoval(1025, 560);
             Console.WriteLine(
-                "PASS: Upload rows wrap dense genres, preserve title editing, and keep final inline actions reachable.");
+                "PASS: Upload review rows open the dialog and keep removal reachable.");
         }
 
         static void VerifyGenreSelection(Window window, GenrePicker picker)
@@ -223,21 +203,18 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(status.Classes.Contains("error"), "Failed upload displays semantic error status");
 
             Button RemoveButton() => row.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible &&
-                                  (width <= 1024
-                                      ? button.Classes.Contains("draft-mobile-remove")
-                                      : AutomationProperties.GetName(button) == "Remove file"));
+                .Single(button => button.IsEffectivelyVisible && button.Classes.Contains("draft-remove"));
 
             Check(RemoveButton().IsEnabled, "Failed draft has a reachable remove action");
             Click(window, RemoveButton());
             Check(uploadPage.FindControl<Musify.Native.Shared.Components.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
                 "Removing a failed draft requests confirmation");
-            Click(window, uploadPage.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
+            Click(window, view.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Keep file"));
             Check(uploadPage.Batch.Drafts.Contains(draft), "Cancel preserves the failed draft");
 
             Click(window, RemoveButton());
-            Click(window, uploadPage.GetVisualDescendants().OfType<Button>()
+            Click(window, view.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.IsEffectivelyVisible && button.Content as string == "Remove file"));
             Check(!uploadPage.Batch.Drafts.Contains(draft), "Confirm removes the failed draft locally");
 

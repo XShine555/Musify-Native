@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -18,6 +17,10 @@ namespace Musify.Native.Shared.Components
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
             new FuncValueConverter<string, string>(genre => DisplayName(genre ?? string.Empty));
 
+        public static readonly FuncValueConverter<IEnumerable<string>, string> DisplayNameListConverter =
+            new FuncValueConverter<IEnumerable<string>, string>(genres =>
+                string.Join(", ", (genres ?? []).Select(DisplayName)));
+
         readonly WrapPanel _panel = new WrapPanel { Orientation = Orientation.Horizontal };
 
         readonly List<string> _selected = [];
@@ -29,6 +32,8 @@ namespace Musify.Native.Shared.Components
         public IReadOnlyList<string> SelectedGenres => _selected.ToArray();
 
         public bool IconOnly { get; set; }
+
+        public bool IsEditField { get; set; }
 
         public bool IsInline { get; set; }
 
@@ -63,6 +68,12 @@ namespace Musify.Native.Shared.Components
         {
             MinHeight = IsInline ? 0 : IconOnly && _selected.Count == 0 ? 24 : 42;
             _panel.ItemSpacing = _panel.LineSpacing = IsInline ? 8 : 0;
+            if (IsEditField)
+            {
+                MinHeight = 30;
+                _panel.ItemSpacing = _panel.LineSpacing = 8;
+            }
+
             _panel.Children.Clear();
 
             foreach (var genre in _selected)
@@ -80,6 +91,9 @@ namespace Musify.Native.Shared.Components
                     VerticalContentAlignment = VerticalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
+                if (IsEditField)
+                    pill.Margin = default;
+
                 pill.Classes.Add("genre-pill");
                 pill.Bind(BackgroundProperty, this.GetResourceObservable(PillBackgroundResource));
                 pill.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Primary"));
@@ -96,6 +110,13 @@ namespace Musify.Native.Shared.Components
             }
 
             var menu = new MenuFlyout();
+            if (IsEditField)
+            {
+                menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+                menu.VerticalOffset = 8;
+                menu.FlyoutPresenterClasses.Add("edit-genre-menu");
+            }
+
             if (IsInline)
             {
                 menu.Placement = PlacementMode.BottomEdgeAlignedRight;
@@ -109,9 +130,12 @@ namespace Musify.Native.Shared.Components
                 this.GetResourceObservable("Musify.GenreMenuPresenterTheme"));
             menu.Bind(MenuFlyout.ItemContainerThemeProperty, this.GetResourceObservable("Musify.GenreMenuItemTheme"));
 
+            var search = CreateSearchItem();
+            menu.Items.Add(search.Item);
+
             foreach (var option in _options)
             {
-                var item = new MenuItem { Header = DisplayName(option.Genre), IsEnabled = CanAdd(option) };
+                var item = new MenuItem { Header = DisplayName(option.Genre), IsEnabled = CanAdd(option), Tag = option.Genre };
                 item.Classes.Set("music-genre-option", IsInline);
                 item.Click += (_, _) =>
                 {
@@ -124,6 +148,14 @@ namespace Musify.Native.Shared.Components
                 };
                 menu.Items.Add(item);
             }
+
+            var noMatch = new MenuItem { Header = UiText.NoGenresMatchThisSearch, IsEnabled = false, IsVisible = false };
+            noMatch.Classes.Set("music-genre-option", IsInline);
+            menu.Items.Add(noMatch);
+            search.Input.TextChanged += (_, _) => FilterMenu(menu, search.Input.Text, noMatch);
+            menu.Opened += (_, _) =>
+                Dispatcher.UIThread.Post(() => search.Input.Focus(NavigationMethod.Tab), DispatcherPriority.Input);
+            menu.Closed += (_, _) => search.Input.Text = string.Empty;
 
             object addContent = IconOnly ? new MusifyIcon { Kind = "Plus" } : "+ Add";
             if (addContent is MusifyIcon plusIcon)
@@ -146,7 +178,7 @@ namespace Musify.Native.Shared.Components
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalContentAlignment = VerticalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                IsEnabled = menu.Items.OfType<MenuItem>().Any(item => item.IsEnabled),
+                IsEnabled = menu.Items.OfType<MenuItem>().Any(item => item.Tag is string && item.IsEnabled),
                 Flyout = menu
             };
             add.Classes.Add("text-action");
@@ -167,6 +199,56 @@ namespace Musify.Native.Shared.Components
             AutomationProperties.SetName(add, UiText.AddGenre);
             _panel.Children.Add(add);
             return add;
+        }
+
+        // The WebApp genre menu starts with a search field the height of an option.
+        static (MenuItem Item, TextBox Input) CreateSearchItem()
+        {
+            var input = new TextBox
+            {
+                PlaceholderText = UiText.SearchGenresPlaceholder,
+                Padding = new Thickness(0),
+                Background = Brushes.Transparent,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            input.Classes.Add("search-field");
+            input.Classes.Add("searchable-dropdown-input");
+            AutomationProperties.SetName(input, UiText.SearchGenres);
+            Grid.SetColumn(input, 1);
+
+            var icon = new MusifyIcon { Kind = "Search", Size = 16 };
+            icon.Bind(ForegroundProperty, icon.GetResourceObservable("Musify.Brush.Icon.Secondary"));
+
+            var box = new Border
+            {
+                Child = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("16,*"),
+                    ColumnSpacing = 8,
+                    Children = { icon, input }
+                }
+            };
+            box.Classes.Add("searchable-dropdown-search");
+
+            var item = new MenuItem { Header = box, StaysOpenOnClick = true };
+            item.Classes.Add("genre-menu-search");
+            return (item, input);
+        }
+
+        static void FilterMenu(MenuFlyout menu, string? text, MenuItem noMatch)
+        {
+            var search = (text ?? string.Empty).Trim();
+            var hasMatch = false;
+            foreach (var item in menu.Items.OfType<MenuItem>())
+            {
+                if (item.Tag is not string genre)
+                    continue;
+
+                item.IsVisible = DisplayName(genre).Contains(search, StringComparison.OrdinalIgnoreCase);
+                hasMatch |= item.IsVisible;
+            }
+
+            noMatch.IsVisible = !hasMatch;
         }
 
         static Grid CreateInlinePillContent(string genre)
@@ -193,14 +275,6 @@ namespace Musify.Native.Shared.Components
             && !option.IncompatibleWith.Any(_selected.Contains)
             && !_options.Any(other => _selected.Contains(other.Genre) && other.IncompatibleWith.Contains(option.Genre));
 
-        public static string DisplayName(string genre) => genre switch
-        {
-            "HipHop" => "Hip Hop",
-            "RnB" => "R&B",
-            "DrumAndBass" => "Drum and Bass",
-            "KPop" => "K-Pop",
-            "Lofi" => "Lo-fi",
-            _ => Regex.Replace(genre, "([a-z0-9])([A-Z])", "$1 $2")
-        };
+        public static string DisplayName(string genre) => GenreNames.DisplayName(genre);
     }
 }

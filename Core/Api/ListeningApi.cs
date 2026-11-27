@@ -1,6 +1,7 @@
 using System.Globalization;
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Models.Mixes;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
@@ -12,6 +13,9 @@ namespace Musify.Native.Core.Api
         readonly MusifyApiHttp _http;
 
         internal ListeningApi(MusifyApiHttp http) => _http = http;
+
+        public Task<PlaybackPublicConfig> GetPlaybackConfigAsync(CancellationToken cancellationToken) =>
+            _http.GetAsync<PlaybackPublicConfig>("config/playback", authenticated: false, cancellationToken);
 
         public Task<IReadOnlyList<Track>> GetListeningHistoryAsync(string userId, CancellationToken cancellationToken) =>
             _http.GetAsync<IReadOnlyList<Track>>(

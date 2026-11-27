@@ -25,6 +25,21 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task AnonymousPlaybackRequestsNoStreamWhenThePublicPolicyRequiresSignIn()
+        {
+            var server = new LibraryServer { AllowsAnonymousListening = false };
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false, queueHandler: null, dispatcher: null, server);
+            var track = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+
+            await rig.Coordinator.PlayTrackAsync(track);
+
+            Assert.Empty(rig.Playback.PlayedUris);
+            Assert.Single(server.Requests, request => request.Path == "/api/config/playback");
+            Assert.DoesNotContain(server.Requests, request => request.Path.EndsWith("/stream", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public async Task UnplayableRowsAreNotStartedOrRequested()
         {
             await using var rig = CoordinatorRig.Create(

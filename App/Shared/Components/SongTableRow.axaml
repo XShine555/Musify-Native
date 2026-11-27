@@ -14,14 +14,14 @@
                    VerticalAlignment="Center" HorizontalAlignment="Center" />
         <Button x:Name="TitleButton" Grid.Column="1" Command="{Binding PlayCommand}" Classes="track-table-row in-row"
                 Padding="0" Margin="16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-            <Grid ColumnDefinitions="48,*" ColumnSpacing="16">
-                <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+            <Grid x:Name="IdentityGrid" ColumnDefinitions="48,*" ColumnSpacing="16">
+                <Border x:Name="CoverFrame" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                    <components:ArtworkImage Cover="{Binding Cover}" Width="48" Height="48" />
+                    <components:ArtworkImage x:Name="CoverArt" Cover="{Binding Cover}" Width="48" Height="48" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ArtistText" Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
         </Button>

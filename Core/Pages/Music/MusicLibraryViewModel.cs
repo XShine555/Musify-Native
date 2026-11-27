@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
@@ -80,6 +81,7 @@ namespace Musify.Native.Core.Pages.Music
             _time = time;
             _library.AvailableGenres.CollectionChanged += OnGenresChanged;
             _library.TrackChanged += OnTrackChanged;
+            GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
             ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync);
             RetryCommand = new AsyncRelayCommand(RetryAsync);
@@ -87,6 +89,9 @@ namespace Musify.Native.Core.Pages.Music
         }
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
+
+        // The searchable genre menu; SelectedGenre stays the filter the list reads.
+        public GenreFilterViewModel GenreFilter { get; } = new GenreFilterViewModel();
 
         public IRelayCommand<TrackViewModel?> RequestDeleteCommand { get; }
 
@@ -131,8 +136,11 @@ namespace Musify.Native.Core.Pages.Music
             get => _selectedGenre;
             set
             {
-                if (SetProperty(ref _selectedGenre, value))
-                    ScheduleReload(debounce: false);
+                if (!SetProperty(ref _selectedGenre, value))
+                    return;
+
+                GenreFilter.Selected = value;
+                ScheduleReload(debounce: false);
             }
         }
 
@@ -224,6 +232,7 @@ namespace Musify.Native.Core.Pages.Music
         {
             SetProperty(ref _searchText, string.Empty, nameof(SearchText));
             SetProperty(ref _selectedGenre, null, nameof(SelectedGenre));
+            GenreFilter.Reset();
             SetProperty(ref _selectedStatus, MusicStatusFilter.All, nameof(SelectedStatus));
         }
 
@@ -328,6 +337,8 @@ namespace Musify.Native.Core.Pages.Music
             string?[] options = [null, .. genres];
             if (!options.SequenceEqual(GenreOptions))
                 GenreOptions = options;
+
+            GenreFilter.SetGenres(options.OfType<string>());
         }
 
         Task ReloadAsync(bool debounce, CancellationToken cancellationToken)
@@ -430,7 +441,7 @@ namespace Musify.Native.Core.Pages.Music
             HasNoMatchingTracks = false;
             HeadingText = HasTracks ? "Uploaded songs" : "Music";
             SubtitleText = HasTracks
-                ? "Tap a song to play it, or use the pencil to edit it."
+                ? UiText.MusicPageSubtitle
                 : "Manage your songs and their details.";
         }
 

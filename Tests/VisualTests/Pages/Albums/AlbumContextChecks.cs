@@ -176,15 +176,15 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Wait(window, () => addToPlaylist.IsSubMenuOpen && playlistItem.IsEffectivelyVisible);
             Click(window, playlistItem);
             Wait(window, () => fixture.AlbumPlaylistWrites.Count == 1 && !fixture.ViewModel.IsLoading);
-            Check(fixture.AlbumPlaylistWrites.Single() == new AlbumPlaylistWrite(playlist.Id, album.Id),
-                "Adding an album calls the fixture's playlist-album endpoint with the selected IDs");
+            Check(fixture.AlbumPlaylistWrites.Single() == new AlbumPlaylistWrite(playlist.Id, VisualFixture.AlbumFixtureTrack.Id),
+                "Adding an album posts its track to the selected playlist");
             Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Adding an album to a playlist leaves the album gallery open");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
             Console.WriteLine(
-                "PASS: Album actions open on click, dismiss on Escape, and use the fixture playlist endpoint.");
+                "PASS: Album actions open on click, dismiss on Escape, and add individual tracks to the selected playlist.");
         }
 
         static IEnumerable<MenuItem> Flatten(IEnumerable items)

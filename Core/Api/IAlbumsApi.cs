@@ -9,6 +9,8 @@ namespace Musify.Native.Core.Api
     {
         Uri GetAlbumCoverUri(Guid albumId, CoverSize size);
 
+        Task<Album> GetAlbumAsync(Guid albumId, CancellationToken cancellationToken);
+
         Task<IReadOnlyList<Album>> GetRecentlyListenedAlbumsAsync(
             int limit,
             CancellationToken cancellationToken

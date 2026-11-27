@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Operations;
@@ -711,15 +712,31 @@ namespace Musify.Native.Core.PlayBack
                     return;
 
                 StopPlayback();
+                var anonymousLimitSeconds = 0;
+                if (lease.UserId == null)
+                {
+                    var config = await _api.Listening.GetPlaybackConfigAsync(requestCancellation.Token);
+                    lease.ThrowIfStale();
+                    requestCancellation.Token.ThrowIfCancellationRequested();
+                    if (!config.AllowAnonymousListening)
+                        throw new InvalidOperationException(UiText.SignInToListen);
+                    if (config.AnonymousFragmentSeconds <= 0)
+                        throw new InvalidDataException("The Musify API returned an invalid anonymous playback limit.");
+
+                    anonymousLimitSeconds = config.AnonymousFragmentSeconds;
+                }
+
                 var stream = await _api.Tracks.GetTrackStreamAsync(track.Id, requestCancellation.Token);
                 lease.ThrowIfStale();
                 if (requestId != Volatile.Read(ref _playbackRequestId))
                     return;
 
                 var uri = BuildStreamUri(stream);
-                _previewDurationSeconds = stream.PreviewDurationSeconds ?? 0;
+                _previewDurationSeconds = lease.UserId == null
+                    ? Math.Min(stream.PreviewDurationSeconds ?? anonymousLimitSeconds, anonymousLimitSeconds)
+                    : stream.PreviewDurationSeconds ?? 0;
                 _listenTracker.Begin(stream.ListenId);
-                await _playback.PlayAsync(uri, stream.PreviewDurationSeconds ?? 0, requestCancellation.Token);
+                await _playback.PlayAsync(uri, _previewDurationSeconds, requestCancellation.Token);
                 lease.ThrowIfStale();
 
                 if (startPositionSeconds > 0)

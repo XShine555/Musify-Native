@@ -13,6 +13,7 @@
     <WarningsAsErrors>nullable</WarningsAsErrors>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest Condition="'$(TargetFramework)' == 'net10.0'">App.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="'$(TargetFramework)' == 'net10.0'">Assets/Icons/Musify.ico</ApplicationIcon>
     <PublishAot Condition="'$(TargetFramework)' == 'net10.0'">true</PublishAot>
     <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
     <OptimizationPreference Condition="'$(TargetFramework)' == 'net10.0'">Speed</OptimizationPreference>
@@ -53,6 +54,7 @@
     <Using Remove="Android.App;Android.Widget" />
     <PackageReference Include="Avalonia.Android" />
     <Compile Remove="Platforms/Desktop/**/*.cs" />
+    <AndroidResource Include="Platforms/Android/Resources/drawable/musify.xml" Link="Resources/drawable/musify.xml" />
     <AndroidEnvironment Include="Properties/environment.android.txt" Condition="Exists('Properties/environment.android.txt')" />
   </ItemGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">

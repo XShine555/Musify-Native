@@ -27,6 +27,8 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Assert.False(page.AllSongsNavigationVisible);
             Assert.Equal("1 song", page.AllSongsCountText);
             Assert.Equal("1,234 followers · 2 following", page.ProfileCountsText);
+            Assert.Equal("1,234 followers", page.FollowersText);
+            Assert.Equal("2 following", page.FollowingText);
             Assert.Equal("Follow", page.FollowButtonText);
             Assert.Equal("Seguir", page.EmptyActionLabel);
             Assert.True(page.FollowButtonVisible);

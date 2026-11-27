@@ -25,11 +25,11 @@ namespace Musify.Native.Core.Tests.Support
 
         public double? PreviewDurationSeconds { get; set; }
 
+        public bool AllowsAnonymousListening { get; set; } = true;
+
         public string StorageUploadUrl { get; set; } = "https://storage.test/object";
 
         public bool LikeResult { get; set; } = true;
-
-        public int AlbumAddCount { get; set; } = 1;
 
         public int PageSize { get; set; } = 50;
 
@@ -125,6 +125,9 @@ namespace Musify.Native.Core.Tests.Support
             var query = request.RequestUri!.Query;
             switch (route)
             {
+                case ["config", "playback"]:
+                    return TestResponses.Json(
+                        new PlaybackPublicConfig(AllowsAnonymousListening, 30), statusCode: HttpStatusCode.OK);
                 case ["likes"]:
                     return TestResponses.Page<Track>(Likes, totalCount: null, pageNumber: 1, hasNextPage: false);
                 case ["tracks", "users", var user]:
@@ -145,6 +148,9 @@ namespace Musify.Native.Core.Tests.Support
                         totalCount: null,
                         pageNumber: 1,
                         hasNextPage: false);
+                case ["tracks", _, "co-authors"]:
+                case ["playlists", _, "co-authors"]:
+                    return TestResponses.Json(new { items = Array.Empty<object>() }, statusCode: HttpStatusCode.OK);
                 case ["tracks", var id]:
                     var foundTrack = FindTrack(Guid.Parse(id));
                     return foundTrack != null

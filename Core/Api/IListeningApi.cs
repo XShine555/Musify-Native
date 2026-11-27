@@ -1,5 +1,6 @@
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Models.Mixes;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
@@ -8,6 +9,8 @@ namespace Musify.Native.Core.Api
 {
     public interface IListeningApi
     {
+        Task<PlaybackPublicConfig> GetPlaybackConfigAsync(CancellationToken cancellationToken);
+
         Task<IReadOnlyList<Track>> GetListeningHistoryAsync(
             string userId,
             CancellationToken cancellationToken

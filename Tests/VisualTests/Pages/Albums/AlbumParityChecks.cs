@@ -92,16 +92,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Require(createCover.Bounds.Width == 185 && createCover.Bounds.Height == 185,
                 "Desktop create tile cover is 185 square");
 
-            var cards = page.FindControl<ItemsControl>("AlbumGallery")!.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.DataContext is CollectionViewModel).ToArray();
-            Require(cards.Length == 8, "Desktop gallery renders all eight albums");
-            var lastCard = cards.Single(button => ((CollectionViewModel)button.DataContext!).Title == "Parity album 8");
-            Require(lastCard.Bounds.Width == 205 && lastCard.Bounds.Height >= 282,
-                "Desktop album card keeps the WebApp card dimensions");
-            var titleAndArtist = lastCard.GetVisualDescendants().OfType<TextBlock>().ToArray();
-            Require(titleAndArtist.Any(text => text.Text == "Parity album 8") &&
-                    titleAndArtist.Any(text => text.Text == "Artist 8"),
-                "Desktop album card shows its title and artist");
+            // The gallery virtualizes its cards, so the last one is looked up after scrolling to it.
+            var gallery = page.FindControl<ItemsControl>("AlbumGallery")!;
+            Require(gallery.ItemCount == 8, "Desktop gallery renders all eight albums");
             Require(scroll.Extent.Width > scroll.Viewport.Width,
                 "Desktop album gallery exposes horizontal scrolling for all cards");
 
@@ -118,6 +111,13 @@ namespace Musify.Native.VisualTests.Pages.Albums
 
             Require(scroll.Offset.X >= scroll.Extent.Width - scroll.Viewport.Width - 1,
                 "Horizontal wheel reaches the last desktop album card");
+            var lastCard = FindAlbumCard(gallery, "Parity album 8");
+            Require(lastCard.Bounds.Width == 205 && lastCard.Bounds.Height >= 282,
+                "Desktop album card keeps the WebApp card dimensions");
+            var titleAndArtist = lastCard.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            Require(titleAndArtist.Any(text => text.Text == "Parity album 8") &&
+                    titleAndArtist.Any(text => text.Text == "Artist 8"),
+                "Desktop album card shows its title and artist");
             var lastCardPosition = lastCard.TranslatePoint(default, scroll)!.Value;
             Require(lastCardPosition.X >= 0 && lastCardPosition.X + lastCard.Bounds.Width <= scroll.Viewport.Width + 2,
                 "Last desktop album card is fully reachable after horizontal scrolling");
@@ -125,19 +125,8 @@ namespace Musify.Native.VisualTests.Pages.Albums
 
         static void CheckMobileGallery(Window window, AlbumsPage page, ScrollViewer scroll)
         {
-            var cards = page.FindControl<ItemsControl>("MobileAlbumGallery")!.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.DataContext is CollectionViewModel).ToArray();
-            Require(cards.Length == 8, "Mobile gallery renders all eight albums");
-            var lastCard = cards.Single(button => ((CollectionViewModel)button.DataContext!).Title == "Parity album 8");
-            Require(lastCard.Bounds.Height == 88, "Mobile album row is 88 pixels tall");
-            var cover = lastCard.GetVisualDescendants().OfType<Border>()
-                .Single(border => border.Classes.Contains("mobile-album-cover"));
-            Require(cover.Bounds.Width == 64 && cover.Bounds.Height == 64,
-                "Mobile album cover is 64 square");
-            var titleAndCount = lastCard.GetVisualDescendants().OfType<TextBlock>().ToArray();
-            Require(titleAndCount.Any(text => text.Text == "Parity album 8") &&
-                    titleAndCount.Any(text => text.Text == "0 songs"),
-                "Mobile album row shows its title and song count");
+            var gallery = page.FindControl<ItemsControl>("MobileAlbumGallery")!;
+            Require(gallery.ItemCount == 8, "Mobile gallery renders all eight albums");
 
             var wheelPoint = scroll.TranslatePoint(
                 new Point(scroll.Viewport.Width / 2, scroll.Viewport.Height / 2),
@@ -152,10 +141,27 @@ namespace Musify.Native.VisualTests.Pages.Albums
 
             Require(scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 1,
                 "Vertical wheel reaches the last mobile album row");
+            var lastCard = FindAlbumCard(gallery, "Parity album 8");
+            Require(lastCard.Bounds.Height == 88, "Mobile album row is 88 pixels tall");
+            var cover = lastCard.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("mobile-album-cover"));
+            Require(cover.Bounds.Width == 64 && cover.Bounds.Height == 64,
+                "Mobile album cover is 64 square");
+            var titleAndCount = lastCard.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            Require(titleAndCount.Any(text => text.Text == "Parity album 8") &&
+                    titleAndCount.Any(text => text.Text == "0 songs"),
+                "Mobile album row shows its title and song count");
             var lastCardPosition = lastCard.TranslatePoint(default, scroll)!.Value;
             Require(lastCardPosition.Y >= 0 && lastCardPosition.Y + lastCard.Bounds.Height <= scroll.Viewport.Height + 2,
                 "Last mobile album row is fully reachable after vertical scrolling");
         }
+
+        static Button FindAlbumCard(ItemsControl gallery, string title) =>
+            gallery.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(button => button.IsEffectivelyVisible
+                    && button.DataContext is CollectionViewModel collection
+                    && collection.Title == title);
 
         static CollectionViewModel CreateAlbumCollection(string title, string artist)
         {

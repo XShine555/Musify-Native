@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminTagField">
+    <UserControl.Styles>
+        <Style Selector="Border.admin-tag">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        </Style>
+        <Style Selector="Border.admin-tag TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+    </UserControl.Styles>
+    <!-- The WebApp AdminTagField: read-only pills and an unavailable add button inside a 44 px field. -->
+    <StackPanel Spacing="8">
+        <TextBlock x:Name="LabelText" Classes="edit-field-label" />
+        <Border MinHeight="44" Padding="16,7" CornerRadius="{StaticResource Musify.Radius.Small}"
+                Background="{DynamicResource Musify.Brush.Background.Raised}">
+            <WrapPanel x:Name="TagsPanel" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+                <Button x:Name="AddButton" Classes="admin-row-action" Width="24" Height="24" IsEnabled="False"
+                        ToolTip.ShowOnDisabled="True">
+                    <components:MusifyIcon Kind="PlusRounded" Size="16" />
+                </Button>
+            </WrapPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

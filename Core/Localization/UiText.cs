@@ -176,7 +176,7 @@ namespace Musify.Native.Core.Localization
 
         public const string ListeningTimeThisWeek = "Listening time this week";
 
-        public const string MetadataSeparatorFormat = "· {0}";
+        public const string MetadataSeparatorFormat = "\u00a0·\u00a0{0}";
 
         public const string MIX = "MIX";
 
@@ -308,8 +308,6 @@ namespace Musify.Native.Core.Localization
 
         public const string SaveChanges = "Save changes";
 
-        public const string SaveSongsToFindThemHere = "Save songs to find them here.";
-
         public const string SaveTheSongsYouLoveAnd = "Save the songs you love and they\u2019ll show up here.";
 
         public const string SearchAvailableSongs = "Search available songs…";
@@ -357,6 +355,9 @@ namespace Musify.Native.Core.Localization
         public const string Songs = "Songs";
 
         public const string SongsToKeepYouCompanyFrom = "Songs to keep you company from your first coffee\nto the city's last light.";
+
+        public const string SongsToKeepYouCompanyFromSingleLine =
+            "Songs to keep you company from your first coffee to the city's last light.";
 
         public const string SongsUpNext = "Songs up next";
 
@@ -408,6 +409,40 @@ namespace Musify.Native.Core.Localization
 
         public const string PlayingOnPrefix = "Playing on ";
 
+        public const string SignedOutWelcome = "Te damos la bienvenida a Musify";
+        public const string SignedOutWelcomeSubtitle = "Explora música nueva y encuentra tus próximos favoritos.";
+        public const string Song = "Song";
+        public const string KeepFile = "Keep file";
+        public const string Search = "Search";
+        public const string SignInTitle = "Acceso y registro";
+        public const string SignInToListen = "Inicia sesión para escuchar música.";
+        public const string InvitationReceived = "{0} invited you to collaborate on {1}.";
+        public const string InvitationAccepted = "{0} accepted the invitation to collaborate on {1}.";
+        public const string InvitationRejected = "{0} declined the invitation to collaborate on {1}.";
+        public const string CoAuthorRemoved = "{0} removed you from {1}.";
+        public const string CoAuthorLeft = "{0} stopped collaborating on {1}.";
+        public const string InvitationUnavailable = "This invitation is no longer available.";
+        public const string NoNotifications = "No notifications yet.";
+        public const string AcceptInvitation = "Accept";
+        public const string RejectInvitation = "Decline";
+        public const string MarkAsRead = "Mark as read";
+        public const string MarkAllAsRead = "Mark all as read";
+        public const string LoadMore = "Load more";
+        public const string More = "More";
+        public const string LeavePlaylist = "Leave playlist";
+        public const string CoAuthors = "Coauthors";
+        public const string CoAuthorsHint = "Invited users become coauthors after they accept.";
+        public const string CoAuthorsSearchPlaceholder = "Search users to invite…";
+        public const string SearchingUsers = "Searching…";
+        public const string NoUsersFound = "No users found.";
+        public const string CoAuthorsLoadError = "Coauthors could not be loaded. ";
+        public const string CoAuthorsSearchError = "Users could not be searched. Try again. ";
+        public const string CoAuthorsMustLoad = "Load the coauthors before saving.";
+        public const string PendingCoAuthorSuffix = " · Pending";
+        public const string RemoveCoAuthorPrefix = "Remove ";
+        public const string RetryCoAuthors = "Retry loading coauthors";
+        public const string ExplicitContentReadOnly = "Chosen when the song is uploaded. It cannot be changed afterwards.";
+
         public const string WebPlayer = "Web player";
 
         public const string WhatDoYouWantToListen = "What do you want to listen to…";
@@ -425,8 +460,6 @@ namespace Musify.Native.Core.Localization
         public const string YourLibraryIsEmpty = "Your library is empty";
 
         public const string YourQueueIsEmpty = "Your queue is empty";
-
-        public const string YourSavedSongs = "Your saved songs.";
 
         public const string YourSoundtrackStartsHere = "Your soundtrack starts here.";
 
@@ -513,5 +546,246 @@ namespace Musify.Native.Core.Localization
         public const string MusicPageSubtitle = "Manage, edit, and track your songs in one place.";
 
         public const string UnableToOpenSelectedCoverImagePrefix = "Unable to open the selected cover image: ";
+
+        public const string Administration = "Administration";
+
+        public const string CommunityCatalog = "Community catalog";
+
+        public const string Overview = "Overview";
+
+        public const string ActivityLog = "Activity log";
+
+        public const string AdminOverviewDescription = "Review the community catalog and recent admin changes.";
+
+        public const string AdminOverviewCompactDescription = "Review the community catalog.";
+
+        public const string AdminSongsDescription = "Review song metadata, publication and ownership across accounts.";
+
+        public const string AdminSongsCompactDescription = "Review songs and their metadata.";
+
+        public const string AdminPlaylistsDescription = "Review community playlists and their visibility.";
+
+        public const string AdminPlaylistsCompactDescription = "Review playlists and their visibility.";
+
+        public const string AdminAlbumsDescription = "Review released albums and the songs they contain.";
+
+        public const string AdminAlbumsCompactDescription = "Review albums and their songs.";
+
+        public const string AdminUsersDescription = "Review the accounts and roles associated with the catalog.";
+
+        public const string AdminUsersCompactDescription = "Review accounts and their roles.";
+
+        public const string AdminActivityDescription = "Review catalog changes, who made them and the reasons recorded.";
+
+        public const string AdminActivityCompactDescription = "Review changes to the catalog.";
+
+        public const string RecentActivity = "Recent activity";
+
+        public const string ViewAll = "View all";
+
+        public const string ViewActivity = "View activity";
+
+        public const string StorageUsage = "Storage usage";
+
+        public const string NoCatalogChangesYet = "No catalog changes have been recorded yet.";
+
+        public const string NoSongsMatchTheseFilters = "No songs match these filters.";
+
+        public const string NoPlaylistsMatchThisSearch = "No playlists match this search.";
+
+        public const string NoAlbumsMatchThisSearch = "No albums match this search.";
+
+        public const string NoUsersMatchThisSearch = "No users match this search";
+
+        public const string NoUsersMatchThisSearchMessage = "No users match this search.";
+
+        public const string NoActivityMatchesThisSearch = "No activity matches this search.";
+
+        public const string MoreResultsCouldNotBeLoaded = "More results could not be loaded.";
+
+        public const string TryAgain = "Try again";
+
+        public const string AdminSearchSongs = "Search songs…";
+
+        public const string AdminSearchUsers = "Search users…";
+
+        public const string AdminSearchPlaylists = "Search playlists…";
+
+        public const string AdminSearchAlbums = "Search albums…";
+
+        public const string AdminSearchActivity = "Search activity…";
+
+        public const string FilterByOwner = "Filter by owner";
+
+        public const string AllOwners = "All owners";
+
+        public const string AdminSearchingUsers = "Searching users…";
+
+        public const string UsersCouldNotBeLoaded = "Users could not be loaded";
+
+        public const string SearchGenres = "Search genres";
+
+        public const string SearchGenresPlaceholder = "Search genres…";
+
+        public const string NoGenresMatchThisSearch = "No genres match this search";
+
+        public const string FilterByStatus = "Filter by status";
+
+        public const string Playlist = "Playlist";
+
+        public const string Owner = "Owner";
+
+        public const string Actions = "Actions";
+
+        public const string Visibility = "Visibility";
+
+        public const string Name = "Name";
+
+        public const string Role = "Role";
+
+        public const string Change = "Change";
+
+        public const string Resource = "Resource";
+
+        public const string Actor = "Actor";
+
+        public const string Date = "Date";
+
+        public const string Reason = "Reason";
+
+        public const string Published = "Published";
+
+        public const string Draft = "Draft";
+
+        public const string Private = "Private";
+
+        public const string Administrator = "Administrator";
+
+        public const string Listener = "Listener";
+
+        public const string AdminChangeUpdated = "updated";
+
+        public const string AdminChangeDeleted = "deleted";
+
+        public const string AdminChangeOwnerTransferred = "owner transferred";
+
+        public const string AdminChangeCoAuthorRemoved = "co-author removed";
+
+        public const string AdminChangeChanged = "changed";
+
+        public const string AdminSongCountFormat = "{0} songs";
+
+        public const string AdminSongCountSingularFormat = "{0} song";
+
+        public const string Audio = "Audio";
+
+        public const string ImagesAndCovers = "Images & covers";
+
+        public const string Images = "Images";
+
+        public const string LyricsAndMetadata = "Lyrics & metadata";
+
+        public const string Lyrics = "Lyrics";
+
+        public const string StorageUsedOfCapacityFormat = "{0} used of {1}";
+
+        public const string StorageFreeFormat = ", {0} free";
+
+        public const string AdminEditFormat = "Edit {0}";
+
+        public const string AdminDeleteFormat = "Delete {0}";
+
+        public const string AdminMoreMenuIsNotDesignedYet = "The administration More menu is not designed yet.";
+
+        public const string AdminPlayFormat = "Play {0}";
+
+        public const string AdminOpenFormat = "Open {0}";
+
+        public const string OpenYourProfile = "Open your profile";
+
+        public const string CatalogTotals = "Catalog totals";
+
+        public const string SearchUsers = "Search users";
+
+        public const string SearchPlaylists = "Search playlists";
+
+        public const string SearchAlbums = "Search albums";
+
+        public const string SearchActivity = "Search activity";
+
+        public const string AdminCollectionSongsCountFormat = "Songs, {0}";
+
+        public const string AdminCollectionSongsCouldNotLoadFormat = "The songs of this {0} could not be loaded.";
+
+        public const string AdminCollectionHasNoSongsFormat = "This {0} has no songs.";
+
+        public const string AlbumLowercase = "album";
+
+        public const string PlaylistLowercase = "playlist";
+
+        public const string SearchingSongs = "Searching songs…";
+
+        public const string SongsCouldNotBeLoaded = "Songs could not be loaded";
+
+        public const string AddASongEllipsis = "Add a song…";
+
+        public const string AddASong = "Add a song";
+
+        public const string NoSongsToAdd = "No songs to add";
+
+        public const string SearchSongsToAdd = "Search songs to add…";
+
+        public const string OriginalUploaderFormat = "Original uploader, {0}";
+
+        public const string EditAlbum = "Edit album";
+
+        public const string ReasonForChange = "Reason for change";
+
+        public const string ReasonIsRequiredAndRecorded = "The reason is required and recorded in the activity log.";
+
+        public const string ExplainWhySongNeedsUpdate = "Explain why this song needs to be updated…";
+
+        public const string ExplainWhyPlaylistNeedsUpdate = "Explain why this playlist needs to be updated…";
+
+        public const string ExplainWhyAlbumNeedsUpdate = "Explain why this album needs to be updated…";
+
+        public const string ArtistContributors = "Artist / Contributors";
+
+        public const string AddContributor = "Add contributor";
+
+        public const string ContributorEditingIsNotAvailableYet = "Contributor editing is not available yet.";
+
+        public const string GenreEditingIsNotAvailableYet = "Genre editing is not available yet.";
+
+        public const string MarkTheSongWhenExplicit = "Mark the song when it contains explicit language or content.";
+
+        public const string EnterADescription = "Enter a description…";
+
+        public const string RemoveFromCollectionFormat = "Remove {0} from the {1}";
+
+        public const string AdminOverviewCouldNotBeLoaded = "The administration overview could not be loaded.";
+
+        public const string Saving = "Saving…";
+
+        public const string Delete = "Delete";
+
+        public const string Deleting = "Deleting…";
+
+        public const string Dismiss = "Dismiss";
+
+        public const string SomethingWentWrong = "Something went wrong";
+
+        public const string CouldNotCompleteAction = "We couldn't complete that action. Please try again.";
+
+        public const string SongLowercase = "song";
+
+        public const string AdminDeletionTitleFormat = "Delete {0}?";
+
+        public const string AdminDeletionDescriptionFormat =
+            "This {0} will be deleted for everyone. This action cannot be undone.";
+
+        public const string ReasonForDeletion = "Reason for deletion";
+
+        public const string ExplainWhyDeletionFormat = "Explain why this {0} needs to be deleted…";
     }
 }

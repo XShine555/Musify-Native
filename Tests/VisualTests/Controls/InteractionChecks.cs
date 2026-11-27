@@ -64,6 +64,18 @@ namespace Musify.Native.VisualTests.Controls
                 search.SelectAll();
                 Save(window, outputDirectory, $"native-input-selected-{theme}");
 
+                // The debounced search navigates away and would close a dialog opened before it fires.
+                var searchStarted = Environment.TickCount64;
+                while (root.FindControl<ContentControl>("PageHost")!.Content is not Musify.Native.Pages.Search.SearchPage
+                    && Environment.TickCount64 - searchStarted < 5000)
+                {
+                    VisualHarness.Pump(window);
+                    Thread.Sleep(5);
+                }
+
+                Check(root.FindControl<ContentControl>("PageHost")!.Content is Musify.Native.Pages.Search.SearchPage,
+                    "Typing in the top bar opens search");
+
                 fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
                 VisualHarness.Pump(window);
                 var editor = (PlaylistEditorPage)root.FindControl<ContentControl>("DialogHost")!.Content!;
@@ -78,7 +90,8 @@ namespace Musify.Native.VisualTests.Controls
                 description.Focus(NavigationMethod.Tab);
                 window.KeyTextInput("First line\nSecond line");
                 VisualHarness.Pump(window);
-                Check(description.Text == "First line\nSecond line", "Multiline descriptions preserve line breaks");
+                Check(description.Text == "First line\nSecond line",
+                    $"Multiline descriptions preserve line breaks ({theme}, focused={description.IsFocused}, visible={description.IsEffectivelyVisible}, enabled={description.IsEffectivelyEnabled}, focus={TopLevel.GetTopLevel(window)?.FocusManager?.GetFocusedElement()}, text='{description.Text?.Replace("\r", "\\r").Replace("\n", "\\n")}')");
                 Save(window, outputDirectory, $"native-input-multiline-{theme}");
 
                 fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
@@ -98,13 +111,14 @@ namespace Musify.Native.VisualTests.Controls
                 window.MouseMove(buttonPoint, RawInputModifiers.None);
                 VisualHarness.Pump(window);
                 Check(
-                    content.Background?.ToString() == primary.Background?.ToString(),
-                    "Primary button hover keeps the web accent");
+                    StyledBackground(content) == Brush(primary, "Musify.Brush.Accent.Primary.Hover"),
+                    "Primary button hover brightens like the web's hover filter");
                 window.MouseDown(buttonPoint, MouseButton.Left);
                 VisualHarness.Pump(window);
                 Check(
-                    content.Background?.ToString() == primary.Background?.ToString() && primary.Bounds == buttonBounds,
-                    "Pressed buttons preserve their color and size");
+                    StyledBackground(content) == Brush(primary, "Musify.Brush.Accent.Primary.Pressed")
+                        && primary.Bounds == buttonBounds,
+                    "Pressed buttons darken like the web's active filter and keep their size");
                 Save(window, outputDirectory, $"native-button-pressed-{theme}");
 
                 window.MouseMove(new Point(1, 1), RawInputModifiers.None);
@@ -144,17 +158,30 @@ namespace Musify.Native.VisualTests.Controls
                 var point = button.TranslatePoint(new Point(60, 20), window)!.Value;
                 var bounds = button.Bounds;
 
+                var expectedHover = button.Classes.Contains("primary-action")
+                    ? Brush(button, "Musify.Brush.Accent.Primary.Hover")
+                    : button.Classes.Contains("secondary-action")
+                        ? Brush(button, "Musify.Brush.Background.OnRaised.Hover")
+                        : button.Classes.Contains("icon-button")
+                            ? Brush(button, "Musify.Brush.Background.Hover")
+                            : button.Background?.ToString();
+                var expectedPressed = button.Classes.Contains("primary-action")
+                    ? Brush(button, "Musify.Brush.Accent.Primary.Pressed")
+                    : button.Classes.Contains("secondary-action")
+                        ? Brush(button, "Musify.Brush.Background.OnRaised.Pressed")
+                        : expectedHover;
+
                 window.MouseMove(point, RawInputModifiers.None);
                 VisualHarness.Pump(window);
                 Check(
-                    content.Background?.ToString() == button.Background?.ToString(),
+                    StyledBackground(content) == expectedHover,
                     button.Classes + " hover surface matches the web");
 
                 window.MouseDown(point, MouseButton.Left);
                 VisualHarness.Pump(window);
                 Check(
-                    content.Background?.ToString() == button.Background?.ToString() && button.Bounds == bounds,
-                    button.Classes + " pressed state preserves its surface and dimensions");
+                    StyledBackground(content) == expectedPressed && button.Bounds == bounds,
+                    button.Classes + " pressed state matches the web surface and keeps its dimensions");
 
                 window.MouseMove(new Point(1, 1), RawInputModifiers.None);
                 window.MouseUp(new Point(1, 1), MouseButton.Left);
@@ -165,7 +192,7 @@ namespace Musify.Native.VisualTests.Controls
                     button.IsEnabled = false;
                     VisualHarness.Pump(window);
                     Check(
-                        content.Background?.ToString() == button.Background?.ToString()
+                        StyledBackground(content) == button.Background?.ToString()
                             && content.Foreground?.ToString() == button.Foreground?.ToString(),
                         "Disabled actions retain their authored web colors while remaining inert");
                     button.IsEnabled = true;
@@ -200,6 +227,7 @@ namespace Musify.Native.VisualTests.Controls
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var topBar = new TopBar { DataContext = fixture.ViewModel };
+            topBar.AttachBackgroundTasks(fixture.ViewModel.Background);
             var count = 0;
             topBar.SearchRequested += () => count++;
             var window = new Window { Width = 1360, Height = 120, Content = topBar };
@@ -245,6 +273,20 @@ namespace Musify.Native.VisualTests.Controls
         {
             if (!condition)
                 throw new InvalidOperationException(message);
+        }
+
+        static string Brush(Control control, string key)
+        {
+            var isFound = control.TryFindResource(key, control.ActualThemeVariant, out var resource);
+            Check(isFound && resource is IBrush, $"Brush {key} exists");
+            return resource?.ToString() ?? string.Empty;
+        }
+
+        // The headless clock does not advance brush transitions, so states are read from the styled target value.
+        static string? StyledBackground(ContentPresenter presenter)
+        {
+            var value = presenter.GetBaseValue(ContentPresenter.BackgroundProperty);
+            return value.HasValue ? value.Value?.ToString() : null;
         }
 
         static void Save(Window window, string directory, string name)

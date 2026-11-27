@@ -93,10 +93,10 @@ namespace Musify.Native.VisualTests.Pages.Library
             var page = Page<MusicPage>(view);
             var items = page.FindControl<ItemsControl>("DesktopTracks")!;
             var scroll = page.FindControl<ScrollViewer>("DesktopMusicScroll")!;
-            Require(items.GetVisualDescendants().OfType<Grid>().Count(grid => grid.Name == "MusicTrackSummary") < 50,
+            Require(items.GetVisualDescendants().OfType<Grid>().Count(grid => grid.Name == "MusicTrackWideSummary") < 50,
                 "Desktop Music virtualizes the first page");
             Grid[] RealizedRows() => items.GetVisualDescendants().OfType<Grid>()
-                .Where(grid => grid.Name == "MusicTrackSummary" && grid.IsEffectivelyVisible
+                .Where(grid => grid.Name == "MusicTrackWideSummary" && grid.IsEffectivelyVisible
                                && grid.DataContext is TrackViewModel)
                 .OrderBy(grid => grid.TranslatePoint(default, window)!.Value.Y)
                 .ToArray();
@@ -105,7 +105,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 ?? throw new InvalidOperationException(
                     $"Music did not materialize the long row at offset {scroll.Offset.Y}. Visible rows: "
                     + string.Join(", ", rows.Select(row => ((TrackViewModel)row.DataContext!).Title)));
-            Require(expandedRow.Bounds.Height > 88, "Desktop music rows grow to show wrapped genre chips");
+            Require(expandedRow.Bounds.Height == 72, "Long genre lists keep the desktop music row at 72 pixels");
             // The page scrolls as a whole, so the row starts below the page header and the filters.
             var expandedTop = expandedRow.TranslatePoint(default, scroll)!.Value.Y + scroll.Offset.Y;
             scroll.Offset = new Vector(
@@ -127,7 +127,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 "Desktop Music fetches another Web API page while scrolling");
             var lastTrack = fixture.ViewModel.Music.DisplayedTracks[^1];
             var lastRow = items.GetVisualDescendants().OfType<Grid>().Single(grid =>
-                grid.Name == "MusicTrackSummary" && grid.DataContext is TrackViewModel track && track.Id == lastTrack.Id);
+                grid.Name == "MusicTrackWideSummary" && grid.DataContext is TrackViewModel track && track.Id == lastTrack.Id);
             var lastEdit = lastRow.GetVisualDescendants().OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == "Edit song");
             var lastDelete = lastRow.GetVisualDescendants().OfType<Button>()
@@ -137,13 +137,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Capture(window, directory, "native-list-audit-music-1025x560");
 
             Click(window, lastEdit);
-            var inlineHost = page.FindControl<ItemsControl>("DesktopTracks")!.GetVisualDescendants()
-                .OfType<ContentControl>()
-                .Single(control => control.Name == "InlineEditorHost"
-                                   && (control.DataContext as TrackViewModel)?.Id
-                                   == lastTrack.Id);
-            Require(inlineHost.IsVisible && inlineHost.Content is TrackEditorPage && !lastRow.IsVisible,
-                "The last desktop Music row opens its inline editor by pointer at 1025px");
+            var dialogHost = view.FindControl<ContentControl>("TrackEditorHost")!;
+            Require(dialogHost.IsVisible && dialogHost.Content is TrackEditorPage && lastRow.IsVisible,
+                "The last desktop Music row opens the song dialog and keeps its read-only summary");
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             Pump(window);
             Close(window, view);
@@ -240,11 +236,10 @@ namespace Musify.Native.VisualTests.Pages.Library
             Pump(window);
             var library = Page<LibraryPage>(view);
             var libraryScroll = library.FindControl<ScrollViewer>("LibraryScroll")!;
-            var playlists = library.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.Classes.Contains("library-gallery-card")).ToArray();
-            Require(playlists.Length >= 20, $"Library displays the full 20-card fixture at {width}px");
-            var lastPlaylist = playlists.Single(button =>
-                (button.DataContext as CollectionViewModel)?.Title == "Audit playlist 20");
+            // The desktop gallery virtualizes its cards, so the item count proves the fixture and the last card is
+            // looked up once it has been scrolled into view.
+            Require(library.FindControl<ItemsControl>("PlaylistGallery")!.ItemCount >= 20,
+                $"Library displays the full 20-card fixture at {width}px");
             if (width > 1024)
             {
                 var galleryScroll = library.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
@@ -263,20 +258,16 @@ namespace Musify.Native.VisualTests.Pages.Library
                     "Horizontal wheel reaches the twentieth desktop playlist");
             }
 
-            VerifyLastRowReachable(window, libraryScroll, lastPlaylist);
-            VerifyCardInsideViewport(libraryScroll, lastPlaylist);
+            VerifyLastRowReachable(window, libraryScroll, () => FindGalleryCard(library, "Audit playlist 20"));
+            VerifyCardInsideViewport(libraryScroll, FindGalleryCard(library, "Audit playlist 20"));
             VisualHarness.Capture(window, directory, $"native-list-audit-library-{width}x{height}");
 
             VisualHarness.Navigate(view, width, "Albums");
             Pump(window);
             var albums = Page<AlbumsPage>(view);
             var albumScroll = albums.FindControl<ScrollViewer>("AlbumScroll")!;
-            var albumCards = albums.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("library-gallery-card"))
-                .ToArray();
-            Require(albumCards.Length >= 20, $"Albums displays the full 20-card fixture at {width}px");
-            var lastAlbum = albumCards.Single(button =>
-                (button.DataContext as CollectionViewModel)?.Title == "Audit album 20");
+            var albumGallery = albums.FindControl<ItemsControl>(width > 1024 ? "AlbumGallery" : "MobileAlbumGallery")!;
+            Require(albumGallery.ItemCount >= 20, $"Albums displays the full 20-card fixture at {width}px");
             if (width > 1024)
             {
                 Require(albumScroll.Extent.Width > albumScroll.Viewport.Width,
@@ -308,10 +299,10 @@ namespace Musify.Native.VisualTests.Pages.Library
             }
             else
             {
-                VerifyLastRowReachable(window, albumScroll, lastAlbum);
+                VerifyLastRowReachable(window, albumScroll, () => FindGalleryCard(albums, "Audit album 20"));
             }
 
-            VerifyCardInsideViewport(albumScroll, lastAlbum);
+            VerifyCardInsideViewport(albumScroll, FindGalleryCard(albums, "Audit album 20"));
             VisualHarness.Capture(window, directory, $"native-list-audit-albums-{width}x{height}");
             Close(window, view);
         }
@@ -475,6 +466,14 @@ namespace Musify.Native.VisualTests.Pages.Library
             Require(IsControlInsideViewport(scroll, control),
                 $"{control.Name ?? AutomationProperties.GetName(control)} is fully inside the visible viewport");
         }
+
+        static Button FindGalleryCard(Control page, string title) =>
+            page.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(button => button.IsEffectivelyVisible
+                    && button.Classes.Contains("library-gallery-card")
+                    && button.DataContext is CollectionViewModel collection
+                    && collection.Title == title);
 
         static void VerifyCardInsideViewport(ScrollViewer scroll, Control card)
         {

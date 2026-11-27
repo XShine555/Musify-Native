@@ -26,5 +26,6 @@
         <StyleInclude Source="avares://Musify.Native/Styles/SelectInteractionStyles.axaml" />
         <StyleInclude Source="avares://Musify.Native/Styles/AlbumContextMenuStyles.axaml" />
         <StyleInclude Source="avares://Musify.Native/Styles/PlaybackRangeStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/AdminStyles.axaml" />
     </Application.Styles>
 </Application>

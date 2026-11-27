@@ -1,0 +1,54 @@
+using System.ComponentModel;
+using Avalonia.Controls;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Services.Navigation;
+
+namespace Musify.Native.Shell
+{
+    public partial class MainView
+    {
+        void OnWindowTitleChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && NowPlayingHost.IsVisible)
+                UpdateWindowTitle();
+        }
+
+        void UpdateWindowTitle()
+        {
+            if (TopLevel.GetTopLevel(this) is not Window window)
+                return;
+
+            var query = _viewModel.SearchText.Trim();
+            var page = _navigation.CurrentRoute switch
+            {
+                NativeRoute.Home => null,
+                NativeRoute.Explore => UiText.Explore,
+                NativeRoute.Search => query.Length == 0 ? UiText.Search : $"“{query}” - {UiText.Search}",
+                NativeRoute.Albums => UiText.Albums,
+                NativeRoute.Library => UiText.YourLibrary,
+                NativeRoute.Favorites => UiText.Favorites,
+                NativeRoute.Music => UiText.Music,
+                NativeRoute.Upload => UiText.UploadSongs,
+                NativeRoute.PlaylistEditor => _viewModel.Library.Editor.Playlist.DialogTitle,
+                NativeRoute.AlbumEditor => UiText.AlbumDetails,
+                NativeRoute.TrackEditor => UiText.EditSong,
+                NativeRoute.Collection => _viewModel.Library.SelectedCollection?.Title,
+                NativeRoute.Queue => UiText.Queue,
+                NativeRoute.Account => UiText.SignInTitle,
+                NativeRoute.UserProfile => _viewModel.Profile.ProfileUser?.Name,
+                _ => null
+            };
+
+            if (NowPlayingHost.IsVisible)
+            {
+                var track = _viewModel.Player.CurrentTrack;
+                page = track == null
+                    ? UiText.NowPlaying
+                    : string.IsNullOrWhiteSpace(track.ArtistName) ? track.Title : $"{track.Title} · {track.ArtistName}";
+            }
+
+            window.Title = string.IsNullOrWhiteSpace(page) ? UiText.Musify : $"{page} - {UiText.Musify}";
+        }
+    }
+}

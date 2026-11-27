@@ -2,9 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components">
     <Style Selector="ToggleButton.musify-switch">
-        <Setter Property="Width" Value="52" /><Setter Property="Height" Value="28" /><Setter Property="Padding" Value="3" /><Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Template"><ControlTemplate><Border x:Name="SwitchTrack" CornerRadius="14" Background="{DynamicResource Musify.Brush.Border.Subtle}" Padding="3"><Border x:Name="SwitchThumb" Width="22" Height="22" CornerRadius="11" HorizontalAlignment="Left" Background="{DynamicResource Musify.Brush.Text.Primary}" /></Border></ControlTemplate></Setter>
+        <Setter Property="Width" Value="44" /><Setter Property="Height" Value="24" /><Setter Property="Padding" Value="3" /><Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template"><ControlTemplate><Border x:Name="SwitchTrack" CornerRadius="12" Background="{DynamicResource Musify.Brush.Border.Subtle}" Padding="3"><Border x:Name="SwitchThumb" Width="18" Height="18" CornerRadius="9" HorizontalAlignment="Left" Background="{DynamicResource Musify.Brush.Text.Primary}" /></Border></ControlTemplate></Setter>
     </Style>
+    <Style Selector="ToggleButton.musify-switch:disabled"><Setter Property="Opacity" Value="0.6" /></Style>
     <Style Selector="ToggleButton.musify-switch:checked /template/ Border#SwitchTrack"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
     <Style Selector="ToggleButton.musify-switch:checked /template/ Border#SwitchThumb"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
     <Style Selector="UserControl">

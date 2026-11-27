@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminCoverField"
+             x:Name="FieldRoot">
+    <!-- The WebApp admin cover field starts from the current cover and previews a chosen image; saving is not
+         available yet. -->
+    <StackPanel HorizontalAlignment="Center" Spacing="8">
+        <TextBlock Text="{x:Static uitext:UiText.Cover}" Classes="edit-field-label" HorizontalAlignment="Center" />
+        <Button Classes="edit-cover" Click="OnChooseCoverClicked"
+                AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
+            <Border CornerRadius="{StaticResource Musify.Radius.Medium}" ClipToBounds="True">
+                <Grid>
+                    <components:ArtworkImage x:Name="CurrentCover" Cover="{Binding #FieldRoot.Cover}"
+                                             CoverKind="{Binding #FieldRoot.CoverKind}"
+                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                    <Image x:Name="CoverPreview" Stretch="UniformToFill" />
+                    <TextBlock x:Name="CoverPlaceholder" Text="{x:Static uitext:UiText.AddCover}" Classes="page-subtitle"
+                               IsVisible="{Binding #FieldRoot.Cover, Converter={x:Static ObjectConverters.IsNull}}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Button>
+        <TextBlock x:Name="CoverError" Classes="page-subtitle" TextWrapping="Wrap" IsVisible="False"
+                   Foreground="{DynamicResource Musify.Brush.Status.Error}" />
+    </StackPanel>
+</UserControl>

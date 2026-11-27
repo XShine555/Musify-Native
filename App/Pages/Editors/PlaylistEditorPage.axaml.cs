@@ -24,11 +24,14 @@ namespace Musify.Native.Pages.Editors
             AttachedToVisualTree += (_, _) =>
             {
                 NameInput.Focus();
+                ViewModel?.Editor.Playlist.CoAuthors.LoadCommand.Execute(null);
             };
 
             DetachedFromVisualTree += (_, _) =>
             {
                 _filePickerCancellation?.Cancel();
+                ViewModel?.Editor.Playlist.CoAuthors.LoadCommand.Cancel();
+                ViewModel?.Editor.Playlist.CoAuthors.SearchCommand.Cancel();
                 SelectedCoverPreview.Source = null;
                 _preview?.Dispose();
                 _preview = null;

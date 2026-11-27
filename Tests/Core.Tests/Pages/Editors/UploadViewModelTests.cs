@@ -32,7 +32,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.True(upload.OpenEditor(second));
 
             Assert.Same(second, upload.Editor.Draft);
-            Assert.Equal("File 2 of 2", upload.Editor.FileCountText);
+            Assert.StartsWith("File 2 of 2 · ", upload.Editor.FileCountText, StringComparison.Ordinal);
         }
 
         [Fact]

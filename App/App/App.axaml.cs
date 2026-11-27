@@ -51,7 +51,10 @@ namespace Musify.Native.App
             var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
 
             if (result is StartUpResult.Started started)
-                return new MainWindow(started.Composition);
+            {
+                using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Musify.ico"));
+                return new MainWindow(started.Composition) { Icon = new WindowIcon(icon) };
+            }
 
             if (result is StartUpResult.Misconfigured misconfigured)
                 return new SetupWindow(SetUpComposition.Create(misconfigured));

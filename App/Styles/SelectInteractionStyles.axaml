@@ -94,6 +94,22 @@
     <Style Selector="MenuFlyoutPresenter.music-genre-menu /template/ ItemsPresenter#PART_ItemsPresenter">
         <Setter Property="Margin" Value="0" />
     </Style>
+    <!-- The genre menu search row is a field, not a choice: it keeps no hover background or menu padding. -->
+    <Style Selector="MenuItem.genre-menu-search">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Cursor" Value="Ibeam" />
+    </Style>
+    <Style Selector="MenuItem.genre-menu-search /template/ Border#PART_LayoutRoot,
+                     MenuItem.genre-menu-search:pointerover /template/ Border#PART_LayoutRoot,
+                     MenuItem.genre-menu-search:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="MenuItem.genre-menu-search /template/ ContentPresenter#PART_HeaderPresenter,
+                     MenuItem.genre-menu-search:pointerover /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
     <Style Selector="MenuItem.music-genre-option">
         <Setter Property="Padding" Value="{StaticResource Musify.Thickness.InlineHorizontal}" />
         <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
@@ -111,6 +127,92 @@
     </Style>
     <Style Selector="MenuItem.music-genre-option:pointerover /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- SearchableDropdown mirrors WebApp Dropdown (music variant): a raised trigger, a dropdown-colored menu,
+         a search field the height of an option, and chosen options on the raised background. -->
+    <Style Selector="Button.searchable-dropdown-trigger">
+        <Setter Property="Height" Value="{StaticResource Musify.Size.SelectField.HeightDefault}" />
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.MusicDropdownLabel}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-trigger:pointerover /template/ ContentPresenter,
+                     Button.searchable-dropdown-trigger:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-trigger:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="TextBlock.searchable-dropdown-value">
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+    </Style>
+    <Style Selector="PathIcon.searchable-dropdown-chevron">
+        <Setter Property="Width" Value="{StaticResource Musify.Size.Icon.SelectChevron}" />
+        <Setter Property="Height" Value="{StaticResource Musify.Size.Icon.SelectChevron}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-trigger.open PathIcon.searchable-dropdown-chevron">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+    </Style>
+    <Style Selector="FlyoutPresenter.searchable-dropdown-menu">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.FlyoutPadding}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MaxWidth" Value="Infinity" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="Border.searchable-dropdown-search">
+        <Setter Property="Height" Value="{StaticResource Musify.Size.MenuItemHeight}" />
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.InlineHorizontal}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="TextBox.searchable-dropdown-input">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+    </Style>
+    <Style Selector="ScrollViewer.searchable-dropdown-options">
+        <Setter Property="MaxHeight" Value="{StaticResource Musify.Size.MusicDropdown.MenuMaxHeight}" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-option">
+        <Setter Property="Height" Value="{StaticResource Musify.Size.MenuItemHeight}" />
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.InlineHorizontal}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-option:pointerover /template/ ContentPresenter,
+                     Button.searchable-dropdown-option:focus-visible /template/ ContentPresenter,
+                     Button.searchable-dropdown-option:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-option.selected /template/ ContentPresenter,
+                     Button.searchable-dropdown-option.selected:pointerover /template/ ContentPresenter,
+                     Button.searchable-dropdown-option.selected:focus-visible /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-option:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Button.searchable-dropdown-option:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
 
     <Style Selector="ComboBox">
@@ -180,5 +282,8 @@
     </Style>
     <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter, ComboBoxItem:selected:focus /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.edit-genre-menu">
+        <Setter Property="Width" Value="220" />
     </Style>
 </Styles>

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Albums;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Tests.Support;
@@ -61,7 +62,9 @@ namespace Musify.Native.Core.Tests.Pages.Albums
         {
             var album = LibrarySeed.Album(1, "Night Sessions");
             var playlist = LibrarySeed.Playlist(2, "Late", description: null);
-            var server = new LibraryServer { AlbumAddCount = 3 };
+            var server = new LibraryServer();
+            var track = LibrarySeed.Track(1, "Night song", TrackAudioStatus.Completed, "Rock");
+            server.AlbumTracks[album.Id] = [track];
             server.OwnedAlbums.Add(album);
             server.OwnedPlaylists.Add(playlist);
             await using var host = new ViewModelHost(
@@ -77,9 +80,10 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             var message = host.ViewModel.Library.AlbumActionMessage;
             Assert.Contains("Night Sessions", message, StringComparison.Ordinal);
             Assert.Contains("Late", message, StringComparison.Ordinal);
-            Assert.Contains(
-                $"/api/playlists/{playlist.Id:D}/albums/{album.Id:D}",
-                server.Requests.Select(request => request.Path));
+            Assert.Contains(server.Requests,
+                request => request.Method == HttpMethod.Get && request.Path == $"/api/albums/{album.Id:D}/tracks");
+            Assert.Single(server.Requests,
+                request => request.Method == HttpMethod.Post && request.Path == $"/api/playlists/{playlist.Id:D}/tracks");
         }
 
         [Fact]
@@ -87,7 +91,10 @@ namespace Musify.Native.Core.Tests.Pages.Albums
         {
             var album = LibrarySeed.Album(1, "Night Sessions");
             var playlist = LibrarySeed.Playlist(2, "Late", description: null);
-            var server = new LibraryServer { AlbumAddCount = 0 };
+            var server = new LibraryServer();
+            var track = LibrarySeed.Track(1, "Night song", TrackAudioStatus.Completed, "Rock");
+            server.AlbumTracks[album.Id] = [track];
+            server.PlaylistTracks[playlist.Id] = [track];
             server.OwnedAlbums.Add(album);
             server.OwnedPlaylists.Add(playlist);
             await using var host = new ViewModelHost(
@@ -124,7 +131,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             Assert.Contains("no longer in your library", host.ViewModel.ErrorMessage, StringComparison.Ordinal);
             Assert.DoesNotContain(
                 host.Server.Requests,
-                request => request.Method == HttpMethod.Post && request.Path.Contains("/albums/", StringComparison.Ordinal));
+                request => request.Method == HttpMethod.Post);
         }
     }
 }

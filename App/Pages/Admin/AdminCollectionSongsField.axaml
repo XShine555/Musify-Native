@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminCollectionSongsField"
+             x:Name="SongsField"
+             x:DataType="admin:AdminCollectionSongsViewModel">
+    <UserControl.Styles>
+        <!-- 56 px rows with a 40 px cover; four rows stay visible before the list scrolls. -->
+        <Style Selector="Border.admin-collection-song">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
+        <Style Selector="Border.admin-collection-song:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        </Style>
+        <Style Selector="Border.admin-collection-song Button.admin-row-action">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Border.admin-collection-song:pointerover Button.admin-row-action, Border.admin-collection-song:focus-within Button.admin-row-action">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="ComboBox.admin-add-song ComboBoxItem" x:DataType="admin:AdminCollectionSongOption">
+            <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="8">
+        <TextBlock Classes="edit-field-label" Text="{Binding LabelText}" />
+        <TextBlock Classes="page-subtitle" IsVisible="{Binding IsLoading}" Text="{x:Static uitext:UiText.LoadingSongs}" />
+        <TextBlock Classes="page-subtitle" IsVisible="{Binding HasLoadError}" Text="{Binding LoadErrorText}"
+                   Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
+        <TextBlock Classes="page-subtitle" IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" />
+        <ScrollViewer MaxHeight="248" IsVisible="{Binding HasSongs}" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Songs}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="admin:AdminCollectionSong">
+                        <Border Classes="admin-collection-song">
+                            <Grid ColumnDefinitions="40,*,Auto,32" ColumnSpacing="12">
+                                <Border Width="40" Height="40" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
+                                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                    <components:ArtworkImage CoverKind="Song"
+                                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontSize="14" LineHeight="20" FontWeight="Medium"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Artist}" FontSize="12" LineHeight="18" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="13" LineHeight="18"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                <Button Grid.Column="3" Classes="admin-row-action"
+                                        Command="{Binding #SongsField.((admin:AdminCollectionSongsViewModel)DataContext).RemoveCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding RemoveLabel}">
+                                    <components:MusifyIcon Kind="Close" Size="16" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Border Classes="admin-search picker" Margin="0,8,0,0">
+            <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
+                <components:MusifyIcon Kind="Search" Size="24" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                <TextBox Grid.Column="1" Classes="search-field" Padding="0" FontSize="13" Background="Transparent"
+                         PlaceholderText="{x:Static uitext:UiText.SearchSongsToAdd}" Text="{Binding CandidateSearch, Mode=TwoWay}"
+                         AutomationProperties.Name="{x:Static uitext:UiText.SearchSongsToAdd}" />
+            </Grid>
+        </Border>
+        <ComboBox Classes="music-dropdown admin-add-song" HorizontalAlignment="Stretch" ItemsSource="{Binding AddOptions}"
+                  SelectedItem="{Binding SelectedAddOption, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.AddASongEllipsis}"
+                  AutomationProperties.Name="{x:Static uitext:UiText.AddASong}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="admin:AdminCollectionSongOption">
+                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+            <ComboBox.SelectionBoxItemTemplate>
+                <DataTemplate x:DataType="admin:AdminCollectionSongOption">
+                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </ComboBox.SelectionBoxItemTemplate>
+        </ComboBox>
+    </StackPanel>
+</UserControl>

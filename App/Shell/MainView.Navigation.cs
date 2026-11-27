@@ -11,6 +11,7 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Pages.Admin;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
@@ -36,7 +37,13 @@ namespace Musify.Native.Shell
                 && PageHost.Content is UploadPage uploadPage
                 && uploadPage.Batch?.IsBusy == true;
 
-            return DialogHost.Content is not ConfirmationPanel && !isUploadBusy;
+            // The administration area is only shown to administrators; the API authorizes every request on its own.
+            if (route.IsAdministration() && !_viewModel.IsAdministrator)
+                return false;
+
+            return DialogHost.Content is not ConfirmationPanel && !isUploadBusy
+                && (!_viewModel.IsSignedIn || _navigation.CurrentRoute != NativeRoute.TrackEditor
+                    || !_viewModel.Library.Editor.Track.IsSaving);
         }
 
         void AttachBackgroundTasks(Control view)
@@ -77,12 +84,11 @@ namespace Musify.Native.Shell
         void RenderRoute(NativeRoute pageRoute)
         {
             CloseNowPlaying();
+            UpdateWindowTitle();
 
             var previousTrackEditor = _activeTrackEditor;
             if (previousTrackEditor != null)
             {
-                if (PageHost.Content is MusicPage musicPage)
-                    musicPage.UnmountInlineEditor(previousTrackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
                 {
                     TrackEditorHost.IsVisible = false;
@@ -109,6 +115,7 @@ namespace Musify.Native.Shell
 
             DialogHost.IsVisible = false;
             DialogHost.Content = null;
+            UploadDialogHost.Content = null;
             SetDialogBackgroundState(isOpen: false);
 
             if (pageRoute == NativeRoute.TrackEditor)
@@ -121,19 +128,9 @@ namespace Musify.Native.Shell
                 AttachBackgroundTasks(editor);
                 _activeTrackEditor = editor;
 
-                if (Bounds.Width > 1024 && PageHost.Content is MusicPage musicPage && musicPage.MountInlineEditor(editor))
-                {
-                    TrackEditorHost.Content = null;
-                    TrackEditorHost.IsVisible = false;
-                }
-                else
-                {
-                    editor.SetInlineDesktopMode(isInline: false);
-                    TrackEditorHost.Content = editor;
-                    TrackEditorHost.IsVisible = true;
-                }
-
-                UpdateLayoutMode();
+                SetDialogBackgroundState(isOpen: true);
+                TrackEditorHost.Content = editor;
+                TrackEditorHost.IsVisible = true;
                 return;
             }
 
@@ -174,6 +171,12 @@ namespace Musify.Native.Shell
                 NativeRoute.Collection => new CollectionDetailPage(),
                 NativeRoute.Queue => new QueuePanel(),
                 NativeRoute.UserProfile => new UserProfilePage(),
+                NativeRoute.AdminOverview => new AdminOverviewPage(),
+                NativeRoute.AdminSongs => new AdminSongsPage(),
+                NativeRoute.AdminPlaylists => new AdminPlaylistsPage(),
+                NativeRoute.AdminAlbums => new AdminAlbumsPage(),
+                NativeRoute.AdminUsers => new AdminUsersPage(),
+                NativeRoute.AdminActivity => new AdminActivityPage(),
                 _ => new HomePage()
             };
 
@@ -191,13 +194,29 @@ namespace Musify.Native.Shell
                 AlbumEditorPage => _viewModel.Library,
                 PlaylistEditorPage => _viewModel.Library,
                 TrackEditorPage => _viewModel.Library,
+                AdminOverviewPage => _viewModel.Admin.Overview,
+                AdminSongsPage => _viewModel.Admin.Songs,
+                AdminPlaylistsPage => _viewModel.Admin.Playlists,
+                AdminAlbumsPage => _viewModel.Admin.Albums,
+                AdminUsersPage => _viewModel.Admin.Users,
+                AdminActivityPage => _viewModel.Admin.Activity,
                 _ => _viewModel
             };
 
             PageHost.Content = page;
 
             if (page is UploadPage uploadPage)
-                uploadPage.EditorVisibilityChanged += UpdateLayoutMode;
+            {
+                UploadDialogHost.Content = uploadPage.TakeDialogLayer();
+                uploadPage.EditorVisibilityChanged += () =>
+                {
+                    if (PageHost.Content != uploadPage)
+                        return;
+
+                    SetDialogBackgroundState(uploadPage.HasDialog);
+                    UpdateLayoutMode();
+                };
+            }
 
             if (page is QueuePanel queuePage)
             {

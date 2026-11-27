@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:pages="using:Musify.Native.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminAlbumEditorDialog"
+             x:DataType="admin:AdminAlbumsViewModel">
+    <components:EditDialog Title="{x:Static uitext:UiText.EditAlbum}" CloseCommand="{Binding CloseEditorCommand}">
+        <components:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Album.Cover}" CoverKind="Album" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
+                </StackPanel>
+                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.Contributors}"
+                                     AddLabel="{x:Static uitext:UiText.AddContributor}"
+                                     AddUnavailableReason="{x:Static uitext:UiText.ContributorEditingIsNotAvailableYet}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             Text="{Binding Editor.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterADescription}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Description}" />
+                </StackPanel>
+                <pages:AdminCollectionSongsField DataContext="{Binding Editor.Songs}" />
+                <pages:AdminReasonField Reason="{Binding Editor.Reason, Mode=TwoWay}"
+                                        Placeholder="{x:Static uitext:UiText.ExplainWhyAlbumNeedsUpdate}" />
+            </StackPanel>
+        </components:EditDialog.Fields>
+        <components:EditDialog.Actions>
+            <Button Content="{Binding Action.SaveLabel}" Classes="primary-action" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding Editor.CanSave, FallbackValue=False}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </components:EditDialog.Actions>
+    </components:EditDialog>
+</UserControl>

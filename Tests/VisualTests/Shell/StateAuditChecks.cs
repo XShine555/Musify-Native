@@ -26,7 +26,9 @@ namespace Musify.Native.VisualTests.Shell
             {
                 CheckEmptyRoutes(width, height, directory);
                 CheckSearchRecovery(width, height, directory);
-                CheckFavoriteRemoval(width, height);
+                // As on the web, compact favorite rows play the song and offer no remove action.
+                if (width > 1024)
+                    CheckFavoriteRemoval(width, height);
             }
 
             CheckEmptyAlbumsWithPlayer(directory);

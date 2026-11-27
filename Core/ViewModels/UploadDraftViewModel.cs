@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 
 namespace Musify.Native.Core.ViewModels
@@ -26,7 +27,11 @@ namespace Musify.Native.Core.ViewModels
             set
             {
                 if (SetProperty(ref _title, value))
+                {
+                    OnPropertyChanged(nameof(HasNoTitle));
+                    OnPropertyChanged(nameof(DisplayTitle));
                     NotifyStatus();
+                }
             }
         }
 
@@ -66,6 +71,12 @@ namespace Musify.Native.Core.ViewModels
             internal set => SetProperty(ref _error, value);
         }
 
+        public bool HasNoTitle => string.IsNullOrWhiteSpace(Title);
+
+        public string DisplayTitle => HasNoTitle ? UiText.EnterSongTitle : Title;
+
+        public bool IsRemovable => IsEditable || HasFailed;
+
         public bool IsEditable => Stage == UploadStage.Draft;
 
         public bool HasFailed => Stage == UploadStage.Error;
@@ -102,6 +113,7 @@ namespace Musify.Native.Core.ViewModels
             OnPropertyChanged(nameof(Status));
             OnPropertyChanged(nameof(IsEditable));
             OnPropertyChanged(nameof(HasFailed));
+            OnPropertyChanged(nameof(IsRemovable));
         }
     }
 }

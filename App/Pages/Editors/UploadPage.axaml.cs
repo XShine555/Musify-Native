@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
@@ -18,8 +19,6 @@ namespace Musify.Native.Pages.Editors
     {
         Bitmap? _editorPreview;
 
-        readonly HashSet<GenrePicker> _preparedPickers = [];
-
         readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
 
         bool _detached;
@@ -35,6 +34,8 @@ namespace Musify.Native.Pages.Editors
         public event Action? EditorVisibilityChanged;
 
         public bool IsEditorOpen => ViewModel?.Editor.IsOpen == true;
+
+        public bool HasDialog => ViewModel?.HasDialog == true;
 
         public bool HasFiles => ViewModel?.Batch.HasDrafts == true;
 
@@ -76,6 +77,15 @@ namespace Musify.Native.Pages.Editors
             };
         }
 
+        public Control TakeDialogLayer()
+        {
+            if (UploadDialogs.Parent is Panel parent)
+                parent.Children.Remove(UploadDialogs);
+
+            UploadDialogs.DataContext = ViewModel;
+            return UploadDialogs;
+        }
+
         void AttachViewModel()
         {
             var viewModel = ViewModel;
@@ -86,11 +96,17 @@ namespace Musify.Native.Pages.Editors
 
             viewModel.Batch.PropertyChanged += (_, _) => EditorVisibilityChanged?.Invoke();
             viewModel.Editor.Closed += OnEditorClosed;
+            viewModel.PropertyChanged += (_, eventArgs) =>
+            {
+                if (eventArgs.PropertyName == nameof(UploadViewModel.HasDialog))
+                    EditorVisibilityChanged?.Invoke();
+            };
             EditorVisibilityChanged?.Invoke();
         }
 
         void OnEditorClosed()
         {
+            _filePickerCancellation?.Cancel();
             EditorCoverPreview.Source = null;
             _editorPreview?.Dispose();
             _editorPreview = null;
@@ -141,15 +157,6 @@ namespace Musify.Native.Pages.Editors
             var viewModel = ViewModel;
             if (viewModel == null)
                 return;
-
-            foreach (var picker in DraftItems.GetVisualDescendants().OfType<GenrePicker>())
-            {
-                if (picker.Tag is not UploadDraftViewModel draft || !_preparedPickers.Add(picker))
-                    continue;
-                picker.SetOptions(viewModel.Library.AvailableGenres);
-                picker.SetSelected(draft.Tags);
-                picker.SelectionChanged += (_, _) => draft.Tags = picker.SelectedGenres;
-            }
 
             foreach (var image in DraftItems
                 .GetVisualDescendants()
@@ -244,51 +251,30 @@ namespace Musify.Native.Pages.Editors
                 }
 
                 var viewModel = ViewModel;
-                if (viewModel != null && ReferenceEquals(viewModel.Editor.Draft, draft))
+                if (viewModel == null || !ReferenceEquals(viewModel.Editor.Draft, draft))
                 {
-                    EditorCoverPreview.Source = bitmap;
-                    _editorPreview?.Dispose();
-                    _editorPreview = bitmap;
-                    viewModel.Editor.SetCover(asset);
+                    bitmap.Dispose();
                     return;
                 }
 
-                if (_previews.Remove(draft, out var old))
-                    old.Dispose();
-                _previews[draft] = bitmap;
-                draft.Cover = asset;
-
-                PrepareRows();
+                EditorCoverPreview.Source = bitmap;
+                _editorPreview?.Dispose();
+                _editorPreview = bitmap;
+                viewModel.Editor.SetCover(asset);
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
             }
             catch (Exception exception)
             {
-                ShowError(exception.Message);
+                if (ViewModel?.Editor.Draft == draft)
+                    ViewModel.Editor.ShowValidation(exception.Message);
             }
             finally
             {
                 if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
                     _filePickerCancellation = null;
             }
-        }
-
-        void OnRowCoverClicked(object? sender, RoutedEventArgs eventArgs)
-        {
-            BackgroundTasks.Run(_ => ChooseRowCoverAsync(sender, eventArgs), nameof(OnRowCoverClicked));
-        }
-
-        async Task ChooseRowCoverAsync(object? sender, RoutedEventArgs eventArgs)
-        {
-            if ((this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width ?? Bounds.Width) <= 1024)
-            {
-                OnEditDraftClicked(sender, eventArgs);
-                return;
-            }
-
-            if (sender is Control senderControl && senderControl.Tag is UploadDraftViewModel draft)
-                await ChooseCoverAsync(draft);
         }
 
         void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
@@ -303,13 +289,33 @@ namespace Musify.Native.Pages.Editors
                 await ChooseCoverAsync(draft);
         }
 
-        void OnEditDraftClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnDraftRowReleased(object? sender, PointerReleasedEventArgs args)
+        {
+            if (args.InitialPressMouseButton == MouseButton.Left
+                && args.Source is Visual source
+                && !source.GetSelfAndVisualAncestors().Any(item => item is Button)
+                && sender is Grid row
+                && row.DataContext is UploadDraftViewModel draft)
+            {
+                row.Focus();
+                OpenEditor(draft);
+            }
+        }
+
+        void OnDraftRowKeyDown(object? sender, KeyEventArgs args)
+        {
+            if (sender is Grid row && ReferenceEquals(args.Source, row)
+                && (args.Key == Key.Enter || args.Key == Key.Space) && row.DataContext is UploadDraftViewModel draft)
+            {
+                args.Handled = true;
+                OpenEditor(draft);
+            }
+        }
+
+        void OpenEditor(UploadDraftViewModel draft)
         {
             var viewModel = ViewModel;
-            if (sender is not Control senderControl
-                || senderControl.Tag is not UploadDraftViewModel draft
-                || viewModel == null
-                || !viewModel.OpenEditor(draft))
+            if (viewModel == null || !viewModel.OpenEditor(draft))
                 return;
 
             EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
@@ -338,9 +344,6 @@ namespace Musify.Native.Pages.Editors
                 _editorPreview = null;
                 PrepareRows();
             }
-
-            foreach (var picker in _preparedPickers.Where(picker => picker.Tag == draft))
-                picker.SetSelected(draft.Tags);
 
             viewModel.Editor.Close();
         }

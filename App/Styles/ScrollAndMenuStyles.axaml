@@ -22,8 +22,18 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Width" Value="{DynamicResource Musify.Size.ProfileMenu.Width}" />
     </Style>
+    <Style Selector="FlyoutPresenter.notifications-menu">
+        <Setter Property="Width" Value="{StaticResource Musify.Size.DeviceMenu.Width}" />
+    </Style>
     <Style Selector="FlyoutPresenter.device-menu">
         <Setter Property="Width" Value="{DynamicResource Musify.Size.DeviceMenu.Width}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="FlyoutPresenter.device-menu /template/ Border">
+        <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Button.device-menu-item">
+        <Setter Property="Padding" Value="12" />
     </Style>
     <Style Selector="Button.profile-menu-item">
         <Setter Property="Background" Value="Transparent" />

@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:pages="using:Musify.Native.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminSongEditorDialog"
+             x:DataType="admin:AdminSongsViewModel">
+    <components:EditDialog Title="{x:Static uitext:UiText.EditSong}" CloseCommand="{Binding CloseEditorCommand}">
+        <components:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <TextBlock Classes="page-subtitle" Text="{Binding Editor.OwnerLine}" />
+                <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Song.Cover}" CoverKind="Song" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
+                </StackPanel>
+                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.Contributors}"
+                                     AddLabel="{x:Static uitext:UiText.AddContributor}"
+                                     AddUnavailableReason="{x:Static uitext:UiText.ContributorEditingIsNotAvailableYet}" />
+                <pages:AdminTagField Label="{x:Static uitext:UiText.Genres}" Tags="{Binding Editor.Genres}" ShowsGenreNames="True"
+                                     AddLabel="{x:Static uitext:UiText.AddGenre}"
+                                     AddUnavailableReason="{x:Static uitext:UiText.GenreEditingIsNotAvailableYet}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsExplicit, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{x:Static uitext:UiText.ExplicitContent}" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Text="{x:Static uitext:UiText.MarkTheSongWhenExplicit}" Classes="page-subtitle" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <pages:AdminReasonField Reason="{Binding Editor.Reason, Mode=TwoWay}"
+                                        Placeholder="{x:Static uitext:UiText.ExplainWhySongNeedsUpdate}" />
+            </StackPanel>
+        </components:EditDialog.Fields>
+        <components:EditDialog.Actions>
+            <Button Content="{Binding Action.SaveLabel}" Classes="primary-action" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding Editor.CanSave, FallbackValue=False}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </components:EditDialog.Actions>
+    </components:EditDialog>
+</UserControl>

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
@@ -19,20 +20,26 @@ namespace Musify.Native.Core.Pages.Editors
 
         bool _isSaving;
 
-        bool _isInlineLayout;
-
         UploadAsset? _coverAsset;
 
         string _validationMessage = string.Empty;
 
-        public TrackEditorViewModel(LibraryViewModel library, Action closeEditor)
+        public TrackEditorViewModel(LibraryViewModel library, Action closeEditor, CoAuthorEditorViewModel coAuthors)
         {
             _library = library;
             _closeEditor = closeEditor;
+            CoAuthors = coAuthors;
+            CoAuthors.PropertyChanged += (_, eventArgs) =>
+            {
+                if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
+                    NotifySaveStateChanged();
+            };
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
         }
 
         public IAsyncRelayCommand SaveCommand { get; }
+
+        public CoAuthorEditorViewModel CoAuthors { get; }
 
         public TrackViewModel? Track { get; private set; }
 
@@ -70,32 +77,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsExplicit => Track?.Track.IsExplicit == true;
 
-        public string SongPositionText
-        {
-            get
-            {
-                if (Track == null)
-                    return string.Empty;
-
-                if (Track.ListTrackCount.HasValue && Track.RowNumber > 0)
-                    return $"Song {Track.RowNumber} of {Track.ListTrackCount.Value}";
-
-                var index = _library.MyTracks.TakeWhile(track => track.Id != Track.Id).Count();
-                return index < _library.MyTracks.Count ? $"Song {index + 1} of {_library.MyTracks.Count}" : string.Empty;
-            }
-        }
-
-        public bool IsInlineLayout
-        {
-            get => _isInlineLayout;
-            set
-            {
-                if (SetProperty(ref _isInlineLayout, value))
-                    OnPropertyChanged(nameof(SaveLabel));
-            }
-        }
-
-        public string SaveLabel => IsSaving ? "Saving..." : IsInlineLayout ? "Save" : "Save changes";
+        public string SaveLabel => IsSaving ? "Saving..." : "Save changes";
 
         public bool IsSaving
         {
@@ -124,11 +106,13 @@ namespace Musify.Native.Core.Pages.Editors
             && Tags.Count > 0
             && !IsSaving
             && Track != null
+            && (!CoAuthors.IsEnabled || CoAuthors.IsReady)
             && !_library.IsLoading;
 
         public void Load(TrackViewModel track)
         {
             Track = track;
+            CoAuthors.Reset(CoAuthorResource.Track, track.Id, track.Track.OwnerUserId, isEnabled: true);
             Title = track.Title;
             Tags = track.Track.Tags;
             CoverAsset = null;
@@ -140,6 +124,7 @@ namespace Musify.Native.Core.Pages.Editors
         public void Clear()
         {
             Track = null;
+            CoAuthors.Reset(CoAuthorResource.Track, null, null, isEnabled: false);
             Title = string.Empty;
             Tags = [];
             CoverAsset = null;
@@ -166,7 +151,6 @@ namespace Musify.Native.Core.Pages.Editors
         {
             NotifySaveStateChanged();
             OnPropertyChanged(nameof(IsExplicit));
-            OnPropertyChanged(nameof(SongPositionText));
             OnPropertyChanged(nameof(ShowCoverPlaceholder));
         }
 
@@ -193,7 +177,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
             }
 
-            if (_library.IsLoading || IsSaving)
+            if (!CanSave)
                 return;
 
             ValidationMessage = string.Empty;
@@ -225,13 +209,21 @@ namespace Musify.Native.Core.Pages.Editors
                         token: cancellationToken);
                 }
 
+                if (!ReferenceEquals(Track, track))
+                    return;
+
                 if (_library.HasError)
                 {
                     ValidationMessage = _library.ErrorMessage;
                     return;
                 }
 
-                _closeEditor();
+                await CoAuthors.SaveAsync(cancellationToken);
+                if (ReferenceEquals(Track, track))
+                {
+                    IsSaving = false;
+                    _closeEditor();
+                }
             }
             catch (Exception exception)
             {

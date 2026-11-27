@@ -1,195 +1,58 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library" xmlns:components="using:Musify.Native.Shared.Components" x:Class="Musify.Native.Pages.Editors.TrackEditorPage" x:DataType="lib:LibraryViewModel">
-    <UserControl.Styles>
-        <Style Selector="StackPanel.track-status TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
-        <Style Selector="StackPanel.track-status.queued TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Queued}" /></Style>
-        <Style Selector="StackPanel.track-status.error TextBlock"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" /></Style>
-        <Style Selector="components|GenrePicker.inline-genres Button.genre-pill">
-            <Setter Property="MaxWidth" Value="{Binding $parent[components:GenrePicker].Bounds.Width}" />
-        </Style>
-    </UserControl.Styles>
-    <Grid>
-      <Grid x:Name="MobileEditor" Background="{DynamicResource Musify.Brush.Background.Base}" RowDefinitions="80,*,96" IsVisible="False">
-        <Grid Grid.Row="0" ColumnDefinitions="56,*,56" Margin="24,0">
-            <Button x:Name="MobileCancelButton" Content="{x:Static uitext:UiText.Cancel}" Command="{Binding Editor.CancelEditorCommand}"
-                    Classes="text-action" HorizontalAlignment="Left" Padding="0" MinWidth="56" FontSize="13"
-                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-            <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.EditSong}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontSize="{DynamicResource Musify.Typography.FontSize.HeadingSmall}"
-                       LineHeight="24"
-                       FontWeight="{DynamicResource Musify.Typography.Weight.SemiBold}" />
-        </Grid>
-
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24,0" Spacing="16">
-                <Button x:Name="MobileCoverButton" Width="200" Height="200" Margin="0,39,0,0" Padding="0"
-                        HorizontalAlignment="Center" Click="OnChooseCoverClicked" BorderThickness="0"
-                        CornerRadius="{DynamicResource Musify.Radius.Large}"
-                        Background="{DynamicResource Musify.Brush.Background.Surface}"
-                        Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                        FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
-                        AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
-                    <Border x:Name="MobileCoverFrame" Width="200" Height="200"
-                            CornerRadius="{DynamicResource Musify.Radius.Large}" ClipToBounds="True">
-                        <Grid>
-                            <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" />
-                            <Image x:Name="MobileCoverPreview" Stretch="UniformToFill" />
-                            <TextBlock x:Name="MobileCoverPlaceholder" Text="{x:Static uitext:UiText.AddCover}" IsVisible="{Binding Editor.Track.ShowCoverPlaceholder}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                                       FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
-                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                        </Grid>
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:lib="using:Musify.Native.Core.Pages.Library" xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Editors.TrackEditorPage" x:DataType="lib:LibraryViewModel">
+    <components:EditDialog Title="{x:Static uitext:UiText.EditSong}" IsBusy="{Binding Editor.Track.IsSaving}"
+                           CloseCommand="{Binding Editor.CancelEditorCommand}">
+        <components:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <StackPanel HorizontalAlignment="Center" Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Cover}" Classes="edit-field-label" HorizontalAlignment="Center" />
+                    <Button Classes="edit-cover" Click="OnChooseCoverClicked"
+                            AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
+                        <Border CornerRadius="{StaticResource Musify.Radius.Medium}" ClipToBounds="True">
+                            <Grid>
+                                <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}"
+                                                         IsVisible="{Binding !Editor.Track.ShowCoverPlaceholder}" />
+                                <Image x:Name="CoverPreview" Stretch="UniformToFill" />
+                                <TextBlock Text="{x:Static uitext:UiText.AddCover}" IsVisible="{Binding Editor.Track.ShowCoverPlaceholder}"
+                                           Classes="page-subtitle" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </Button>
+                </StackPanel>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
+                    <TextBox x:Name="SongTitleInput" Classes="edit-text-field" MaxLength="200"
+                             Text="{Binding Editor.Track.Title, Mode=TwoWay}"
+                             PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.SongTitle}" />
+                </StackPanel>
+                <components:CoAuthorField DataContext="{Binding Editor.Track.CoAuthors}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
+                    <Border Classes="edit-genre-surface">
+                        <components:GenrePicker x:Name="SongGenres" IsEditField="True" IconOnly="True"
+                                                SelectionChanged="OnGenresChanged" />
                     </Border>
-                </Button>
-
-                <Border Background="{DynamicResource Musify.Brush.Background.Surface}"
-                        CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="16">
-                    <StackPanel Spacing="16">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="{x:Static uitext:UiText.SongTitle}" FontSize="{DynamicResource Musify.Typography.FontSize.Label}"
-                                       LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingSmall}" />
-                            <TextBox x:Name="MobileTitleInput" PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}" Height="48" MaxLength="200"
-                                     FontSize="13" LineHeight="18" Padding="16,0" CornerRadius="10"
-                                     Background="{DynamicResource Musify.Brush.Background.Raised}" Text="{Binding Editor.Track.Title, Mode=TwoWay}" />
-                        </StackPanel>
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="{x:Static uitext:UiText.Genres}" FontSize="{DynamicResource Musify.Typography.FontSize.Label}"
-                                       LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingSmall}" />
-                            <components:GenrePicker x:Name="MobileTagsInput" SelectionChanged="OnGenresChanged" />
-                        </StackPanel>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Static uitext:UiText.ExplicitContent}" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Text="{x:Static uitext:UiText.ExplicitContentReadOnly}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>
+                    <ToggleButton Grid.Column="1" Classes="musify-switch" IsChecked="{Binding Editor.Track.IsExplicit, Mode=OneWay}"
+                                  IsEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
+                </Grid>
+                <TextBlock x:Name="SongValidationMessage" Text="{Binding Editor.Track.ValidationMessage}"
+                           IsVisible="{Binding Editor.Track.HasValidationMessage}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Musify.Brush.Status.Error}" />
             </StackPanel>
-        </ScrollViewer>
-
-        <StackPanel Grid.Row="2" Margin="24,16,24,32" Spacing="4" VerticalAlignment="Bottom">
-            <TextBlock x:Name="MobileValidationMessage" Text="{Binding Editor.Track.ValidationMessage}" IsVisible="{Binding Editor.Track.HasValidationMessage}"
-                       Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
-            <Button x:Name="MobileSaveButton" Content="{Binding Editor.Track.SaveLabel}" Command="{Binding Editor.Track.SaveCommand}" Classes="primary-action"
-                    Height="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="{Binding Editor.Track.CanSave}" />
-        </StackPanel>
-      </Grid>
-
-      <Border x:Name="DesktopEditor" Background="{DynamicResource Musify.Brush.Background.Surface}"
-              CornerRadius="16" Padding="24" BoxShadow="{StaticResource Musify.Elevation.Drawer}">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
-            <StackPanel Spacing="8">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{x:Static uitext:UiText.EditSong}" FontSize="22" FontWeight="SemiBold" LineHeight="28" /><TextBlock x:Name="DesktopSongIndex" Grid.Column="1" Classes="page-subtitle" VerticalAlignment="Center" Text="{Binding Editor.Track.SongPositionText}" /></Grid>
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{x:Static uitext:UiText.EditTheSelectedSongSDetails}" Classes="page-subtitle" /><Button Grid.Column="1" Content="{x:Static uitext:UiText.Close}" Command="{Binding Editor.CancelEditorCommand}" Background="Transparent" BorderThickness="0" Padding="0" FontSize="13" VerticalContentAlignment="Center" /></Grid>
-            </StackPanel>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="16">
-            <Button x:Name="DesktopCoverButton" Width="136" Height="136" Padding="0" HorizontalAlignment="Center" Click="OnChooseCoverClicked" BorderThickness="0" CornerRadius="12" Background="{DynamicResource Musify.Brush.Background.Raised}" AutomationProperties.Name="{x:Static uitext:UiText.ChooseCover}">
-              <Border Width="136" Height="136" CornerRadius="12" ClipToBounds="True"><Grid><components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" /><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /></Grid></Border>
-            </Button>
-            <StackPanel Spacing="16" MaxWidth="400" HorizontalAlignment="Stretch">
-              <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.TITLE}" FontSize="11" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><TextBox x:Name="DesktopTitleInput" PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}" Height="44" MaxLength="200" Text="{Binding Editor.Track.Title, Mode=TwoWay}" /></StackPanel>
-              <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.GENRES}" FontSize="11" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><components:GenrePicker x:Name="DesktopTagsInput" SelectionChanged="OnGenresChanged" /></StackPanel>
-              <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.EXPLICITCONTENT}" FontSize="11" LineHeight="16" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><Grid ColumnDefinitions="*,52" ColumnSpacing="12"><TextBlock Text="{x:Static uitext:UiText.SpecifyWhetherTheSongContainsExplicit}" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /><ToggleSwitch x:Name="DesktopExplicitIndicator" Grid.Column="1" IsChecked="{Binding Editor.Track.IsExplicit}" IsEnabled="False" VerticalAlignment="Center" ToolTip.Tip="{x:Static uitext:UiText.ExplicitContentCannotBeChangedAfter}" /></Grid></StackPanel>
-            </StackPanel>
-            </StackPanel>
-            </ScrollViewer>
-            <StackPanel Grid.Row="2" Spacing="8">
-            <TextBlock x:Name="DesktopValidationMessage" Text="{Binding Editor.Track.ValidationMessage}" IsVisible="{Binding Editor.Track.HasValidationMessage}" Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
-            <Button x:Name="DesktopSaveButton" Content="{Binding Editor.Track.SaveLabel}" Command="{Binding Editor.Track.SaveCommand}" Classes="primary-action" Height="40" HorizontalAlignment="Center" IsEnabled="{Binding Editor.Track.CanSave}" />
-            </StackPanel>
-        </Grid>
-      </Border>
-      <Border x:Name="InlineDesktopEditor" IsVisible="False"
-              Background="{DynamicResource Musify.Brush.Background.Hover}"
-              CornerRadius="{StaticResource Musify.Radius.Medium}">
-          <Grid RowDefinitions="*,Auto">
-              <Grid x:Name="InlineEditorGrid" MinHeight="{StaticResource Musify.Size.TableRow}" VerticalAlignment="Center">
-                  <Grid x:Name="InlineIdentity" VerticalAlignment="Center">
-                      <Button x:Name="InlineCoverButton" Width="48" Height="48" Padding="0"
-                              Click="OnChooseCoverClicked" BorderThickness="0"
-                              CornerRadius="{StaticResource Musify.Radius.Small}"
-                              HorizontalAlignment="Left" VerticalAlignment="Center"
-                              Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
-                              AutomationProperties.Name="{x:Static uitext:UiText.ChooseCover}">
-                          <Border Width="48" Height="48" CornerRadius="{StaticResource Musify.Radius.Small}"
-                                  ClipToBounds="True">
-                              <Grid>
-                                  <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" />
-                                  <Image x:Name="InlineCoverPreview" Stretch="UniformToFill" />
-                              </Grid>
-                          </Border>
-                      </Button>
-                      <StackPanel x:Name="InlineSongText" Grid.Column="1" MinWidth="0" VerticalAlignment="Center"
-                                  Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
-                          <TextBox x:Name="InlineTitleInput" Height="36" MinHeight="0" MaxLength="200"
-                                   FontSize="{StaticResource Musify.Typography.FontSize.Small}" Padding="12,0"
-                                   BorderThickness="0" CornerRadius="{StaticResource Musify.Radius.Small}"
-                                   VerticalContentAlignment="Center" Text="{Binding Editor.Track.Title, Mode=TwoWay}"
-                                   PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}"
-                                   AutomationProperties.Name="{x:Static uitext:UiText.SongTitle}"
-                                   Background="{DynamicResource Musify.Brush.Background.OnRaised}">
-                              <TextBox.KeyBindings>
-                                  <KeyBinding Gesture="Escape" Command="{Binding Editor.CancelEditorCommand}" />
-                              </TextBox.KeyBindings>
-                          </TextBox>
-                          <Border x:Name="InlineCompactArtist" Padding="8,6" HorizontalAlignment="Left"
-                                  CornerRadius="{StaticResource Musify.Radius.FullyRounded}"
-                                  Background="{DynamicResource Musify.Brush.Background.OnRaised}">
-                              <TextBlock Text="{Binding Editor.SelectedTrack.ArtistName}" TextTrimming="CharacterEllipsis"
-                                         FontSize="{StaticResource Musify.Typography.FontSize.Label}"
-                                         Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                          </Border>
-                      </StackPanel>
-                  </Grid>
-                  <Border x:Name="InlineWideAuthorPill" Grid.Column="2" Margin="0,0,16,0" Padding="8,6"
-                          CornerRadius="{StaticResource Musify.Radius.FullyRounded}"
-                          Background="{DynamicResource Musify.Brush.Background.OnRaised}"
-                          VerticalAlignment="Center" HorizontalAlignment="Right" IsVisible="False">
-                      <TextBlock Text="{Binding Editor.SelectedTrack.ArtistName}" TextTrimming="CharacterEllipsis"
-                                 FontSize="{StaticResource Musify.Typography.FontSize.Label}"
-                                 Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                  </Border>
-                  <components:GenrePicker x:Name="InlineTagsInput" Classes="inline-genres" IconOnly="True"
-                                          IsInline="True" PillBackgroundResource="Musify.Brush.Background.OnRaised"
-                                          AutomationProperties.Name="{x:Static uitext:UiText.Genres}"
-                                          SelectionChanged="OnGenresChanged" VerticalAlignment="Center"
-                                          ClipToBounds="True" />
-                  <StackPanel x:Name="InlineStatusText" Classes="track-status"
-                              Classes.queued="{Binding Editor.SelectedTrack.IsQueued}"
-                              Classes.error="{Binding Editor.SelectedTrack.HasAudioError}"
-                              Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}"
-                              VerticalAlignment="Center">
-                      <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center"
-                              Background="{Binding Foreground, ElementName=InlineStatusLabel}" />
-                      <TextBlock x:Name="InlineStatusLabel" Text="{Binding Editor.SelectedTrack.AudioStatusText}"
-                                 FontSize="{StaticResource Musify.Typography.FontSize.Label}" />
-                  </StackPanel>
-                  <TextBlock x:Name="InlineAddedText" Text="{Binding Editor.SelectedTrack.AddedDateText}"
-                             FontSize="{StaticResource Musify.Typography.FontSize.Label}"
-                             Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                             VerticalAlignment="Center" HorizontalAlignment="Right" IsVisible="False" />
-                  <TextBlock x:Name="InlineDurationText" Text="{Binding Editor.SelectedTrack.DurationText}"
-                             FontSize="{StaticResource Musify.Typography.FontSize.Label}"
-                             Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
-                  <StackPanel x:Name="InlineEditorActions" Orientation="Horizontal" VerticalAlignment="Center"
-                              Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                      <Button x:Name="InlineSaveButton" AutomationProperties.Name="{Binding Editor.Track.SaveLabel}"
-                              ToolTip.Tip="{Binding Editor.Track.SaveLabel}"
-                              Command="{Binding Editor.Track.SaveCommand}" Classes="table-action save-action"
-                              IsEnabled="{Binding Editor.Track.CanSave}">
-                          <components:MusifyIcon Kind="Check" Size="16" />
-                      </Button>
-                      <Button x:Name="InlineCancelButton" AutomationProperties.Name="{x:Static uitext:UiText.Cancel}"
-                              ToolTip.Tip="{x:Static uitext:UiText.Cancel}"
-                              Command="{Binding Editor.CancelEditorCommand}" Classes="table-action"
-                              IsEnabled="{Binding !Editor.Track.IsSaving}">
-                          <components:MusifyIcon Kind="Close" Size="16" />
-                      </Button>
-                  </StackPanel>
-              </Grid>
-              <TextBlock x:Name="InlineValidationMessage" Grid.Row="1" Margin="12,4,12,0"
-                         Text="{Binding Editor.Track.ValidationMessage}"
-                         IsVisible="{Binding Editor.Track.HasValidationMessage}" TextWrapping="Wrap"
-                         Foreground="{DynamicResource Musify.Brush.Status.Error}"
-                         FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
-          </Grid>
-      </Border>
-    </Grid>
+        </components:EditDialog.Fields>
+        <components:EditDialog.Actions>
+            <Button x:Name="SongSaveButton" Content="{Binding Editor.Track.SaveLabel}"
+                    Command="{Binding Editor.Track.SaveCommand}" Classes="primary-action"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </components:EditDialog.Actions>
+    </components:EditDialog>
 </UserControl>

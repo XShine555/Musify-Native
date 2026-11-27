@@ -10,11 +10,13 @@ using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Pages.Albums;
 using Musify.Native.Core.Pages.Favorites;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Pages.Music;
+using Musify.Native.Core.Pages.Notifications;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
@@ -123,7 +125,11 @@ namespace Musify.Native.Core.ViewModels
                 this,
                 timeProvider);
             Favorites = new FavoritesViewModel(Library);
+            Notifications = new NotificationsViewModel(_api, _session);
+            Notifications.PlaylistInvitationAccepted += () =>
+                _background.Run(RefreshUserDataAsync, "Refresh accepted playlists");
             Music = new MusicLibraryViewModel(Library, _api.Tracks, _session, _background, this, timeProvider);
+            Admin = new AdminViewModel(_api, _session, _background, timeProvider, _navigation, Library);
             Albums = new AlbumsViewModel(Library);
             Search = new SearchViewModel(
                 _api,
@@ -197,6 +203,8 @@ namespace Musify.Native.Core.ViewModels
 
         public MusicLibraryViewModel Music { get; }
 
+        public AdminViewModel Admin { get; }
+
         public AlbumsViewModel Albums { get; }
 
         public PlayerViewModel Player { get; }
@@ -236,6 +244,11 @@ namespace Musify.Native.Core.ViewModels
 
         public bool IsSignedIn => _session.CurrentUser != null;
 
+        // Only decides what the app shows; the API authorizes every administration request on its own.
+        public bool IsAdministrator => _session.CurrentUser?.IsAdministrator == true;
+
+        public bool ShowsPlaylistLinks => IsSignedIn && Library.HasPlaylists;
+
         public string? CurrentAccountId => _session.AccountId;
 
         public bool IsAuthenticated => IsSignedIn;
@@ -251,6 +264,8 @@ namespace Musify.Native.Core.ViewModels
         public SearchResultsViewModel Results { get; }
 
         public ProfileViewModel Profile { get; }
+
+        public NotificationsViewModel Notifications { get; }
 
         public ObservableCollection<TrackViewModel> SearchResults => Search.Tracks;
 
@@ -554,7 +569,11 @@ namespace Musify.Native.Core.ViewModels
                     Search.Users[index] = Search.Users[index] with { IsFollowedByViewer = isFollowing };
         }
 
-        void OnLibraryPlaylistsChanged() => Home.SetHomePlaylists(Library.Playlists.Take(3));
+        void OnLibraryPlaylistsChanged()
+        {
+            Home.SetHomePlaylists(Library.Playlists.Take(3));
+            OnPropertyChanged(nameof(ShowsPlaylistLinks));
+        }
 
         void OnSessionChanged(SessionChange change)
         {
@@ -641,6 +660,7 @@ namespace Musify.Native.Core.ViewModels
             Library.ApplyCurrentSnapshot();
             Home.ClearForViewerChange();
             Profile.ClearForViewerChange();
+            Notifications.Reset();
         }
 
         Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
@@ -701,6 +721,8 @@ namespace Musify.Native.Core.ViewModels
             Home.NotifyAccountStateChanged();
             Library.NotifySessionChanged();
             OnPropertyChanged(nameof(IsSignedIn));
+            OnPropertyChanged(nameof(IsAdministrator));
+            OnPropertyChanged(nameof(ShowsPlaylistLinks));
             OnPropertyChanged(nameof(CurrentAccountId));
             OnPropertyChanged(nameof(IsAuthenticated));
             OnPropertyChanged(nameof(CanLike));

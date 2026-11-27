@@ -47,7 +47,11 @@ namespace Musify.Native.Core.Pages.Library
             UploadCommand = new RelayCommand(BeginUpload);
             CreatePlaylistCommand = new RelayCommand(BeginPlaylistCreation);
             CreateAlbumCommand = new RelayCommand(BeginAlbumCreation);
-            CancelEditorCommand = new RelayCommand(() => _navigation.Navigate(_returnRoute, recordHistory: false));
+            CancelEditorCommand = new RelayCommand(() =>
+            {
+                if (_navigation.CurrentRoute != NativeRoute.TrackEditor || !Track.IsSaving)
+                    _navigation.Navigate(_returnRoute, recordHistory: false);
+            });
             CancelAlbumCommand = new RelayCommand(() =>
             {
                 Album.ClearSongSelection();

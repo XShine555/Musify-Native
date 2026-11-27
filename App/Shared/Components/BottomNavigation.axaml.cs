@@ -17,15 +17,23 @@ namespace Musify.Native.Shared.Components
             Loaded += (_, _) => SetActivePage(_activePage);
         }
 
+        // An administrator's "More" opens the administration overview, as in the web.
+        public void SetAdministrator(bool isAdministrator) =>
+            ProfileNavigation.Tag = isAdministrator ? NativeRoute.AdminOverview : NativeRoute.Account;
+
         public void SetActivePage(NativeRoute page)
         {
             _activePage = page;
+            MainItems.IsVisible = !page.IsAdministration();
+            AdminItems.IsVisible = page.IsAdministration();
+            AdminOverviewNavigation.Classes.Set("active", page == NativeRoute.AdminOverview);
+            AdminSongsNavigation.Classes.Set("active", page == NativeRoute.AdminSongs);
+            AdminPlaylistsNavigation.Classes.Set("active", page == NativeRoute.AdminPlaylists);
             HomeNavigation.Classes.Set("active", page == NativeRoute.Home);
             ExploreNavigation.Classes.Set("active", page == NativeRoute.Explore || page == NativeRoute.Search);
             LibraryNavigation.Classes.Set(
                 "active",
                 page == NativeRoute.Library
-                    || page == NativeRoute.Albums
                     || page == NativeRoute.Favorites
                     || page == NativeRoute.Music
                     || page == NativeRoute.Collection);
@@ -45,8 +53,8 @@ namespace Musify.Native.Shared.Components
         void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
         {
             NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
-                ? new Avalonia.Thickness(0, 8, 0, 8)
-                : new Avalonia.Thickness(0, 8, 0, 16);
+                ? new Avalonia.Thickness(0, 12, 0, 12)
+                : new Avalonia.Thickness(0, 12, 0, 16);
         }
     }
 }

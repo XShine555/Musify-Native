@@ -43,6 +43,8 @@
     <SolidColorBrush x:Key="Musify.Brush.Icon.Accent" Color="#237A5A" />
     <SolidColorBrush x:Key="Musify.Brush.Status.Queued" Color="#8A5A00" />
     <SolidColorBrush x:Key="Musify.Brush.Status.Error" Color="#B42318" />
+    <!-- Figma defines the error background for the dark mode only; this mirrors the WebApp light mix. -->
+    <SolidColorBrush x:Key="Musify.Brush.Status.ErrorBackground" Color="#F6E5E3" />
     <SolidColorBrush x:Key="Musify.Brush.Status.Processed" Color="#217346" />
     <SolidColorBrush x:Key="Musify.Brush.CoverPlaceholder.Blue" Color="#D0D0D0" />
     <SolidColorBrush x:Key="Musify.Brush.Background.ImagePlaceholder" Color="#D0D0D0" />

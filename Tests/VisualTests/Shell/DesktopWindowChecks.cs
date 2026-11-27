@@ -67,8 +67,8 @@ namespace Musify.Native.VisualTests.Shell
                 var captionLeft = minimize.TranslatePoint(default, window)!.Value.X;
                 var captionRight = close.TranslatePoint(new Point(close.Bounds.Width, 0), window)!.Value.X;
                 Check(
-                    Math.Abs((captionLeft - actionsRight) - (window.Bounds.Width - captionRight)) < 1,
-                    "Caption controls have symmetric spacing before and after the group");
+                    Math.Abs(captionLeft - actionsRight - 16) < 1 && Math.Abs(window.Bounds.Width - captionRight - 40) < 1,
+                    "Caption controls keep 16 px after the header actions and the 40 px page edge after the group");
                 Check(
                     maximize.Bounds.Height == 32 && minimize.Bounds.Height == 32 && close.Bounds.Height == 32,
                     "Caption button backgrounds remain compact within the header");

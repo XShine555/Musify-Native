@@ -91,7 +91,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
 
             Assert.True(host.ViewModel.Music.HasTracks);
             Assert.Equal("Uploaded songs", host.ViewModel.Music.HeadingText);
-            Assert.Equal("Tap a song to play it, or use the pencil to edit it.", host.ViewModel.Music.SubtitleText);
+            Assert.Equal("Manage, edit, and track your songs in one place.", host.ViewModel.Music.SubtitleText);
         }
 
         [Fact]
@@ -149,7 +149,6 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.Same(first, music.DisplayedTracks[0]);
             Assert.Equal("Song 55", music.DisplayedTracks[^1].Title);
             host.ViewModel.Library.Editor.OpenTrackEditor(music.DisplayedTracks[^1]);
-            Assert.Equal("Song 55 of 55", host.ViewModel.Library.Editor.Track.SongPositionText);
 
             var requests = server.Requests.Count;
             await music.LoadNextPageAsync(token);

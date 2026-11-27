@@ -78,7 +78,7 @@ namespace Musify.Native.Shared.Components
                 isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             TopBarGrid.ColumnDefinitions[2].Width =
                 isCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(350);
-            TopBarGrid.ColumnDefinitions[3].Width = isCompact ? new GridLength(0) : GridLength.Auto;
+            TopBarGrid.ColumnDefinitions[3].Width = GridLength.Auto;
             TopBarGrid.Margin = isCompact
                 ? new Thickness(24, 0)
                 : new Thickness(0, 0, integrated ? _captionInset + CaptionLeadingSpacing : PageEdgeSpacing, 0);
@@ -103,7 +103,7 @@ namespace Musify.Native.Shared.Components
                 TopBarGrid.Bounds.Width,
                 ActionsPanel.Bounds.Width,
                 GreetingHeading.IsVisible,
-                string.Concat(GreetingHeading.Children.OfType<TextBlock>().Select(text => text.Text)),
+                string.Concat(GreetingHeading.Children.OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text)),
                 SubtitleText.Text ?? string.Empty);
             if (inputs == _fittedSearch)
                 return;
@@ -111,7 +111,7 @@ namespace Musify.Native.Shared.Components
             _fittedSearch = inputs;
 
             var headingWidth = GreetingHeading.IsVisible
-                ? GreetingHeading.Children.OfType<TextBlock>().Sum(MeasureNaturalTextWidth)
+                ? GreetingHeading.Children.OfType<TextBlock>().Where(text => text.IsVisible).Sum(MeasureNaturalTextWidth)
                 : 0;
             var greetingWidth = Math.Min(
                 350,
@@ -143,7 +143,7 @@ namespace Musify.Native.Shared.Components
         public void SetPage(NativeRoute page)
         {
             _page = page;
-            SubtitleText.Text = GetSubtitle(page);
+            UpdateGreeting(ViewModel?.IsSignedIn == true);
         }
 
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -186,6 +186,9 @@ namespace Musify.Native.Shared.Components
             }
         }
 
+        void OnNotificationsOpening(object? sender, EventArgs e) =>
+            ViewModel?.Notifications.LoadCommand.Execute(null);
+
         void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) =>
             RouteRequested?.Invoke(NativeRoute.Account);
 
@@ -196,6 +199,8 @@ namespace Musify.Native.Shared.Components
                 ViewModel.PropertyChanged += OnViewModelPropertyChanged;
                 UpdateAccountInitials(ViewModel.AccountName);
                 UpdateGreeting(ViewModel.IsSignedIn);
+                if (ViewModel.IsSignedIn)
+                    ViewModel.Notifications.RefreshCountCommand.Execute(null);
             }
         }
 
@@ -207,6 +212,8 @@ namespace Musify.Native.Shared.Components
             {
                 UpdateAccountInitials(viewModel.AccountName);
                 UpdateGreeting(viewModel.IsSignedIn);
+                if (viewModel.IsSignedIn && eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn))
+                    viewModel.Notifications.RefreshCountCommand.Execute(null);
             }
         }
 
@@ -219,10 +226,17 @@ namespace Musify.Native.Shared.Components
 
         void UpdateGreeting(bool isSignedIn)
         {
-            // A guest has no name to greet, so the whole greeting is hidden instead of leaving the subtitle alone.
-            GreetingHeading.IsVisible = isSignedIn;
-            SubtitleText.IsVisible = isSignedIn;
-            SubtitleText.Text = GetSubtitle(_page);
+            var isAdminPage = _page.IsAdministration();
+            GreetingPrefix.IsVisible = isSignedIn && !isAdminPage;
+            GreetingName.IsVisible = isSignedIn && !isAdminPage;
+            GuestGreeting.IsVisible = !isSignedIn && !isAdminPage;
+            AdminGreeting.IsVisible = isAdminPage;
+            SubtitleText.Text = isAdminPage
+                ? UiText.CommunityCatalog
+                : isSignedIn ? GetSubtitle(_page) : UiText.SignedOutWelcomeSubtitle;
+            SearchSurface.Classes.Set("admin", isAdminPage);
+            NotificationButton.Classes.Set("admin", isAdminPage);
+            AdminCompactPanel.Classes.Set("admin", isAdminPage);
         }
 
         static string GetSubtitle(NativeRoute page) => page switch

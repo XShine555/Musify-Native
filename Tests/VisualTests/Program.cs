@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
 using Musify.Native.VisualTests.Controls;
+using Musify.Native.VisualTests.Pages.Admin;
 using Musify.Native.VisualTests.Pages.Albums;
 using Musify.Native.VisualTests.Pages.Editors;
 using Musify.Native.VisualTests.Pages.Library;
@@ -37,6 +38,12 @@ namespace Musify.Native.VisualTests
             Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).CompleteSynchronously();
             CompositionDialogChecks.Run();
             ArtworkLoadingChecks.RunAsync().CompleteSynchronously();
+
+            if (args.Length >= 2 && args[1] == "devices")
+            {
+                DevicePickerChecks.Run(outputDirectory);
+                return 0;
+            }
 
             if (args.Length >= 2 && args[1] == "text-colors")
             {
@@ -149,6 +156,12 @@ namespace Musify.Native.VisualTests
             if (args.Length >= 2 && args[1] == "music-geometry")
             {
                 MusicGeometryChecks.Run(outputDirectory);
+                return 0;
+            }
+
+            if (args.Length >= 2 && args[1] == "admin")
+            {
+                AdminAuditChecks.Run(outputDirectory);
                 return 0;
             }
 

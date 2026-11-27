@@ -111,6 +111,7 @@ namespace Musify.Native.Shell
 
             DesktopNavigation.PageRequested += RequestNavigation;
             NavigationBar.PageRequested += RequestNavigation;
+            NavigationBar.SetAdministrator(_viewModel.IsAdministrator);
             TopBar.RouteRequested += RequestNavigation;
             TopBar.SearchRequested += OnTopBarSearchRequested;
             PlayerBar.QueueRequested += ToggleQueue;
@@ -120,6 +121,8 @@ namespace Musify.Native.Shell
             _navigation.NavigationRequested += OnNavigationRequested;
             _navigation.SetGuard(CanNavigate);
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            AttachAdminEditors();
+            _viewModel.Player.PropertyChanged += OnWindowTitleChanged;
             SizeChanged += (_, _) => UpdateLayoutMode();
             Loaded += OnLoaded;
 
@@ -130,6 +133,7 @@ namespace Musify.Native.Shell
         void OnLoaded(object? sender, RoutedEventArgs eventArgs)
         {
             UpdateLayoutMode();
+            UpdateWindowTitle();
 
             if (_initialized)
                 return;
@@ -152,8 +156,6 @@ namespace Musify.Native.Shell
             var trackEditor = _activeTrackEditor;
             if (trackEditor != null)
             {
-                if (PageHost.Content is MusicPage musicPage)
-                    musicPage.UnmountInlineEditor(trackEditor);
                 if (ReferenceEquals(TrackEditorHost.Content, trackEditor))
                     TrackEditorHost.Content = null;
                 _activeTrackEditor = null;
@@ -162,8 +164,11 @@ namespace Musify.Native.Shell
 
             DialogHost.Content = null;
             DialogHost.IsVisible = false;
+            UploadDialogHost.Content = null;
             SetDialogBackgroundState(isOpen: false);
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            DetachAdminEditors();
+            _viewModel.Player.PropertyChanged -= OnWindowTitleChanged;
             _shellServices.DialogService.Dispose();
             await _composition.DisposeAsync();
         }
@@ -182,6 +187,7 @@ namespace Musify.Native.Shell
             page.CloseRequested += CloseNowPlaying;
             NowPlayingHost.Content = page;
             NowPlayingHost.IsVisible = true;
+            UpdateWindowTitle();
             UpdateLayoutMode();
             page.FocusBackButton();
         }
@@ -194,6 +200,7 @@ namespace Musify.Native.Shell
             page.CloseRequested -= CloseNowPlaying;
             NowPlayingHost.IsVisible = false;
             NowPlayingHost.Content = null;
+            UpdateWindowTitle();
             UpdateLayoutMode();
         }
 
@@ -310,15 +317,24 @@ namespace Musify.Native.Shell
             Workspace.Classes.Set("fullscreen-editor", fullScreenEditor);
             PlayerBar.Classes.Set("mobile", !isDesktop);
 
-            ApplyTrackEditorLayout(isDesktop);
         }
 
         void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
         {
+            if (eventArgs.PropertyName == nameof(MusifyViewModel.SearchText))
+                UpdateWindowTitle();
+
             if (eventArgs.PropertyName == nameof(PlayerViewModel.HasCurrentTrack)
                 || eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn))
             {
                 UpdateLayoutMode();
+            }
+
+            if (eventArgs.PropertyName == nameof(MusifyViewModel.IsAdministrator))
+            {
+                NavigationBar.SetAdministrator(_viewModel.IsAdministrator);
+                if (!_viewModel.IsAdministrator && _navigation.CurrentRoute.IsAdministration())
+                    _navigation.Navigate(NativeRoute.Home, recordHistory: false);
             }
         }
     }

@@ -32,7 +32,7 @@
         </Style>
         <Style Selector="TextBlock.profile-name-compact">
             <Setter Property="FontSize" Value="32" />
-            <Setter Property="LineHeight" Value="38" />
+            <Setter Property="LineHeight" Value="32" />
             <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
         </Style>
         <Style Selector="TextBlock.profile-counts">
@@ -107,9 +107,14 @@
         <Style Selector="Border.profile-header">
             <Setter Property="Padding" Value="24" />
             <Setter Property="MinHeight" Value="196" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="CornerRadius" Value="16" />
         </Style>
         <Style Selector="StackPanel.profile-identity-details"><Setter Property="Spacing" Value="8" /></Style>
         <Style Selector="TextBlock.profile-name-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="TextBlock.profile-counts-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-counts-wide"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-counts-compact"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Border.profile-empty"><Setter Property="MinHeight" Value="637" /></Style>
         <Style Selector="components|EmptyState.profile-empty-state"><Setter Property="IconKind" Value="SearchOutlined" /></Style>
         <Style Selector="ItemsControl.profile-gallery">
@@ -162,9 +167,9 @@
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact.showing-all-songs"><Setter Property="Spacing" Value="16" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact Border.profile-avatar">
-            <Setter Property="Width" Value="64" />
-            <Setter Property="Height" Value="64" />
-            <Setter Property="CornerRadius" Value="32" />
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Height" Value="96" />
+            <Setter Property="CornerRadius" Value="48" />
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-avatar-initials"><Setter Property="FontSize" Value="32" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-name"><Setter Property="IsVisible" Value="False" /></Style>
@@ -181,16 +186,18 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="MinHeight" Value="48" />
         </Style>
+        <!-- The compact web profile header has no card: the identity sits on the page background. -->
         <Style Selector="StackPanel.profile-page.viewport-compact Border.profile-header">
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="MinHeight" Value="176" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact.own-profile Border.profile-header"><Setter Property="MinHeight" Value="112" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-counts">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="LineHeight" Value="16" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-identity-details"><Setter Property="Spacing" Value="4" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-identity-details"><Setter Property="Spacing" Value="8" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact Border.profile-empty"><Setter Property="MinHeight" Value="388" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact components|EmptyState.profile-empty-state"><Setter Property="IconKind" Value="LibraryActive" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact ItemsControl.profile-gallery">
@@ -274,8 +281,7 @@
                 <Button x:Name="BackToProfileButton" Classes="text-action" Content="{x:Static uitext:UiText.BackToProfile}" HorizontalAlignment="Left" Height="18" MinHeight="0" FontSize="13" Padding="0" Command="{Binding BackToProfileCommand}" />
                 <TextBlock x:Name="AllSongsCount" Text="{Binding AllSongsCountText}" Classes="profile-section-title" />
             </StackPanel>
-            <Border x:Name="ProfileHeader" Classes="profile-header" IsVisible="{Binding ProfileHeaderVisible}" Background="{DynamicResource Musify.Brush.Background.Raised}"
-                    CornerRadius="16">
+            <Border x:Name="ProfileHeader" Classes="profile-header" IsVisible="{Binding ProfileHeaderVisible}">
                 <Grid x:Name="IdentityGrid" Classes="profile-identity" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                     <Border x:Name="Avatar" Classes="profile-avatar"
                             HorizontalAlignment="Left" VerticalAlignment="Center">
@@ -287,7 +293,12 @@
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="CompactName" Text="{Binding Profile.ProfileUser.Name}" Classes="profile-name-compact"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="ProfileCounts" Text="{Binding ProfileCountsText}" Classes="profile-counts" />
+                        <!-- The desktop web header separates the counts with space; the compact one with a dot. -->
+                        <StackPanel Classes="profile-counts-wide" Orientation="Horizontal" Spacing="24">
+                            <TextBlock Text="{Binding FollowersText}" Classes="profile-counts" />
+                            <TextBlock Text="{Binding FollowingText}" Classes="profile-counts" />
+                        </StackPanel>
+                        <TextBlock x:Name="ProfileCounts" Text="{Binding ProfileCountsText}" Classes="profile-counts profile-counts-compact" />
                     </StackPanel>
                     <Border Classes="profile-follow-spacer" Grid.Column="2" />
                     <Button x:Name="FollowButton" Classes="profile-follow primary-action"

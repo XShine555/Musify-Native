@@ -34,20 +34,6 @@
             <Setter Property="Grid.Row" Value="2" />
             <Setter Property="Margin" Value="16,0,16,0" />
         </Style>
-        <Style Selector="ContentControl.track-editor-host">
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.Column" Value="1" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="0,0,16,0" />
-        </Style>
-        <Style Selector="ContentControl.track-editor-host.mobile">
-            <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.RowSpan" Value="5" />
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="2" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Margin" Value="0" />
-        </Style>
     </UserControl.Styles>
     <Grid x:Name="RootGrid"
           Background="{DynamicResource Musify.Brush.Background.Base}"
@@ -73,6 +59,10 @@
                                IsVisible="False" />
         <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
         <ContentControl x:Name="DialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
-        <ContentControl x:Name="TrackEditorHost" Classes="track-editor-host" IsVisible="False" />
+        <ContentControl x:Name="UploadDialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <ContentControl x:Name="TrackEditorHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
+        <ContentControl x:Name="AdminEditorHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
+        <ContentControl x:Name="AdminModalHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
     </Grid>
 </UserControl>

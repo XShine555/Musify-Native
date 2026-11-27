@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Pages.Admin.AdminPlaylistsPage"
+             x:Name="PlaylistsRoot"
+             x:DataType="admin:AdminPlaylistsViewModel">
+    <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewPortClasses.IsTracked="True">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="admin-title" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
+                <TextBlock Classes="admin-description wide-only" behaviors:ViewPortClasses.IsTracked="True"
+                           Text="{x:Static uitext:UiText.AdminPlaylistsDescription}" />
+                <TextBlock Classes="admin-description compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                           Text="{x:Static uitext:UiText.AdminPlaylistsCompactDescription}" />
+            </StackPanel>
+
+            <Border Classes="admin-search" behaviors:ViewPortClasses.IsTracked="True">
+                <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
+                    <components:MusifyIcon Kind="Search" Size="24" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                    <TextBox x:Name="PlaylistSearch" Grid.Column="1" Classes="search-field" Padding="0" FontSize="13" Background="Transparent"
+                             PlaceholderText="{x:Static uitext:UiText.AdminSearchPlaylists}" Text="{Binding SearchText, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.SearchPlaylists}" />
+                </Grid>
+            </Border>
+
+            <!-- Desktop table: playlist 36%, owner 27%, songs 10%, visibility 17%, actions. -->
+            <StackPanel Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+                <Grid Classes="admin-header" ColumnDefinitions="36*,27*,10*,17*,10*">
+                    <TextBlock Classes="admin-heading" Text="{x:Static uitext:UiText.Playlist}" />
+                    <TextBlock Grid.Column="1" Classes="admin-heading end" Text="{x:Static uitext:UiText.Owner}" />
+                    <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Songs}" />
+                    <TextBlock Grid.Column="3" Classes="admin-heading end" Text="{x:Static uitext:UiText.Visibility}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="admin:AdminPlaylistRow">
+                            <Border Classes="admin-row activatable" Tapped="OnRowTapped">
+                                <Grid ColumnDefinitions="36*,27*,10*,17*,10*">
+                                    <Grid ColumnDefinitions="48,*" ColumnSpacing="12" Margin="16,0" VerticalAlignment="Center">
+                                        <Border Classes="admin-tile">
+                                            <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist"
+                                                                     PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Classes="admin-cell primary" Margin="0" Text="{Binding Name}"
+                                                   AutomationProperties.Name="{Binding ActionLabel}" />
+                                    </Grid>
+                                    <TextBlock Grid.Column="1" Classes="admin-cell end" Text="{Binding Owner}" />
+                                    <TextBlock Grid.Column="2" Classes="admin-cell end" Text="{Binding SongCountText}" />
+                                    <TextBlock Grid.Column="3" Classes="admin-cell end" Text="{Binding VisibilityText}" />
+                                    <StackPanel Grid.Column="4" Classes="admin-row-actions" Orientation="Horizontal" Spacing="8"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
+                                                Command="{Binding #PlaylistsRoot.((admin:AdminPlaylistsViewModel)DataContext).EditCommand}"
+                                                CommandParameter="{Binding}">
+                                            <components:MusifyIcon Kind="EditOutlined" Size="16" />
+                                        </Button>
+                                        <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
+                                                Command="{Binding #PlaylistsRoot.((admin:AdminPlaylistsViewModel)DataContext).RequestDeleteCommand}"
+                                                CommandParameter="{Binding}">
+                                            <components:MusifyIcon Kind="TrashOutlined" Size="16" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <ItemsControl Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True" ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="admin:AdminPlaylistRow">
+                        <Border Classes="admin-compact-row activatable" Tapped="OnRowTapped">
+                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="12">
+                                <Border Classes="admin-tile compact" VerticalAlignment="Center">
+                                    <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist"
+                                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Classes="admin-compact-name" Text="{Binding Name}" />
+                                    <TextBlock Classes="admin-compact-meta" Text="{Binding CompactMetaText}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
+                                            Command="{Binding #PlaylistsRoot.((admin:AdminPlaylistsViewModel)DataContext).EditCommand}"
+                                            CommandParameter="{Binding}">
+                                        <components:MusifyIcon Kind="EditOutlined" Size="16" />
+                                    </Button>
+                                    <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
+                                            Command="{Binding #PlaylistsRoot.((admin:AdminPlaylistsViewModel)DataContext).RequestDeleteCommand}"
+                                            CommandParameter="{Binding}">
+                                        <components:MusifyIcon Kind="TrashOutlined" Size="16" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Classes="admin-empty" IsVisible="{Binding IsEmpty}" Text="{x:Static uitext:UiText.NoPlaylistsMatchThisSearch}" />
+            <components:LoadingIndicator IsActive="{Binding IsLoading}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasLoadError}">
+                <TextBlock Classes="admin-empty" Margin="0" VerticalAlignment="Center" Text="{x:Static uitext:UiText.MoreResultsCouldNotBeLoaded}" />
+                <Button Classes="text-action" Content="{x:Static uitext:UiText.TryAgain}" Command="{Binding RetryCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -91,23 +91,45 @@ namespace Musify.Native.Core.Tests.Contracts
             Assert.True(handler.Method == HttpMethod.Post && handler.Body == $"{{\"trackId\":\"{_trackId}\"}}");
         }
 
-        [Fact(DisplayName = "Album playlist endpoint, empty body, authentication and response contract")]
-        public async Task AlbumPlaylistEndpointContract()
+        [Fact]
+        public async Task AddingAnAlbumPaginatesTracksAndCountsOnlyNewPlaylistEntries()
         {
-            var handler = new RecordingHandler { Response = "{\"addedCount\":3}" };
+            var albumId = _trackId;
+            var firstTrack = LibrarySeed.Track(1, "Already in playlist", Models.Tracks.TrackAudioStatus.Completed, "Pop");
+            var secondTrack = LibrarySeed.Track(2, "New track", Models.Tracks.TrackAudioStatus.Completed, "Pop");
+
+            using var handler = new LibraryServer();
+            handler.AlbumTracks[albumId] = [firstTrack, secondTrack];
+            handler.PlaylistTracks[_playlistId] = [firstTrack];
+            var pageNumbers = new List<int>();
+            handler.Intercept = request =>
+            {
+                if (request.Method != HttpMethod.Get || request.RequestUri?.AbsolutePath != $"/api/albums/{albumId:D}/tracks")
+                    return null;
+
+                Assert.Equal("Bearer test-token", request.Headers.Authorization?.ToString());
+                var pageNumber = request.RequestUri.Query.Contains("pageNumber=1", StringComparison.Ordinal) ? 1 : 2;
+                pageNumbers.Add(pageNumber);
+
+                return TestResponses.Page(
+                    new[] { pageNumber == 1 ? firstTrack : secondTrack }, 2, pageNumber, hasNextPage: pageNumber == 1);
+            };
+
+            using var http = new HttpClient(handler);
             var api = new MusifyApiClient(
-                new HttpClient(handler),
-                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TokenProvider(), NullLogger<MusifyApiClient>.Instance);
+            var token = TestContext.Current.CancellationToken;
+            var addedCount = await api.Playlists.AddAlbumToPlaylistAsync(_playlistId, albumId, token);
 
-            var addedCount = await api.Playlists.AddAlbumToPlaylistAsync(
-                _playlistId,
-                _trackId,
-                TestContext.Current.CancellationToken);
+            Assert.Equal(1, addedCount);
+            Assert.Equal(new[] { 1, 2 }, pageNumbers);
+            Assert.Equal(new[] { firstTrack.Id, secondTrack.Id }, handler.PlaylistTracks[_playlistId].Select(track => track.Id));
+            Assert.Equal(new[] { HttpMethod.Get, HttpMethod.Get, HttpMethod.Post, HttpMethod.Post },
+                handler.Requests.Select(request => request.Method));
 
-            Assert.True(addedCount == 3 && handler.Method == HttpMethod.Post && handler.Body == null &&
-                handler.Address!.AbsolutePath == $"/api/playlists/{_playlistId:D}/albums/{_trackId:D}" &&
-                handler.Authorization == "Bearer test-token");
+            await api.Playlists.AddTrackToPlaylistAsync(_playlistId, secondTrack.Id, token);
+            Assert.Equal(2, handler.PlaylistTracks[_playlistId].Count);
         }
 
         [Fact(DisplayName = "Playlist creation supports the API's optional cover")]

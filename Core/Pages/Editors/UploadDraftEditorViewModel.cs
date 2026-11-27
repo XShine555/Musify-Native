@@ -91,7 +91,7 @@ namespace Musify.Native.Core.Pages.Editors
             IsExplicit = draft.IsExplicit;
             Tags = draft.Tags;
             CoverAsset = null;
-            FileCountText = $"File {position} of {count}";
+            FileCountText = $"File {position} of {count} · {draft.Audio.Name}";
             ValidationMessage = string.Empty;
         }
 
@@ -111,7 +111,14 @@ namespace Musify.Native.Core.Pages.Editors
                 return false;
             }
 
-            draft.Title = Title.Trim();
+            var title = Title.Trim();
+            if (title.Length > 200)
+            {
+                ValidationMessage = "The song title must have 200 characters or fewer.";
+                return false;
+            }
+
+            draft.Title = title;
             draft.Tags = Tags;
             draft.IsExplicit = IsExplicit;
             if (CoverAsset != null)

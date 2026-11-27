@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
@@ -23,11 +24,20 @@ namespace Musify.Native.Core.Pages.Editors
 
         string _validationMessage = string.Empty;
 
-        public PlaylistEditorViewModel(LibraryViewModel library)
+        public PlaylistEditorViewModel(LibraryViewModel library, CoAuthorEditorViewModel coAuthors)
         {
             _library = library;
-            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !IsSaving);
+            CoAuthors = coAuthors;
+            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !IsSaving
+                && (!CoAuthors.IsEnabled || CoAuthors.IsReady));
+            CoAuthors.PropertyChanged += (_, eventArgs) =>
+            {
+                if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
+                    SaveCommand.NotifyCanExecuteChanged();
+            };
         }
+
+        public CoAuthorEditorViewModel CoAuthors { get; }
 
         public IAsyncRelayCommand SaveCommand { get; }
 
@@ -110,6 +120,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void ResetForCreation()
         {
+            CoAuthors.Reset(CoAuthorResource.PlayList, null, null, isEnabled: false);
             Name = Description = string.Empty;
             Visibility = PlaylistVisibility.Private;
             CoverAsset = null;
@@ -118,6 +129,8 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void LoadPlaylist(Playlist playlist)
         {
+            CoAuthors.Reset(CoAuthorResource.PlayList, playlist.Id, _library.CurrentAccountId,
+                isEnabled: playlist.Role == ResourceRole.Owner);
             Name = playlist.Name;
             Description = playlist.Description ?? string.Empty;
             Visibility = playlist.Visibility == PlaylistVisibility.Public
@@ -157,6 +170,7 @@ namespace Musify.Native.Core.Pages.Editors
 
                 if (playlist != null)
                 {
+                    await CoAuthors.SaveAsync(cancellationToken);
                     var request = new ChangePlaylistRequest(name, description, Visibility);
                     if (CoverAsset == null)
                     {

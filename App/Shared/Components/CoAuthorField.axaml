@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:editors="using:Musify.Native.Core.Pages.Editors"
+             xmlns:users="using:Musify.Native.Core.Models.Users" xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Shared.Components.CoAuthorField" x:Name="Field"
+             x:DataType="editors:CoAuthorEditorViewModel">
+    <StackPanel Spacing="8">
+        <TextBlock Text="{x:Static uitext:UiText.CoAuthors}" FontSize="13" FontWeight="Medium" />
+        <Border Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="8" Padding="16,7">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <ItemsControl ItemsSource="{Binding Members}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editors:CoAuthorChoice">
+                            <Button Command="{Binding #Field.DataContext.RemoveCommand}" CommandParameter="{Binding}"
+                                    Content="{Binding ChipLabel}" Classes="coauthor-pill" MinHeight="30" Padding="10,0"
+                                    AutomationProperties.Name="{Binding RemoveLabel}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox Text="{Binding Query}" PlaceholderText="{x:Static uitext:UiText.CoAuthorsSearchPlaceholder}"
+                         Classes="search-field" Background="Transparent" MinWidth="160" MinHeight="30" Padding="0" IsEnabled="{Binding IsReady}"
+                         AutomationProperties.Name="{x:Static uitext:UiText.CoAuthorsSearchPlaceholder}" />
+            </WrapPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Results}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="users:UserSummary">
+                    <Button Content="{Binding Name}" Classes="profile-menu-item"
+                            Command="{Binding #Field.DataContext.AddCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{Binding SearchMessage}" IsVisible="{Binding HasSearchMessage}" Classes="page-subtitle" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding LoadError}" IsVisible="{Binding HasLoadError}" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Musify.Brush.Status.Error}" />
+        <Button Content="{x:Static uitext:UiText.RetryCoAuthors}" Command="{Binding LoadCommand}"
+                IsVisible="{Binding HasLoadError}" Classes="text-action" />
+        <TextBlock Text="{x:Static uitext:UiText.CoAuthorsHint}" Classes="page-subtitle" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

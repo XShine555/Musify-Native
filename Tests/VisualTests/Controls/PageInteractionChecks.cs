@@ -48,7 +48,8 @@ namespace Musify.Native.VisualTests.Controls
                 var songEditor = view.GetVisualDescendants()
                     .OfType<TrackEditorPage>()
                     .Single(editor => editor.IsEffectivelyVisible);
-                Click(window, songEditor.FindControl<Button>(width > 1024 ? "InlineCancelButton" : "MobileCancelButton")!);
+                Click(window, Buttons(songEditor).Single(button =>
+                    button.Name == (width > 1024 ? "DesktopCancelButton" : "CompactCancelButton")));
                 Require(
                     !view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible)
                         && Page(view) is MusicPage,

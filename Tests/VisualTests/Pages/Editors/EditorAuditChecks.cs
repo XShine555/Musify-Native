@@ -130,41 +130,38 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Edit song"
                                  && button.IsEffectivelyVisible);
             Click(window, edit);
-            var host = music.GetVisualDescendants().OfType<ContentControl>()
-                .First(control => control.Name == "InlineEditorHost" && control.IsVisible);
+            var host = view.FindControl<ContentControl>("TrackEditorHost")!;
             var editor = (TrackEditorPage)host.Content!;
 
             var title = new string('T', 200);
-            var inlineTitle = editor.FindControl<TextBox>("InlineTitleInput")!;
+            var inlineTitle = editor.FindControl<TextBox>("SongTitleInput")!;
             Click(window, inlineTitle);
             inlineTitle.SelectAll();
             window.KeyTextInput(title);
             VisualHarness.Pump(window);
-            Check(inlineTitle.Text == title, "The inline title accepts pointer-focused typing up to 200 characters");
-            VisualHarness.Capture(window, directory, "inline-editor-1360");
+            Check(inlineTitle.Text == title, "The song title accepts pointer-focused typing up to 200 characters");
+            VisualHarness.Capture(window, directory, "song-dialog-1360");
 
-            var save = editor.FindControl<Button>("InlineSaveButton")!;
+            var save = editor.FindControl<Button>("SongSaveButton")!;
             Wait(window, () => save.IsEnabled);
             Click(window, save);
-            Wait(window, () => Avalonia.Automation.AutomationProperties.GetName(save) == "Save"
-                               && editor.FindControl<TextBlock>("InlineValidationMessage")!.IsVisible);
-            Check(host.IsVisible && editor.FindControl<TextBlock>("InlineValidationMessage")!.IsVisible,
-                "A failed save keeps the inline editor open and displays its error");
+            Wait(window, () => editor.FindControl<TextBlock>("SongValidationMessage")!.IsVisible);
+            Check(host.IsVisible && editor.FindControl<TextBlock>("SongValidationMessage")!.IsVisible,
+                "A failed save keeps the song dialog open and displays its error");
 
             window.Width = 390;
             VisualHarness.Pump(window);
             var mobileEditor = (TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!.Content!;
-            var mobileTitle = mobileEditor.FindControl<TextBox>("MobileTitleInput")!;
+            var mobileTitle = mobileEditor.FindControl<TextBox>("SongTitleInput")!;
             Check(mobileTitle.Text == title, "Resizing to phone width preserves the unsaved title");
 
             window.Width = 1360;
             VisualHarness.Pump(window);
-            var restoredHost = music.GetVisualDescendants().OfType<ContentControl>()
-                .First(control => control.Name == "InlineEditorHost" && control.IsVisible);
-            Check(((TrackEditorPage)restoredHost.Content!).FindControl<TextBox>("InlineTitleInput")!.Text == title,
-                "Resizing back to desktop preserves the unsaved title in the inline editor");
+            var restoredHost = host;
+            Check(((TrackEditorPage)restoredHost.Content!).FindControl<TextBox>("SongTitleInput")!.Text == title,
+                "Resizing back to desktop preserves the unsaved title in the song dialog");
 
-            var cancel = ((TrackEditorPage)restoredHost.Content!).FindControl<Button>("InlineCancelButton")!;
+            var cancel = restoredHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "DesktopCancelButton");
             Click(window, cancel);
             Check(!restoredHost.IsVisible && fixture.ViewModel.Library.MyTracks[0].Title != title,
                 "Pointer cancellation discards the unsaved title and restores the song row");
@@ -176,32 +173,19 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Click(window, reopenedEdit);
             var successEditor = view.GetVisualDescendants().OfType<TrackEditorPage>()
                 .Single(control => control.IsEffectivelyVisible);
-            var successTitle = successEditor.FindControl<TextBox>("InlineTitleInput")!;
+            var successTitle = successEditor.FindControl<TextBox>("SongTitleInput")!;
             Click(window, successTitle);
             successTitle.SelectAll();
             window.KeyTextInput("Saved fixture song");
             VisualHarness.Pump(window);
 
-            music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            var filter = music.FindControl<TextBox>("SongSearch")!;
-            Click(window, filter);
-            window.KeyTextInput("Space");
-            VisualHarness.Pump(window);
-            Click(window, filter);
-            filter.SelectAll();
-            window.KeyTextInput(string.Empty);
-            window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
-            VisualHarness.Pump(window);
-            Check(ReferenceEquals(music.InlineEditor, successEditor) && successTitle.Text == "Saved fixture song",
-                "Filtering away and restoring an edited row preserves its draft");
-
-            Click(window, successEditor.FindControl<Button>("InlineSaveButton")!);
+            Click(window, successEditor.FindControl<Button>("SongSaveButton")!);
             Wait(window, () => !fixture.ViewModel.IsBusy
                                && !view.GetVisualDescendants().OfType<TrackEditorPage>()
                                    .Any(control => control.IsEffectivelyVisible));
             Check(fixture.ViewModel.Library.MyTracks.Any(track => track.Title == "Saved fixture song")
                   && !fixture.ViewModel.HasError,
-                "A successful fixture save refreshes the song row and closes its inline editor");
+                "A successful fixture save refreshes the song row and closes its song dialog");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
@@ -229,8 +213,8 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
             Check(drafts.Length == 12 && page.Batch!.Drafts.Count == 12, "The upload review keeps a large set of drafts");
 
-            var open = page.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Tag == drafts[0] && button.Classes.Contains("draft-mobile-main"));
+            var open = page.GetVisualDescendants().OfType<Grid>()
+                .First(row => row.DataContext == drafts[0] && row.Classes.Contains("upload-row"));
             Click(window, open);
             VisualHarness.Pump(window);
             Check(page.IsEditorOpen, "Pointer opens upload details for the selected draft");
@@ -241,14 +225,14 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.KeyTextInput("Long revised song title");
             VisualHarness.Pump(window);
             Check(title.Text == "Long revised song title", "The upload editor accepts typed title changes");
-            Click(window, page.GetVisualDescendants().OfType<Button>()
+            Click(window, view.GetVisualDescendants().OfType<Button>()
                 .First(button => button.Content as string == "Save changes"));
             VisualHarness.Pump(window);
             Check(!page.IsEditorOpen && drafts[0].Title == "Long revised song title",
                 "Saving upload details keeps metadata as a local draft change");
 
-            var secondOpen = page.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Tag == drafts[1] && button.Classes.Contains("draft-mobile-main"));
+            var secondOpen = page.GetVisualDescendants().OfType<Grid>()
+                .First(row => row.DataContext == drafts[1] && row.Classes.Contains("upload-row"));
             Click(window, secondOpen);
             VisualHarness.Pump(window);
             var secondTitle = page.FindControl<TextBox>("EditorTitle")!;
@@ -256,7 +240,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             secondTitle.SelectAll();
             window.KeyTextInput("Discard this title");
             VisualHarness.Pump(window);
-            Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First());
+            Click(window, view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "CompactCancelButton"));
             VisualHarness.Pump(window);
             Check(!page.IsEditorOpen && drafts[1].Title == "Unreleased song 2",
                 "Cancelling upload details discards unsaved title edits");
@@ -273,8 +257,8 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 VisualHarness.Pump(window);
             }
 
-            var finalOpen = page.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Tag == drafts[^1] && button.Classes.Contains("draft-mobile-main"));
+            var finalOpen = page.GetVisualDescendants().OfType<Grid>()
+                .First(row => row.DataContext == drafts[^1] && row.Classes.Contains("upload-row"));
             var finalPoint = finalOpen.TranslatePoint(
                 new Point(finalOpen.Bounds.Width / 2, finalOpen.Bounds.Height / 2),
                 scroll)!.Value;
@@ -284,7 +268,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(page.IsEditorOpen && page.FindControl<TextBox>("EditorTitle")!.Text == "Unreleased song 12",
                 "Pointer opens the final upload draft");
 
-            Click(window, page.FindControl<Grid>("MobileEditorHeading")!.GetVisualDescendants().OfType<Button>().First());
+            Click(window, view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "CompactCancelButton"));
             Click(window, page.FindControl<Grid>("MobileReviewHeading")!.GetVisualDescendants().OfType<Button>().Single());
             Check(view.FindControl<ContentControl>("PageHost")!.Content is MusicPage,
                 "Upload review back returns to Music");
@@ -304,7 +288,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             PageInteractionChecks.Navigate(window, view, 390, "Albums");
             var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            Click(window, page.GetVisualDescendants().OfType<Button>()
+            Click(window, view.GetVisualDescendants().OfType<Button>()
                 .First(button => button.IsEffectivelyVisible && button.Content as string == "Create album"));
             var editor = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var next = editor.FindControl<Button>("MobileSubmitButton")!;

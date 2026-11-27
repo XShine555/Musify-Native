@@ -81,11 +81,13 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <StackPanel x:Name="DetailsFields" Classes="playlist-details">
                             <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.PLAYLISTNAME}" Classes="playlist-label" /><TextBox x:Name="NameInput" Classes="playlist-name" Text="{Binding Editor.Playlist.Name, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterThePlaylistName}" MaxLength="50" /></StackPanel>
                             <StackPanel Spacing="8"><TextBlock Text="{x:Static uitext:UiText.DESCRIPTION}" Classes="playlist-label" /><TextBox x:Name="DescriptionInput" Classes="playlist-description" Text="{Binding Editor.Playlist.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisPlaylist}" MaxLength="256" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" /></StackPanel>
+                            <components:CoAuthorField DataContext="{Binding Editor.Playlist.CoAuthors}"
+                                                      IsVisible="{Binding IsEnabled}" />
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
-                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,7,0,0" AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
+                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
                     <StackPanel Spacing="3"><TextBlock Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="15" FontWeight="Medium" LineHeight="20" /><TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" /></StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Row="3" Spacing="8">

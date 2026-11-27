@@ -24,6 +24,7 @@ namespace Musify.Native.Core.Pages.Albums
         public IReadOnlyList<AlbumPlaylistTarget> PlaylistTargets() => _library.Playlists
             .Select(item => item.Playlist)
             .OfType<Playlist>()
+            .Where(_library.CanEditPlaylist)
             .Select(playlist => new AlbumPlaylistTarget(playlist.Id, playlist.Name))
             .ToArray();
 

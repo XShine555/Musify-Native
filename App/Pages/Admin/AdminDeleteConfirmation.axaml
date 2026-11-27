@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:pages="using:Musify.Native.Pages.Admin"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Pages.Admin.AdminDeleteConfirmation"
+             x:DataType="admin:IAdminDeletionHost">
+    <!-- The design system's Modal/Error layout with the reason field the API records for every deletion. -->
+    <Grid Classes="admin-alert-scrim" behaviors:ViewPortClasses.IsTracked="True">
+        <Border Classes="admin-alert modal-entry">
+            <StackPanel Spacing="12" KeyboardNavigation.TabNavigation="Cycle">
+                <Border Classes="admin-alert-mark">
+                    <TextBlock Text="!" />
+                </Border>
+                <TextBlock Classes="admin-alert-title" Text="{Binding Deletion.Title, FallbackValue=''}" />
+                <TextBlock Classes="admin-alert-description" Text="{Binding Deletion.Description, FallbackValue=''}" />
+                <pages:AdminReasonField x:Name="ReasonField" Label="{x:Static uitext:UiText.ReasonForDeletion}"
+                                        Reason="{Binding Deletion.Reason, Mode=TwoWay, FallbackValue=''}"
+                                        Placeholder="{Binding Deletion.ReasonPlaceholder, FallbackValue=''}"
+                                        IsEnabled="{Binding !Action.IsBusy}" />
+                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                    <Button x:Name="CancelButton" Classes="secondary-action" Content="{x:Static uitext:UiText.Cancel}"
+                            Command="{Binding CancelDeleteCommand}" IsEnabled="{Binding !Action.IsBusy}" />
+                    <Button Classes="primary-action" Content="{Binding Action.DeleteLabel}"
+                            Command="{Binding ConfirmDeleteCommand}"
+                            IsEnabled="{Binding Deletion.HasReason, FallbackValue=False}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

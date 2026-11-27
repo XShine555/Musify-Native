@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:notifications="using:Musify.Native.Core.Pages.Notifications"
              xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
@@ -20,13 +21,20 @@
         <Style Selector="StackPanel.topbar-brand"><Setter Property="Margin" Value="36,0,0,0" /></Style>
         <Style Selector="StackPanel.topbar-brand.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.topbar-greeting.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- Up to 1024 px the web top bar keeps only the full-width search field. -->
         <Style Selector="StackPanel.topbar-actions.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- Administration pages show no search or notifications, and replace both with their title when compact. -->
+        <Style Selector="Button.notification-button"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.notification-button.signed-in:not(.admin)"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Border.search-field.admin"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.topbar-admin"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.topbar-admin.admin.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
     </UserControl.Styles>
     <Grid x:Name="TopBarGrid" Classes="topbar-grid" ColumnDefinitions="160,*,350,Auto"
           VerticalAlignment="Center" Background="Transparent" behaviors:ViewPortClasses.IsTracked="True">
         <StackPanel x:Name="BrandPanel" Classes="topbar-brand" Orientation="Horizontal" Spacing="12"
                     VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
-            <components:MusifyIcon Kind="Brand" Width="40" Height="30" />
+            <components:MusifyIcon Kind="Brand" Width="40" Height="30" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
             <TextBlock Text="{x:Static uitext:UiText.Musify}" FontSize="22" FontWeight="SemiBold"
                        Foreground="{DynamicResource Musify.Brush.Text.Primary}"
                        VerticalAlignment="Center" />
@@ -34,9 +42,14 @@
         <StackPanel x:Name="GreetingPanel" Classes="topbar-greeting" Grid.Column="1" Margin="3,0,0,0"
                     VerticalAlignment="Center" Spacing="8" ClipToBounds="True" behaviors:ViewPortClasses.IsTracked="True">
             <Grid x:Name="GreetingHeading" ColumnDefinitions="Auto,*">
-                <TextBlock Text="{x:Static uitext:UiText.HelloPrefix}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold"
+                <TextBlock x:Name="GreetingPrefix" Text="{x:Static uitext:UiText.HelloPrefix}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold"
                            Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
                 <TextBlock x:Name="GreetingName" Grid.Column="1" Text="{Binding AccountName}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock x:Name="GuestGreeting" Grid.Column="1" Text="{x:Static uitext:UiText.SignedOutWelcome}"
+                           FontSize="26" LineHeight="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="AdminGreeting" Grid.ColumnSpan="2" Text="{x:Static uitext:UiText.Administration}" IsVisible="False"
+                           FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
             </Grid>
             <TextBlock x:Name="SubtitleText" Text="{x:Static uitext:UiText.YourSoundtrackStartsHere}" FontSize="13" LineHeight="17" TextTrimming="CharacterEllipsis"
@@ -57,13 +70,81 @@
                          KeyDown="OnSearchKeyDown" />
             </Grid>
         </Border>
+        <!-- Up to 1024 px the administration pages replace the search with their title and the account avatar. -->
+        <Grid x:Name="AdminCompactPanel" Classes="topbar-admin" Grid.ColumnSpan="4" ColumnDefinitions="*,Auto"
+              behaviors:ViewPortClasses.IsTracked="True">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <components:MusifyIcon Kind="Monitor" Size="20" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock Text="{x:Static uitext:UiText.Administration}" FontSize="16" LineHeight="24" FontWeight="Medium"
+                           VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+            </StackPanel>
+            <Button x:Name="AdminAvatarButton" Grid.Column="1" Classes="profile-button" Click="OnAccountClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.OpenYourProfile}">
+                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Musify.Brush.Background.OnRaised}">
+                    <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="Medium" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                </Border>
+            </Button>
+        </Grid>
         <StackPanel x:Name="ActionsPanel" Classes="topbar-actions" Grid.Column="3" Orientation="Horizontal"
                     Spacing="16" VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
-        <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button"
-                IsVisible="{Binding IsSignedIn}" AutomationProperties.Name="{x:Static uitext:UiText.Notifications}"
+        <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button notification-button"
+                Classes.signed-in="{Binding IsSignedIn}" AutomationProperties.Name="{x:Static uitext:UiText.Notifications}"
                 ToolTip.Tip="{x:Static uitext:UiText.Notifications}">
-            <components:MusifyIcon Kind="Bell" Size="24"
-                                   Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+            <Grid>
+                <components:MusifyIcon Kind="Bell" Size="24" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                <Border IsVisible="{Binding Notifications.HasUnread}" VerticalAlignment="Top" HorizontalAlignment="Right"
+                        CornerRadius="8" Padding="4,0" Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                    <TextBlock Text="{Binding Notifications.UnreadCount}" FontSize="10"
+                               Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                </Border>
+            </Grid>
+            <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="8" FlyoutPresenterClasses="profile-menu notifications-menu"
+                        Opening="OnNotificationsOpening">
+                    <StackPanel x:Name="NotificationsPanel" Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{x:Static uitext:UiText.Notifications}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            <Button Grid.Column="1" Classes="text-action" Content="{x:Static uitext:UiText.MarkAllAsRead}"
+                                    Command="{Binding Notifications.MarkAllReadCommand}" IsEnabled="{Binding !Notifications.IsBusy}"
+                                    IsVisible="{Binding Notifications.HasUnread}" />
+                        </Grid>
+                        <TextBlock Text="{Binding Notifications.Error}" IsVisible="{Binding Notifications.HasError}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Status.Error}" />
+                        <TextBlock Text="{x:Static uitext:UiText.NoNotifications}" IsVisible="{Binding Notifications.IsEmpty}"
+                                   Classes="page-subtitle" />
+                        <components:LoadingIndicator IsActive="{Binding Notifications.IsBusy}" />
+                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="8">
+                                <ItemsControl ItemsSource="{Binding Notifications.Items}" IsEnabled="{Binding !Notifications.IsBusy}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="notifications:NotificationItem">
+                                            <Border Padding="8" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.Raised}"
+                                                    Margin="0,0,0,4">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                                                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                                        <Button Content="{x:Static uitext:UiText.AcceptInvitation}" Classes="secondary-action"
+                                                                IsVisible="{Binding CanDecide}" Command="{Binding #NotificationsPanel.DataContext.Notifications.AcceptCommand}" CommandParameter="{Binding}" />
+                                                        <Button Content="{x:Static uitext:UiText.RejectInvitation}" Classes="secondary-action"
+                                                                IsVisible="{Binding CanDecide}" Command="{Binding #NotificationsPanel.DataContext.Notifications.RejectCommand}" CommandParameter="{Binding}" />
+                                                        <Button Content="{x:Static uitext:UiText.MarkAsRead}" Classes="text-action"
+                                                                IsVisible="{Binding IsUnread}" Command="{Binding #NotificationsPanel.DataContext.Notifications.MarkReadCommand}" CommandParameter="{Binding}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="{x:Static uitext:UiText.LoadMore}" Classes="secondary-action"
+                                        IsVisible="{Binding Notifications.HasMore}" IsEnabled="{Binding !Notifications.IsBusy}"
+                                        Command="{Binding Notifications.LoadMoreCommand}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Flyout>
+            </Button.Flyout>
         </Button>
         <Button x:Name="AccountButton" Classes="profile-button" IsVisible="{Binding IsSignedIn}"
                     AutomationProperties.Name="{x:Static uitext:UiText.Account}">

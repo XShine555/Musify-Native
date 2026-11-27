@@ -187,6 +187,8 @@ namespace Musify.Native.Core.Pages.Library
             && left.UpdatedAt == right.UpdatedAt
             && left.OwnerUserId == right.OwnerUserId
             && left.IsExplicit == right.IsExplicit
+            && left.Role == right.Role
+            && left.CoAuthors.SequenceEqual(right.CoAuthors)
             && left.Tags.SequenceEqual(right.Tags);
 
         static bool SamePlaylist(Playlist left, Playlist right) =>
@@ -197,6 +199,8 @@ namespace Musify.Native.Core.Pages.Library
             && left.MediumImageKeyName == right.MediumImageKeyName
             && left.LargeImageKeyName == right.LargeImageKeyName
             && left.Visibility == right.Visibility
+            && left.Role == right.Role
+            && left.CoAuthors.SequenceEqual(right.CoAuthors)
             && left.CreatedAt == right.CreatedAt
             && left.UpdatedAt == right.UpdatedAt
             && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds);

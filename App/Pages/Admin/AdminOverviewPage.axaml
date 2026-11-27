@@ -1,0 +1,217 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:pages="using:Musify.Native.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Pages.Admin.AdminOverviewPage"
+             x:DataType="admin:AdminOverviewViewModel">
+    <UserControl.Styles>
+        <Style Selector="Grid.admin-totals">
+            <Setter Property="ColumnSpacing" Value="16" />
+        </Style>
+        <Style Selector="Grid.admin-totals.viewport-compact">
+            <Setter Property="ColumnSpacing" Value="8" />
+        </Style>
+        <Style Selector="Border.admin-metric">
+            <Setter Property="MinHeight" Value="140" />
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
+        <Style Selector="Border.admin-metric.viewport-compact">
+            <Setter Property="MinHeight" Value="82" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+        </Style>
+        <Style Selector="Border.admin-metric StackPanel">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Spacing" Value="8" />
+        </Style>
+        <Style Selector="Border.admin-metric.viewport-compact StackPanel">
+            <Setter Property="Spacing" Value="4" />
+        </Style>
+        <Style Selector="TextBlock.admin-metric-label">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.admin-metric-label.viewport-compact">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+        </Style>
+        <Style Selector="TextBlock.admin-metric-value">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.DisplaySmall}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size44}" />
+            <Setter Property="LetterSpacing" Value="-0.8" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="TextBlock.admin-metric-value.viewport-compact">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
+            <Setter Property="LetterSpacing" Value="-0.2" />
+        </Style>
+        <Style Selector="StackPanel.admin-section">
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector="Button.admin-link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.admin-link:pointerover /template/ ContentPresenter, Button.admin-link:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        </Style>
+
+        <!-- Storage usage: audio uses the accent, images the blue genre text and metadata the amber genre text. -->
+        <Style Selector="Border.admin-capacity">
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
+        <Style Selector="Border.admin-capacity.viewport-compact">
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style Selector="StackPanel.admin-capacity-content">
+            <Setter Property="Spacing" Value="16" />
+        </Style>
+        <Style Selector="StackPanel.admin-capacity-content.viewport-compact">
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.admin-capacity-label">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="TextBlock.admin-capacity-label.viewport-compact">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        </Style>
+        <Style Selector="Border.admin-capacity-bar">
+            <Setter Property="Height" Value="12" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Small}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+        </Style>
+        <Style Selector="Border.admin-capacity-bar.viewport-compact">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+        </Style>
+        <Style Selector="Border.admin-storage-segment">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        </Style>
+        <Style Selector="Border.admin-storage-segment.images">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Genre.Blue.Text}" />
+        </Style>
+        <Style Selector="Border.admin-storage-segment.metadata">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Genre.Amber.Text}" />
+        </Style>
+        <Style Selector="TextBlock.admin-storage-name">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="Ellipse.admin-storage-dot">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        </Style>
+        <Style Selector="Ellipse.admin-storage-dot.images">
+            <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Genre.Blue.Text}" />
+        </Style>
+        <Style Selector="Ellipse.admin-storage-dot.metadata">
+            <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Genre.Amber.Text}" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewPortClasses.IsTracked="True">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="admin-title" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Overview}" />
+                <TextBlock Classes="admin-description wide-only" behaviors:ViewPortClasses.IsTracked="True"
+                           Text="{x:Static uitext:UiText.AdminOverviewDescription}" />
+                <TextBlock Classes="admin-description compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                           Text="{x:Static uitext:UiText.AdminOverviewCompactDescription}" />
+            </StackPanel>
+
+            <components:LoadingIndicator IsActive="{Binding IsLoading}" />
+            <StackPanel Spacing="12" IsVisible="{Binding HasLoadError}" HorizontalAlignment="Center">
+                <TextBlock Classes="admin-empty" Text="{x:Static uitext:UiText.AdminOverviewCouldNotBeLoaded}" />
+                <Button Classes="secondary-action" HorizontalAlignment="Center" Content="{x:Static uitext:UiText.TryAgain}"
+                        Command="{Binding RetryCommand}" />
+            </StackPanel>
+
+            <StackPanel Spacing="16" IsVisible="{Binding IsReady}">
+                <Grid x:Name="Totals" Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewPortClasses.IsTracked="True"
+                      AutomationProperties.Name="{x:Static uitext:UiText.CatalogTotals}">
+                    <Border Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                        <StackPanel>
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding SongsText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                        <StackPanel>
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding PlaylistsText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                        <StackPanel>
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Albums}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding AlbumsText}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <StackPanel Classes="admin-section">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                                   Text="{x:Static uitext:UiText.RecentActivity}" />
+                        <Button x:Name="ViewActivityButton" Grid.Column="1" Classes="admin-link" Command="{Binding ViewActivityCommand}">
+                            <Panel>
+                                <TextBlock Classes="admin-link-label wide-only" behaviors:ViewPortClasses.IsTracked="True"
+                                           Text="{x:Static uitext:UiText.ViewAll}" />
+                                <TextBlock Classes="admin-link-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                                           Text="{x:Static uitext:UiText.ViewActivity}" />
+                            </Panel>
+                        </Button>
+                    </Grid>
+                    <pages:AdminActivityTable Entries="{Binding RecentActivity}" ShowReason="False" />
+                    <TextBlock Classes="admin-empty" IsVisible="{Binding HasNoActivity}"
+                               Text="{x:Static uitext:UiText.NoCatalogChangesYet}" />
+                </StackPanel>
+
+                <StackPanel Classes="admin-section">
+                    <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                               Text="{x:Static uitext:UiText.StorageUsage}" />
+                    <StackPanel Spacing="16" DataContext="{Binding Storage}" x:DataType="admin:AdminStorageSummary">
+                        <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
+                            <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
+                                <Panel>
+                                    <TextBlock Classes="admin-capacity-label wide-only" behaviors:ViewPortClasses.IsTracked="True">
+                                        <Run Text="{Binding UsedOfCapacityText}" /><Run Text="{Binding FreeText}" />
+                                    </TextBlock>
+                                    <TextBlock Classes="admin-capacity-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                                               Text="{Binding UsedOfCapacityText}" />
+                                </Panel>
+                                <Border x:Name="CapacityBar" Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True"
+                                        AutomationProperties.Name="{Binding UsedOfCapacityText}">
+                                    <Grid x:Name="CapacitySegments" ColumnSpacing="2" />
+                                </Border>
+                                <Grid x:Name="CompactLegend" Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12"
+                                      behaviors:ViewPortClasses.IsTracked="True" />
+                            </StackPanel>
+                        </Border>
+                        <Grid x:Name="StorageCards" Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16"
+                              behaviors:ViewPortClasses.IsTracked="True" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

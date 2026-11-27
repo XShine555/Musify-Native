@@ -43,7 +43,7 @@ namespace Musify.Native.VisualTests.Controls
                 .OfType<TextBlock>()
                 .Single(block => block.IsEffectivelyVisible
                     && EffectiveOpacity(block) > 0
-                    && block.Text == "What do you want to listen to?");
+                    && block.Text == "What do you want to listen to…");
             samples.Add(new ColorSample(
                 "TopBar search placeholder",
                 placeholder.Text,
@@ -68,12 +68,12 @@ namespace Musify.Native.VisualTests.Controls
             PageInteractionChecks.Navigate(window, view, 1360, "Music");
             var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Wait(window, () => fixture.ViewModel.Library.MyTracks.Count > 0 &&
-                               music.FindControl<ComboBox>("GenreFilter")!.Items.Count > 0);
+                               fixture.ViewModel.Music.GenreFilter.Options.Count > 1);
             CaptureTextBlocks("Music", music, samples);
             CaptureButtons("Music", music, samples, predicate: null);
             CaptureComboBoxes("Music", music, samples);
-            var genreFilter = music.FindControl<ComboBox>("GenreFilter")!;
-            CaptureSelectedComboItem(window, genreFilter, "All genres", samples);
+            var genreFilter = music.FindControl<SearchableDropdown>("GenreFilter")!;
+            CheckGenreFilterDropdown(window, genreFilter);
             var statusFilter = music.FindControl<ComboBox>("StatusFilter")!;
             CaptureSelectedComboItem(window, statusFilter, "All statuses", samples);
             var statusIndex = statusFilter.SelectedIndex;
@@ -86,7 +86,8 @@ namespace Musify.Native.VisualTests.Controls
 
             genreFilter.IsEnabled = false;
             VisualHarness.Pump(window);
-            CaptureComboTrigger("Music disabled GenreFilter", genreFilter, samples);
+            var disabledTrigger = genreFilter.FindControl<Button>("Trigger")!;
+            Check(Math.Abs(disabledTrigger.Opacity - 0.4) < 0.01, "A disabled genre filter fades like the web dropdown");
             genreFilter.IsEnabled = true;
             VisualHarness.Pump(window);
             VisualHarness.Capture(window, directory, "text-color-parity-music-1360");
@@ -130,7 +131,11 @@ namespace Musify.Native.VisualTests.Controls
             var genreMenu = (MenuFlyout)addGenre.Flyout!;
             var rock = genreMenu.Items.OfType<MenuItem>().Single(item => item.Header as string == "Rock");
             Wait(genericWindow, () => rock.Bounds.Height > 0);
-            foreach (var item in genreMenu.Items.OfType<MenuItem>())
+            SettleMotion();
+            var rockHeader = rock.GetVisualDescendants().OfType<ContentPresenter>().First();
+            Wait(genericWindow, () => EffectiveOpacity(rockHeader) >= 0.999);
+            // The search row and the hidden no-match message are not genre choices.
+            foreach (var item in genreMenu.Items.OfType<MenuItem>().Where(item => item.Tag is string))
             {
                 var header = item.GetVisualDescendants().OfType<ContentPresenter>().First();
                 samples.Add(new ColorSample("GenrePicker menu option", item.Header as string, null,
@@ -163,7 +168,7 @@ namespace Musify.Native.VisualTests.Controls
             File.WriteAllText(outputPath, JsonSerializer.Serialize(new
             {
                 Theme = Application.Current?.ActualThemeVariant.ToString(),
-                ExpectedDark = new { Primary = "#DEDFD9", Secondary = "#B8BDC1", OnAccent = "#050506", Accent = "#419C7C" },
+                ExpectedDark = new { Primary = "#DEDFD9", Secondary = "#B8BDC1", OnAccent = "#050506", Accent = "#6982C9" },
                 Samples = samples
             }, new JsonSerializerOptions { WriteIndented = true }));
 
@@ -173,27 +178,23 @@ namespace Musify.Native.VisualTests.Controls
             CheckSample(
                 samples,
                 "TopBar search placeholder",
-                "What do you want to listen to?",
+                "What do you want to listen to…",
                 "#B8BDC1",
                 requirePresenter: false);
             Check(samples.Single(sample => sample.Element == "TopBar search placeholder").EffectiveOpacity == 1,
                 "Topbar search placeholder uses the web's full secondary text opacity");
             CheckSample(samples, "Navigation", "Home", "#B8BDC1", requirePresenter: false);
-            CheckSample(samples, "Navigation", "Explore", "#B8BDC1", requirePresenter: false);
+            CheckSample(samples, "Navigation", "Explore", "#6982C9", requirePresenter: false);
             CheckSample(samples, "Music", "Midnight City", "#DEDFD9", requirePresenter: false);
             CheckSample(samples, "Music", "M83", "#B8BDC1", requirePresenter: false);
-            CheckSample(samples, "Music ComboBox GenreFilter", "All genres", "#B8BDC1", requirePresenter: true);
-            CheckSelectedComboItem(samples, "GenreFilter", "All genres", "#DEDFD9", "#18181B", "unhovered");
-            CheckSelectedComboItem(samples, "GenreFilter", "All genres", "#DEDFD9", "#18181B", "hovered");
             CheckSelectedComboItem(samples, "StatusFilter", "All statuses", "#DEDFD9", "#18181B", "unhovered");
             CheckSelectedComboItem(samples, "StatusFilter", "All statuses", "#DEDFD9", "#18181B", "hovered");
-            CheckDisabledComboOpacity(samples, "Music disabled GenreFilter", 0.4);
             Check(samples
                     .Where(sample => sample.Element.StartsWith("ComboBoxItem ", StringComparison.Ordinal) && sample.Element.EndsWith(" unselected", StringComparison.Ordinal))
                     .All(sample => sample.ContentPresenterForeground == "#DEDFD9"),
                 "Unselected dropdown options use primary text like WebApp Dropdown.option");
             CheckSample(samples, "Generic", "Upload songs", "#050506", requirePresenter: true);
-            CheckSample(samples, "Generic", "Add genre", "#419C7C", requirePresenter: true);
+            CheckSample(samples, "Generic", "Add genre", "#6982C9", requirePresenter: true);
             CheckSample(samples, "GenrePicker", "Pop  ×", "#DEDFD9", requirePresenter: true);
             CheckSample(samples, "GenrePicker menu option", "Rock", "#DEDFD9", requirePresenter: true);
             CheckSample(samples, "GenrePicker menu option", "Pop", "#DEDFD9", requirePresenter: true);
@@ -291,12 +292,12 @@ namespace Musify.Native.VisualTests.Controls
             Check(Math.Abs(surface.Bounds.Width - comboBox.Bounds.Width) <= 1
                     && Math.Abs(origin.X - triggerBottom.X) <= 1,
                 $"{comboBox.Name} popup fits the width and left edge of its trigger");
-            Check(Math.Abs(origin.Y - triggerBottom.Y - 8) <= 1 && surface.Padding == new Thickness(4),
+            Check(Math.Abs(origin.Y - triggerBottom.Y - 8) <= 1 && surface.Padding == new Thickness(8),
                 $"{comboBox.Name} popup uses the web gap and inset (gap {origin.Y - triggerBottom.Y}, inset {surface.Padding})");
             Check(ColorOf(surface.Background) == ColorOf(comboBox.Background),
                 $"{comboBox.Name} popup uses the filter surface color");
             var chevron = comboBox.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "DropDownGlyph");
-            var iconCenter = chevron.TranslatePoint(new Point(chevron.Bounds.Width / 2, 0), comboBox)!.Value.X;
+            var iconCenter = chevron.TranslatePoint(new Point(chevron.Bounds.Width / 2, chevron.Bounds.Height / 2), comboBox)!.Value.X;
             Check(Math.Abs(comboBox.Bounds.Width - iconCenter - 28) <= 1,
                 $"{comboBox.Name} chevron uses the web inset ({comboBox.Bounds.Width - iconCenter})");
             CheckChevronDirection(comboBox, chevron, pointsUp: true);
@@ -328,17 +329,56 @@ namespace Musify.Native.VisualTests.Controls
             return item;
         }
 
+        // Like the web, the open chevron is the closed glyph rotated by 180 degrees. The headless clock does not run
+        // transitions, so the direction is read from the styled transform rather than the animated one.
         static void CheckChevronDirection(ComboBox comboBox, PathIcon chevron, bool pointsUp)
         {
             var geometry = chevron.Data!;
             var bounds = geometry.Bounds;
             var centerX = bounds.Center.X;
-            var top = new Point(centerX, bounds.Top + 0.5);
-            var bottom = new Point(centerX, bounds.Bottom - 0.5);
+            var isGlyphDown = geometry.FillContains(new Point(centerX, bounds.Bottom - 0.5))
+                && !geometry.FillContains(new Point(centerX, bounds.Top + 0.5));
+            var transform = chevron.GetBaseValue(Visual.RenderTransformProperty);
+            var verticalScale = transform.HasValue && transform.Value != null ? transform.Value.Value.M22 : 1;
 
-            Check(geometry.FillContains(top) == pointsUp && geometry.FillContains(bottom) != pointsUp
-                    && (chevron.RenderTransform?.Value.M22 ?? 1) > 0,
+            Check(isGlyphDown && (verticalScale < 0) == pointsUp,
                 $"{comboBox.Name} chevron tip matches its open state");
+        }
+
+        // The Music genre filter: secondary trigger text, a search the size of an option, and the chosen option raised.
+        static void CheckGenreFilterDropdown(Window window, SearchableDropdown filter)
+        {
+            var trigger = filter.FindControl<Button>("Trigger")!;
+            var value = filter.FindControl<TextBlock>("TriggerText")!;
+            Check(value.Text == "All genres" && ColorOf(value.Foreground) == "#B8BDC1",
+                "The genre filter trigger shows All genres in secondary text");
+
+            PageInteractionChecks.Click(window, trigger);
+            var options = filter.FindControl<ItemsControl>("OptionList")!;
+            Wait(window, () => filter.IsOpen && options.GetVisualDescendants().OfType<Button>().Any(button => button.Bounds.Height > 0));
+            SettleMotion();
+            var search = filter.FindControl<Border>("SearchBox")!;
+            var input = filter.FindControl<TextBox>("SearchInput")!;
+            var buttons = options.GetVisualDescendants().OfType<Button>().ToArray();
+            var allGenres = buttons.First();
+            var allGenresPresenter = allGenres.GetVisualDescendants().OfType<ContentPresenter>().First();
+            Check(Math.Abs(search.Bounds.Height - allGenres.Bounds.Height) < 0.5,
+                "The genre search is as tall as a genre option");
+            Check(input.IsFocused, "Opening the genre filter focuses its search");
+            Check(allGenres.Classes.Contains("selected") && ColorOf(allGenresPresenter.Background) == "#18181B"
+                    && ColorOf(allGenresPresenter.Foreground) == "#DEDFD9",
+                "The chosen genre option keeps the raised background and primary text");
+
+            input.Text = "ro";
+            VisualHarness.Pump(window);
+            var labels = options.GetVisualDescendants().OfType<Button>()
+                .Select(button => AutomationProperties.GetName(button))
+                .ToArray();
+            Check(labels.Skip(1).All(label => label != null && label.Contains("ro", StringComparison.OrdinalIgnoreCase)),
+                "Typing in the genre search keeps the matching genres");
+            input.Text = string.Empty;
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Wait(window, () => !filter.IsOpen);
         }
 
         static void CheckInlineGenreDropdown()
@@ -369,17 +409,18 @@ namespace Musify.Native.VisualTests.Controls
             window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
             var menu = (MenuFlyout)trigger.Flyout!;
             Wait(window, () => menu.IsOpen);
-            var selected = (MenuItem)menu.Items[0]!;
+            SettleMotion();
+            var selected = menu.Items.OfType<MenuItem>().Single(item => item.Header as string == "Pop");
             var presenter = selected.GetVisualAncestors().OfType<MenuFlyoutPresenter>().Single();
             var menuTopRight = presenter.PointToScreen(new Point(presenter.Bounds.Width, 0));
             var triggerBottomRight = trigger.PointToScreen(new Point(trigger.Bounds.Width, trigger.Bounds.Height));
-            Check(trigger.Bounds.Size == new Size(20, 20) && Math.Abs(presenter.Bounds.Width - 220) <= 1,
+            Check(trigger.Bounds.Size == new Size(24, 24) && Math.Abs(presenter.Bounds.Width - 220) <= 1,
                 "Inline genre trigger and menu use their web widths");
             Check(Math.Abs(menuTopRight.X - triggerBottomRight.X) <= 1 && Math.Abs(menuTopRight.Y - triggerBottomRight.Y - 8) <= 1,
                 "Inline genre menu drops below and aligns to the right edge of the plus button");
-            Check(presenter.Bounds.Height <= 328 && !selected.IsEnabled,
+            Check(presenter.Bounds.Height <= 416 && !selected.IsEnabled,
                 "Inline genre menu caps its height and keeps already selected options disabled");
-            var rock = (MenuItem)menu.Items[1]!;
+            var rock = menu.Items.OfType<MenuItem>().Single(item => item.Header as string == "Rock");
             var popupRoot = TopLevel.GetTopLevel(rock)!;
             var rockCenter = rock.TranslatePoint(new Point(rock.Bounds.Width / 2, rock.Bounds.Height / 2), popupRoot)!.Value;
             popupRoot.MouseMove(rockCenter, RawInputModifiers.None);
@@ -390,6 +431,18 @@ namespace Musify.Native.VisualTests.Controls
                 "Selecting a genre adds it and closes the inline dropdown");
             Check(FindTrigger().IsFocused, "The inline dropdown restores focus to the plus button after selection");
             window.Close();
+        }
+
+        // Lets the menu enter animation finish before its geometry is measured.
+        static void SettleMotion()
+        {
+            var started = Environment.TickCount64;
+            while (Environment.TickCount64 - started < 240)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Thread.Sleep(8);
+            }
         }
 
         static IEnumerable<ComboBoxItem> FindPopupItems(ComboBox comboBox)
@@ -460,7 +513,7 @@ namespace Musify.Native.VisualTests.Controls
 
         static string? ColorOf(IBrush? brush) => brush switch
         {
-            SolidColorBrush solid => FormatColor(solid.Color),
+            ISolidColorBrush solid => FormatColor(solid.Color),
             null => null,
             _ => brush.ToString()
         };

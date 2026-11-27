@@ -47,6 +47,9 @@ namespace Musify.Native.Core.Pages.Collections
             ExploreCommand = exploreCommand;
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
             ConfirmDeletePlaylistCommand = new AsyncRelayCommand(ConfirmDeletePlaylistAsync);
+            LeavePlaylistCommand = new AsyncRelayCommand(token => Library.SelectedCollection?.Playlist is Playlist playlist
+                ? Library.LeavePlaylistAsync(playlist.Id, token)
+                : Task.CompletedTask);
         }
 
         public LibraryViewModel Library { get; }
@@ -58,6 +61,8 @@ namespace Musify.Native.Core.Pages.Collections
         public IRelayCommand RequestDeletePlaylistCommand { get; }
 
         public IAsyncRelayCommand ConfirmDeletePlaylistCommand { get; }
+
+        public IAsyncRelayCommand LeavePlaylistCommand { get; }
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
@@ -217,7 +222,7 @@ namespace Musify.Native.Core.Pages.Collections
         {
             var playlist = _collection?.Playlist;
 
-            if (!Library.CanManageSelectedCollection || playlist == null)
+            if (!Library.CanDeleteSelectedPlaylist || playlist == null)
                 return;
 
             _playlistPendingDelete = playlist.Id;

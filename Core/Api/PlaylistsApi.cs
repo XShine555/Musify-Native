@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
@@ -10,7 +11,13 @@ namespace Musify.Native.Core.Api
     {
         readonly MusifyApiHttp _http;
 
-        internal PlaylistsApi(MusifyApiHttp http) => _http = http;
+        readonly IAlbumsApi _albums;
+
+        internal PlaylistsApi(MusifyApiHttp http, IAlbumsApi albums)
+        {
+            _http = http;
+            _albums = albums;
+        }
 
         public Uri GetPlaylistCoverUri(Guid playlistId, CoverSize size) => _http.GetCoverUri("playlists", playlistId, size);
 
@@ -57,29 +64,41 @@ namespace Musify.Native.Core.Api
             _http.DeleteAsync($"playlists/{playlistId:D}", authenticated: true, cancellationToken);
 
         public Task AddTrackToPlaylistAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
-            _http.SendJsonNoContentAsync(
-                HttpMethod.Post,
-                $"playlists/{playlistId:D}/tracks",
-                new AddPlaylistTrackRequest(trackId),
-                authenticated: true,
-                cancellationToken);
+            TryAddTrackAsync(playlistId, trackId, cancellationToken);
 
         public async Task<int> AddAlbumToPlaylistAsync(Guid playlistId, Guid albumId, CancellationToken cancellationToken)
         {
-            var result = await _http.ReadAsync<AlbumPlaylistAddResult>(
-                HttpMethod.Post,
-                $"playlists/{playlistId:D}/albums/{albumId:D}",
-                authenticated: true,
-                "The Musify API returned an empty album playlist result.",
-                cancellationToken);
+            var trackIds = new List<Guid>();
+            const int maximumPages = 1000;
+            for (var pageNumber = 1; pageNumber <= maximumPages; pageNumber++)
+            {
+                var page = await _albums.GetAlbumTracksAsync(
+                    albumId, pageNumber, MusifyApiHttp.DefaultPageSize, cancellationToken);
+                if (page.PageNumber != pageNumber || (page.HasNextPage && page.Items.Count == 0))
+                    throw new InvalidDataException("The Musify API returned an invalid album tracks page.");
 
-            if (result.AddedCount < 0)
-                throw new InvalidDataException("The Musify API returned an invalid album playlist result.");
+                trackIds.AddRange(page.Items.Select(track => track.Id));
+                if (!page.HasNextPage)
+                    break;
+                if (pageNumber == maximumPages)
+                    throw new InvalidDataException("The Musify API returned more than 1000 album tracks pages.");
+            }
 
-            return result.AddedCount;
+            var addedCount = 0;
+            foreach (var trackId in trackIds)
+            {
+                if (await TryAddTrackAsync(playlistId, trackId, cancellationToken))
+                    addedCount++;
+            }
+
+            return addedCount;
         }
 
         public Task RemoveTrackFromPlaylistAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
             _http.DeleteAsync($"playlists/{playlistId:D}/tracks/{trackId:D}", authenticated: true, cancellationToken);
+
+        Task<bool> TryAddTrackAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
+            _http.PostCreatedUnlessConflictAsync(
+                $"playlists/{playlistId:D}/tracks", new AddPlaylistTrackRequest(trackId), cancellationToken);
     }
 }

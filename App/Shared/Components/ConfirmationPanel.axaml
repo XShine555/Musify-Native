@@ -1,20 +1,36 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:components="using:Musify.Native.Shared.Components"
              x:Class="Musify.Native.Shared.Components.ConfirmationPanel"
              x:Name="Root"
              x:DataType="components:ConfirmationPanel">
-    <Grid IsVisible="{Binding IsOpen, ElementName=Root}" Background="{StaticResource Musify.Brush.Modal.Scrim}">
-        <Border Classes="modal-entry" MaxWidth="420" Margin="24" Padding="24"
+    <UserControl.Styles>
+        <Style Selector="components|ConfirmationPanel.file-removal Border.confirmation-card">
+            <Setter Property="MaxWidth" Value="400" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        </Style>
+        <Style Selector="components|ConfirmationPanel.file-removal Grid.viewport-compact Border.confirmation-card">
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MaxWidth" Value="Infinity" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="CornerRadius" Value="16,16,0,0" />
+        </Style>
+        <Style Selector="components|ConfirmationPanel.file-removal Button.confirm-removal">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid behaviors:ViewPortClasses.IsTracked="True" IsVisible="{Binding IsOpen, ElementName=Root}" Background="{StaticResource Musify.Brush.Modal.Scrim}">
+        <Border Classes="modal-entry confirmation-card" MaxWidth="420" Margin="24" Padding="24"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="{DynamicResource Musify.Brush.Background.Raised}"
                 CornerRadius="{DynamicResource Musify.Radius.Large}">
-            <StackPanel Spacing="20">
+            <StackPanel Spacing="20" KeyboardNavigation.TabNavigation="Cycle">
                 <TextBlock Text="{Binding Message, ElementName=Root}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <Button Content="{x:Static uitext:UiText.Cancel}" Click="OnCancelClicked" />
-                    <Button Content="{Binding ConfirmLabel, ElementName=Root}" Click="OnConfirmClicked" />
+                    <Button x:Name="CancelButton" Classes="secondary-action" Content="{Binding CancelLabel, ElementName=Root}" Click="OnCancelClicked" />
+                    <Button Classes="secondary-action confirm-removal" Content="{Binding ConfirmLabel, ElementName=Root}" Click="OnConfirmClicked" />
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -36,7 +36,10 @@ namespace Musify.Native.Core.Auth
             }
 
             var name = root.ReadString("name") ?? root.ReadString("preferred_username") ?? subject;
-            return new AuthenticatedUser(subject, name);
+            return new AuthenticatedUser(subject, name)
+            {
+                IsAdministrator = AccessTokenRoles.HasAdministratorRole(accessToken)
+            };
         }
     }
 }

@@ -1,6 +1,9 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Shared.Components
 {
@@ -11,6 +14,9 @@ namespace Musify.Native.Shared.Components
 
         public static readonly StyledProperty<bool> IsOpenProperty =
             AvaloniaProperty.Register<ConfirmationPanel, bool>(nameof(IsOpen));
+
+        public static readonly StyledProperty<string> CancelLabelProperty =
+            AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(CancelLabel), UiText.Cancel);
 
         public static readonly StyledProperty<string> ConfirmLabelProperty =
             AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(ConfirmLabel), "Delete");
@@ -33,6 +39,29 @@ namespace Musify.Native.Shared.Components
         {
             get => GetValue(IsOpenProperty);
             set => SetValue(IsOpenProperty, value);
+        }
+
+        public string CancelLabel
+        {
+            get => GetValue(CancelLabelProperty);
+            set => SetValue(CancelLabelProperty, value);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsOpenProperty && IsOpen)
+                Dispatcher.UIThread.Post(() => CancelButton.Focus(), DispatcherPriority.Input);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (IsOpen && e.Key == Key.Escape && !e.Handled)
+            {
+                e.Handled = true;
+                OnCancelClicked(this, e);
+            }
         }
 
         public string ConfirmLabel

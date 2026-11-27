@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
@@ -78,14 +79,14 @@ namespace Musify.Native.Core.Pages.Library
             _snapshot = store.Snapshot;
             _projection = new LibraryProjection(api, this, this, shell);
 
-            var playlistEditor = new PlaylistEditorViewModel(this);
+            var playlistEditor = new PlaylistEditorViewModel(this, new CoAuthorEditorViewModel(api, session, time));
             var albumEditor = new AlbumEditorViewModel(this);
-            var trackEditor = new TrackEditorViewModel(this, CancelEditor);
+            var trackEditor = new TrackEditorViewModel(this, CancelEditor, new CoAuthorEditorViewModel(api, session, time));
             Editor = new LibraryEditorViewModel(
                 navigation,
                 () => _shell.IsLoading,
                 collection => SelectedCollection = collection,
-                collection => Playlists.Any(item => item.Playlist?.Id == collection.Playlist?.Id),
+                collection => CanEditPlaylist(collection.Playlist),
                 session,
                 _albums.ResetCreationBlock,
                 () => OnPropertyChanged(nameof(IsAlbumCreationBlocked)),
@@ -144,7 +145,8 @@ namespace Musify.Native.Core.Pages.Library
 
         public string FavoriteDurationText => FormatDuration(FavoriteTracks);
 
-        public string FavoritesMetadataText => $"{FavoriteTrackCount} songs· {FavoriteDurationText} · Public";
+        // The compact web header writes the seconds without padding, unlike the desktop collection header.
+        public string FavoritesMetadataText => FormatCompactMetadata(FavoriteTracks);
 
         public bool HasFavoriteTracks => FavoriteTracks.Count > 0;
 
@@ -176,20 +178,28 @@ namespace Musify.Native.Core.Pages.Library
             private set
             {
                 if (SetProperty(ref _selectedCollection, value))
-                    OnPropertyChanged(nameof(CanManageSelectedCollection));
+                    NotifyPlaylistPermissionsChanged();
             }
         }
 
-        public bool CanManageSelectedCollection
-        {
-            get
-            {
-                var playlist = SelectedCollection?.Playlist;
+        public bool CanManageSelectedCollection => CanEditPlaylist(SelectedCollection?.Playlist);
 
-                return _session.CurrentUser != null
-                    && playlist != null
-                    && Playlists.Any(item => item.Playlist?.Id == playlist.Id);
-            }
+        public bool CanDeleteSelectedPlaylist => CanEditPlaylist(SelectedCollection?.Playlist)
+            && SelectedCollection?.Playlist?.Role != ResourceRole.CoAuthor;
+
+        public bool CanLeaveSelectedPlaylist => CanEditPlaylist(SelectedCollection?.Playlist)
+            && SelectedCollection?.Playlist?.Role == ResourceRole.CoAuthor;
+
+        internal bool CanEditPlaylist(Playlist? playlist) =>
+            _session.CurrentUser != null
+            && playlist != null
+            && Playlists.Any(item => item.Playlist?.Id == playlist.Id && item.Playlist.Role != ResourceRole.None);
+
+        void NotifyPlaylistPermissionsChanged()
+        {
+            OnPropertyChanged(nameof(CanManageSelectedCollection));
+            OnPropertyChanged(nameof(CanDeleteSelectedPlaylist));
+            OnPropertyChanged(nameof(CanLeaveSelectedPlaylist));
         }
 
         public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel> DeleteTrackCommand { get; }
@@ -244,7 +254,7 @@ namespace Musify.Native.Core.Pages.Library
 
         void CancelEditor()
         {
-            Editor.CancelEditorCommand.Execute(null);
+            _navigation.Navigate(NativeRoute.Music, recordHistory: false);
         }
 
         public void NotifyApplicationLoadingChanged()
@@ -263,7 +273,7 @@ namespace Musify.Native.Core.Pages.Library
         {
             OnPropertyChanged(nameof(CurrentAccountId));
             OnPropertyChanged(nameof(AccountName));
-            OnPropertyChanged(nameof(CanManageSelectedCollection));
+            NotifyPlaylistPermissionsChanged();
         }
 
         public async Task<Exception?> RefreshAsync(SessionLease lease)
@@ -365,7 +375,8 @@ namespace Musify.Native.Core.Pages.Library
 
         public Task DeletePlaylistAsync(Guid id, SessionLease lease) => RunWriteAsync(async _ =>
         {
-            if (!HasPlaylist(lease, id))
+            if (!HasPlaylist(lease, id)
+                || _store.Snapshot.Playlists.Any(item => item.Playlist.Id == id && item.Playlist.Role == ResourceRole.CoAuthor))
                 return;
 
             lease.ThrowIfStale();
@@ -375,6 +386,24 @@ namespace Musify.Native.Core.Pages.Library
             SelectedCollection = null;
             _navigation.Navigate(NativeRoute.Library, recordHistory: true);
         }, lease, lease.Token);
+
+        internal Task LeavePlaylistAsync(Guid id, CancellationToken token) => RunWriteAsync(async lease =>
+        {
+            var userId = lease.UserId;
+            if (userId == null || !HasPlaylist(lease, id)
+                || !_store.Snapshot.Playlists.Any(item => item.Playlist.Id == id && item.Playlist.Role == ResourceRole.CoAuthor))
+                return;
+
+            await _api.CoAuthors.RemoveAsync(CoAuthorResource.PlayList, id, userId, lease.Token);
+            lease.ThrowIfStale();
+            var refresh = await _store.RefreshPlaylistsAsync(lease);
+            lease.ThrowIfStale();
+            SelectedCollection = null;
+            ApplySnapshot(_store.Snapshot);
+            _navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            if (refresh.Error != null)
+                _shell.SetError(refresh.Error);
+        }, suppliedLease: null, token);
 
         public Task AddTrackToPlaylistAsync(
             Guid playlistId,
@@ -711,7 +740,7 @@ namespace Musify.Native.Core.Pages.Library
         }
 
         bool HasPlaylist(SessionLease lease, Guid id) =>
-            IsCurrentLibrary(lease) && _store.Snapshot.Playlists.Any(item => item.Playlist.Id == id);
+            IsCurrentLibrary(lease) && _store.Snapshot.Playlists.Any(item => item.Playlist.Id == id && item.Playlist.Role != ResourceRole.None);
 
         bool HasAlbum(SessionLease lease, Guid id) =>
             IsCurrentLibrary(lease) && _store.Snapshot.Albums.Any(item => item.Id == id);
@@ -719,6 +748,16 @@ namespace Musify.Native.Core.Pages.Library
         bool HasOwnedTrack(SessionLease lease, Guid id) =>
             IsCurrentLibrary(lease)
             && _store.Snapshot.OwnedTracks.Any(item => item.Id == id && item.OwnerUserId == lease.UserId);
+
+        static string FormatCompactMetadata(IReadOnlyCollection<TrackViewModel> tracks)
+        {
+            var songs = tracks.Count == 1 ? "1 song" : $"{tracks.Count} songs";
+            if (tracks.Count == 0)
+                return songs;
+
+            var seconds = (int)tracks.Sum(track => Math.Max(0, track.Track.Duration));
+            return $"{songs} · {seconds / 60} min {seconds % 60} s · Public";
+        }
 
         static string FormatDuration(IEnumerable<TrackViewModel> tracks)
         {

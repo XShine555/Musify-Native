@@ -87,20 +87,6 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-music-{width}");
             fixture.ViewModel.Library.Editor.EditTrackCommand.Execute(fixture.ViewModel.Library.MyTracks[0]);
             VisualHarness.Capture(window, outputDirectory, $"native-track-editor-{width}");
-            if (width == 390)
-            {
-                var editor = (Musify.Native.Pages.Editors.TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!
-                    .Content!;
-                editor.FindControl<TextBox>("MobileTitleInput")!.Text = "Unsaved mobile title";
-                editor.SetResponsiveMode(isCompact: false);
-                if (editor.FindControl<TextBox>("DesktopTitleInput")!.Text != "Unsaved mobile title")
-                    throw new InvalidOperationException("Changing editor layout lost the unsaved title.");
-                editor.FindControl<TextBox>("DesktopTitleInput")!.Text = "Unsaved desktop title";
-                editor.SetResponsiveMode(isCompact: true);
-                if (editor.FindControl<TextBox>("MobileTitleInput")!.Text != "Unsaved desktop title")
-                    throw new InvalidOperationException("Returning to the compact editor lost the unsaved title.");
-            }
-
             fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
             fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
@@ -119,16 +105,11 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-upload-review-{width}");
             if (width <= 1024)
                 VerifyListViewport(view, "ReviewScroll", 80);
-            var editFile = uploadPage.GetVisualDescendants()
-                .OfType<Button>()
-                .First(button => button.Tag is UploadDraftViewModel
-                    && button.IsEffectivelyVisible
-                    && (width <= 1024
-                        ? button.Classes.Contains("draft-mobile-main")
-                        : button.Classes.Contains("icon-button")));
-            VisualHarness.Click(editFile);
+            var editFile = uploadPage.GetVisualDescendants().OfType<Grid>()
+                .First(row => row.Classes.Contains("upload-row") && row.IsEffectivelyVisible);
+            PageInteractionChecks.Click(window, editFile);
             VisualHarness.Capture(window, outputDirectory, $"native-upload-editor-{width}");
-            uploadPage.GetVisualDescendants()
+            view.GetVisualDescendants()
                 .OfType<Button>()
                 .Single(button => button.Content as string == "Save changes")
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -123,7 +123,8 @@ namespace Musify.Native.Core.PlayBack
             OtherDevices.Clear();
 
             foreach (var device in _devices.Where(device => device.Id != activeDeviceId))
-                OtherDevices.Add(new PlaybackDeviceViewModel(device.Id, DescribeDeviceName(device), DescribeDeviceDetail(device)));
+                OtherDevices.Add(new PlaybackDeviceViewModel(
+                    device.Id, DescribeDeviceName(device), DescribeDeviceDetail(device), device.Type));
 
             OnPropertyChanged(nameof(HasOtherDevices));
             OnPropertyChanged(nameof(CanChoosePlaybackDevice));

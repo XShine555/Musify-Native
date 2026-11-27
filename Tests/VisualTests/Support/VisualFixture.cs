@@ -22,9 +22,9 @@ using Musify.Native.Shell.Services;
 
 namespace Musify.Native.VisualTests.Support
 {
-    sealed class VisualFixture : IDisposable
+    sealed partial class VisualFixture : IDisposable
     {
-        const string LayoutUserId = "layout-sample";
+        internal const string LayoutUserId = "layout-sample";
 
         readonly HttpClient _httpClient;
 
@@ -33,11 +33,27 @@ namespace Musify.Native.VisualTests.Support
         readonly FixtureApiHandler _handler;
 
         public VisualFixture(VisualState state)
+            : this(state, new LocalOnlyQueue())
+        {
+        }
+
+        public VisualFixture(VisualState state, IRemoteQueue remoteQueue)
+            : this(state, remoteQueue, isAdministrator: false)
+        {
+        }
+
+        // An administrator sees the administration area, served by the fixture's administration responses.
+        public VisualFixture(VisualState state, bool isAdministrator)
+            : this(state, new LocalOnlyQueue(), isAdministrator)
+        {
+        }
+
+        VisualFixture(VisualState state, IRemoteQueue remoteQueue, bool isAdministrator)
         {
             var isSignedIn = state != VisualState.Anonymous;
             var isFilled = state == VisualState.Filled;
             var authentication = new FixtureAuthentication(isSignedIn
-                ? new AuthenticatedUser(LayoutUserId, "ZITADEL Admin")
+                ? new AuthenticatedUser(LayoutUserId, "ZITADEL Admin") { IsAdministrator = isAdministrator }
                 : null);
             _playback = new FixturePlayback();
             _handler = new FixtureApiHandler(isFilled);
@@ -50,7 +66,7 @@ namespace Musify.Native.VisualTests.Support
                 api,
                 _playback,
                 authentication,
-                new LocalOnlyQueue(),
+                remoteQueue,
                 _httpClient,
                 navigation,
                 dispatcher);
@@ -95,6 +111,8 @@ namespace Musify.Native.VisualTests.Support
 
         public void AllowPlaylistWrites() => _handler.AllowPlaylistWrites = true;
 
+        public static Track AlbumFixtureTrack => FixtureApiHandler.AlbumFixtureTrack;
+
         public void AllowAlbumPlaylistWrites() => _handler.AllowAlbumPlaylistWrites = true;
 
         public IReadOnlyList<AlbumPlaylistWrite> AlbumPlaylistWrites => _handler.AlbumPlaylistWrites;
@@ -107,7 +125,7 @@ namespace Musify.Native.VisualTests.Support
             Composition.DisposeAsync().CompleteSynchronously();
         }
 
-        sealed class FixtureApiHandler(bool isFilled) : HttpMessageHandler
+        sealed partial class FixtureApiHandler(bool isFilled) : HttpMessageHandler
         {
             public int DisposeCount { get; private set; }
 
@@ -247,18 +265,40 @@ namespace Musify.Native.VisualTests.Support
                 if (request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath == "/api/likes/toggle")
                     return await JsonAsync(value: false);
 
-                if (AllowAlbumPlaylistWrites && request.Method == HttpMethod.Post)
+                var resourcePath = request.RequestUri?.AbsolutePath ?? string.Empty;
+                var adminResponse = CreateAdminResponseAsync(request, resourcePath);
+                if (adminResponse != null)
+                    return await adminResponse;
+
+                if (request.Method == HttpMethod.Get && resourcePath == "/api/config/playback")
+                    return await JsonAsync(new { allowAnonymousListening = true, anonymousFragmentSeconds = 30 });
+
+                if (request.Method == HttpMethod.Get && resourcePath == "/api/notifications/unread-count")
+                    return await JsonAsync(new { count = 0 });
+
+                if (request.Method == HttpMethod.Get && resourcePath == "/api/notifications")
+                    return await JsonAsync(CreatePage(Array.Empty<Musify.Native.Core.Models.Notifications.Notification>()));
+
+                if (request.Method == HttpMethod.Get && resourcePath.EndsWith("/co-authors", StringComparison.Ordinal))
+                    return await JsonAsync(new { items = Array.Empty<object>() });
+
+                if (AllowAlbumPlaylistWrites)
                 {
-                    var segments = request.RequestUri!.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-                    if (segments.Length == 5
-                        && segments[0] == "api"
-                        && segments[1] == "playlists"
-                        && segments[3] == "albums"
-                        && Guid.TryParse(segments[2], out var targetPlaylistId)
-                        && Guid.TryParse(segments[4], out var targetAlbumId))
+                    var segments = resourcePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    if (request.Method == HttpMethod.Get && segments.Length == 4
+                        && segments[1] == "albums" && segments[3] == "tracks")
+                        return await JsonAsync(CreatePage(new[] { AlbumFixtureTrack }));
+
+                    if (request.Method == HttpMethod.Post && segments.Length == 4
+                        && segments[1] == "playlists" && segments[3] == "tracks"
+                        && Guid.TryParse(segments[2], out var targetPlaylistId) && request.Content != null)
                     {
-                        AlbumPlaylistWrites.Add(new AlbumPlaylistWrite(targetPlaylistId, targetAlbumId));
-                        return await JsonAsync(new { addedCount = 3 });
+                        var body = JsonElement.Parse(await request.Content.ReadAsStringAsync(cancellationToken));
+                        var addedTrackId = body.GetProperty("trackId").GetGuid();
+                        AlbumPlaylistWrites.Add(new AlbumPlaylistWrite(targetPlaylistId, addedTrackId));
+                        var response = await JsonAsync(AlbumFixtureTrack);
+                        response.StatusCode = HttpStatusCode.Created;
+                        return response;
                     }
                 }
 
@@ -659,6 +699,8 @@ namespace Musify.Native.VisualTests.Support
                 {
                     Content = new StringContent("Unmapped visual API path: " + path)
                 });
+
+            public static Track AlbumFixtureTrack => TrackOf(810, "Album fixture song", "Musify", 220);
 
             static Track TrackOf(int id, string title, string artist, double duration) => new Track(
                 GuidFor(id),

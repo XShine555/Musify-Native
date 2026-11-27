@@ -16,6 +16,12 @@ namespace Musify.Native.Core.Services.Navigation
         Collection,
         Queue,
         Account,
-        UserProfile
+        UserProfile,
+        AdminOverview,
+        AdminSongs,
+        AdminPlaylists,
+        AdminAlbums,
+        AdminUsers,
+        AdminActivity
     }
 }

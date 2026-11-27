@@ -23,7 +23,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.Equal("Song", editor.Title);
             Assert.Equal(new[] { "Rock" }, editor.Tags.ToArray());
             Assert.True(editor.IsExplicit);
-            Assert.Equal("File 2 of 5", editor.FileCountText);
+            Assert.Equal($"File 2 of 5 · {draft.Audio.Name}", editor.FileCountText);
             Assert.False(editor.HasValidationMessage);
         }
 
@@ -124,7 +124,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
 
             Assert.Null(editor.CoverAsset);
             Assert.Equal("second", editor.Title);
-            Assert.Equal("File 2 of 2", editor.FileCountText);
+            Assert.StartsWith("File 2 of 2 · ", editor.FileCountText, StringComparison.Ordinal);
         }
     }
 }

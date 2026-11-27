@@ -25,6 +25,19 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<bool> IsCompactProperty =
             AvaloniaProperty.Register<SongTableRow, bool>(nameof(IsCompact));
 
+        const double CompactRowHeight = 64;
+
+        const double DesktopRowHeight = 72;
+
+        // The web compact number column is 28 px plus the 12 px row padding and the 12 px gap that follows it.
+        const double CompactNumberColumnWidth = 52;
+
+        const double CompactCoverSize = 32;
+
+        const double DesktopCoverSize = 48;
+
+        static readonly Thickness _tableCellInset = new Thickness(16, 0);
+
         public SongTableRow()
         {
             InitializeComponent();
@@ -78,20 +91,32 @@ namespace Musify.Native.Shared.Components
                 RemoveIconControl.Kind = RemoveIcon;
         }
 
+        // Up to 1024 px the web lists each song as a 64 px raised item: number, 32 px cover, title and artist, and
+        // duration, without the album column. The remove action keeps its zero-width column, as before.
         void ApplyLayout()
         {
             if (RowGrid == null)
                 return;
 
             var columns = RowGrid.ColumnDefinitions;
-            columns[0].Width = IsCompact ? new GridLength(0) : new GridLength(4, GridUnitType.Star);
+            columns[0].Width = IsCompact ? new GridLength(CompactNumberColumnWidth) : new GridLength(4, GridUnitType.Star);
             columns[1].Width = IsCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(36, GridUnitType.Star);
             columns[2].Width = IsCompact ? new GridLength(0) : new GridLength(38, GridUnitType.Star);
-            columns[3].Width = IsCompact ? new GridLength(0) : new GridLength(11.5, GridUnitType.Star);
+            columns[3].Width = IsCompact ? GridLength.Auto : new GridLength(11.5, GridUnitType.Star);
             columns[4].Width = IsCompact ? new GridLength(0) : new GridLength(10.5, GridUnitType.Star);
 
-            NumberText.IsVisible = AlbumText.IsVisible = DurationText.IsVisible = !IsCompact;
+            AlbumText.IsVisible = !IsCompact;
+            RowGrid.Height = IsCompact ? CompactRowHeight : DesktopRowHeight;
+            NumberText.FontSize = IsCompact ? 14 : 13;
+            DurationText.FontSize = IsCompact ? 14 : 13;
+            DurationText.Margin = IsCompact ? new Thickness(12, 0) : _tableCellInset;
             TitleButton.Margin = IsCompact ? new Thickness(0) : new Thickness(16, 0);
+            IdentityGrid.ColumnDefinitions[0].Width = new GridLength(IsCompact ? CompactCoverSize : DesktopCoverSize);
+            IdentityGrid.ColumnSpacing = IsCompact ? 12 : 16;
+            CoverFrame.Width = CoverFrame.Height = CoverArt.Width = CoverArt.Height =
+                IsCompact ? CompactCoverSize : DesktopCoverSize;
+            ArtistText.FontSize = IsCompact ? 12 : 13;
+            ArtistText.LineHeight = IsCompact ? 18 : 17;
             RowGrid.Classes.Set("compact", IsCompact);
         }
     }

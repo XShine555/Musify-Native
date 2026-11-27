@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:admin="using:Musify.Native.Core.Pages.Admin"
+             xmlns:pages="using:Musify.Native.Pages.Admin"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             x:Class="Musify.Native.Pages.Admin.AdminPlaylistEditorDialog"
+             x:DataType="admin:AdminPlaylistsViewModel">
+    <components:EditDialog Title="{x:Static uitext:UiText.EditPlaylist}" CloseCommand="{Binding CloseEditorCommand}">
+        <components:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Playlist.Cover}" CoverKind="Playlist" />
+                <!-- The owner picker searches accounts on the server, as in the WebApp. -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Owner}" Classes="edit-field-label" />
+                    <components:SearchableDropdown x:Name="OwnerPicker" Classes="edit-owner"
+                                                   Label="{x:Static uitext:UiText.Owner}"
+                                                   Options="{Binding Editor.Owner.Options}"
+                                                   DisplayText="{Binding Editor.Owner.DisplayText}"
+                                                   SearchText="{Binding Editor.Owner.SearchText, Mode=TwoWay}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.AdminSearchUsers}"
+                                                   SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                   ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
+                </StackPanel>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.PlaylistName}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Text="{Binding Editor.Name, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.PlaylistName}" />
+                </StackPanel>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             Text="{Binding Editor.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterADescription}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Description}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsPublic, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <pages:AdminCollectionSongsField DataContext="{Binding Editor.Songs}" />
+                <pages:AdminReasonField Reason="{Binding Editor.Reason, Mode=TwoWay}"
+                                        Placeholder="{x:Static uitext:UiText.ExplainWhyPlaylistNeedsUpdate}" />
+            </StackPanel>
+        </components:EditDialog.Fields>
+        <components:EditDialog.Actions>
+            <Button Content="{Binding Action.SaveLabel}" Classes="primary-action" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding Editor.CanSave, FallbackValue=False}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </components:EditDialog.Actions>
+    </components:EditDialog>
+</UserControl>

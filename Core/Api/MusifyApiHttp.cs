@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -92,6 +93,21 @@ namespace Musify.Native.Core.Api
             using var request = await CreateRequestAsync(method, path, authenticated, cancellationToken);
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             await EnsureSuccessAsync(response, cancellationToken);
+        }
+
+        public async Task<bool> PostCreatedUnlessConflictAsync(
+            string path, object body, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var response = await SendJsonAsync(HttpMethod.Post, path, body, authenticated: true, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.Conflict)
+                return false;
+
+            await EnsureSuccessAsync(response, cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Created)
+                throw new InvalidDataException("The Musify API did not return HTTP 201 for the created resource.");
+
+            return true;
         }
 
         public Task DeleteAsync(string path, bool authenticated, CancellationToken cancellationToken) =>
