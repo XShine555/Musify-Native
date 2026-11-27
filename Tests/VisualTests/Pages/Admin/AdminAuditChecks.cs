@@ -135,6 +135,19 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Pump(window);
             Require(!host.IsVisible, "Closing the editor removes the dialog");
 
+            // Deleting asks for a recorded reason in a confirmation over the whole window, as in the web.
+            var delete = page.GetVisualDescendants().OfType<Button>()
+                .First(button => button.IsEffectivelyVisible && button.Command == songs.RequestDeleteCommand);
+            PageInteractionChecks.Click(window, delete);
+            var modalHost = view.FindControl<ContentControl>("AdminModalHost")!;
+            Require(modalHost.IsVisible && modalHost.Content is AdminDeleteConfirmation && songs.Deletion != null,
+                "Delete asks for confirmation over the window");
+            Settle(window);
+            VisualHarness.Capture(window, directory, $"native-admin-delete-confirmation-{width}");
+            songs.CancelDeleteCommand.Execute(null);
+            Pump(window);
+            Require(!modalHost.IsVisible && songs.Items.Count == 2, "Cancelling the confirmation keeps the song");
+
             Open(fixture, NativeRoute.AdminPlaylists);
             var playlists = fixture.ViewModel.Admin.Playlists;
             Wait(window, () => !playlists.IsLoading && playlists.Items.Count == 4);
