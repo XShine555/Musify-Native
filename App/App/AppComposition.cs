@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Auth;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Authentication;
 using Musify.Native.Core.Services.Background;
@@ -72,7 +73,7 @@ namespace Musify.Native.App
                 "Musify API configured at {ApiAuthority}.",
                 container.GetRequiredService<MusifyApiOptions>().BaseAddress.GetLeftPart(UriPartial.Authority));
 
-            return new StartUpResult.Started(composition);
+            return new StartUpResult.Started(composition, container.GetRequiredService<AppearanceOptions>().Theme);
         }
 
         public static AppComposition CreateForTesting(IMusifyApi api, IMediaPlayback playback,
@@ -111,6 +112,7 @@ namespace Musify.Native.App
             bool isSignInConfigured)
         {
             AddApiOptions(services, configuration);
+            AddAppearanceOptions(services, configuration);
 
             services.AddSingleton(_ => CreateHttpClient());
 
@@ -165,6 +167,16 @@ namespace Musify.Native.App
 
             services.AddSingleton<IValidateOptions<MusifyApiOptions>, MusifyApiOptionsValidator>();
             services.AddSingleton(provider => provider.GetRequiredService<IOptions<MusifyApiOptions>>().Value);
+        }
+
+        static void AddAppearanceOptions(ServiceCollection services, IConfiguration configuration)
+        {
+            services
+                .AddOptions<AppearanceOptions>()
+                .Bind(configuration.GetSection(AppearanceOptions.SectionName));
+
+            services.AddSingleton<IValidateOptions<AppearanceOptions>, AppearanceOptionsValidator>();
+            services.AddSingleton(provider => provider.GetRequiredService<IOptions<AppearanceOptions>>().Value);
         }
 
         static void AddAuthenticationOptions(ServiceCollection services, IConfiguration configuration)
@@ -241,6 +253,7 @@ namespace Musify.Native.App
             try
             {
                 container.GetRequiredService<MusifyApiOptions>();
+                container.GetRequiredService<AppearanceOptions>();
                 if (isSignInConfigured)
                     container.GetRequiredService<NativeAuthOptions>();
 

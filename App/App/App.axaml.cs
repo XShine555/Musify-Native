@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Microsoft.Extensions.Configuration;
+using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Authentication;
 using Musify.Native.Services;
 using Musify.Native.Shared.Behaviors;
@@ -52,6 +54,7 @@ namespace Musify.Native.App
 
             if (result is StartUpResult.Started started)
             {
+                ApplyTheme(started.Theme);
                 using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Musify.ico"));
                 return new MainWindow(started.Composition) { Icon = new WindowIcon(icon) };
             }
@@ -67,12 +70,18 @@ namespace Musify.Native.App
             var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
 
             if (result is StartUpResult.Started started)
+            {
+                ApplyTheme(started.Theme);
                 return new MainView(started.Composition);
+            }
 
             if (result is StartUpResult.Misconfigured misconfigured)
                 return new SetupView(SetUpComposition.Create(misconfigured).ViewModel);
 
             throw new InvalidOperationException("Unknown startup result.");
         }
+
+        void ApplyTheme(AppearanceTheme theme) =>
+            RequestedThemeVariant = theme == AppearanceTheme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 }

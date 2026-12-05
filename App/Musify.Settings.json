@@ -2,6 +2,9 @@
   "Api": {
     "BaseAddress": null
   },
+  "Appearance": {
+    "Theme": "Dark"
+  },
   "Auth": {
     "Issuer": null,
     "ClientId": null,

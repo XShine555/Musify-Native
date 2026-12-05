@@ -5,6 +5,7 @@ Settings use the standard .NET configuration system with two layers: the embedde
 ```json
 {
   "Api": { "BaseAddress": null },
+  "Appearance": { "Theme": "Dark" },
   "Auth": { "Issuer": null, "ClientId": null, "RedirectUri": null }
 }
 ```
@@ -16,6 +17,11 @@ Each section binds to an options class (`MusifyApiOptions`, `NativeAuthOptions`)
 - `Api:BaseAddress` (`MUSIFY_Api__BaseAddress`): the deployment's API base URL, an absolute HTTP(S) URL without user info. Desktop builds set it in the launch environment, Android builds in the embedded settings.
 - A missing or invalid value shows the setup screen with the reason. Nothing else starts until it is fixed.
 - Use an HTTPS API and issuer on devices. The default Android network policy does not allow cleartext traffic.
+
+## Appearance
+
+- `Appearance:Theme` (`MUSIFY_Appearance__Theme`): `Dark` (default) or `Light`. It is the counterpart of the WebApp `?theme=light` parameter; the app has no in-app switch, like the web.
+- Any other value shows the setup screen with the reason.
 
 ## Sign-in (optional)
 
