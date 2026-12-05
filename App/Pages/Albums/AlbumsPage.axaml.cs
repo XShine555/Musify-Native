@@ -53,14 +53,14 @@ namespace Musify.Native.Pages.Albums
                 {
                     new MenuItem
                     {
-                        Header = CreateMenuHeader(UiText.PlayNext, "Musify.Brush.Text.Secondary"),
+                        Header = CreateMenuHeader(UiText.AlbumPlayNext, "Musify.Brush.Text.Secondary"),
                         IsEnabled = false,
                         Icon = CreateMenuIcon("QueuePlayNext"),
                         Classes = { "musify-album-context-item", "unavailable" },
                     },
                     new MenuItem
                     {
-                        Header = CreateMenuHeader(UiText.AddToQueue, "Musify.Brush.Text.Secondary"),
+                        Header = CreateMenuHeader(UiText.AlbumAddToQueue, "Musify.Brush.Text.Secondary"),
                         IsEnabled = false,
                         Icon = CreateMenuIcon("QueueAdd"),
                         Classes = { "musify-album-context-item", "unavailable" },

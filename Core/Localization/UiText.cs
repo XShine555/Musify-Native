@@ -40,7 +40,11 @@ namespace Musify.Native.Core.Localization
 
         public const string Album = "Album";
 
+        public const string AlbumAddToQueue = "Añadir a la cola";
+
         public const string AlbumDetails = "Album details";
+
+        public const string AlbumPlayNext = "Reproducir a continuación";
 
         public const string AlbumTitle = "Album title";
 
@@ -103,6 +107,10 @@ namespace Musify.Native.Core.Localization
         public const string CreatedAlbums = "Created albums";
 
         public const string CreatedSongs = "Created songs";
+
+        public const string CreatedSongsFallbackSubtitle = "Songs published by this user.";
+
+        public const string CreatedSongsSubtitleFormat = "All songs published by {0}.";
 
         public const string CurrentDevice = "Current device";
 
@@ -193,6 +201,8 @@ namespace Musify.Native.Core.Localization
         public const string Minimize = "Minimize";
 
         public const string MinimizeWindow = "Minimize window";
+
+        public const string MixSubtitle = "Enjoy the songs in this mix.";
 
         public const string MobileApp = "Mobile app";
 
@@ -332,6 +342,8 @@ namespace Musify.Native.Core.Localization
 
         public const string SeeAll = "See all";
 
+        public const string SharePlaylist = "Share playlist";
+
         public const string Shuffle = "Shuffle";
 
         public const string ShufflePlayback = "Shuffle playback";
@@ -413,8 +425,8 @@ namespace Musify.Native.Core.Localization
 
         public const string PlayingOnPrefix = "Playing on ";
 
-        public const string SignedOutWelcome = "Te damos la bienvenida a Musify";
-        public const string SignedOutWelcomeSubtitle = "Explora música nueva y encuentra tus próximos favoritos.";
+        public const string SignedOutWelcome = "Discover your music";
+        public const string SignedOutWelcomeSubtitle = "Explore new music and find your next favorites.";
         public const string Song = "Song";
         public const string KeepFile = "Keep file";
         public const string Search = "Search";
@@ -485,7 +497,7 @@ namespace Musify.Native.Core.Localization
 
         public const string DeletePlaylistConfirmationFormat = "Delete playlist \u2018{0}\u2019 permanently?";
 
-        public const string AddAlbumToPlaylist = "Add album to a playlist";
+        public const string AddAlbumToPlaylist = "Añadir álbum a una playlist";
 
         public const string RestoreWindow = "Restore window";
 

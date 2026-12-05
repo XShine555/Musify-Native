@@ -205,6 +205,21 @@ namespace Musify.Native.Shell
 
             PageHost.Content = page;
 
+            if (page.DataContext is UserProfilePageViewModel profilePage)
+            {
+                profilePage.PropertyChanged += (_, eventArgs) =>
+                {
+                    if (eventArgs.PropertyName != nameof(UserProfilePageViewModel.ShowAllSongs)
+                        || PageHost.Content != page)
+                        return;
+
+                    if (profilePage.ShowAllSongs)
+                        TopBar.ShowCreatedSongs(profilePage.Profile.ProfileUser?.Name ?? string.Empty);
+                    else
+                        TopBar.HideCreatedSongs();
+                };
+            }
+
             if (page is UploadPage uploadPage)
             {
                 UploadDialogHost.Content = uploadPage.TakeDialogLayer();

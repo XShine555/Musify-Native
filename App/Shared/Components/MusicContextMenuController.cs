@@ -241,6 +241,12 @@ namespace Musify.Native.Shared.Components
 
             var playlist = collection.Playlist;
 
+            // The web menu lists sharing without any behavior behind it, so it stays inactive here.
+            if (playlist != null)
+                items.Add(Action(UiText.SharePlaylist, "ShareAltOutlined", enabled: false, () =>
+                {
+                }));
+
             if (playlist != null
                 && _viewModel.IsSignedIn
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))

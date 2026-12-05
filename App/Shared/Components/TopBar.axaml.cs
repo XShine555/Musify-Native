@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
@@ -22,6 +23,9 @@ namespace Musify.Native.Shared.Components
         const double CaptionLeadingSpacing = 16;
 
         NativeRoute _page = NativeRoute.Home;
+
+        // Set while a profile shows all of its songs, which the web serves as its own created-songs route.
+        string? _createdSongsCreatorName;
 
         CancellationTokenSource? _searchDebounce;
 
@@ -143,6 +147,21 @@ namespace Musify.Native.Shared.Components
         public void SetPage(NativeRoute page)
         {
             _page = page;
+            if (page != NativeRoute.UserProfile)
+                _createdSongsCreatorName = null;
+
+            UpdateGreeting(ViewModel?.IsSignedIn == true);
+        }
+
+        public void ShowCreatedSongs(string creatorName)
+        {
+            _createdSongsCreatorName = creatorName;
+            UpdateGreeting(ViewModel?.IsSignedIn == true);
+        }
+
+        public void HideCreatedSongs()
+        {
+            _createdSongsCreatorName = null;
             UpdateGreeting(ViewModel?.IsSignedIn == true);
         }
 
@@ -197,6 +216,7 @@ namespace Musify.Native.Shared.Components
             if (ViewModel != null)
             {
                 ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+                ViewModel.Library.PropertyChanged += OnLibraryPropertyChanged;
                 UpdateAccountInitials(ViewModel.AccountName);
                 UpdateGreeting(ViewModel.IsSignedIn);
                 if (ViewModel.IsSignedIn)
@@ -217,6 +237,13 @@ namespace Musify.Native.Shared.Components
             }
         }
 
+        void OnLibraryPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        {
+            if (_page == NativeRoute.Collection
+                && eventArgs.PropertyName == nameof(ViewModel.Library.SelectedCollection))
+                UpdateGreeting(ViewModel?.IsSignedIn == true);
+        }
+
         void UpdateAccountInitials(string accountName)
         {
             var initials = string.Join(string.Empty, accountName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -233,26 +260,22 @@ namespace Musify.Native.Shared.Components
             AdminGreeting.IsVisible = isAdminPage;
             SubtitleText.Text = isAdminPage
                 ? UiText.CommunityCatalog
-                : isSignedIn ? GetSubtitle(_page) : UiText.SignedOutWelcomeSubtitle;
+                : isSignedIn ? GetSubtitle() : UiText.SignedOutWelcomeSubtitle;
             SearchSurface.Classes.Set("admin", isAdminPage);
             NotificationButton.Classes.Set("admin", isAdminPage);
             AdminCompactPanel.Classes.Set("admin", isAdminPage);
         }
 
-        static string GetSubtitle(NativeRoute page) => page switch
+        string GetSubtitle()
         {
-            NativeRoute.Home => UiText.YourSoundtrackStartsHere,
-            NativeRoute.Explore => UiText.ExploreSubtitle,
-            NativeRoute.Search => UiText.SearchSubtitle,
-            NativeRoute.Favorites => UiText.FavoritesSubtitle,
-            NativeRoute.Albums => UiText.AlbumsSubtitle,
-            NativeRoute.AlbumEditor => UiText.AlbumEditorSubtitle,
-            NativeRoute.Library => UiText.LibrarySubtitle,
-            NativeRoute.Music => UiText.MusicSubtitle,
-            NativeRoute.Upload => UiText.UploadSubtitle,
-            NativeRoute.UserProfile => UiText.UserProfileSubtitle,
-            NativeRoute.Collection => UiText.CollectionSubtitle,
-            _ => UiText.YourSoundtrackStartsHere
-        };
+            if (_page == NativeRoute.UserProfile && _createdSongsCreatorName != null)
+                return PageSubtitles.ForCreatedSongs(_createdSongsCreatorName);
+
+            var collection = ViewModel?.Library.SelectedCollection;
+            if (_page == NativeRoute.Collection && collection != null)
+                return PageSubtitles.ForCollection(collection);
+
+            return PageSubtitles.ForRoute(_page);
+        }
     }
 }
