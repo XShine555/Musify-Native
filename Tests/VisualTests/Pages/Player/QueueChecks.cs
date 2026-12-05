@@ -13,7 +13,8 @@ namespace Musify.Native.VisualTests.Pages.Player
             "DesktopHeader",
             "DesktopCurrentTrackHost",
             "QueueDivider",
-            "UpNextDesktopText"
+            "UpNextDesktopText",
+            "EmptyQueueHost"
         ];
 
         static readonly string[] _mobileOnlyNames =

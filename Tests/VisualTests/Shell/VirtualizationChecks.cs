@@ -85,8 +85,8 @@ namespace Musify.Native.VisualTests.Shell
 
             var page = view.GetVisualDescendants().OfType<NowPlayingPage>().Single();
             var queue = page.GetVisualDescendants().OfType<ItemsControl>()
-                .First(items => ReferenceEquals(items.ItemsSource, fixture.ViewModel.Queue.Items));
-            Report(window, "NowPlaying queue", width, queue, fixture.ViewModel.Queue.Items);
+                .First(items => ReferenceEquals(items.ItemsSource, fixture.ViewModel.Queue.Upcoming));
+            Report(window, "NowPlaying queue", width, queue, fixture.ViewModel.Queue.Upcoming);
             VisualHarness.Close(window, view);
         }
 

@@ -39,6 +39,43 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         }
 
         [Fact]
+        public async Task UpcomingListsOnlyTheTracksAfterTheCurrentOne()
+        {
+            await using var host = await CreateSignedInHostAsync();
+            var queue = host.ViewModel.Queue;
+
+            Assert.False(queue.HasUpcoming);
+
+            await host.ViewModel.Playback.PlayTracksAsync([
+                host.ViewModel.ExploreTracks[0],
+                host.ViewModel.ExploreTracks[1]
+            ]);
+
+            Assert.Equal(new[] { host.ViewModel.ExploreTracks[1] }, queue.Upcoming.ToArray());
+            Assert.True(queue.HasUpcoming);
+
+            await host.ViewModel.Playback.PlayNextAsync();
+
+            Assert.Empty(queue.Upcoming);
+            Assert.False(queue.HasUpcoming);
+        }
+
+        [Fact]
+        public async Task QueueEditsNeedARemoteQueue()
+        {
+            await using var host = await CreateSignedInHostAsync();
+            await host.ViewModel.Playback.PlayTracksAsync([
+                host.ViewModel.ExploreTracks[0],
+                host.ViewModel.ExploreTracks[1]
+            ]);
+            var queue = host.ViewModel.Queue;
+
+            Assert.False(queue.PlayNextCommand.CanExecute(host.ViewModel.ExploreTracks[1]));
+            Assert.False(queue.AddToQueueCommand.CanExecute(host.ViewModel.ExploreTracks[1]));
+            Assert.False(queue.ClearUpcomingCommand.CanExecute(null));
+        }
+
+        [Fact]
         public async Task RemoveCommandRequiresATrackWithAQueueEntry()
         {
             await using var host = await CreateSignedInHostAsync();

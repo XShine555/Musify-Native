@@ -126,11 +126,20 @@ namespace Musify.Native.Shared.Components
 
         List<MenuItem> BuildTrackItems(TrackViewModel track)
         {
+            var queue = _viewModel.Queue;
             var items = new List<MenuItem>
             {
                 Action(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
-                Unavailable(UiText.PlayNext, "QueuePlayNext"),
-                Unavailable(UiText.AddToQueue, "QueueAdd")
+                Action(
+                    UiText.PlayNext,
+                    "QueuePlayNext",
+                    queue.PlayNextCommand.CanExecute(track),
+                    () => queue.PlayNextCommand.Execute(track)),
+                Action(
+                    UiText.AddToQueue,
+                    "QueueAdd",
+                    queue.AddToQueueCommand.CanExecute(track),
+                    () => queue.AddToQueueCommand.Execute(track))
             };
 
             if (_viewModel.IsSignedIn)
@@ -207,6 +216,10 @@ namespace Musify.Native.Shared.Components
         List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
         {
             var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
+            var queue = _viewModel.Queue;
+
+            // The web album card keeps both queue actions inactive, so only playlists and mixes queue here.
+            var canQueue = hasTracks && (collection.Playlist != null || collection.Mix != null);
             var items = new List<MenuItem>
             {
                 Action(
@@ -214,11 +227,20 @@ namespace Musify.Native.Shared.Components
                     "PlayOutlined",
                     hasTracks,
                     () => collection.PlayCommand.Execute(null)),
-                Unavailable(UiText.PlayNext, "QueuePlayNext"),
-                Unavailable(UiText.AddToQueue, "QueueAdd")
+                Action(
+                    UiText.PlayNext,
+                    "QueuePlayNext",
+                    canQueue && queue.PlayCollectionNextCommand.CanExecute(collection),
+                    () => queue.PlayCollectionNextCommand.Execute(collection)),
+                Action(
+                    UiText.AddToQueue,
+                    "QueueAdd",
+                    canQueue && queue.AddCollectionToQueueCommand.CanExecute(collection),
+                    () => queue.AddCollectionToQueueCommand.Execute(collection))
             };
 
             var playlist = collection.Playlist;
+
             if (playlist != null
                 && _viewModel.IsSignedIn
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
@@ -273,11 +295,6 @@ namespace Musify.Native.Shared.Components
             item.Click += (_, _) => invoke();
             return item;
         }
-
-        MenuItem Unavailable(string header, string icon) =>
-            Action(header, icon, enabled: false, () =>
-            {
-            });
 
         MusifyIcon Icon(string kind)
         {

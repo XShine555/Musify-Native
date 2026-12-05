@@ -30,6 +30,8 @@ namespace Musify.Native.Core.Localization
 
         public const string AddSongs = "Add songs";
 
+        public const string AddSongsToKeepTheMusicGoing = "Add songs to keep the music going.";
+
         public const string AddSongsToThisPlaylistAnd = "Add songs to this playlist and they\u2019ll appear here.";
 
         public const string Added = "Added";
@@ -75,6 +77,8 @@ namespace Musify.Native.Core.Localization
         public const string ChooseCover = "Choose cover";
 
         public const string ChooseCoverArtwork = "Choose cover artwork";
+
+        public const string Clear = "Clear";
 
         public const string Close = "Close";
 

@@ -129,6 +129,99 @@ namespace Musify.Native.Core.PlayBack
             }, cancellationToken: _background.ApplicationLifetime);
         }
 
+        public async Task InsertTracksAsync(IReadOnlyList<TrackViewModel> tracks, PlaybackQueuePlacement placement)
+        {
+            var trackIds = tracks
+                .Where(track => track.CanPlay)
+                .Select(track => track.Id)
+                .ToArray();
+            if (trackIds.Length == 0)
+                return;
+
+            PlaybackContext context = trackIds.Length == 1
+                ? new TrackPlaybackContext(trackIds[0])
+                : new SelectionPlaybackContext(trackIds);
+
+            await InsertRemoteContextAsync(context, placement);
+        }
+
+        public async Task InsertCollectionAsync(CollectionViewModel collection, PlaybackQueuePlacement placement)
+        {
+            if (!TryGetPlaybackContext(collection, out var context))
+                return;
+
+            await InsertRemoteContextAsync(context, placement);
+        }
+
+        // Mirrors the web "Play next" on a row that is already queued: the entry moves right behind the current one.
+        public async Task MoveQueueEntryNextAsync(TrackViewModel track)
+        {
+            var entryId = track.QueueEntryId;
+            if (entryId == null || _queueIndex < 0 || _queueIndex + 1 >= _queue.Count)
+                return;
+
+            var nextEntryId = _queue[_queueIndex + 1].QueueEntryId;
+            if (nextEntryId == null || nextEntryId == entryId)
+                return;
+
+            await MoveQueueEntryAsync(new QueueEntryMoveRequest(entryId.Value, nextEntryId.Value));
+        }
+
+        public async Task MoveQueueEntryToEndAsync(TrackViewModel track)
+        {
+            var entryId = track.QueueEntryId;
+
+            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayback || entryId == null)
+                return;
+
+            await RunLoadingAsync(async token =>
+            {
+                if (!await ExecuteRemoteOperationAsync(new MoveToEndPlaybackOperation(entryId.Value), token))
+                    return;
+
+                var snapshot = _remoteQueue.Snapshot;
+
+                if (snapshot != null)
+                    ApplyRemoteSnapshot(snapshot);
+            }, cancellationToken: _background.ApplicationLifetime);
+        }
+
+        public async Task ClearUpcomingQueueAsync()
+        {
+            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayback)
+                return;
+
+            await RunLoadingAsync(async token =>
+            {
+                if (!await ExecuteRemoteOperationAsync(new ClearPlaybackOperation(), token))
+                    return;
+
+                var snapshot = _remoteQueue.Snapshot;
+
+                if (snapshot != null)
+                    ApplyRemoteSnapshot(snapshot);
+            }, cancellationToken: _background.ApplicationLifetime);
+        }
+
+        // An insert does not need ownership: with no session the server makes this device the active one, and with
+        // another active device the shared queue changes there, as on the web player.
+        async Task InsertRemoteContextAsync(PlaybackContext context, PlaybackQueuePlacement placement)
+        {
+            if (!_remoteQueue.IsRemoteSession || !IsSignedIn)
+                return;
+
+            await RunLoadingAsync(async token =>
+            {
+                if (!await ExecuteRemoteOperationAsync(new InsertPlaybackOperation(context, placement), token))
+                    return;
+
+                var snapshot = _remoteQueue.Snapshot;
+
+                if (snapshot != null)
+                    ApplyRemoteSnapshot(snapshot);
+            }, cancellationToken: _background.ApplicationLifetime);
+        }
+
         public void StartRemotePolling(CancellationToken cancellationToken)
         {
             if (!_remoteQueue.IsRemoteSession)

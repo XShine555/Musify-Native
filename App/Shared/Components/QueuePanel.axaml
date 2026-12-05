@@ -21,6 +21,15 @@
         <Style Selector="Grid.queue-up-next-header.viewport-compact"><Setter Property="Margin" Value="0,24,0,8" /></Style>
         <Style Selector="TextBlock.queue-up-next-label"><Setter Property="FontSize" Value="12" /></Style>
         <Style Selector="TextBlock.queue-up-next-label.queue-mobile-only"><Setter Property="FontSize" Value="18" /></Style>
+        <Style Selector="Button.queue-clear">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+        </Style>
+        <Style Selector="Button.queue-clear.viewport-compact">
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Regular}" />
+        </Style>
     </UserControl.Styles>
     <Border x:Name="QueueSurface" Classes="queue-surface"
             Background="{DynamicResource Musify.Brush.Background.Surface}"
@@ -103,16 +112,34 @@
             </Border>
             </Panel>
             <Grid x:Name="UpNextHeader" Classes="queue-up-next-header" DockPanel.Dock="Top"
-                  ColumnDefinitions="*" behaviors:ViewPortClasses.IsTracked="True">
+                  ColumnDefinitions="*,Auto" behaviors:ViewPortClasses.IsTracked="True">
                 <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only" Text="{x:Static uitext:UiText.UPNEXT}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                            VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
                 <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="{x:Static uitext:UiText.UpNext}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                            VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True" />
+                <Button x:Name="ClearUpcomingButton" Grid.Column="1" Classes="text-action queue-clear"
+                        Content="{x:Static uitext:UiText.Clear}" Command="{Binding Queue.ClearUpcomingCommand}"
+                        IsVisible="{Binding Queue.HasUpcoming}" VerticalAlignment="Center"
+                        behaviors:ViewPortClasses.IsTracked="True" />
             </Grid>
+            <!-- The web hides this message on compact layouts; the binding sits on the inner panel so the viewport
+                 style can still hide the host. -->
+            <Panel x:Name="EmptyQueueHost" Classes="queue-desktop-only" DockPanel.Dock="Top"
+                   behaviors:ViewPortClasses.IsTracked="True">
+            <StackPanel x:Name="EmptyQueue" Spacing="8" Margin="0,16,0,0" IsVisible="{Binding !Queue.HasUpcoming}">
+                <TextBlock Text="{x:Static uitext:UiText.YourQueueIsEmpty}" HorizontalAlignment="Center" TextAlignment="Center"
+                           FontSize="{DynamicResource Musify.Typography.FontSize.ExtraSmall}" FontWeight="Medium"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock Text="{x:Static uitext:UiText.AddSongsToKeepTheMusicGoing}" HorizontalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap"
+                           FontSize="{DynamicResource Musify.Typography.FontSize.Caption}"
+                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+            </StackPanel>
+            </Panel>
             <ScrollViewer x:Name="QueueScrollViewer" VerticalScrollBarVisibility="Hidden">
-                <ItemsControl ItemsSource="{Binding Queue.Items}">
+                <ItemsControl ItemsSource="{Binding Queue.Upcoming}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
