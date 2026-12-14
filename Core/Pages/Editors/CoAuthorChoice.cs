@@ -9,7 +9,9 @@ namespace Musify.Native.Core.Pages.Editors
             ? Name + UiText.PendingCoAuthorSuffix
             : Name;
 
-        public string ChipLabel => Label + "  ×";
+        public bool IsPending => Status == CoAuthorStatus.Pending;
+
+        public string StatusText => IsPending ? UiText.Pending : string.Empty;
 
         public string RemoveLabel => UiText.RemoveCoAuthorPrefix + Label;
     }

@@ -6,7 +6,7 @@ const nativeRoot = path.resolve(__dirname, '../../..');
 const repositoryRoot = path.resolve(nativeRoot, '..');
 const webRoot = path.join(repositoryRoot, 'WebApp');
 const webRequire = createRequire(path.join(webRoot, 'package.json'));
-const iconsPath = path.join(nativeRoot, 'App', 'Native', 'Assets', 'Icons', 'Icons.json');
+const iconsPath = path.join(nativeRoot, 'App', 'Assets', 'Icons', 'Icons.json');
 
 // Keep each Native key tied to the exact Iconify module used by the WebApp.
 // Keys whose function has no WebApp counterpart are called out separately below.
@@ -15,19 +15,12 @@ const mappings = {
 	Album: 'material-symbols/album',
 	Playlist: 'material-symbols/queue-music',
 	Favorite: 'material-symbols/favorite',
-	Home: 'material-symbols/home-outline-rounded',
 	HomeActive: 'material-symbols/home-rounded',
-	Explore: 'material-symbols/explore-outline-rounded',
-	ExploreActive: 'material-symbols/explore-rounded',
 	Music: 'material-symbols/cloud-upload-outline-rounded',
 	MusicActive: 'material-symbols/cloud-upload-rounded',
-	Albums: 'material-symbols/create-new-folder-outline-rounded',
-	AlbumsActive: 'material-symbols/create-new-folder-rounded',
-	Library: 'material-symbols/library-music-outline-rounded',
 	LibraryActive: 'material-symbols/library-music-rounded',
 	Heart: 'material-symbols/favorite-outline-rounded',
 	HeartActive: 'material-symbols/favorite-rounded',
-	HeartFilled: 'ant-design/heart-filled',
 	LikeFilled: 'material-symbols/favorite',
 	User: 'material-symbols/person-outline-rounded',
 	Search: 'material-symbols/search',
@@ -35,7 +28,6 @@ const mappings = {
 	Bell: 'material-symbols/notifications-outline-rounded',
 	Notification: 'material-symbols/notifications-outline-rounded',
 	ChevronDown: 'material-symbols/expand-more',
-	ChevronLeft: 'ant-design/left-outlined',
 	ChevronRight: 'material-symbols/chevron-right-rounded',
 	ChevronRightOutlined: 'ant-design/right-outlined',
 	Play: 'material-symbols/play-arrow',
@@ -44,7 +36,6 @@ const mappings = {
 	Previous: 'material-symbols/skip-previous-rounded',
 	Next: 'material-symbols/skip-next-rounded',
 	Shuffle: 'material-symbols/shuffle-rounded',
-	ShuffleOutlined: 'ant-design/retweet-outlined',
 	Repeat: 'material-symbols/repeat-rounded',
 	Volume: 'material-symbols/volume-up',
 	VolumeDown: 'material-symbols/volume-down-rounded',
@@ -59,30 +50,46 @@ const mappings = {
 	Plus: 'material-symbols/add',
 	PlusRounded: 'material-symbols/add-rounded',
 	PlusOutlined: 'ant-design/plus-outlined',
-	More: 'ant-design/more-outlined',
 	Edit: 'material-symbols/edit-outline-rounded',
-	EditOutlined: 'ant-design/edit-outlined',
 	Trash: 'material-symbols/delete-outline-rounded',
 	TrashOutlined: 'ant-design/delete-outlined',
 	UploadCloud: 'ant-design/cloud-upload-outlined',
 	UploadCloudRounded: 'material-symbols/cloud-upload-outline-rounded',
 	Logout: 'material-symbols/logout-rounded',
-	FavoriteOutlined: 'ant-design/heart-filled',
 	Upload: 'material-symbols/upload-rounded',
 	Check: 'material-symbols/check-rounded',
 	Settings: 'material-symbols/settings-outline-rounded',
 	Sun: 'material-symbols/light-mode-outline-rounded',
 	Moon: 'material-symbols/dark-mode-outline-rounded',
-	Refresh: 'material-symbols/refresh-rounded'
+	Refresh: 'material-symbols/refresh-rounded',
+	SidebarCollapse: 'material-symbols/left-panel-close-rounded',
+	SidebarExpand: 'material-symbols/left-panel-open-rounded',
+	MusicNoteRounded: 'material-symbols/music-note-rounded',
+	AlbumRounded: 'material-symbols/album-rounded',
+	PlaylistsRounded: 'material-symbols/queue-music-rounded',
+	Administration: 'material-symbols/admin-panel-settings-rounded',
+	Group: 'material-symbols/group-rounded',
+	History: 'material-symbols/history-rounded',
+	ArrowBack: 'material-symbols/arrow-back-rounded',
+	Dashboard: 'material-symbols/dashboard-rounded',
+	DeviceComputer: 'material-symbols/computer-outline-rounded',
+	DeviceEqualizer: 'material-symbols/graphic-eq-rounded',
+	DevicePhone: 'material-symbols/phone-android-outline-rounded',
+	DeviceWeb: 'material-symbols/language',
+	ListBulleted: 'material-symbols/format-list-bulleted-rounded',
+	MenuBook: 'material-symbols/menu-book-rounded',
+	ShareAltOutlined: 'ant-design/share-alt-outlined'
 };
 
 const webOnlyImports = new Set([
+	'material-symbols/dashboard-rounded', 'material-symbols/computer-outline-rounded', 'material-symbols/graphic-eq-rounded', 'material-symbols/phone-android-outline-rounded', 'material-symbols/language', 'material-symbols/format-list-bulleted-rounded', 'material-symbols/menu-book-rounded', 'ant-design/share-alt-outlined',
+	'material-symbols/left-panel-close-rounded', 'material-symbols/left-panel-open-rounded', 'material-symbols/music-note-rounded', 'material-symbols/album-rounded', 'material-symbols/queue-music-rounded', 'material-symbols/admin-panel-settings-rounded', 'material-symbols/group-rounded', 'material-symbols/history-rounded', 'material-symbols/arrow-back-rounded',
 	'material-symbols/music-note', 'material-symbols/album', 'material-symbols/queue-music',
-	'material-symbols/favorite', 'material-symbols/home-outline-rounded', 'material-symbols/home-rounded',
-	'material-symbols/explore-outline-rounded', 'material-symbols/explore-rounded',
+	'material-symbols/favorite', 'material-symbols/home-rounded',
+
 	'material-symbols/cloud-upload-outline-rounded', 'material-symbols/cloud-upload-rounded',
-	'material-symbols/create-new-folder-outline-rounded', 'material-symbols/create-new-folder-rounded',
-	'material-symbols/library-music-outline-rounded', 'material-symbols/library-music-rounded',
+
+	'material-symbols/library-music-rounded',
 	'material-symbols/favorite-outline-rounded', 'material-symbols/favorite-rounded',
 	'material-symbols/person-outline-rounded', 'material-symbols/search',
 	'material-symbols/notifications-outline-rounded', 'material-symbols/expand-more',
@@ -96,9 +103,9 @@ const webOnlyImports = new Set([
 	'material-symbols/logout-rounded', 'material-symbols/playlist-add',
 	'material-symbols/format-list-bulleted-add', 'material-symbols/playlist-play',
 	'material-symbols/chevron-right-rounded', 'ant-design/plus-outlined', 'ant-design/right-outlined',
-	'ant-design/left-outlined', 'ant-design/search-outlined', 'ant-design/close-outlined',
-	'ant-design/cloud-upload-outlined', 'ant-design/caret-right-outlined', 'ant-design/retweet-outlined',
-	'ant-design/delete-outlined', 'ant-design/edit-outlined', 'ant-design/more-outlined',
+	'ant-design/search-outlined', 'ant-design/close-outlined',
+	'ant-design/cloud-upload-outlined', 'ant-design/caret-right-outlined',
+	'ant-design/delete-outlined',
 	'ant-design/heart-filled'
 ]);
 
@@ -111,8 +118,12 @@ const nativeOnly = {
 	Upload: 'WebApp does not import this alternate upload icon for a matching Native action.'
 };
 
+const skippedDirectories = new Set(['bin', 'obj', '.artifacts']);
+
 function walk(directory) {
 	return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+		// Build output and local diagnostic copies are not Native source.
+		if (skippedDirectories.has(entry.name)) return [];
 		const fullPath = path.join(directory, entry.name);
 		return entry.isDirectory() ? walk(fullPath) : [fullPath];
 	});
@@ -163,7 +174,7 @@ function readUsedKinds() {
 	// These names are synthesized by NavigationIcon and state-selection code instead of
 	// appearing as literal XAML attributes.
 	const kinds = new Set([
-		'HomeActive', 'ExploreActive', 'MusicActive', 'AlbumsActive', 'LibraryActive', 'HeartActive',
+		'HomeActive', 'MusicActive', 'LibraryActive', 'HeartActive',
 		'Pause', 'LikeFilled', 'VolumeDown', 'VolumeOff'
 	]);
 	const expression = /(?:Kind|CoverKind|IconKind)\s*=\s*["']([A-Za-z][A-Za-z0-9]*)["']/g;

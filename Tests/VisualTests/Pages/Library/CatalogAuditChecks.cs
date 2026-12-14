@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Pages.Explore;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Profile;
 using Musify.Native.Pages.Search;
@@ -24,24 +23,15 @@ namespace Musify.Native.VisualTests.Pages.Library
                 var view = new MainView(fixture.Composition);
                 var window = new Window { Width = width, Height = 700, Content = view };
                 window.Show();
-                Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Search.Genres.Count > 0);
+                Wait(window, () => !fixture.ViewModel.IsBusy);
 
                 Control navigation = width > 1024
                     ? view.FindControl<SideBar>("DesktopNavigation")!
                     : view.FindControl<BottomNavigation>("NavigationBar")!;
-                var exploreButton = navigation.GetVisualDescendants().OfType<Button>()
+                var homeButton = navigation.GetVisualDescendants().OfType<Button>()
                     .First(button => (button.Tag as Musify.Native.Core.Services.Navigation.NativeRoute?)
-                        == Musify.Native.Core.Services.Navigation.NativeRoute.Explore);
-                Check(exploreButton.Cursor?.ToString() == "Hand", "Enabled navigation uses the hand cursor");
-                Click(window, exploreButton);
-
-                var explorePage = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-                var genre = explorePage.GetVisualDescendants().OfType<Button>()
-                    .First(button => button.Tag as string == "Pop");
-                Click(window, genre);
-                Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is SearchPage
-                                  && !fixture.ViewModel.IsBusy);
-                Check(fixture.ViewModel.Search.SelectedGenre == "Pop", "Clicking a genre opens filtered song search");
+                        == Musify.Native.Core.Services.Navigation.NativeRoute.Home);
+                Check(homeButton.Cursor?.ToString() == "Hand", "Enabled navigation uses the hand cursor");
 
                 fixture.PrepareSearch();
                 var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
@@ -109,22 +99,10 @@ namespace Musify.Native.VisualTests.Pages.Library
                       && profilePage.Profile.ProfileUser?.Id == selectedUser.Id,
                     "Clicking a user result opens that user's profile");
 
-                var homeButton = navigation.GetVisualDescendants().OfType<Button>()
-                    .First(button => (button.Tag as Musify.Native.Core.Services.Navigation.NativeRoute?)
-                        == Musify.Native.Core.Services.Navigation.NativeRoute.Home);
                 Click(window, homeButton);
                 Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is HomePage);
                 Check(view.FindControl<ContentControl>("PageHost")!.Content is HomePage,
                     "Home navigation returns from a user profile");
-
-                Click(window, exploreButton);
-                var returnedExplore = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-                Check(fixture.ViewModel.Search.Tracks.Count > 0,
-                    "Explore return is exercised with previous search results still loaded");
-                VisualHarness.Capture(window, directory, $"explore-after-search-{width}");
-                Check(!returnedExplore.GetVisualDescendants().OfType<Button>()
-                          .Any(button => button.DataContext is Musify.Native.Core.ViewModels.TrackViewModel),
-                    "Explore contains genre navigation and does not leak the previous search's song rows");
 
                 var disabled = new Button { IsEnabled = false };
                 window.Content = new Border { Child = disabled };
@@ -136,7 +114,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             }
 
             Console.WriteLine(
-                "PASS: Explore genre pointer, search typing and scrolling, user profile navigation, and button cursors.");
+                "PASS: Search typing and scrolling, user profile navigation, and button cursors.");
         }
 
         static void Click(Window window, Control control)

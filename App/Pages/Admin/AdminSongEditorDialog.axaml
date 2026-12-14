@@ -9,17 +9,36 @@
     <components:EditDialog Title="{x:Static uitext:UiText.EditSong}" CloseCommand="{Binding CloseEditorCommand}">
         <components:EditDialog.Fields>
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
-                <TextBlock Classes="page-subtitle" Text="{Binding Editor.OwnerLine}" />
                 <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Song.Cover}" CoverKind="Song" />
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
                 </StackPanel>
-                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.ContributorTags}"
-                                     RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
-                                     AddLabel="{x:Static uitext:UiText.AddContributor}"
-                                     AddUnavailableReason="{x:Static uitext:UiText.AddingContributorsIsNotAvailable}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Author}" Classes="edit-field-label" />
+                    <components:SearchableDropdown x:Name="AuthorPicker" Classes="edit-owner"
+                                                   Label="{x:Static uitext:UiText.Author}"
+                                                   Options="{Binding Editor.Author.Options}"
+                                                   DisplayText="{Binding Editor.Author.DisplayText}"
+                                                   SearchText="{Binding Editor.Author.SearchText, Mode=TwoWay}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.AdminSearchUsers}"
+                                                   SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                   ChooseCommand="{Binding Editor.Author.ChooseCommand}" />
+                </StackPanel>
+                <pages:AdminTagField Label="{x:Static uitext:UiText.CoAuthors}" Tags="{Binding Editor.Contributors.Tags}"
+                                     RemoveCommand="{Binding Editor.Contributors.RemoveCommand}">
+                    <pages:AdminTagField.AddControl>
+                        <components:SearchableDropdown x:Name="ContributorPicker" Classes="inline-add"
+                                                       DisplayText="{x:Static uitext:UiText.AddCoAuthor}"
+                                                       Options="{Binding Editor.Contributors.Options}"
+                                                       SearchText="{Binding Editor.Contributors.SearchText, Mode=TwoWay}"
+                                                       SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
+                                                       SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                       MenuMinWidth="240"
+                                                       ChooseCommand="{Binding Editor.Contributors.ChooseCommand}" />
+                    </pages:AdminTagField.AddControl>
+                </pages:AdminTagField>
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                     <Border Classes="edit-genre-surface">
@@ -31,7 +50,7 @@
                     <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsExplicit, Mode=TwoWay}" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
                     <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Text="{x:Static uitext:UiText.ExplicitContent}" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.ExplicitContent}" />
                         <TextBlock Text="{x:Static uitext:UiText.MarkTheSongWhenExplicit}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>

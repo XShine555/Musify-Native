@@ -53,21 +53,21 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 Check(!firstRow.GetVisualDescendants().OfType<TextBox>().Any(), "Upload review rows are read-only");
                 page.Batch!.Drafts[0].Tags = manyGenres;
                 VisualHarness.Pump(window);
-                var genrePills = firstRow.GetVisualDescendants().OfType<ItemsControl>()
-                    .Single(control => control.Classes.Contains("draft-genres"));
+                var genres = firstRow.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(text => text.Classes.Contains("draft-genres"));
 
                 var review = page.FindControl<ScrollViewer>("ReviewScroll")!;
                 Check(review.Extent.Height > review.Viewport.Height, "Stress upload list exceeds its viewport");
-                var genreBounds = genrePills.TranslatePoint(default, window)!.Value;
-                var genreBottom = genreBounds.Y + genrePills.Bounds.Height;
-                var genreRight = genreBounds.X + genrePills.Bounds.Width;
+                var genreBounds = genres.TranslatePoint(default, window)!.Value;
+                var genreBottom = genreBounds.Y + genres.Bounds.Height;
+                var genreRight = genreBounds.X + genres.Bounds.Width;
                 var rowBounds = firstRow.TranslatePoint(default, window)!.Value;
                 var status = firstRow.GetVisualDescendants().OfType<Border>()
                     .Single(border => border.Classes.Contains("draft-status"));
                 var statusBounds = status.TranslatePoint(default, window)!.Value;
                 Check(genreBottom <= rowBounds.Y + firstRow.Bounds.Height + 1 &&
                       genreRight <= statusBounds.X + 1,
-                    "Expanded genre pills fit within the row without overlapping status");
+                    "A long genre list fits within the row without overlapping status");
 
                 var originalOffset = review.Offset.Y;
                 var wheelPoint = review.TranslatePoint(
@@ -98,8 +98,10 @@ namespace Musify.Native.VisualTests.Pages.Editors
                     "The final upload draft can be brought into the review viewport");
                 var finalAction = lastRow.GetVisualDescendants().OfType<Button>()
                     .Single(button => button.Classes.Contains("draft-remove"));
-                Check(finalAction.IsEffectivelyVisible && finalAction.Bounds.Width > 0,
-                    "The remove action keeps its place in the final row");
+                Check(width <= 1024
+                        ? !finalAction.IsEffectivelyVisible
+                        : finalAction.IsEffectivelyVisible && finalAction.Bounds.Width > 0,
+                    "The final row keeps its remove action on desktop only");
                 Click(window, lastRow);
                 Check(page.IsEditorOpen, "Clicking the row opens the final draft editor");
 
@@ -122,7 +124,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                         draftCount = page.Batch.Drafts.Count,
                         genreCount = manyGenres.Length,
                         rowHeight = firstRow.Bounds.Height,
-                        genreHeight = genrePills.Bounds.Height,
+                        genreHeight = genres.Bounds.Height,
                         reviewViewport = review.Viewport.Height,
                         reviewExtent = review.Extent.Height,
                         finalActionVisible = finalAction.IsEffectivelyVisible

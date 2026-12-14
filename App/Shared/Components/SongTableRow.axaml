@@ -21,7 +21,7 @@
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="ArtistText" Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ArtistText" Text="{Binding ArtistName}" FontSize="12" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
         </Button>

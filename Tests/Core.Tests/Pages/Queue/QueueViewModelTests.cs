@@ -53,11 +53,13 @@ namespace Musify.Native.Core.Tests.Pages.Queue
 
             Assert.Equal(new[] { host.ViewModel.ExploreTracks[1] }, queue.Upcoming.ToArray());
             Assert.True(queue.HasUpcoming);
+            Assert.Equal("1 song up next", queue.UpcomingSummary);
 
             await host.ViewModel.Playback.PlayNextAsync();
 
             Assert.Empty(queue.Upcoming);
             Assert.False(queue.HasUpcoming);
+            Assert.Equal("0 songs up next", queue.UpcomingSummary);
         }
 
         [Fact]

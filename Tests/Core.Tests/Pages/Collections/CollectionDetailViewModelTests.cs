@@ -351,8 +351,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
             await host.InitializeAsync();
             await host.ViewModel.Library.OpenCollectionAsync(host.ViewModel.Library.Playlists[0], TestContext.Current.CancellationToken);
-            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.ExploreTracks,
-                new AsyncRelayCommand(() => Task.CompletedTask));
+            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.ExploreTracks);
             detail.Activate();
             return new OpenDetail(host, detail);
         }

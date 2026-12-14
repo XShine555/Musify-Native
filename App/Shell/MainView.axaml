@@ -37,7 +37,7 @@
     </UserControl.Styles>
     <Grid x:Name="RootGrid"
           Background="{DynamicResource Musify.Brush.Background.Base}"
-          ColumnDefinitions="272,*"
+          ColumnDefinitions="Auto,*"
           RowDefinitions="94,*,8,112,8">
         <components:SideBar x:Name="DesktopNavigation" Grid.Row="1" Grid.RowSpan="4" />
         <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />

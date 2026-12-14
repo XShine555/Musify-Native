@@ -110,8 +110,15 @@ namespace Musify.Native.Shell
             _musicContextMenu = new MusicContextMenuController(this, _viewModel, _dialogService);
 
             DesktopNavigation.PageRequested += RequestNavigation;
+            var layoutPreferences = composition.LayoutPreferences;
+            if (layoutPreferences != null)
+            {
+                DesktopNavigation.RestoreCollapsedState(layoutPreferences.IsSidebarCollapsed);
+                DesktopNavigation.CollapsedChanged += layoutPreferences.SaveSidebarCollapsed;
+            }
+
             NavigationBar.PageRequested += RequestNavigation;
-            NavigationBar.SetAdministrator(_viewModel.IsAdministrator);
+            NavigationBar.SetAccount(_viewModel.IsSignedIn, _viewModel.IsAdministrator);
             TopBar.RouteRequested += RequestNavigation;
             TopBar.SearchRequested += OnTopBarSearchRequested;
             PlayerBar.QueueRequested += ToggleQueue;
@@ -287,7 +294,8 @@ namespace Musify.Native.Shell
                     || (PageHost.Content is UploadPage uploadPage && uploadPage.HasFiles));
             var queueOpen = isDesktop && _isQueueOpen && hasPlayer && _viewModel.IsSignedIn && !isFullScreenQueue;
 
-            RootGrid.ColumnDefinitions[0].Width = isDesktop ? new GridLength(272) : new GridLength(0);
+            // The column follows the sidebar, which animates its own width while it collapses.
+            RootGrid.ColumnDefinitions[0].Width = isDesktop ? GridLength.Auto : new GridLength(0);
             RootGrid.RowDefinitions[0].Height = new GridLength(isDesktop ? 94 : 72);
             RootGrid.RowDefinitions[2].Height = isDesktop
                 ? new GridLength(hasPlayer ? 8 : 0)
@@ -327,12 +335,13 @@ namespace Musify.Native.Shell
             if (eventArgs.PropertyName == nameof(PlayerViewModel.HasCurrentTrack)
                 || eventArgs.PropertyName == nameof(MusifyViewModel.IsSignedIn))
             {
+                NavigationBar.SetAccount(_viewModel.IsSignedIn, _viewModel.IsAdministrator);
                 UpdateLayoutMode();
             }
 
             if (eventArgs.PropertyName == nameof(MusifyViewModel.IsAdministrator))
             {
-                NavigationBar.SetAdministrator(_viewModel.IsAdministrator);
+                NavigationBar.SetAccount(_viewModel.IsSignedIn, _viewModel.IsAdministrator);
                 if (!_viewModel.IsAdministrator && _navigation.CurrentRoute.IsAdministration())
                     _navigation.Navigate(NativeRoute.Home, recordHistory: false);
             }

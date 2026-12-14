@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 
@@ -52,6 +53,10 @@ namespace Musify.Native.Core.ViewModels
         public string ArtistName => string.IsNullOrWhiteSpace(Track.Artist) ? "Unknown artist" : Track.Artist;
 
         public string AlbumTitle => string.Empty;
+
+        public string CoauthorsText => Track.CoAuthors.Count > 0
+            ? string.Join(", ", Track.CoAuthors.Select(coauthor => coauthor.Name))
+            : UiText.NoCoauthors;
 
         public string AudioStatusText => Track.AudioStatus switch
         {

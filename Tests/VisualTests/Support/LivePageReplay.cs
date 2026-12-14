@@ -57,7 +57,7 @@ namespace Musify.Native.VisualTests.Support
                 Check(model);
                 Console.WriteLine($"Live payload replay: {model.Library.MyTracks.Count} managed tracks, {model.Library.FavoriteTracks.Count} favorites, {model.Library.Playlists.Count} playlists, {model.Library.Albums.Count} albums.");
 
-                foreach (var destination in new[] { "Home", "Explore", "Music", "Library", "Favorites", "Albums" })
+                foreach (var destination in new[] { "Home", "Music", "Library", "Favorites", "Albums" })
                 {
                     VisualHarness.Navigate(view, width, destination);
                     Wait(window, model);

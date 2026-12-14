@@ -15,13 +15,14 @@
             <Setter Property="ColumnSpacing" Value="8" />
         </Style>
         <Style Selector="Border.admin-metric">
-            <Setter Property="MinHeight" Value="140" />
+            <!-- The web min-height (140 and 82) excludes the padding, so the cards add it here. -->
+            <Setter Property="MinHeight" Value="188" />
             <Setter Property="Padding" Value="24" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         </Style>
         <Style Selector="Border.admin-metric.viewport-compact">
-            <Setter Property="MinHeight" Value="82" />
+            <Setter Property="MinHeight" Value="106" />
             <Setter Property="Padding" Value="12" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
         </Style>
@@ -142,6 +143,32 @@
             </StackPanel>
 
             <StackPanel Spacing="16" IsVisible="{Binding IsReady}">
+                <StackPanel Classes="admin-section">
+                    <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                               Text="{x:Static uitext:UiText.StorageUsage}" />
+                    <StackPanel Spacing="16" DataContext="{Binding Storage}" x:DataType="admin:AdminStorageSummary">
+                        <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
+                            <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
+                                <Panel>
+                                    <TextBlock Classes="admin-capacity-label wide-only" behaviors:ViewPortClasses.IsTracked="True">
+                                        <Run Text="{Binding UsedOfCapacityText}" /><Run Text="{Binding FreeText}" />
+                                    </TextBlock>
+                                    <TextBlock Classes="admin-capacity-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                                               Text="{Binding UsedOfCapacityText}" />
+                                </Panel>
+                                <Border x:Name="CapacityBar" Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True"
+                                        AutomationProperties.Name="{Binding UsedOfCapacityText}">
+                                    <Grid x:Name="CapacitySegments" />
+                                </Border>
+                                <Grid x:Name="CompactLegend" Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12"
+                                      behaviors:ViewPortClasses.IsTracked="True" />
+                            </StackPanel>
+                        </Border>
+                        <Grid x:Name="StorageCards" Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16"
+                              behaviors:ViewPortClasses.IsTracked="True" />
+                    </StackPanel>
+                </StackPanel>
+
                 <Grid x:Name="Totals" Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewPortClasses.IsTracked="True"
                       AutomationProperties.Name="{x:Static uitext:UiText.CatalogTotals}">
                     <Border Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
@@ -180,32 +207,6 @@
                     <pages:AdminActivityTable Entries="{Binding RecentActivity}" ShowReason="False" />
                     <TextBlock Classes="admin-empty" IsVisible="{Binding HasNoActivity}"
                                Text="{x:Static uitext:UiText.NoCatalogChangesYet}" />
-                </StackPanel>
-
-                <StackPanel Classes="admin-section">
-                    <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
-                               Text="{x:Static uitext:UiText.StorageUsage}" />
-                    <StackPanel Spacing="16" DataContext="{Binding Storage}" x:DataType="admin:AdminStorageSummary">
-                        <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
-                            <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
-                                <Panel>
-                                    <TextBlock Classes="admin-capacity-label wide-only" behaviors:ViewPortClasses.IsTracked="True">
-                                        <Run Text="{Binding UsedOfCapacityText}" /><Run Text="{Binding FreeText}" />
-                                    </TextBlock>
-                                    <TextBlock Classes="admin-capacity-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
-                                               Text="{Binding UsedOfCapacityText}" />
-                                </Panel>
-                                <Border x:Name="CapacityBar" Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True"
-                                        AutomationProperties.Name="{Binding UsedOfCapacityText}">
-                                    <Grid x:Name="CapacitySegments" ColumnSpacing="2" />
-                                </Border>
-                                <Grid x:Name="CompactLegend" Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12"
-                                      behaviors:ViewPortClasses.IsTracked="True" />
-                            </StackPanel>
-                        </Border>
-                        <Grid x:Name="StorageCards" Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16"
-                              behaviors:ViewPortClasses.IsTracked="True" />
-                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </StackPanel>

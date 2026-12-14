@@ -17,9 +17,11 @@ namespace Musify.Native.Shared.Components
             Loaded += (_, _) => SetActivePage(_activePage);
         }
 
-        // An administrator's "More" opens the administration overview, as in the web.
-        public void SetAdministrator(bool isAdministrator) =>
-            ProfileNavigation.Tag = isAdministrator ? NativeRoute.AdminOverview : NativeRoute.Account;
+        public void SetAccount(bool isSignedIn, bool isAdministrator)
+        {
+            LibraryNavigation.IsVisible = isSignedIn;
+            MoreNavigation.IsVisible = isSignedIn && isAdministrator;
+        }
 
         public void SetActivePage(NativeRoute page)
         {
@@ -30,14 +32,13 @@ namespace Musify.Native.Shared.Components
             AdminSongsNavigation.Classes.Set("active", page == NativeRoute.AdminSongs);
             AdminPlaylistsNavigation.Classes.Set("active", page == NativeRoute.AdminPlaylists);
             HomeNavigation.Classes.Set("active", page == NativeRoute.Home);
-            ExploreNavigation.Classes.Set("active", page == NativeRoute.Explore || page == NativeRoute.Search);
             LibraryNavigation.Classes.Set(
                 "active",
                 page == NativeRoute.Library
                     || page == NativeRoute.Favorites
                     || page == NativeRoute.Music
-                    || page == NativeRoute.Collection);
-            ProfileNavigation.Classes.Set("active", page == NativeRoute.Account || page == NativeRoute.UserProfile);
+                    || page == NativeRoute.Collection
+                    || page == NativeRoute.PlaylistEditor);
         }
 
         void OnNavigationClicked(object? sender, RoutedEventArgs eventArgs)

@@ -15,7 +15,6 @@ using Musify.Native.Pages.Admin;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
-using Musify.Native.Pages.Explore;
 using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Library;
@@ -161,7 +160,6 @@ namespace Musify.Native.Shell
             Control page = pageRoute switch
             {
                 NativeRoute.Search => new SearchPage(),
-                NativeRoute.Explore => new ExplorePage(),
                 NativeRoute.Albums => new AlbumsPage(),
                 NativeRoute.Library => new LibraryPage(),
                 NativeRoute.Favorites => new FavoritesPage(),
@@ -186,8 +184,7 @@ namespace Musify.Native.Shell
                 UserProfilePage => new UserProfilePageViewModel(_viewModel.Profile),
                 CollectionDetailPage => new CollectionDetailViewModel(
                     _viewModel.Library,
-                    _viewModel.ExploreTracks,
-                    _viewModel.ExploreCommand),
+                    _viewModel.ExploreTracks),
                 HomePage => _viewModel.Home,
                 UploadPage => new UploadViewModel(_viewModel.Library),
                 LibraryPage => _viewModel.Library,
@@ -236,17 +233,6 @@ namespace Musify.Native.Shell
             if (page is QueuePanel queuePage)
             {
                 queuePage.CloseRequested += CloseQueuePage;
-            }
-
-            if (page is ExplorePage explorePage)
-            {
-                explorePage.GenreSelected += genre =>
-                {
-                    _viewModel.Search.SelectedGenre = genre;
-                    _viewModel.SearchText = string.Empty;
-                    _navigation.Navigate(NativeRoute.Search, recordHistory: true);
-                    _viewModel.Search.SearchCommand.Execute(null);
-                };
             }
 
             if (page is LibraryPage libraryPage)

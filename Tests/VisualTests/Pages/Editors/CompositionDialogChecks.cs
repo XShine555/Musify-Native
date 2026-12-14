@@ -7,7 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Pages.Explore;
+using Musify.Native.Pages.Albums;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Pages.Editors
@@ -55,7 +55,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
             Check(!cancelledByToken.CompleteSynchronously(), "Cancellation resolves an active confirmation as false");
 
-            fixture.Composition.NavigationService.Navigate(NativeRoute.Explore, recordHistory: true);
+            fixture.Composition.NavigationService.Navigate(NativeRoute.Albums, recordHistory: true);
             fixture.Composition.NavigationService.Navigate(NativeRoute.Queue, recordHistory: true);
             VisualHarness.Pump(window);
             var fullscreenQueue = view.FindControl<QueuePanel>("FullscreenQueue")!;
@@ -63,8 +63,8 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 .Single(button => AutomationProperties.GetName(button) == "Back to previous page");
             back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.Pump(window);
-            Check(fixture.Composition.NavigationService.CurrentRoute == NativeRoute.Explore &&
-                  view.FindControl<ContentControl>("PageHost")!.Content is ExplorePage && !fullscreenQueue.IsVisible,
+            Check(fixture.Composition.NavigationService.CurrentRoute == NativeRoute.Albums &&
+                  view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage && !fullscreenQueue.IsVisible,
                 "Closing the compact queue restores the previous typed route");
 
             var disposedRequest = view.DialogService.ConfirmAsync(

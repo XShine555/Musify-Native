@@ -40,6 +40,10 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<ICommand?> ChooseCommandProperty =
             AvaloniaProperty.Register<SearchableDropdown, ICommand?>(nameof(ChooseCommand));
 
+        // A trigger narrower than its options, such as an inline "add" link, still opens a readable menu.
+        public static readonly StyledProperty<double> MenuMinWidthProperty =
+            AvaloniaProperty.Register<SearchableDropdown, double>(nameof(MenuMinWidth));
+
         readonly Flyout _menu;
 
         public SearchableDropdown()
@@ -99,6 +103,12 @@ namespace Musify.Native.Shared.Components
             set => SetValue(IsMultiSelectProperty, value);
         }
 
+        public double MenuMinWidth
+        {
+            get => GetValue(MenuMinWidthProperty);
+            set => SetValue(MenuMinWidthProperty, value);
+        }
+
         public ICommand? ChooseCommand
         {
             get => GetValue(ChooseCommandProperty);
@@ -120,7 +130,7 @@ namespace Musify.Native.Shared.Components
         // The menu takes the trigger width, as the WebApp menu does.
         void OnMenuOpening()
         {
-            MenuContent.Width = Trigger.Bounds.Width;
+            MenuContent.Width = Math.Max(Trigger.Bounds.Width, MenuMinWidth);
             Trigger.Classes.Set("open", true);
         }
 

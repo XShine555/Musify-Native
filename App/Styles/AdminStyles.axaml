@@ -1,7 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components"
-        xmlns:behaviors="using:Musify.Native.Shared.Behaviors">
+        xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+        xmlns:pages="using:Musify.Native.Pages.Admin">
     <!-- Administration pages mirror the WebApp admin components and its shared data-table tokens. -->
     <Style Selector="StackPanel.admin-page">
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
@@ -58,11 +59,13 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
     <Style Selector="TextBlock.admin-cell.primary">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style Selector="Grid.admin-header">
         <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
     <Style Selector="Border.admin-row">
         <Setter Property="Height" Value="72" />
@@ -174,6 +177,12 @@
     <Style Selector="Button.admin-row-action:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <Style Selector="Button.admin-row-action components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+    </Style>
+    <Style Selector="Button.admin-row-action.delete components|MusifyIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+    </Style>
     <Style Selector="Button.admin-row-action.delete">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
     </Style>
@@ -220,9 +229,12 @@
     <Style Selector="components|SearchableDropdown.edit-owner TextBlock.searchable-dropdown-value">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
-    <!-- On compact screens every filter takes a full row. -->
+    <!-- On compact screens the search takes a full row and the filters share the next one. -->
     <Style Selector="WrapPanel.admin-filters.viewport-compact > :is(Control)">
         <Setter Property="Width" Value="{Binding $parent[WrapPanel].Bounds.Width}" />
+    </Style>
+    <Style Selector="WrapPanel.admin-filters.viewport-compact > components|SearchableDropdown.admin-filter">
+        <Setter Property="Width" Value="{Binding $parent[WrapPanel].Bounds.Width, Converter={x:Static pages:AdminFilterWidthConverter.Instance}}" />
     </Style>
     <!-- The design system's Modal/Error: a centered card with an error mark, used for deletion and failures. -->
     <Style Selector="Grid.admin-alert-scrim">

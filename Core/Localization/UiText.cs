@@ -70,8 +70,6 @@ namespace Musify.Native.Core.Localization
 
         public const string BackToProfile = "Back to profile";
 
-        public const string BrowseSongs = "Browse songs";
-
         public const string Cancel = "Cancel";
 
         public const string CerrarSesion = "Cerrar sesi\u00F3n";
@@ -120,6 +118,10 @@ namespace Musify.Native.Core.Localization
 
         public const string Dash = "\u2013";
 
+        public const string NoCoauthors = "-";
+
+        public const string NoGenres = "-";
+
         public const string DeletePlaylist = "Delete playlist";
 
         public const string DeleteSong = "Delete song";
@@ -158,10 +160,6 @@ namespace Musify.Native.Core.Localization
         public const string FilterByGenre = "Filter by genre";
         public const string FilterByProcessingStatus = "Filter by processing status";
 
-        public const string Explore = "Explore";
-
-        public const string ExploreMusic = "Explore music";
-
         public const string Favorites = "Favorites";
 
         public const string FileDetails = "File details";
@@ -179,6 +177,8 @@ namespace Musify.Native.Core.Localization
         public const string JPGOrPNGUpTo10 = "JPG or PNG - Up to 10 MB";
 
         public const string JPGPNG10MB = "JPG/PNG \u00B7 10 MB";
+
+        public const string JPGPNG10MBMax = "JPG/PNG \u00B7 10 MB max";
 
         public const string LikeCurrentTrack = "Like current track";
 
@@ -280,6 +280,14 @@ namespace Musify.Native.Core.Localization
 
         public const string Playlists = "Playlists";
 
+        public const string YourSongs = "Your songs";
+
+        public const string BackToApp = "Back to app";
+
+        public const string CollapseSidebar = "Collapse sidebar";
+
+        public const string ExpandSidebar = "Expand sidebar";
+
         public const string PlusAdd = "+ Add";
 
         public const string PreviousTrack = "Previous track";
@@ -328,21 +336,21 @@ namespace Musify.Native.Core.Localization
 
         public const string SaveTheSongsYouLoveAnd = "Save the songs you love and they\u2019ll show up here.";
 
-        public const string SearchAvailableSongs = "Search available songs…";
+        public const string SearchAvailableSongs = "Search available songs";
 
-        public const string SearchByName = "Search by name…";
+        public const string SearchByName = "Search by name";
 
-        public const string SearchLikedSongs = "Search liked songs…";
+        public const string SearchLikedSongs = "Search liked songs";
 
-        public const string SearchSongs = "Search songs…";
+        public const string SearchSongs = "Search songs";
 
-        public const string SearchThisMix = "Search this mix…";
+        public const string SearchThisMix = "Search this mix";
 
-        public const string SearchThisPlaylist = "Search this playlist…";
+        public const string SearchThisPlaylist = "Search this playlist";
 
-        public const string SearchYourLikedSongs = "Search your liked songs…";
+        public const string SearchYourLikedSongs = "Search your liked songs";
 
-        public const string SearchYourSongs = "Search your songs…";
+        public const string SearchYourSongs = "Search your songs";
 
         public const string SeeAll = "See all";
 
@@ -378,8 +386,6 @@ namespace Musify.Native.Core.Localization
 
         public const string SongsToKeepYouCompanyFromSingleLine =
             "Songs to keep you company from your first coffee to the city's last light.";
-
-        public const string SongsUpNext = "Songs up next";
 
         public const string SpecifyWhetherTheSongContainsExplicit = "Specify whether the song contains explicit language or content.";
 
@@ -452,7 +458,7 @@ namespace Musify.Native.Core.Localization
         public const string LeavePlaylist = "Leave playlist";
         public const string CoAuthors = "Coauthors";
         public const string CoAuthorsHint = "Invited users become coauthors after they accept.";
-        public const string CoAuthorsSearchPlaceholder = "Search users to invite…";
+        public const string CoAuthorsSearchPlaceholder = "Search users to invite";
         public const string SearchingUsers = "Searching…";
         public const string NoUsersFound = "No users found.";
         public const string CoAuthorsLoadError = "Coauthors could not be loaded. ";
@@ -465,7 +471,7 @@ namespace Musify.Native.Core.Localization
 
         public const string WebPlayer = "Web player";
 
-        public const string WhatDoYouWantToListen = "What do you want to listen to…";
+        public const string WhatDoYouWantToListen = "What do you want to listen to";
 
         public const string YouCanEditTheseDetailsLater = "You can edit these details later.";
 
@@ -509,6 +515,10 @@ namespace Musify.Native.Core.Localization
 
         public const string AddGenre = "Add genre";
 
+        public const string AddGenres = "Add genres";
+
+        public const string Pending = "Pending";
+
         public const string ChooseSongs = "Choose songs";
 
         public const string AudioFiles = "Audio files";
@@ -526,8 +536,6 @@ namespace Musify.Native.Core.Localization
         public const string ChooseReadableCoverSmallerThanTenMegabytes = "Choose a cover smaller than 10 MB with readable content.";
 
         public const string ChooseSupportedFileWithReadableContent = "Choose a supported file with readable content.";
-
-        public const string ExploreSubtitle = "Explore new sounds and find your next favorite song.";
 
         public const string Loading = "Loading…";
 
@@ -558,8 +566,6 @@ namespace Musify.Native.Core.Localization
         public const string UploadCompactEmptySubtitle = "Add audio files to get started.";
 
         public const string UploadCompactEmptyDescription = "Add files to start your upload.";
-
-        public const string ExplorePageSubtitle = "Discover songs to match your mood.";
 
         public const string LibraryPageSubtitle = "All your playlists in one place.";
 
@@ -634,15 +640,15 @@ namespace Musify.Native.Core.Localization
 
         public const string TryAgain = "Try again";
 
-        public const string AdminSearchSongs = "Search songs…";
+        public const string AdminSearchSongs = "Search songs";
 
-        public const string AdminSearchUsers = "Search users…";
+        public const string AdminSearchUsers = "Search users";
 
-        public const string AdminSearchPlaylists = "Search playlists…";
+        public const string AdminSearchPlaylists = "Search playlists";
 
-        public const string AdminSearchAlbums = "Search albums…";
+        public const string AdminSearchAlbums = "Search albums";
 
-        public const string AdminSearchActivity = "Search activity…";
+        public const string AdminSearchActivity = "Search activity";
 
         public const string FilterByOwner = "Filter by owner";
 
@@ -654,7 +660,7 @@ namespace Musify.Native.Core.Localization
 
         public const string SearchGenres = "Search genres";
 
-        public const string SearchGenresPlaceholder = "Search genres…";
+        public const string SearchGenresPlaceholder = "Search genres";
 
         public const string NoGenresMatchThisSearch = "No genres match this search";
 
@@ -736,11 +742,11 @@ namespace Musify.Native.Core.Localization
 
         public const string RemoveTagFormat = "Remove {0}";
 
-        public const string CoAuthorsLabel = "Co-authors";
+        public const string AddCoAuthor = "Add coauthors";
 
-        public const string AddCoAuthor = "Add co-author";
+        public const string RestoreContributorFormat = "Restore {0}";
 
-        public const string AddingContributorsIsNotAvailable = "Adding contributors is not available to administrators.";
+        public const string OnlyTheOwnerCanInvite = "Only the song owner can invite contributors.";
 
         public const string AddingCoAuthorsIsNotAvailable = "Adding co-authors is not available to administrators.";
 
@@ -772,9 +778,13 @@ namespace Musify.Native.Core.Localization
 
         public const string NoSongsToAdd = "No songs to add";
 
-        public const string SearchSongsToAdd = "Search songs to add…";
+        public const string SearchSongsToAdd = "Search songs to add";
 
-        public const string OriginalUploaderFormat = "Original uploader, {0}";
+        public const string SearchSongsInCollectionFormat = "Search songs in this {0}";
+
+        public const string NoSongsMatchThisSearch = "No songs match this search.";
+
+        public const string Author = "Author";
 
         public const string EditAlbum = "Edit album";
 
@@ -787,10 +797,6 @@ namespace Musify.Native.Core.Localization
         public const string ExplainWhyPlaylistNeedsUpdate = "Explain why this playlist needs to be updated…";
 
         public const string ExplainWhyAlbumNeedsUpdate = "Explain why this album needs to be updated…";
-
-        public const string ArtistContributors = "Artist / Contributors";
-
-        public const string AddContributor = "Add contributor";
 
         public const string MarkTheSongWhenExplicit = "Mark the song when it contains explicit language or content.";
 

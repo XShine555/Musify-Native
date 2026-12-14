@@ -59,7 +59,10 @@
     <Style Selector="TextBox.edit-text-field">
         <Setter Property="Height" Value="{StaticResource Musify.Size.EditDialog.Field}" />
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.InlineHorizontal}" />
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.TextFieldPadding}" />
+    </Style>
+    <Style Selector="TextBox.edit-text-field[AcceptsReturn=True]">
+        <Setter Property="Padding" Value="{StaticResource Musify.Thickness.TextAreaPadding}" />
     </Style>
     <Style Selector="Button.edit-cover">
         <Setter Property="Width" Value="{StaticResource Musify.Size.EditDialog.Cover}" />

@@ -12,11 +12,11 @@
                             AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
                         <Border CornerRadius="{StaticResource Musify.Radius.Medium}" ClipToBounds="True">
                             <Grid>
-                                <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}"
+                                <TextBlock Text="{x:Static uitext:UiText.AddCover}" Classes="page-subtitle"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <components:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" ShowsPlaceholder="False"
                                                          IsVisible="{Binding !Editor.Track.ShowCoverPlaceholder}" />
                                 <Image x:Name="CoverPreview" Stretch="UniformToFill" />
-                                <TextBlock Text="{x:Static uitext:UiText.AddCover}" IsVisible="{Binding Editor.Track.ShowCoverPlaceholder}"
-                                           Classes="page-subtitle" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
                     </Button>
@@ -36,13 +36,13 @@
                                                 SelectionChanged="OnGenresChanged" />
                     </Border>
                 </StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{x:Static uitext:UiText.ExplicitContent}" FontSize="15" FontWeight="Medium" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.Track.IsExplicit, Mode=OneWay}"
+                                  IsEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.ExplicitContent}" />
                         <TextBlock Text="{x:Static uitext:UiText.ExplicitContentReadOnly}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>
-                    <ToggleButton Grid.Column="1" Classes="musify-switch" IsChecked="{Binding Editor.Track.IsExplicit, Mode=OneWay}"
-                                  IsEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
                 </Grid>
                 <TextBlock x:Name="SongValidationMessage" Text="{Binding Editor.Track.ValidationMessage}"
                            IsVisible="{Binding Editor.Track.HasValidationMessage}" TextWrapping="Wrap"

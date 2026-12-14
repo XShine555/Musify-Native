@@ -110,7 +110,7 @@
                     Classes.no-albums="{Binding !Albums.HasAlbums}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
-                    Padding="24">
+                    Padding="{StaticResource Musify.Thickness.EmptyStateCompact}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoAlbumsYet}"
                                        Description="{x:Static uitext:UiText.CreateAnAlbumForYourMusic}"

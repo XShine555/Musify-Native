@@ -23,7 +23,7 @@
                                                    ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
                 </StackPanel>
                 <!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
-                <pages:AdminTagField Label="{x:Static uitext:UiText.CoAuthorsLabel}" Tags="{Binding Editor.CoAuthorTags}"
+                <pages:AdminTagField Label="{x:Static uitext:UiText.CoAuthors}" Tags="{Binding Editor.CoAuthorTags}"
                                      IsVisible="{Binding Editor.HasCoAuthors, FallbackValue=False}"
                                      RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
                                      AddLabel="{x:Static uitext:UiText.AddCoAuthor}"
@@ -43,7 +43,7 @@
                     <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsPublic, Mode=TwoWay}" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
                     <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.PublicPlaylist}" />
                         <TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>

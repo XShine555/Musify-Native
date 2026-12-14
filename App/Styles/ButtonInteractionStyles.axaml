@@ -39,10 +39,6 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
-    <Style Selector="Button.sidebar-item.active:pointerover /template/ ContentPresenter, Button.sidebar-item.active:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
-        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
-    </Style>
     <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.music-track, Button.search-category, Button.upload-cover, Button.genre-pill, Button.sidebar-item, Button.table-action">
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>

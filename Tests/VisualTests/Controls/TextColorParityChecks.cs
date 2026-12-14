@@ -10,7 +10,6 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Pages.Explore;
 using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Components;
 
@@ -43,7 +42,7 @@ namespace Musify.Native.VisualTests.Controls
                 .OfType<TextBlock>()
                 .Single(block => block.IsEffectivelyVisible
                     && EffectiveOpacity(block) > 0
-                    && block.Text == "What do you want to listen to…");
+                    && block.Text == "What do you want to listen to");
             samples.Add(new ColorSample(
                 "TopBar search placeholder",
                 placeholder.Text,
@@ -58,17 +57,12 @@ namespace Musify.Native.VisualTests.Controls
                          .Where(control => control.Opacity != 1))
                 Console.WriteLine($"Placeholder opacity: {ancestor.GetType().Name} #{ancestor.Name} = {ancestor.Opacity}");
 
-            PageInteractionChecks.Navigate(window, view, 1360, "Explore");
-            var navigation = view.FindControl<Control>("DesktopNavigation")!;
-            CaptureTextBlocks("Navigation", navigation, samples);
-            var explore = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            CaptureTextBlocks("Explore", explore, samples);
-            CaptureButtons("Explore", explore, samples, predicate: null);
-
             PageInteractionChecks.Navigate(window, view, 1360, "Music");
             var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Wait(window, () => fixture.ViewModel.Library.MyTracks.Count > 0 &&
                                fixture.ViewModel.Music.GenreFilter.Options.Count > 1);
+            var navigation = view.FindControl<Control>("DesktopNavigation")!;
+            CaptureTextBlocks("Navigation", navigation, samples);
             CaptureTextBlocks("Music", music, samples);
             CaptureButtons("Music", music, samples, predicate: null);
             CaptureComboBoxes("Music", music, samples);
@@ -174,19 +168,18 @@ namespace Musify.Native.VisualTests.Controls
 
             Check(Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark,
                 "Text color audit must run with the Dark theme active");
-            CheckSample(samples, "Explore", "Pop", "#B8BDC1", requirePresenter: true);
             CheckSample(
                 samples,
                 "TopBar search placeholder",
-                "What do you want to listen to…",
+                "What do you want to listen to",
                 "#B8BDC1",
                 requirePresenter: false);
             Check(samples.Single(sample => sample.Element == "TopBar search placeholder").EffectiveOpacity == 1,
                 "Topbar search placeholder uses the web's full secondary text opacity");
-            CheckSample(samples, "Navigation", "Home", "#B8BDC1", requirePresenter: false);
-            CheckSample(samples, "Navigation", "Explore", "#6982C9", requirePresenter: false);
+            CheckSample(samples, "Navigation", "Home", "#DEDFD9", requirePresenter: false);
+            CheckSample(samples, "Navigation", "Your songs", "#6982C9", requirePresenter: false);
             CheckSample(samples, "Music", "Midnight City", "#DEDFD9", requirePresenter: false);
-            CheckSample(samples, "Music", "M83", "#B8BDC1", requirePresenter: false);
+            CheckSample(samples, "Music", "-", "#B8BDC1", requirePresenter: false);
             CheckSelectedComboItem(samples, "StatusFilter", "All statuses", "#DEDFD9", "#18181B", "unhovered");
             CheckSelectedComboItem(samples, "StatusFilter", "All statuses", "#DEDFD9", "#18181B", "hovered");
             Check(samples

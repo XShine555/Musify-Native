@@ -146,8 +146,7 @@
                     CornerRadius="16" Height="569" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"
                                        Description="{x:Static uitext:UiText.SaveTheSongsYouLoveAnd}"
-                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.ExploreMusic}"
-                                       ActionCommand="{Binding ExploreCommand}"
+                                       IconKind="SearchOutlined"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
         </StackPanel>
@@ -215,8 +214,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"
                                        Description="{x:Static uitext:UiText.SaveTheSongsYouLoveAnd}"
-                                       IconKind="Heart" ActionLabel="{x:Static uitext:UiText.ExploreMusic}"
-                                       ActionCommand="{Binding ExploreCommand}"
+                                       IconKind="Heart"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
                 </ScrollViewer>
             </Border>

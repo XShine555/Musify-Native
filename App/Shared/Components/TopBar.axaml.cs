@@ -296,6 +296,7 @@ namespace Musify.Native.Shared.Components
                 : isSignedIn ? GetSubtitle() : UiText.SignedOutWelcomeSubtitle;
             SearchSurface.Classes.Set("admin", isAdminPage);
             NotificationButton.Classes.Set("admin", isAdminPage);
+            ActionsPanel.Classes.Set("admin", isAdminPage);
             AdminCompactPanel.Classes.Set("admin", isAdminPage);
         }
 

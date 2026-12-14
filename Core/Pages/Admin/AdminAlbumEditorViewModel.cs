@@ -7,11 +7,16 @@ namespace Musify.Native.Core.Pages.Admin
     // The WebApp album editor. The design has no release year field, so a change keeps the current one.
     public sealed partial class AdminAlbumEditorViewModel : ObservableObject
     {
-        public AdminAlbumEditorViewModel(AdminAlbumRow album, AdminCollectionSongsViewModel songs)
+        public AdminAlbumEditorViewModel(
+            AdminAlbumRow album,
+            AdminUserPickerViewModel author,
+            AdminCollectionSongsViewModel songs)
         {
             Album = album;
+            Author = author;
             Songs = songs;
-            Contributors = [new AdminTag(album.Album.OwnerUserId, album.Owner, IsRemovable: false)];
+            author.Select(new AdminUserOption(album.Album.OwnerUserId, album.Owner));
+            author.SelectionChanged += (_, _) => OnPropertyChanged(nameof(CanSave));
             Title = album.Title;
             Description = album.Album.Description ?? string.Empty;
             songs.PropertyChanged += OnSongsChanged;
@@ -21,7 +26,7 @@ namespace Musify.Native.Core.Pages.Admin
 
         public AdminCollectionSongsViewModel Songs { get; }
 
-        public IReadOnlyList<AdminTag> Contributors { get; }
+        public AdminUserPickerViewModel Author { get; }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanSave))]
@@ -34,7 +39,10 @@ namespace Musify.Native.Core.Pages.Admin
         [NotifyPropertyChangedFor(nameof(CanSave))]
         public partial string Reason { get; set; } = string.Empty;
 
-        public bool CanSave => Title.Trim().Length > 0 && Reason.Trim().Length > 0 && Songs.TrackIds != null;
+        public bool CanSave => Title.Trim().Length > 0
+            && Reason.Trim().Length > 0
+            && Author.SelectedUsers.Count == 1
+            && Songs.TrackIds != null;
 
         public AdminChangeAlbumRequest ToRequest()
         {
@@ -43,7 +51,7 @@ namespace Musify.Native.Core.Pages.Admin
             var description = Description.Trim();
 
             return new AdminChangeAlbumRequest(
-                Album.Album.OwnerUserId,
+                Author.SelectedUsers.Single().UserId,
                 Title.Trim(),
                 description.Length == 0 ? null : description,
                 Album.Album.ReleaseYear,
@@ -51,9 +59,17 @@ namespace Musify.Native.Core.Pages.Admin
                 Reason.Trim());
         }
 
-        public void Open() => Songs.Open();
+        public void Open()
+        {
+            Author.Activate();
+            Songs.Open();
+        }
 
-        public void Close() => Songs.Close();
+        public void Close()
+        {
+            Author.Deactivate();
+            Songs.Close();
+        }
 
         void OnSongsChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {

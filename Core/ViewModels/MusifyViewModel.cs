@@ -169,7 +169,6 @@ namespace Musify.Native.Core.ViewModels
             SignOutCommand = new AsyncRelayCommand(
                 () => SignOutAsync(_background.ApplicationLifetime),
                 () => !IsLoading && _session.IsConfigured);
-            ExploreCommand = new RelayCommand(() => _navigation.Navigate(NativeRoute.Explore, recordHistory: true));
             Home = new HomeViewModel(
                 _api,
                 track => Library.CreateTrackViewModel(track),
@@ -178,8 +177,7 @@ namespace Musify.Native.Core.ViewModels
                 Playback.StartRemotePlaybackAsync,
                 _remoteQueue.IsRemoteSession,
                 _session,
-                SignInCommand,
-                ExploreCommand);
+                SignInCommand);
 
             Library.PlaylistsChanged += OnLibraryPlaylistsChanged;
             OnLibraryPlaylistsChanged();
@@ -278,8 +276,6 @@ namespace Musify.Native.Core.ViewModels
         public AsyncRelayCommand SignInCommand { get; }
 
         public AsyncRelayCommand SignOutCommand { get; }
-
-        public RelayCommand ExploreCommand { get; }
 
         public async Task InitializeAsync(CancellationToken cancellationToken)
         {

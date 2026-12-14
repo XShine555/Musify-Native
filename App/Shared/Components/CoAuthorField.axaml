@@ -7,13 +7,22 @@
         <TextBlock Text="{x:Static uitext:UiText.CoAuthors}" FontSize="13" FontWeight="Medium" />
         <Border Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="8" Padding="16,7">
             <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <ItemsControl ItemsSource="{Binding Members}">
+                <ItemsControl ItemsSource="{Binding Members}" IsVisible="{Binding !!Members.Count}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="editors:CoAuthorChoice">
                             <Button Command="{Binding #Field.DataContext.RemoveCommand}" CommandParameter="{Binding}"
-                                    Content="{Binding ChipLabel}" Classes="coauthor-pill" MinHeight="30" Padding="10,0"
-                                    AutomationProperties.Name="{Binding RemoveLabel}" />
+                                    Classes="coauthor-pill" Height="30" Padding="12,0,4,0" VerticalContentAlignment="Center"
+                                    AutomationProperties.Name="{Binding RemoveLabel}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsPending}" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                    <Border Width="22" Height="22">
+                                        <components:MusifyIcon Kind="ClosePlain" Size="14" />
+                                    </Border>
+                                </StackPanel>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -35,6 +44,6 @@
                    Foreground="{DynamicResource Musify.Brush.Status.Error}" />
         <Button Content="{x:Static uitext:UiText.RetryCoAuthors}" Command="{Binding LoadCommand}"
                 IsVisible="{Binding HasLoadError}" Classes="text-action" />
-        <TextBlock Text="{x:Static uitext:UiText.CoAuthorsHint}" Classes="page-subtitle" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Static uitext:UiText.CoAuthorsHint}" Classes="page-subtitle" FontSize="13" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

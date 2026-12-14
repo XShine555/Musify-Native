@@ -40,7 +40,6 @@
     <CornerRadius x:Key="Musify.Radius.CollectionShelfCover">13</CornerRadius>
     <x:Double x:Key="Musify.Size.SelectField.HeightDefault">44</x:Double>
     <x:Double x:Key="Musify.Size.HomeHero.MinHeight">242</x:Double>
-    <x:Double x:Key="Musify.Size.HomeHero.AnonymousMinHeight">254</x:Double>
     <x:Double x:Key="Musify.Size.HomeHero.StatMinHeight">48</x:Double>
     <x:Double x:Key="Musify.Size.HomeHero.StatsMaxWidth">320</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.Width">389</x:Double>
@@ -120,9 +119,9 @@
     <Thickness x:Key="Musify.Thickness.PageContentCollection">10,10,10,0</Thickness>
     <!-- WebApp compact page padding: spacing-medium, then the 16 px page gutter, then spacing-large. -->
     <Thickness x:Key="Musify.Thickness.PageContentCompact">16,16,16,24</Thickness>
+    <Thickness x:Key="Musify.Thickness.EmptyStateCompact">10</Thickness>
     <Thickness x:Key="Musify.Thickness.PageHeader">0,12,0,8</Thickness>
     <x:Double x:Key="Musify.Spacing.PageHeaderDescriptionGap">6</x:Double>
-    <x:Double x:Key="Musify.Size.GenreTag.Height">38</x:Double>
     <Thickness x:Key="Musify.Thickness.CardPadding">24</Thickness>
     <Thickness x:Key="Musify.Thickness.NavigationBar">16,8</Thickness>
     <Thickness x:Key="Musify.Thickness.NavigationItemPadding">8,4</Thickness>
@@ -137,6 +136,9 @@
     <Thickness x:Key="Musify.Thickness.TextActionPadding">8,4</Thickness>
     <Thickness x:Key="Musify.Thickness.IconButtonPadding">0</Thickness>
     <Thickness x:Key="Musify.Thickness.InlineHorizontal">8,0</Thickness>
+    <!-- WebApp TextField: 16 px at the sides, 12 px above and below a text area. -->
+    <Thickness x:Key="Musify.Thickness.TextFieldPadding">16,0</Thickness>
+    <Thickness x:Key="Musify.Thickness.TextAreaPadding">16,12</Thickness>
     <Thickness x:Key="Musify.Thickness.FlyoutPadding">4</Thickness>
     <Thickness x:Key="Musify.Thickness.MusicDropdownMenu">8</Thickness>
     <Thickness x:Key="Musify.Thickness.MusicDropdownItem">12,0</Thickness>

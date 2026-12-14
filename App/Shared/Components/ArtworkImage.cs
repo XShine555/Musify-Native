@@ -21,6 +21,9 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<IBrush?> PlaceholderForegroundProperty =
             AvaloniaProperty.Register<ArtworkImage, IBrush?>(nameof(PlaceholderForeground), Brushes.White);
 
+        public static readonly StyledProperty<bool> ShowsPlaceholderProperty =
+            AvaloniaProperty.Register<ArtworkImage, bool>(nameof(ShowsPlaceholder), true);
+
         CancellationTokenSource? _request;
 
         CoverSource? _requestedCover;
@@ -61,11 +64,21 @@ namespace Musify.Native.Shared.Components
             set => SetValue(PlaceholderForegroundProperty, value);
         }
 
+        // Off where the surface behind the artwork already says that there is no picture.
+        public bool ShowsPlaceholder
+        {
+            get => GetValue(ShowsPlaceholderProperty);
+            set => SetValue(ShowsPlaceholderProperty, value);
+        }
+
         public static ArtworkLoader? GetLoader(Control control) => control.GetValue(LoaderProperty);
 
         public static void SetLoader(Control control, ArtworkLoader? loader) => control.SetValue(LoaderProperty, loader);
 
-        static ArtworkImage() => AffectsRender<ArtworkImage>(CoverKindProperty, PlaceholderForegroundProperty);
+        static ArtworkImage() => AffectsRender<ArtworkImage>(
+            CoverKindProperty,
+            PlaceholderForegroundProperty,
+            ShowsPlaceholderProperty);
 
         public override void Render(DrawingContext context)
         {
@@ -86,6 +99,9 @@ namespace Musify.Native.Shared.Components
                     new Rect(Bounds.Size));
                 return;
             }
+
+            if (!ShowsPlaceholder)
+                return;
 
             var size = Math.Min(
                 56,

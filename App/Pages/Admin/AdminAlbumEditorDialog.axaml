@@ -15,9 +15,17 @@
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
                 </StackPanel>
-                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.Contributors}"
-                                     AddLabel="{x:Static uitext:UiText.AddContributor}"
-                                     AddUnavailableReason="{x:Static uitext:UiText.AddingContributorsIsNotAvailable}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Author}" Classes="edit-field-label" />
+                    <components:SearchableDropdown x:Name="AuthorPicker" Classes="edit-owner"
+                                                   Label="{x:Static uitext:UiText.Author}"
+                                                   Options="{Binding Editor.Author.Options}"
+                                                   DisplayText="{Binding Editor.Author.DisplayText}"
+                                                   SearchText="{Binding Editor.Author.SearchText, Mode=TwoWay}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.AdminSearchUsers}"
+                                                   SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                   ChooseCommand="{Binding Editor.Author.ChooseCommand}" />
+                </StackPanel>
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"

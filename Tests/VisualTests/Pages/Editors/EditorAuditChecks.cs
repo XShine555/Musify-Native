@@ -225,8 +225,12 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.KeyTextInput("Long revised song title");
             VisualHarness.Pump(window);
             Check(title.Text == "Long revised song title", "The upload editor accepts typed title changes");
-            Click(window, view.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Content as string == "Save changes"));
+            // As in the WebApp, the dialog buttons scroll with the fields on a short screen.
+            var save = view.GetVisualDescendants().OfType<Button>()
+                .First(button => button.Content as string == "Save changes");
+            save.BringIntoView();
+            VisualHarness.Pump(window);
+            Click(window, save);
             VisualHarness.Pump(window);
             Check(!page.IsEditorOpen && drafts[0].Title == "Long revised song title",
                 "Saving upload details keeps metadata as a local draft change");

@@ -31,7 +31,17 @@ namespace Musify.Native.Pages.Admin
         public static readonly StyledProperty<string> AddUnavailableReasonProperty =
             AvaloniaProperty.Register<AdminTagField, string>(nameof(AddUnavailableReason), string.Empty);
 
+        // Replaces the unavailable add button where adding is possible.
+        public static readonly StyledProperty<Control?> AddControlProperty =
+            AvaloniaProperty.Register<AdminTagField, Control?>(nameof(AddControl));
+
         public AdminTagField() => InitializeComponent();
+
+        public Control? AddControl
+        {
+            get => GetValue(AddControlProperty);
+            set => SetValue(AddControlProperty, value);
+        }
 
         public string Label
         {
@@ -71,7 +81,15 @@ namespace Musify.Native.Pages.Admin
             if (change.Property == LabelProperty)
                 LabelText.Text = Label;
             else if (change.Property == AddLabelProperty)
+            {
+                AddButton.Content = AddLabel;
                 AutomationProperties.SetName(AddButton, AddLabel);
+            }
+            else if (change.Property == AddControlProperty && AddControl != null)
+            {
+                AddButton.IsVisible = false;
+                TagsPanel.Children.Add(AddControl);
+            }
             else if (change.Property == AddUnavailableReasonProperty)
                 ToolTip.SetTip(AddButton, AddUnavailableReason);
             else if (change.Property == TagsProperty || change.Property == RemoveCommandProperty)
@@ -80,7 +98,7 @@ namespace Musify.Native.Pages.Admin
 
         void UpdateTags()
         {
-            foreach (var pill in TagsPanel.Children.Where(child => child != AddButton).ToArray())
+            foreach (var pill in TagsPanel.Children.Where(child => child != AddButton && child != AddControl).ToArray())
                 TagsPanel.Children.Remove(pill);
 
             var index = 0;
@@ -99,13 +117,16 @@ namespace Musify.Native.Pages.Admin
                     Classes = { "admin-tag-remove" },
                     Command = RemoveCommand,
                     CommandParameter = tag.Key,
-                    Content = new MusifyIcon { Kind = "Close", Size = 14 }
+                    Content = new MusifyIcon { Kind = "ClosePlain", Size = 14 }
                 };
                 AutomationProperties.SetName(remove, string.Format(CultureInfo.InvariantCulture, _remove, tag.Label));
                 content.Children.Add(remove);
             }
 
-            return new Border { Classes = { "admin-tag" }, Child = content };
+            var pill = new Border { Classes = { "admin-tag" }, Child = content };
+            pill.Classes.Set("removable", tag.IsRemovable);
+
+            return pill;
         }
     }
 }

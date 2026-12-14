@@ -73,6 +73,10 @@ namespace Musify.Native.Core.ViewModels
 
         public bool HasNoTitle => string.IsNullOrWhiteSpace(Title);
 
+        public string GenresText => Tags.Count > 0
+            ? string.Join(", ", Tags.Select(GenreNames.DisplayName))
+            : UiText.NoGenres;
+
         public string DisplayTitle => HasNoTitle ? UiText.EnterSongTitle : Title;
 
         public bool IsRemovable => IsEditable || HasFailed;
@@ -110,6 +114,7 @@ namespace Musify.Native.Core.ViewModels
         void NotifyStatus()
         {
             OnPropertyChanged(nameof(IsReady));
+            OnPropertyChanged(nameof(GenresText));
             OnPropertyChanged(nameof(Status));
             OnPropertyChanged(nameof(IsEditable));
             OnPropertyChanged(nameof(HasFailed));

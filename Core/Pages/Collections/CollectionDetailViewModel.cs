@@ -38,13 +38,11 @@ namespace Musify.Native.Core.Pages.Collections
 
         bool _isDeleteConfirmationOpen;
 
-        public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks,
-            ICommand exploreCommand)
+        public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks)
         {
             Library = library;
             _searchDebouncer = library.CreateSearchDebouncer(RefreshTracks);
             ExploreTracks = exploreTracks;
-            ExploreCommand = exploreCommand;
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
             ConfirmDeletePlaylistCommand = new AsyncRelayCommand(ConfirmDeletePlaylistAsync);
             LeavePlaylistCommand = new AsyncRelayCommand(token => Library.SelectedCollection?.Playlist is Playlist playlist
@@ -55,8 +53,6 @@ namespace Musify.Native.Core.Pages.Collections
         public LibraryViewModel Library { get; }
 
         public ObservableCollection<TrackViewModel> ExploreTracks { get; }
-
-        public ICommand ExploreCommand { get; }
 
         public IRelayCommand RequestDeletePlaylistCommand { get; }
 
@@ -74,9 +70,10 @@ namespace Musify.Native.Core.Pages.Collections
 
         public bool ShowEmptyState => HasCollection && !HasTracks;
 
+        // As in the WebApp, only someone who can edit the playlist sees the hint of an empty description.
         public bool ShowDescription =>
-            _collection?.IsPlaylist == true
-            || !string.IsNullOrWhiteSpace(_collection?.Subtitle);
+            !string.IsNullOrWhiteSpace(_collection?.Subtitle)
+            || (_collection?.IsPlaylist == true && Library.CanManageSelectedCollection);
 
         public bool ShowDescriptionAfterEdit =>
             !string.IsNullOrWhiteSpace(_collection?.Playlist?.Description)
@@ -249,6 +246,9 @@ namespace Musify.Native.Core.Pages.Collections
         {
             if (eventArgs.PropertyName == nameof(LibraryViewModel.SelectedCollection))
                 SetCollection(Library.SelectedCollection);
+
+            if (eventArgs.PropertyName == nameof(LibraryViewModel.CanManageSelectedCollection))
+                OnPropertyChanged(nameof(ShowDescription));
         }
 
         void SetCollection(CollectionViewModel? collection)

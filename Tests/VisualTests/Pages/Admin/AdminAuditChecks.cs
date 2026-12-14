@@ -58,15 +58,16 @@ namespace Musify.Native.VisualTests.Pages.Admin
             {
                 // The bottom "More" item opens the administration overview for administrators, as in the web.
                 var bottom = view.FindControl<BottomNavigation>("NavigationBar")!;
-                PageInteractionChecks.Click(window, bottom.FindControl<Button>("ProfileNavigation")!);
+                PageInteractionChecks.Click(window, bottom.FindControl<Button>("MoreNavigation")!);
                 Require(bottom.FindControl<Grid>("AdminItems")!.IsVisible, "Administration pages switch the bottom bar");
             }
             else
             {
                 var sideBar = view.FindControl<SideBar>("DesktopNavigation")!;
+                var entry = AdminButtons(sideBar).Single(button => button.IsEffectivelyVisible);
+                PageInteractionChecks.Click(window, entry);
                 Require(AdminButtons(sideBar).Count(button => button.IsEffectivelyVisible) == 6,
-                    "Administrators see the six administration links");
-                PageInteractionChecks.Click(window, AdminButtons(sideBar).First());
+                    "Administration pages list the six administration links");
             }
 
             var overview = Page<AdminOverviewPage>(view);

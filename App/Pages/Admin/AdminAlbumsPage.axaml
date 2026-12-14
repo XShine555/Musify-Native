@@ -49,12 +49,12 @@
                                         <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
                                                 Command="{Binding #AlbumsRoot.((admin:AdminAlbumsViewModel)DataContext).EditCommand}"
                                                 CommandParameter="{Binding}">
-                                            <components:MusifyIcon Kind="EditOutlined" Size="16" />
+                                            <components:MusifyIcon Kind="Edit" Size="16" />
                                         </Button>
                                         <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
                                                 Command="{Binding #AlbumsRoot.((admin:AdminAlbumsViewModel)DataContext).RequestDeleteCommand}"
                                                 CommandParameter="{Binding}">
-                                            <components:MusifyIcon Kind="TrashOutlined" Size="16" />
+                                            <components:MusifyIcon Kind="Trash" Size="16" />
                                         </Button>
                                     </StackPanel>
                                 </Grid>
@@ -81,12 +81,12 @@
                                     <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
                                             Command="{Binding #AlbumsRoot.((admin:AdminAlbumsViewModel)DataContext).EditCommand}"
                                             CommandParameter="{Binding}">
-                                        <components:MusifyIcon Kind="EditOutlined" Size="16" />
+                                        <components:MusifyIcon Kind="Edit" Size="16" />
                                     </Button>
                                     <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
                                             Command="{Binding #AlbumsRoot.((admin:AdminAlbumsViewModel)DataContext).RequestDeleteCommand}"
                                             CommandParameter="{Binding}">
-                                        <components:MusifyIcon Kind="TrashOutlined" Size="16" />
+                                        <components:MusifyIcon Kind="Trash" Size="16" />
                                     </Button>
                                 </StackPanel>
                             </Grid>

@@ -11,7 +11,7 @@ namespace Musify.Native.VisualTests.Shell
         public static void Run(VisualState state)
         {
             foreach (var width in new[] { 390, 768, 1360 })
-                foreach (var page in new[] { "Home", "Explore" })
+                foreach (var page in new[] { "Home" })
                 {
                     using var fixture = new VisualFixture(state);
                     var view = new MainView(fixture.Composition);

@@ -8,6 +8,12 @@
     <Style Selector="ToggleButton.musify-switch:disabled"><Setter Property="Opacity" Value="0.6" /></Style>
     <Style Selector="ToggleButton.musify-switch:checked /template/ Border#SwitchTrack"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
     <Style Selector="ToggleButton.musify-switch:checked /template/ Border#SwitchThumb"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="ToggleButton.musify-switch:checked /template/ Border#SwitchThumb"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" /></Style>
+    <Style Selector="TextBlock.switch-label">
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="LineHeight" Value="21" />
+    </Style>
     <Style Selector="UserControl">
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Medium}" />
@@ -33,7 +39,7 @@
     </Style>
 
     <Style Selector="TextBlock.home-hero-title">
-        <Setter Property="RenderTransform" Value="translate(0px,-3px)" />
+        <Setter Property="RenderTransform" Value="translate(0px,2px)" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Hero}" />
         <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Hero}" />
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
@@ -66,7 +72,7 @@
     </Style>
 
     <Style Selector="TextBlock.table-heading">
-        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
         <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Large}" />
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />

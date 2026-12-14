@@ -25,6 +25,8 @@ namespace Musify.Native.Core.Pages.Admin
 
         static readonly CompositeFormat _remove = CompositeFormat.Parse(UiText.RemoveFromCollectionFormat);
 
+        static readonly CompositeFormat _searchSongs = CompositeFormat.Parse(UiText.SearchSongsInCollectionFormat);
+
         readonly IMusifyApi _api;
 
         readonly SessionState _session;
@@ -47,6 +49,8 @@ namespace Musify.Native.Core.Pages.Admin
 
         string _candidateSearch = string.Empty;
 
+        string _songFilter = string.Empty;
+
         public AdminCollectionSongsViewModel(
             IMusifyApi api,
             SessionState session,
@@ -66,6 +70,7 @@ namespace Musify.Native.Core.Pages.Admin
                 OnPropertyChanged(nameof(LabelText));
                 OnPropertyChanged(nameof(IsEmpty));
                 AddOptions = BuildAddOptions();
+                NotifyVisibleSongs();
             };
             AddOptions = BuildAddOptions();
         }
@@ -96,6 +101,24 @@ namespace Musify.Native.Core.Pages.Admin
             ? Songs.Select(song => song.Id).ToArray()
             : null;
 
+        public string SongFilter
+        {
+            get => _songFilter;
+            set
+            {
+                if (SetProperty(ref _songFilter, value ?? string.Empty))
+                    NotifyVisibleSongs();
+            }
+        }
+
+        public IReadOnlyList<AdminCollectionSong> VisibleSongs => Songs
+            .Where(song => song.Title.Contains(SongFilter.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .ToArray();
+
+        public bool HasNoFilterMatches => HasSongs && VisibleSongs.Count == 0;
+
+        public string SongSearchLabel => string.Format(CultureInfo.InvariantCulture, _searchSongs, KindName);
+
         public string LoadErrorText => string.Format(CultureInfo.InvariantCulture, _couldNotLoad, KindName);
 
         public string EmptyText => string.Format(CultureInfo.InvariantCulture, _noSongs, KindName);
@@ -117,7 +140,11 @@ namespace Musify.Native.Core.Pages.Admin
             set
             {
                 if (value?.Song != null && !Songs.Any(song => song.Id == value.Song.Id))
+                {
+                    // The new song goes last, so a filter must not hide it.
+                    SongFilter = string.Empty;
                     Songs.Add(value.Song);
+                }
 
                 OnPropertyChanged();
             }
@@ -166,6 +193,7 @@ namespace Musify.Native.Core.Pages.Admin
                     Songs.Add(CreateSong(track.Id, track.Title, track.OwnerName, track.Duration));
 
                 SongsState = AdminLoadState.Ready;
+                NotifyVisibleSongs();
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
@@ -240,6 +268,12 @@ namespace Musify.Native.Core.Pages.Admin
             {
                 RemoveLabel = string.Format(CultureInfo.InvariantCulture, _remove, title, KindName)
             };
+
+        void NotifyVisibleSongs()
+        {
+            OnPropertyChanged(nameof(VisibleSongs));
+            OnPropertyChanged(nameof(HasNoFilterMatches));
+        }
 
         void SetCandidatesState(AdminLoadState state)
         {

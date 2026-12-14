@@ -43,7 +43,7 @@
                                 <Grid ColumnDefinitions="34*,34*,32*">
                                     <Grid ColumnDefinitions="48,*" ColumnSpacing="12" Margin="16,0" VerticalAlignment="Center">
                                         <Border Classes="admin-tile round">
-                                            <components:ArtworkImage CoverKind="Person"
+                                            <components:ArtworkImage CoverKind="User"
                                                                      PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                         </Border>
                                         <TextBlock Grid.Column="1" Classes="admin-cell primary" Margin="0" Text="{Binding Name}" />
@@ -63,7 +63,7 @@
                         <Border Classes="admin-compact-row">
                             <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="12">
                                 <Border Classes="admin-tile compact round" VerticalAlignment="Center">
-                                    <components:ArtworkImage CoverKind="Person"
+                                    <components:ArtworkImage CoverKind="User"
                                                              PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

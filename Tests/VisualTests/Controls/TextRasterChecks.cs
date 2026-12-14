@@ -12,7 +12,7 @@ namespace Musify.Native.VisualTests.Controls
             var window = VisualHarness.Show(view, 1360);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
 
-            VisualHarness.Navigate(view, 1360, "Explore");
+            VisualHarness.Navigate(view, 1360, "Music");
             VisualHarness.Capture(window, outputDirectory, "text-default");
 
             TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);

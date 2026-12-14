@@ -26,8 +26,13 @@
         </Style>
         <Style Selector="StackPanel.topbar-brand.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.topbar-greeting.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
-        <!-- Up to 1024 px the web top bar keeps only the full-width search field. -->
-        <Style Selector="StackPanel.topbar-actions.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- Up to 1024 px the web top bar keeps the search field, the notifications and the avatar. -->
+        <Style Selector="StackPanel.topbar-actions.viewport-compact">
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+            <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-compact TextBlock.account-name"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-compact.admin"><Setter Property="IsVisible" Value="False" /></Style>
         <!-- Administration pages show no search or notifications, and replace both with their title when compact. -->
         <Style Selector="Button.notification-button"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Button.notification-button.signed-in:not(.admin)"><Setter Property="IsVisible" Value="True" /></Style>
@@ -158,9 +163,9 @@
                             Background="{DynamicResource Musify.Brush.Accent.Primary}">
                         <TextBlock x:Name="AccountInitials" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}"
-                                   FontSize="14" FontWeight="Medium" />
+                                   FontSize="13" FontWeight="Medium" />
                     </Border>
-                    <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontSize="14" FontWeight="Medium" MaxWidth="130" TextTrimming="CharacterEllipsis"
+                    <TextBlock x:Name="AccountNameText" Classes="account-name" Text="{Binding AccountName}" FontSize="14" FontWeight="Medium" MaxWidth="130" TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <Button.Flyout>

@@ -23,7 +23,6 @@ namespace Musify.Native.Shell
             var page = _navigation.CurrentRoute switch
             {
                 NativeRoute.Home => null,
-                NativeRoute.Explore => UiText.Explore,
                 NativeRoute.Search => query.Length == 0 ? UiText.Search : $"“{query}” - {UiText.Search}",
                 NativeRoute.Albums => UiText.Albums,
                 NativeRoute.Library => UiText.YourLibrary,

@@ -39,8 +39,9 @@
     <Border x:Name="NavigationBorder" Background="{DynamicResource Musify.Brush.Background.Surface}"
             Padding="0,12,0,16">
         <Grid>
-        <Grid x:Name="MainItems" ColumnDefinitions="*,*,*,*">
-            <Button x:Name="HomeNavigation" Grid.Column="0" Classes="bottom-navigation-item active"
+        <!-- Only the items the account can use take a column, as in the web. -->
+        <UniformGrid x:Name="MainItems" Rows="1">
+            <Button x:Name="HomeNavigation" Classes="bottom-navigation-item active"
                     Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Home}">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
@@ -48,7 +49,7 @@
                     <TextBlock Text="{x:Static uitext:UiText.Home}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button x:Name="LibraryNavigation" Grid.Column="1" Classes="bottom-navigation-item"
+            <Button x:Name="LibraryNavigation" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.Library}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Playlists}">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
@@ -56,24 +57,16 @@
                     <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button x:Name="ExploreNavigation" Grid.Column="2" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Explore}" Click="OnNavigationClicked"
-                    AutomationProperties.Name="{x:Static uitext:UiText.Discover}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="ExploreActive" Size="24" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.Discover}" HorizontalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <!-- The web "More" item opens the profile for accounts without an administration area. -->
-            <Button x:Name="ProfileNavigation" Grid.Column="3" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Account}" Click="OnNavigationClicked"
+            <!-- The web "More" item opens the administration area and is only offered to administrators. -->
+            <Button x:Name="MoreNavigation" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.More}">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
                     <components:MusifyIcon Kind="ListBulleted" Size="24" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.More}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-        </Grid>
+        </UniformGrid>
         <!-- Administration pages switch to their own items, as in the web. -->
         <Grid x:Name="AdminItems" ColumnDefinitions="*,*,*,*" IsVisible="False">
             <Button x:Name="AdminOverviewNavigation" Grid.Column="0" Classes="bottom-navigation-item"

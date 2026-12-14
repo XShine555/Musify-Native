@@ -4,15 +4,16 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
-using Musify.Native.Pages.Explore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Search;
+using Musify.Native.Services;
 using Musify.Native.Shared.Components;
 using SkiaSharp;
 
 namespace Musify.Native.VisualTests.Shell
 {
-    // Measures the WebApp layout port: page header cap spacing, home grids, Explore tags, Search filters and the top
+    // Measures the WebApp layout port: page header cap spacing, home grids, Search filters and the top
     // bar insets. Every number is printed so it can be compared with the WebApp values.
     static class LayoutPortChecks
     {
@@ -32,11 +33,10 @@ namespace Musify.Native.VisualTests.Shell
                 CheckHome(window, view, width);
                 VisualHarness.Capture(window, outputDirectory, $"layout-port-home-{width}");
 
-                VisualHarness.Navigate(view, width, "Explore");
+                VisualHarness.Navigate(view, width, "Library");
                 VisualHarness.Pump(window);
-                CheckHeader(window, view, width, "Explore");
-                CheckExploreTags(view, width);
-                VisualHarness.Capture(window, outputDirectory, $"layout-port-explore-{width}");
+                CheckHeader(window, view, width, "Library");
+                VisualHarness.Capture(window, outputDirectory, $"layout-port-library-{width}");
 
                 fixture.PrepareSearch();
                 var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
@@ -53,7 +53,24 @@ namespace Musify.Native.VisualTests.Shell
                 VisualHarness.Close(window, view);
             }
 
+            CheckSidebarPreference(outputDirectory);
+
             Console.WriteLine("Layout port checks passed.");
+        }
+
+        // The collapsed sidebar is stored on disk and applied again by the next start.
+        static void CheckSidebarPreference(string outputDirectory)
+        {
+            var path = Path.Combine(outputDirectory, "preferences", "sidebar-collapsed");
+            var preferences = new FileLayoutPreferences(path, NullLogger<FileLayoutPreferences>.Instance);
+            preferences.SaveSidebarCollapsed(isCollapsed: true);
+            var restored = new FileLayoutPreferences(path, NullLogger<FileLayoutPreferences>.Instance);
+            var sideBar = new SideBar();
+            sideBar.RestoreCollapsedState(restored.IsSidebarCollapsed);
+            Check(sideBar.Width == SideBar.CollapsedWidth, "A stored collapsed sidebar starts collapsed");
+
+            restored.SaveSidebarCollapsed(isCollapsed: false);
+            Check(!preferences.IsSidebarCollapsed, "Expanding the sidebar clears the stored choice");
         }
 
         static void CheckTopBar(Window window, MainView view, int width)
@@ -63,9 +80,10 @@ namespace Musify.Native.VisualTests.Shell
             {
                 var search = topBar.FindControl<Border>("SearchSurface")!;
                 var left = Left(search, window);
-                var right = width - (left + search.Bounds.Width);
+                var avatar = topBar.FindControl<Button>("AccountButton")!;
+                var right = width - (Left(avatar, window) + avatar.Bounds.Width);
                 Report(width, "top bar search left inset", left);
-                Report(width, "top bar search right inset", right);
+                Report(width, "top bar avatar right inset", right);
                 Check(Near(left, 16) && Near(right, 16), $"{width}px compact top bar insets are 16 px");
                 return;
             }
@@ -163,24 +181,6 @@ namespace Musify.Native.VisualTests.Shell
             {
                 Check(Near(ink.Top - workspaceTop, 22, 1.5), $"{width}px {page} title cap top sits 22 px below the panel");
                 Check(Near(Left(title, window) - workspaceLeft, 10), $"{width}px {page} title starts 10 px from the panel");
-            }
-        }
-
-        static void CheckExploreTags(MainView view, int width)
-        {
-            var page = (ExplorePage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            var list = page.FindControl<ItemsControl>("GenreList")!;
-            var tags = Visible<Button>(list, "genre-tag");
-            var listLeft = Left(list, page);
-            var lines = tags.GroupBy(tag => Math.Round(Top(tag, page))).OrderBy(group => group.Key).ToList();
-
-            Report(width, "explore tag lines", lines.Count);
-            Report(width, "explore tag height", tags.First().Bounds.Height);
-            for (var index = 0; index < lines.Count - 1; index++)
-            {
-                var last = lines[index].OrderBy(tag => Left(tag, page)).Last();
-                var right = Left(last, page) + last.Bounds.Width - listLeft;
-                Check(Near(right, list.Bounds.Width), $"{width}px explore tag line {index + 1} ends at the right edge");
             }
         }
 

@@ -37,6 +37,7 @@ namespace Musify.Native.Core.Pages.Admin
             CloseEditor();
             var editor = new AdminAlbumEditorViewModel(
                 row,
+                parts.CreateOwnerPicker(AdminUserSelection.One),
                 parts.CreateCollectionSongs(AdminCollectionKind.Album, row.Album.Id));
             Editor = editor;
             editor.Open();

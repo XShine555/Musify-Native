@@ -84,6 +84,14 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             songs.RemoveCommand.Execute(songs.Songs[0]);
             Assert.Equal("Songs, 1", songs.LabelText);
             Assert.Equal("Midnight Echo, Admin", songs.AddOptions[1].Label);
+
+            Assert.Equal("Search songs in this playlist", songs.SongSearchLabel);
+            songs.SongFilter = " golden ";
+            Assert.Equal(["Golden Hour"], songs.VisibleSongs.Select(song => song.Title));
+            songs.SongFilter = "nothing";
+            Assert.True(songs.HasNoFilterMatches);
+            songs.SelectedAddOption = songs.AddOptions[1];
+            Assert.Equal(["Golden Hour", "Midnight Echo"], songs.VisibleSongs.Select(song => song.Title));
         }
 
         static async Task WhenAsync(INotifyPropertyChanged source, Func<bool> condition)

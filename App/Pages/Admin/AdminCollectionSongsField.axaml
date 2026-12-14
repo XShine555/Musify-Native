@@ -34,8 +34,17 @@
         <TextBlock Classes="page-subtitle" IsVisible="{Binding HasLoadError}" Text="{Binding LoadErrorText}"
                    Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
         <TextBlock Classes="page-subtitle" IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" />
+        <Border Classes="admin-search picker" IsVisible="{Binding HasSongs}">
+            <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
+                <components:MusifyIcon Kind="Search" Size="24" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                <TextBox x:Name="SongFilter" Grid.Column="1" Classes="search-field" Padding="0" FontSize="13" Background="Transparent"
+                         PlaceholderText="{Binding SongSearchLabel}" Text="{Binding SongFilter, Mode=TwoWay}"
+                         AutomationProperties.Name="{Binding SongSearchLabel}" />
+            </Grid>
+        </Border>
+        <TextBlock Classes="page-subtitle" IsVisible="{Binding HasNoFilterMatches}" Text="{x:Static uitext:UiText.NoSongsMatchThisSearch}" />
         <ScrollViewer MaxHeight="248" IsVisible="{Binding HasSongs}" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Songs}">
+            <ItemsControl ItemsSource="{Binding VisibleSongs}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="admin:AdminCollectionSong">
                         <Border Classes="admin-collection-song">

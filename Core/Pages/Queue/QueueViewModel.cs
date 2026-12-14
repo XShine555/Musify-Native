@@ -60,6 +60,9 @@ namespace Musify.Native.Core.Pages.Queue
 
         public bool HasUpcoming => Upcoming.Count > 0;
 
+        public string UpcomingSummary =>
+            $"{Upcoming.Count} {(Upcoming.Count == 1 ? "song" : "songs")} up next";
+
         public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
 
         public bool HasCurrentTrack => _playback.HasCurrentTrack;
@@ -107,6 +110,7 @@ namespace Musify.Native.Core.Pages.Queue
             var hadUpcoming = HasUpcoming;
 
             Upcoming.ReplaceAll(queue.Skip(currentIndex + 1));
+            OnPropertyChanged(nameof(UpcomingSummary));
 
             if (hadUpcoming != HasUpcoming)
             {

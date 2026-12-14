@@ -12,9 +12,14 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="MaxWidth" Value="840" />
             <Setter Property="MaxHeight" Value="520" />
             <Setter Property="Margin" Value="24" />
-            <Setter Property="Padding" Value="32,24" />
+            <Setter Property="Padding" Value="24" />
         </Style>
-        <Style Selector="Grid.playlist-dialog-layout"><Setter Property="RowSpacing" Value="28" /></Style>
+        <Style Selector="Grid.playlist-dialog-layout"><Setter Property="RowSpacing" Value="16" /></Style>
+        <Style Selector="ToggleButton.playlist-public"><Setter Property="Grid.RowSpan" Value="2" /></Style>
+        <Style Selector="Grid.playlist-visibility"><Setter Property="RowSpacing" Value="3" /></Style>
+        <Style Selector="Grid.playlist-footer"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+        <Style Selector="TextBlock.playlist-cover-hint-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="TextBlock.playlist-visibility-note"><Setter Property="Grid.Column" Value="1" /></Style>
         <Style Selector="Grid.playlist-content">
             <Setter Property="ColumnSpacing" Value="24" />
             <Setter Property="RowSpacing" Value="0" />
@@ -37,7 +42,20 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                 <Setter Property="Margin" Value="16" />
                 <Setter Property="Padding" Value="24" />
             </Style>
-            <Style Selector="^ Grid.playlist-dialog-layout"><Setter Property="RowSpacing" Value="16" /></Style>
+            <!-- WebApp compact dialog: the visibility note spans the dialog and both footer buttons share its width. -->
+            <Style Selector="^ ToggleButton.playlist-public"><Setter Property="Grid.RowSpan" Value="1" /></Style>
+            <Style Selector="^ Grid.playlist-visibility"><Setter Property="RowSpacing" Value="4" /></Style>
+            <Style Selector="^ TextBlock.playlist-visibility-note">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="^ Grid.playlist-footer">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="behaviors:GridDefinitions.Columns" Value="*,*" />
+            </Style>
+            <Style Selector="^ Grid.playlist-footer > Button"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+            <Style Selector="^ TextBlock.playlist-cover-hint-wide"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector="^ TextBlock.playlist-cover-hint-compact"><Setter Property="IsVisible" Value="True" /></Style>
             <Style Selector="^ Grid.playlist-content">
                 <Setter Property="ColumnSpacing" Value="0" />
                 <Setter Property="RowSpacing" Value="16" />
@@ -60,7 +78,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
     <Grid Classes="playlist-editor" behaviors:ViewPortClasses.IsTracked="True" Background="{DynamicResource Musify.Brush.Modal.Backdrop}">
         <Border x:Name="DialogSurface" Classes="playlist-dialog modal-entry" CornerRadius="16"
                 KeyboardNavigation.TabNavigation="Cycle"
-                Background="{DynamicResource Musify.Brush.Background.Surface}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                Background="{DynamicResource Musify.Brush.Background.Surface}" HorizontalAlignment="Stretch" VerticalAlignment="Center">
             <Grid x:Name="DialogLayout" Classes="playlist-dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
                 <StackPanel x:Name="EditorHeading" Spacing="8">
                     <TextBlock x:Name="EditorTitle" Text="{Binding Editor.Playlist.DialogTitle}" FontSize="22" FontWeight="SemiBold" LineHeight="28" LetterSpacing="-0.2" />
@@ -72,9 +90,10 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                             <Grid>
                                 <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
                                 <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}" ClipToBounds="True"><components:ArtworkImage Cover="{Binding SelectedCollection.Cover}" CoverKind="Playlist" /></Border>
-                                <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="16">
+                                <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="4">
                                     <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="16" FontWeight="Medium" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}" Classes="page-subtitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}" Classes="page-subtitle playlist-cover-hint-wide" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static uitext:UiText.JPGPNG10MBMax}" Classes="page-subtitle playlist-cover-hint-compact" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Grid>
                         </Button>
@@ -86,16 +105,17 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+                <Grid Grid.Row="2" Classes="playlist-visibility" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                     <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
-                    <StackPanel Spacing="3"><TextBlock Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="15" FontWeight="Medium" LineHeight="20" /><TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" /></StackPanel>
-                </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="15" FontWeight="Medium" LineHeight="20" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Classes="page-subtitle playlist-visibility-note" Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" TextWrapping="Wrap" />
+                </Grid>
                 <StackPanel Grid.Row="3" Spacing="8">
                     <TextBlock x:Name="ValidationMessage" Text="{Binding Editor.Playlist.ValidationMessage}" IsVisible="{Binding Editor.Playlist.HasValidationMessage}" Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
-                    <StackPanel x:Name="FooterActions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="16">
+                    <Grid x:Name="FooterActions" Classes="playlist-footer" ColumnDefinitions="Auto,Auto" ColumnSpacing="12">
                         <Button Content="{x:Static uitext:UiText.Cancel}" Classes="secondary-action" Command="{Binding Editor.CancelEditorCommand}" IsEnabled="{Binding !IsLoading}" />
-                        <Button x:Name="SaveButton" Content="{Binding Editor.Playlist.SaveLabel}" Command="{Binding Editor.Playlist.SaveCommand}" Classes="primary-action" IsEnabled="{Binding !IsLoading}" />
-                    </StackPanel>
+                        <Button x:Name="SaveButton" Grid.Column="1" Content="{Binding Editor.Playlist.SaveLabel}" Command="{Binding Editor.Playlist.SaveCommand}" Classes="primary-action" IsEnabled="{Binding !IsLoading}" />
+                    </Grid>
                 </StackPanel>
             </Grid>
         </Border>

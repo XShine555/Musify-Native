@@ -6,7 +6,6 @@ using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Editors;
-using Musify.Native.Pages.Explore;
 using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Search;
 using Musify.Native.Shared.Components;
@@ -105,7 +104,7 @@ namespace Musify.Native.VisualTests.Shell
             window.Show();
             Wait(window, () => !fixture.ViewModel.IsBusy);
 
-            foreach (var route in new[] { "Explore", "Music", "Favorites", "Library", "Albums" })
+            foreach (var route in new[] { "Music", "Favorites", "Library", "Albums" })
             {
                 PageInteractionChecks.Navigate(window, view, width, route);
                 var host = view.FindControl<ContentControl>("PageHost")!;
@@ -116,6 +115,7 @@ namespace Musify.Native.VisualTests.Shell
                 var action = routePage.GetVisualDescendants()
                     .OfType<Button>()
                     .FirstOrDefault(button => button.IsEffectivelyVisible && button.Name == "ActionButton");
+                Require(route != "Favorites" || action == null, "Empty favorites offer no action, as in the web");
                 if (action != null)
                 {
                     action.BringIntoView();
@@ -131,8 +131,6 @@ namespace Musify.Native.VisualTests.Shell
                     VisualHarness.Pump(window);
                     if (route == "Music")
                         Require(host.Content is UploadPage, "The empty Music upload action remains reachable");
-                    if (route == "Favorites")
-                        Require(host.Content is ExplorePage, "The empty Favorites recovery action remains reachable");
                     if (route == "Library")
                     {
                         var dialog = view.FindControl<ContentControl>("DialogHost")!;
@@ -162,15 +160,7 @@ namespace Musify.Native.VisualTests.Shell
             var page = (SearchPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Require(
                 page.FindControl<EmptyState>("NoResults")!.IsEffectivelyVisible,
-                "Empty search shows its recovery action");
-            var explore = page.FindControl<EmptyState>("NoResults")!
-                .GetVisualDescendants()
-                .OfType<Button>()
-                .First(button => button.IsEffectivelyVisible);
-            PageInteractionChecks.Click(window, explore);
-            Require(
-                view.FindControl<ContentControl>("PageHost")!.Content is ExplorePage,
-                "Empty search recovery action navigates through pointer input");
+                "Empty search explains that nothing matched");
             VisualHarness.Capture(window, directory, $"empty-recovery-{width}x{height}");
 
             window.Close();

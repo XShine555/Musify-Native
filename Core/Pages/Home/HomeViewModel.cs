@@ -40,7 +40,7 @@ namespace Musify.Native.Core.Pages.Home
             Func<IReadOnlyList<TrackViewModel>, Task> playTracks,
             Func<PlaybackContext, PlaybackStart, Task> startRemotePlayback, bool hasRemotePlayback,
             SessionState session,
-            ICommand signInCommand, ICommand exploreCommand)
+            ICommand signInCommand)
         {
             _api = api;
             _createTrack = createTrack;
@@ -50,7 +50,6 @@ namespace Musify.Native.Core.Pages.Home
             _hasRemotePlayback = hasRemotePlayback;
             _session = session;
             SignInCommand = signInCommand;
-            ExploreCommand = exploreCommand;
 
             ListenNowCommand = new AsyncRelayCommand(ListenNowAsync,
                 () => RecentTracks.Count > 0 || Mixes.Any(collection => collection.Mix?.ItemCount > 0));
@@ -96,9 +95,9 @@ namespace Musify.Native.Core.Pages.Home
             ? "No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
             : "Discover new music and find something you'll love.";
 
-        public string EmptyStateActionLabel => IsAnonymousHome ? "Iniciar sesión" : "Explore music";
+        public string? EmptyStateActionLabel => IsAnonymousHome ? "Iniciar sesión" : null;
 
-        public ICommand EmptyStateActionCommand => IsAnonymousHome ? SignInCommand : ExploreCommand;
+        public ICommand? EmptyStateActionCommand => IsAnonymousHome ? SignInCommand : null;
 
         public bool HasRecentTracks => RecentTracks.Count > 0;
 
@@ -117,8 +116,6 @@ namespace Musify.Native.Core.Pages.Home
             TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm", CultureInfo.CurrentCulture);
 
         public ICommand SignInCommand { get; }
-
-        public ICommand ExploreCommand { get; }
 
         public IAsyncRelayCommand ListenNowCommand { get; }
 

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
+using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
@@ -16,6 +17,8 @@ namespace Musify.Native.Core.Pages.Admin
         readonly SessionState _session;
 
         readonly BackgroundWork _background;
+
+        readonly TimeProvider _time;
 
         readonly IAdminCatalogActions _actions;
 
@@ -34,6 +37,7 @@ namespace Musify.Native.Core.Pages.Admin
             _api = api;
             _session = session;
             _background = background;
+            _time = time;
             _actions = actions;
             Owner = new AdminUserPickerViewModel(api, session, background, time, AdminUserSelection.Many);
             Owner.SelectionChanged += (_, _) => ScheduleReload(debounce: false);
@@ -65,6 +69,12 @@ namespace Musify.Native.Core.Pages.Admin
         [ObservableProperty]
         public partial AdminSongEditorViewModel? Editor { get; private set; }
 
+        partial void OnEditorChanged(AdminSongEditorViewModel? oldValue, AdminSongEditorViewModel? newValue)
+        {
+            oldValue?.Close();
+            newValue?.Open();
+        }
+
         [RelayCommand]
         void ChooseStatus(DropdownOption? option)
         {
@@ -89,7 +99,10 @@ namespace Musify.Native.Core.Pages.Admin
             if (row == null)
                 return;
 
-            var editor = new AdminSongEditorViewModel(row);
+            var editor = new AdminSongEditorViewModel(
+                row,
+                new AdminUserPickerViewModel(_api, _session, _background, _time, AdminUserSelection.One),
+                new AdminContributorPickerViewModel(_api, _session, _background, _time, row.Track));
             Editor = editor;
             _background.Run(token => LoadGenreOptionsAsync(editor, token), "Load administration song genres");
         }
@@ -120,25 +133,44 @@ namespace Musify.Native.Core.Pages.Admin
                 return Task.CompletedTask;
 
             var request = editor.ToRequest();
+            var removedIds = editor.Contributors.RemovedCoAuthorIds.ToArray();
+            var invitedIds = editor.Contributors.InvitedUserIds;
+            var isSaved = false;
             return Action.RunAsync(
                 async token =>
                 {
-                    // Co-authors go first, so the saved song comes back without them.
-                    foreach (var userId in editor.RemovedCoAuthorIds)
+                    // A retry after a failed invitation must not save the song twice.
+                    if (!isSaved)
                     {
-                        await _api.Admin.RemoveTrackCoAuthorAsync(
-                            editor.Song.Id,
-                            userId,
-                            new AdminDeletionRequest(request.Reason),
-                            token);
+                        // Co-authors go first, so the saved song comes back without them.
+                        foreach (var userId in removedIds)
+                        {
+                            await _api.Admin.RemoveTrackCoAuthorAsync(
+                                editor.Song.Id,
+                                userId,
+                                new AdminDeletionRequest(request.Reason),
+                                token);
+                        }
+
+                        var changed = await _api.Admin.ChangeTrackAsync(editor.Song.Id, request, token);
+                        ReplaceItem(editor.Song, CreateRow(changed));
+                        isSaved = true;
                     }
 
-                    var changed = await _api.Admin.ChangeTrackAsync(editor.Song.Id, request, token);
-                    ReplaceItem(editor.Song, CreateRow(changed));
+                    if (invitedIds.Count > 0)
+                        await InviteCoAuthorsAsync(editor.Song.Id, invitedIds, token);
+
                     if (ReferenceEquals(Editor, editor))
                         Editor = null;
                 },
                 cancellationToken);
+        }
+
+        async Task InviteCoAuthorsAsync(Guid trackId, IReadOnlyList<string> userIds, CancellationToken cancellationToken)
+        {
+            var members = await _api.CoAuthors.GetMembersAsync(CoAuthorResource.Track, trackId, cancellationToken);
+            foreach (var userId in userIds.Where(id => !members.Any(member => member.UserId == id)))
+                await _api.CoAuthors.InviteAsync(CoAuthorResource.Track, trackId, userId, cancellationToken);
         }
 
         [RelayCommand]

@@ -4,20 +4,50 @@
              x:Class="Musify.Native.Pages.Admin.AdminTagField">
     <UserControl.Styles>
         <Style Selector="Border.admin-tag">
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Height" Value="30" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
         </Style>
+        <Style Selector="Border.admin-tag.removable">
+            <Setter Property="Padding" Value="12,0,4,0" />
+        </Style>
+        <Style Selector="Border.admin-tag StackPanel > :is(Control)">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style Selector="Button.admin-tag-remove">
-            <Setter Property="Width" Value="18" />
-            <Setter Property="Height" Value="18" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <!-- The add entry reads as plain text inside the field, as in the WebApp. -->
+        <Style Selector="Button.admin-tag-add, components|SearchableDropdown.inline-add Button.searchable-dropdown-trigger">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0,0,8,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.admin-tag-add:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="components|SearchableDropdown.inline-add PathIcon.searchable-dropdown-chevron">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="components|SearchableDropdown.inline-add TextBlock.searchable-dropdown-value">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="13" />
         </Style>
         <Style Selector="Border.admin-tag TextBlock">
             <Setter Property="FontSize" Value="13" />
@@ -31,10 +61,7 @@
         <Border MinHeight="44" Padding="16,7" CornerRadius="{StaticResource Musify.Radius.Small}"
                 Background="{DynamicResource Musify.Brush.Background.Raised}">
             <WrapPanel x:Name="TagsPanel" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
-                <Button x:Name="AddButton" Classes="admin-row-action" Width="24" Height="24" IsEnabled="False"
-                        ToolTip.ShowOnDisabled="True">
-                    <components:MusifyIcon Kind="PlusRounded" Size="16" />
-                </Button>
+                <Button x:Name="AddButton" Classes="admin-tag-add" IsEnabled="False" ToolTip.ShowOnDisabled="True" />
             </WrapPanel>
         </Border>
     </StackPanel>

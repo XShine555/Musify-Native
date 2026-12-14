@@ -14,7 +14,6 @@ namespace Musify.Native.Core.Pages.Shell
         public static string ForRoute(NativeRoute route) => route switch
         {
             NativeRoute.Home => UiText.YourSoundtrackStartsHere,
-            NativeRoute.Explore => UiText.ExploreSubtitle,
             NativeRoute.Search => UiText.SearchSubtitle,
             NativeRoute.Favorites => UiText.FavoritesSubtitle,
             NativeRoute.Albums => UiText.AlbumsSubtitle,

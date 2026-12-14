@@ -44,6 +44,18 @@ namespace Musify.Native.Core.Tests.Pages.Admin
              "createdAt":"2026-10-20T00:00:00Z","updatedAt":"2026-10-21T00:00:00Z","coAuthors":[{"userId":"103","name":"Leo"}]}
             """;
 
+        const string AnaJson = """
+            {"items":[{"id":"104","name":"Ana","firstName":null,"secondName":null,"profilePictureUrl":null,"role":"Listener",
+              "createdAt":"2026-10-20T00:00:00Z","updatedAt":"2026-10-20T00:00:00Z"}],
+             "pageNumber":1,"pageSize":25,"pageCount":1,"totalItemCount":1,"hasNextPage":false,"hasPreviousPage":false}
+            """;
+
+        const string PendingMemberJson = """
+            {"userId":"103","name":"Leo","status":"Pending","invitedByUserId":"102","invitedAt":"2026-10-21T00:00:00Z","acceptedAt":null}
+            """;
+
+        const string FirstCoAuthorsPath = "/api/tracks/00000000-0000-0000-0000-000000000001/co-authors";
+
         const string FirstTrackPath = "/api/admin/tracks/00000000-0000-0000-0000-000000000001";
 
         readonly List<Uri> _trackRequests = [];
@@ -87,8 +99,18 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                         return TestResponses.JsonText(TracksJson, HttpStatusCode.OK);
                     }
 
+                    if (uri?.AbsolutePath == FirstCoAuthorsPath)
+                    {
+                        return request.Method == HttpMethod.Post
+                            ? TestResponses.JsonText(PendingMemberJson, HttpStatusCode.OK)
+                            : TestResponses.JsonText("""{"items":[]}""", HttpStatusCode.OK);
+                    }
+
                     if (uri?.AbsolutePath != "/api/admin/users")
                         return null;
+
+                    if (uri.Query.Contains("search=ana", StringComparison.Ordinal))
+                        return TestResponses.JsonText(AnaJson, HttpStatusCode.OK);
 
                     var users = uri.Query.Contains("search=mar", StringComparison.Ordinal) ? MarinaJson : UsersJson;
                     return TestResponses.JsonText(users, HttpStatusCode.OK);
@@ -236,7 +258,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             songs.EditCommand.Execute(songs.Items[0]);
 
             Assert.Equal("Luz de la Ciudad", songs.Editor?.Title);
-            Assert.Equal("Original uploader, Marina", songs.Editor?.OwnerLine);
+            Assert.Equal("Marina", songs.Editor?.Author.DisplayText);
             songs.CloseEditorCommand.Execute(null);
             Assert.Null(songs.Editor);
         }
@@ -272,9 +294,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             songs.EditCommand.Execute(songs.Items[0]);
             var editor = songs.Editor ?? throw new InvalidOperationException("The editor did not open.");
 
-            Assert.Equal(["Marina", "Leo"], editor.ContributorTags.Select(tag => tag.Label));
-            Assert.False(editor.ContributorTags[0].IsRemovable);
-            editor.RemoveCoAuthorCommand.Execute("103");
+            Assert.Equal(["Leo"], editor.Contributors.Tags.Select(tag => tag.Label));
+            editor.Contributors.RemoveCommand.Execute("103");
             editor.Genres = ["Latin", "Pop"];
             editor.Reason = "Requested by the owner";
             await songs.SaveCommand.ExecuteAsync(null);
@@ -285,7 +306,56 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                 writes.Select(request => $"{request.Method} {request.Path}"));
             Assert.Equal("""{"reason":"Requested by the owner"}""", writes[0].Body);
             Assert.Equal("""{"ownerUserId":"102","title":"Luz de la Ciudad","tags":["Latin","Pop"],"reason":"Requested by the owner"}""", writes[1].Body);
-            Assert.Equal(["Marina"], editor.ContributorTags.Select(tag => tag.Label));
+            Assert.Empty(editor.Contributors.Tags);
+        }
+
+        [Fact]
+        public async Task ARemovedCoAuthorCanBeRestoredAndOthersCannotBeInvitedByANonOwner()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()));
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.EditCommand.Execute(songs.Items[0]);
+            var contributors = songs.Editor?.Contributors ?? throw new InvalidOperationException("The editor did not open.");
+
+            var status = Assert.Single(contributors.Options);
+            Assert.False(contributors.CanInvite);
+            Assert.Equal("Only the song owner can invite contributors.", status.Label);
+
+            contributors.RemoveCommand.Execute("103");
+            var restore = Assert.Single(contributors.Options);
+            Assert.Equal("Restore Leo", restore.Label);
+
+            contributors.ChooseCommand.Execute(restore);
+            Assert.Equal(["Leo"], contributors.Tags.Select(tag => tag.Label));
+            Assert.Empty(contributors.RemovedCoAuthorIds);
+        }
+
+        [Fact]
+        public async Task TheSongOwnerInvitesANewCoAuthorWhenSaving()
+        {
+            var owner = new AuthenticatedUser("102", "Marina") { IsAdministrator = true };
+            using var session = new SessionState(new TestAuthentication(owner));
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.EditCommand.Execute(songs.Items[0]);
+            var editor = songs.Editor ?? throw new InvalidOperationException("The editor did not open.");
+            var contributors = editor.Contributors;
+
+            contributors.SearchText = "ana";
+            _time.Advance(TimeSpan.FromMilliseconds(300));
+            await WhenAsync(contributors, () => contributors.Options.Any(option => option.Label == "Ana"));
+            contributors.ChooseCommand.Execute(contributors.Options.Single(option => option.Label == "Ana"));
+            Assert.Equal(["Leo", "Ana"], contributors.Tags.Select(tag => tag.Label));
+
+            editor.Reason = "New contributor";
+            await songs.SaveCommand.ExecuteAsync(null);
+
+            var invitation = _server.Requests.Single(request => request.Method == HttpMethod.Post && request.Path == FirstCoAuthorsPath);
+            Assert.Equal("""{"userId":"104"}""", invitation.Body);
+            Assert.Null(songs.Editor);
         }
 
         [Fact]

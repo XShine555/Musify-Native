@@ -12,13 +12,11 @@
                 AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
             <Border CornerRadius="{StaticResource Musify.Radius.Medium}" ClipToBounds="True">
                 <Grid>
-                    <components:ArtworkImage x:Name="CurrentCover" Cover="{Binding #FieldRoot.Cover}"
-                                             CoverKind="{Binding #FieldRoot.CoverKind}"
-                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
-                    <Image x:Name="CoverPreview" Stretch="UniformToFill" />
                     <TextBlock x:Name="CoverPlaceholder" Text="{x:Static uitext:UiText.AddCover}" Classes="page-subtitle"
-                               IsVisible="{Binding #FieldRoot.Cover, Converter={x:Static ObjectConverters.IsNull}}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <components:ArtworkImage x:Name="CurrentCover" Cover="{Binding #FieldRoot.Cover}"
+                                             CoverKind="{Binding #FieldRoot.CoverKind}" ShowsPlaceholder="False" />
+                    <Image x:Name="CoverPreview" Stretch="UniformToFill" />
                 </Grid>
             </Border>
         </Button>

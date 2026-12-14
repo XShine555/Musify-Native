@@ -192,7 +192,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 playedTracks ?? (_ => Task.CompletedTask),
                 startRemote ?? ((_, _) => Task.CompletedTask),
                 hasRemotePlayback, session,
-                new RelayCommand(() => { }), new RelayCommand(() => { }));
+                new RelayCommand(() => { }));
 
         sealed class CollectionPlayActions(Func<CollectionViewModel, Task> play) : ICollectionActions
         {

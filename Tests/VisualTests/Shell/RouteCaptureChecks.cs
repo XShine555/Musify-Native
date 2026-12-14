@@ -33,8 +33,6 @@ namespace Musify.Native.VisualTests.Shell
             StartReferencePlayback(fixture.ViewModel);
             VisualHarness.Capture(window, outputDirectory, $"native-home-{width}");
 
-            VisualHarness.Navigate(view, width, "Explore");
-            VisualHarness.Capture(window, outputDirectory, $"native-explore-{width}");
             VisualHarness.Navigate(view, width, "Library");
             VisualHarness.Capture(window, outputDirectory, $"native-library-{width}");
 
@@ -104,7 +102,7 @@ namespace Musify.Native.VisualTests.Shell
 
             VisualHarness.Capture(window, outputDirectory, $"native-upload-review-{width}");
             if (width <= 1024)
-                VerifyListViewport(view, "ReviewScroll", 80);
+                VerifyListViewport(view, "ReviewScroll", 24);
             var editFile = uploadPage.GetVisualDescendants().OfType<Grid>()
                 .First(row => row.Classes.Contains("upload-row") && row.IsEffectivelyVisible);
             PageInteractionChecks.Click(window, editFile);

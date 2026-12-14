@@ -54,6 +54,9 @@ namespace Musify.Native.App
 
         public ArtworkLoader ArtworkLoader { get; }
 
+        // Absent in test compositions, which must not read or write the user's files.
+        public ILayoutPreferences? LayoutPreferences => _services.GetService<ILayoutPreferences>();
+
         public static StartUpResult TryCreate(IConfiguration configuration, IAuthenticationRedirectFlow redirectFlow)
         {
             var services = CreateServices();
@@ -120,6 +123,9 @@ namespace Musify.Native.App
                 provider.GetRequiredService<ILoggerFactory>()));
 
             services.AddSingleton(redirectFlow);
+
+            services.AddSingleton<ILayoutPreferences>(provider => FileLayoutPreferences.Create(
+                provider.GetRequiredService<ILoggerFactory>()));
 
             if (isSignInConfigured)
             {

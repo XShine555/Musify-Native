@@ -1,8 +1,4 @@
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Tracks;
 
@@ -11,27 +7,25 @@ namespace Musify.Native.Core.Pages.Admin
     // The WebApp song editor. A change sends the title and genres; co-authors taken off are removed first.
     public sealed partial class AdminSongEditorViewModel : ObservableObject
     {
-        static readonly CompositeFormat _ownerLine = CompositeFormat.Parse(UiText.OriginalUploaderFormat);
-
-        readonly List<string> _removedCoAuthorIds = [];
-
-        public AdminSongEditorViewModel(AdminSongRow song)
+        public AdminSongEditorViewModel(
+            AdminSongRow song,
+            AdminUserPickerViewModel author,
+            AdminContributorPickerViewModel contributors)
         {
+            Contributors = contributors;
             Song = song;
+            Author = author;
+            author.Select(new AdminUserOption(song.Track.OwnerUserId, song.Owner));
+            author.SelectionChanged += (_, _) => OnPropertyChanged(nameof(CanSave));
             Title = song.Title;
             Genres = song.Genres;
-            OwnerLine = string.Format(CultureInfo.InvariantCulture, _ownerLine, song.Owner);
-            ContributorTags = BuildContributorTags();
         }
 
         public AdminSongRow Song { get; }
 
-        public string OwnerLine { get; }
+        public AdminUserPickerViewModel Author { get; }
 
-        [ObservableProperty]
-        public partial IReadOnlyList<AdminTag> ContributorTags { get; private set; }
-
-        public IReadOnlyList<string> RemovedCoAuthorIds => _removedCoAuthorIds;
+        public AdminContributorPickerViewModel Contributors { get; }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanSave))]
@@ -53,31 +47,27 @@ namespace Musify.Native.Core.Pages.Admin
         [NotifyPropertyChangedFor(nameof(CanSave))]
         public partial string Reason { get; set; } = string.Empty;
 
-        public bool CanSave => Title.Trim().Length > 0 && Reason.Trim().Length > 0 && Genres.Count > 0;
+        public bool CanSave => Title.Trim().Length > 0
+            && Reason.Trim().Length > 0
+            && Genres.Count > 0
+            && Author.SelectedUsers.Count == 1;
 
         public AdminChangeTrackRequest ToRequest() => new AdminChangeTrackRequest(
-            Song.Track.OwnerUserId,
+            Author.SelectedUsers.Single().UserId,
             Title.Trim(),
             Genres,
             Reason.Trim());
 
-        [RelayCommand]
-        void RemoveCoAuthor(string? userId)
+        public void Open()
         {
-            if (userId == null || _removedCoAuthorIds.Contains(userId))
-                return;
-
-            _removedCoAuthorIds.Add(userId);
-            ContributorTags = BuildContributorTags();
+            Author.Activate();
+            Contributors.Open();
         }
 
-        // The owner stays; each co-author can be taken off and is removed when the change is saved.
-        IReadOnlyList<AdminTag> BuildContributorTags() =>
-        [
-            new AdminTag(Song.Track.OwnerUserId, Song.Owner, IsRemovable: false),
-            .. Song.Track.CoAuthors
-                .Where(coAuthor => !_removedCoAuthorIds.Contains(coAuthor.UserId))
-                .Select(coAuthor => new AdminTag(coAuthor.UserId, coAuthor.Name, IsRemovable: true))
-        ];
+        public void Close()
+        {
+            Author.Deactivate();
+            Contributors.Close();
+        }
     }
 }

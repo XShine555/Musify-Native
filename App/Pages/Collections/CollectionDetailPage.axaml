@@ -24,7 +24,7 @@
         </Style>
         <Style Selector="Grid.collection-header">
             <Setter Property="ColumnSpacing" Value="32" />
-            <Setter Property="MinHeight" Value="208" />
+            <Setter Property="MinHeight" Value="224" />
             <Setter Property="Margin" Value="0,0,0,16" />
         </Style>
         <Style Selector="Border.collection-cover">
@@ -37,6 +37,11 @@
         </Style>
         <Style Selector="StackPanel.collection-details"><Setter Property="Spacing" Value="12" /></Style>
         <Style Selector="StackPanel.collection-metadata"><Setter Property="Spacing" Value="24" /></Style>
+        <Style Selector="Border.collection-meta-divider">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Border.Subtle}" />
+        </Style>
+        <Style Selector="Grid.collection-page.viewport-compact Border.collection-meta-divider"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="TextBlock.collection-visibility-compact, TextBlock.collection-duration-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Panel.collection-description-host"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Grid.collection-controls">
@@ -48,7 +53,7 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
         </Style>
         <Style Selector="Expander.collection-add-songs"><Setter Property="Margin" Value="0,16,0,0" /></Style>
-        <Style Selector="Grid.collection-table-header"><Setter Property="Margin" Value="0,8,0,12" /></Style>
+        <Style Selector="Grid.collection-table-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
         <Style Selector="TextBlock.collection-category">
             <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
             <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
@@ -162,8 +167,10 @@
                     <TextBlock x:Name="MetadataValidation" Text="{Binding MetadataValidationMessage}" IsVisible="{Binding HasMetadataValidation}" TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Status.Error}" />
                     <StackPanel x:Name="MetadataPanel" Classes="collection-metadata" Orientation="Horizontal">
                         <TextBlock x:Name="TrackCountText" Text="{Binding TrackCountText}" Classes="collection-meta" />
+                        <Border Classes="collection-meta-divider" />
                         <TextBlock x:Name="DurationText" Text="{Binding DurationText}" Classes="collection-meta collection-duration" />
                         <TextBlock x:Name="CompactDurationText" Text="{Binding DurationText, StringFormat={x:Static uitext:UiText.MetadataSeparatorFormat}}" Classes="collection-meta collection-duration-compact" />
+                        <Border Classes="collection-meta-divider" IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
                         <StackPanel Orientation="Horizontal" IsVisible="{Binding Library.SelectedCollection.IsPlaylist}">
                             <TextBlock x:Name="VisibilityText" Text="{Binding Library.SelectedCollection.Playlist.Visibility}" Classes="collection-meta collection-visibility" />
                             <TextBlock x:Name="CompactVisibilityText" Text="{Binding Library.SelectedCollection.Playlist.Visibility, StringFormat={x:Static uitext:UiText.MetadataSeparatorFormat}}" Classes="collection-meta collection-visibility-compact" />
@@ -218,9 +225,7 @@
                     CornerRadius="16" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.ThisPlaylistIsEmpty}"
                                        Description="{x:Static uitext:UiText.AddSongsToThisPlaylistAnd}"
-                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.BrowseSongs}"
-                                       ActionCommand="{Binding ExploreCommand}"
-                                       ActionSize="Small" Centered="True" ContentSized="True" BadgeTone="Raised" />
+                                       IconKind="SearchOutlined" Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
             <Expander x:Name="AddSongsPanel" Classes="collection-add-songs" Grid.Row="3" Header="{x:Static uitext:UiText.AddSongs}" IsVisible="False" HorizontalAlignment="Stretch">
                 <ItemsControl ItemsSource="{Binding ExploreTracks}">

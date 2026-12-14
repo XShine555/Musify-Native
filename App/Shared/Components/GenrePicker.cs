@@ -80,7 +80,9 @@ namespace Musify.Native.Shared.Components
             {
                 var pill = new Button
                 {
-                    Content = IsInline ? CreateInlinePillContent(genre) : DisplayName(genre) + "  ×",
+                    Content = IsInline
+                        ? CreateInlinePillContent(genre)
+                        : IsEditField ? CreateFieldPillContent(genre) : DisplayName(genre) + "  ×",
                     FontSize = 13,
                     MinHeight = 30,
                     Padding = new Thickness(10, 4),
@@ -92,7 +94,11 @@ namespace Musify.Native.Shared.Components
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 if (IsEditField)
+                {
                     pill.Margin = default;
+                    pill.Height = 30;
+                    pill.Padding = new Thickness(12, 0, 4, 0);
+                }
 
                 pill.Classes.Add("genre-pill");
                 pill.Bind(BackgroundProperty, this.GetResourceObservable(PillBackgroundResource));
@@ -157,7 +163,7 @@ namespace Musify.Native.Shared.Components
                 Dispatcher.UIThread.Post(() => search.Input.Focus(NavigationMethod.Tab), DispatcherPriority.Input);
             menu.Closed += (_, _) => search.Input.Text = string.Empty;
 
-            object addContent = IconOnly ? new MusifyIcon { Kind = "Plus" } : "+ Add";
+            object addContent = IsEditField ? UiText.AddGenres : IconOnly ? new MusifyIcon { Kind = "Plus" } : "+ Add";
             if (addContent is MusifyIcon plusIcon)
             {
                 plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
@@ -197,6 +203,15 @@ namespace Musify.Native.Shared.Components
 
             add.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Secondary"));
             AutomationProperties.SetName(add, UiText.AddGenre);
+            // The edit field names its trigger and keeps it on the pill row.
+            if (IsEditField)
+            {
+                add.MinHeight = 30;
+                add.Padding = new Thickness(4, 0);
+                add.FontWeight = FontWeight.Medium;
+                add.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Text.Primary"));
+            }
+
             _panel.Children.Add(add);
             return add;
         }
@@ -249,6 +264,27 @@ namespace Musify.Native.Shared.Components
             }
 
             noMatch.IsVisible = !hasMatch;
+        }
+
+        static StackPanel CreateFieldPillContent(string genre)
+        {
+            var remove = new Border
+            {
+                Width = 22,
+                Height = 22,
+                Child = new MusifyIcon { Kind = "ClosePlain", Size = 14 }
+            };
+
+            return new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 4,
+                Children =
+                {
+                    new TextBlock { Text = DisplayName(genre), VerticalAlignment = VerticalAlignment.Center },
+                    remove
+                }
+            };
         }
 
         static Grid CreateInlinePillContent(string genre)
