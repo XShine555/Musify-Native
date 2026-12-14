@@ -22,6 +22,12 @@
                                                    SearchLabel="{x:Static uitext:UiText.SearchUsers}"
                                                    ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
                 </StackPanel>
+                <!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
+                <pages:AdminTagField Label="{x:Static uitext:UiText.CoAuthorsLabel}" Tags="{Binding Editor.CoAuthorTags}"
+                                     IsVisible="{Binding Editor.HasCoAuthors, FallbackValue=False}"
+                                     RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
+                                     AddLabel="{x:Static uitext:UiText.AddCoAuthor}"
+                                     AddUnavailableReason="{x:Static uitext:UiText.AddingCoAuthorsIsNotAvailable}" />
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.PlaylistName}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Name, Mode=TwoWay}"

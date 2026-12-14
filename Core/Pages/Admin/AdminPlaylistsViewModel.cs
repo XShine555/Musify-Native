@@ -61,6 +61,16 @@ namespace Musify.Native.Core.Pages.Admin
             return Action.RunAsync(
                 async token =>
                 {
+                    // Co-authors go first, so the saved playlist comes back without them.
+                    foreach (var userId in editor.RemovedCoAuthorIds)
+                    {
+                        await api.Admin.RemovePlaylistCoAuthorAsync(
+                            editor.Playlist.Playlist.Id,
+                            userId,
+                            new AdminDeletionRequest(request.Reason),
+                            token);
+                    }
+
                     var changed = await api.Admin.ChangePlaylistAsync(editor.Playlist.Playlist.Id, request, token);
                     ReplaceItem(editor.Playlist, CreateRow(changed));
                     if (ReferenceEquals(Editor, editor))

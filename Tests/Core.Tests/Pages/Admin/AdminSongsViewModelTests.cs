@@ -70,6 +70,10 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                     if (request.Method == HttpMethod.Put && uri?.AbsolutePath == FirstTrackPath)
                         return TestResponses.JsonText(ChangedTrackJson, HttpStatusCode.OK);
 
+                    if (request.Method == HttpMethod.Post
+                        && uri?.AbsolutePath == $"{FirstTrackPath}/co-authors/103/removal")
+                        return new HttpResponseMessage(HttpStatusCode.NoContent);
+
                     if (request.Method == HttpMethod.Post && uri?.AbsolutePath == $"{FirstTrackPath}/deletion")
                     {
                         lock (_deletionStatuses)
@@ -253,9 +257,51 @@ namespace Musify.Native.Core.Tests.Pages.Admin
 
             var change = _server.Requests.Single(request => request.Method == HttpMethod.Put);
             Assert.Equal(FirstTrackPath, change.Path);
-            Assert.Equal("""{"title":"Luces de la Ciudad","tags":["Latin"],"reason":"Typo in the title"}""", change.Body);
+            Assert.Equal("""{"ownerUserId":"102","title":"Luces de la Ciudad","tags":["Latin"],"reason":"Typo in the title"}""", change.Body);
             Assert.Equal("Luces de la Ciudad", songs.Items[0].Title);
             Assert.Null(songs.Editor);
+        }
+
+        [Fact]
+        public async Task RemovedCoAuthorsAreTakenOffWithTheReasonBeforeTheSongIsSaved()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()));
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.EditCommand.Execute(songs.Items[0]);
+            var editor = songs.Editor ?? throw new InvalidOperationException("The editor did not open.");
+
+            Assert.Equal(["Marina", "Leo"], editor.ContributorTags.Select(tag => tag.Label));
+            Assert.False(editor.ContributorTags[0].IsRemovable);
+            editor.RemoveCoAuthorCommand.Execute("103");
+            editor.Genres = ["Latin", "Pop"];
+            editor.Reason = "Requested by the owner";
+            await songs.SaveCommand.ExecuteAsync(null);
+
+            var writes = _server.Requests.Where(request => request.Method != HttpMethod.Get).ToArray();
+            Assert.Equal(
+                [$"POST {FirstTrackPath}/co-authors/103/removal", $"PUT {FirstTrackPath}"],
+                writes.Select(request => $"{request.Method} {request.Path}"));
+            Assert.Equal("""{"reason":"Requested by the owner"}""", writes[0].Body);
+            Assert.Equal("""{"ownerUserId":"102","title":"Luz de la Ciudad","tags":["Latin","Pop"],"reason":"Requested by the owner"}""", writes[1].Body);
+            Assert.Equal(["Marina"], editor.ContributorTags.Select(tag => tag.Label));
+        }
+
+        [Fact]
+        public async Task ASongNeedsAtLeastOneGenre()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()));
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.EditCommand.Execute(songs.Items[0]);
+            var editor = songs.Editor ?? throw new InvalidOperationException("The editor did not open.");
+
+            editor.Reason = "Cleanup";
+            editor.Genres = [];
+
+            Assert.False(editor.CanSave);
         }
 
         [Fact]

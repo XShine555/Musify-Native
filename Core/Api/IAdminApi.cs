@@ -56,6 +56,18 @@ namespace Musify.Native.Core.Api
 
         Task DeleteTrackAsync(Guid trackId, AdminDeletionRequest request, CancellationToken cancellationToken);
 
+        Task RemoveTrackCoAuthorAsync(
+            Guid trackId,
+            string userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken);
+
+        Task RemovePlaylistCoAuthorAsync(
+            Guid playlistId,
+            string userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken);
+
         Task DeletePlaylistAsync(Guid playlistId, AdminDeletionRequest request, CancellationToken cancellationToken);
 
         Task DeleteAlbumAsync(Guid albumId, AdminDeletionRequest request, CancellationToken cancellationToken);

@@ -16,12 +16,17 @@
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
                 </StackPanel>
-                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.Contributors}"
+                <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.ContributorTags}"
+                                     RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
                                      AddLabel="{x:Static uitext:UiText.AddContributor}"
-                                     AddUnavailableReason="{x:Static uitext:UiText.ContributorEditingIsNotAvailableYet}" />
-                <pages:AdminTagField Label="{x:Static uitext:UiText.Genres}" Tags="{Binding Editor.Genres}" ShowsGenreNames="True"
-                                     AddLabel="{x:Static uitext:UiText.AddGenre}"
-                                     AddUnavailableReason="{x:Static uitext:UiText.GenreEditingIsNotAvailableYet}" />
+                                     AddUnavailableReason="{x:Static uitext:UiText.AddingContributorsIsNotAvailable}" />
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
+                    <Border Classes="edit-genre-surface">
+                        <components:GenrePicker x:Name="SongGenres" IsEditField="True" IconOnly="True"
+                                                SelectionChanged="OnGenresChanged" />
+                    </Border>
+                </StackPanel>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                     <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsExplicit, Mode=TwoWay}" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />

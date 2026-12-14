@@ -86,8 +86,27 @@ namespace Musify.Native.Core.Pages.Admin
         [RelayCommand]
         void Edit(AdminSongRow? row)
         {
-            if (row != null)
-                Editor = new AdminSongEditorViewModel(row);
+            if (row == null)
+                return;
+
+            var editor = new AdminSongEditorViewModel(row);
+            Editor = editor;
+            _background.Run(token => LoadGenreOptionsAsync(editor, token), "Load administration song genres");
+        }
+
+        async Task LoadGenreOptionsAsync(AdminSongEditorViewModel editor, CancellationToken cancellationToken)
+        {
+            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            try
+            {
+                var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
+                if (lease.IsCurrent && ReferenceEquals(Editor, editor))
+                    editor.GenreOptions = genres;
+            }
+            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
+            {
+                // The editor belongs to another account now.
+            }
         }
 
         [RelayCommand]
@@ -104,6 +123,16 @@ namespace Musify.Native.Core.Pages.Admin
             return Action.RunAsync(
                 async token =>
                 {
+                    // Co-authors go first, so the saved song comes back without them.
+                    foreach (var userId in editor.RemovedCoAuthorIds)
+                    {
+                        await _api.Admin.RemoveTrackCoAuthorAsync(
+                            editor.Song.Id,
+                            userId,
+                            new AdminDeletionRequest(request.Reason),
+                            token);
+                    }
+
                     var changed = await _api.Admin.ChangeTrackAsync(editor.Song.Id, request, token);
                     ReplaceItem(editor.Song, CreateRow(changed));
                     if (ReferenceEquals(Editor, editor))

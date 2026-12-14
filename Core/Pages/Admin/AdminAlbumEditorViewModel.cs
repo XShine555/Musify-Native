@@ -11,7 +11,7 @@ namespace Musify.Native.Core.Pages.Admin
         {
             Album = album;
             Songs = songs;
-            Contributors = [album.Owner];
+            Contributors = [new AdminTag(album.Album.OwnerUserId, album.Owner, IsRemovable: false)];
             Title = album.Title;
             Description = album.Album.Description ?? string.Empty;
             songs.PropertyChanged += OnSongsChanged;
@@ -21,7 +21,7 @@ namespace Musify.Native.Core.Pages.Admin
 
         public AdminCollectionSongsViewModel Songs { get; }
 
-        public IReadOnlyList<string> Contributors { get; }
+        public IReadOnlyList<AdminTag> Contributors { get; }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanSave))]
@@ -43,6 +43,7 @@ namespace Musify.Native.Core.Pages.Admin
             var description = Description.Trim();
 
             return new AdminChangeAlbumRequest(
+                Album.Album.OwnerUserId,
                 Title.Trim(),
                 description.Length == 0 ? null : description,
                 Album.Album.ReleaseYear,

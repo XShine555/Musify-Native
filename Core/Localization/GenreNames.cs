@@ -11,6 +11,9 @@ namespace Musify.Native.Core.Localization
             "DrumAndBass" => "Drum and Bass",
             "KPop" => "K-Pop",
             "Lofi" => "Lo-fi",
+            "Edm" => "EDM",
+            "Idm" => "IDM",
+            "RockAndRoll" => "Rock and Roll",
             _ => WordBoundary().Replace(genre, "$1 $2")
         };
 

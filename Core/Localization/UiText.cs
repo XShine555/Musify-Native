@@ -735,6 +735,16 @@ namespace Musify.Native.Core.Localization
 
         public const string AdminCollectionHasNoSongsFormat = "This {0} has no songs.";
 
+        public const string RemoveTagFormat = "Remove {0}";
+
+        public const string CoAuthorsLabel = "Co-authors";
+
+        public const string AddCoAuthor = "Add co-author";
+
+        public const string AddingContributorsIsNotAvailable = "Adding contributors is not available to administrators.";
+
+        public const string AddingCoAuthorsIsNotAvailable = "Adding co-authors is not available to administrators.";
+
         public const string AlbumLowercase = "album";
 
         public const string PlaylistLowercase = "playlist";
@@ -768,10 +778,6 @@ namespace Musify.Native.Core.Localization
         public const string ArtistContributors = "Artist / Contributors";
 
         public const string AddContributor = "Add contributor";
-
-        public const string ContributorEditingIsNotAvailableYet = "Contributor editing is not available yet.";
-
-        public const string GenreEditingIsNotAvailableYet = "Genre editing is not available yet.";
 
         public const string MarkTheSongWhenExplicit = "Mark the song when it contains explicit language or content.";
 

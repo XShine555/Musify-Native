@@ -89,6 +89,20 @@ namespace Musify.Native.Core.Api
         public Task DeleteTrackAsync(Guid trackId, AdminDeletionRequest request, CancellationToken cancellationToken) =>
             DeleteAsync($"admin/tracks/{trackId}/deletion", request, cancellationToken);
 
+        public Task RemoveTrackCoAuthorAsync(
+            Guid trackId,
+            string userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken) =>
+            DeleteAsync($"admin/tracks/{trackId}/co-authors/{Uri.EscapeDataString(userId)}/removal", request, cancellationToken);
+
+        public Task RemovePlaylistCoAuthorAsync(
+            Guid playlistId,
+            string userId,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken) =>
+            DeleteAsync($"admin/playlists/{playlistId}/co-authors/{Uri.EscapeDataString(userId)}/removal", request, cancellationToken);
+
         public Task DeletePlaylistAsync(Guid playlistId, AdminDeletionRequest request, CancellationToken cancellationToken) =>
             DeleteAsync($"admin/playlists/{playlistId}/deletion", request, cancellationToken);
 

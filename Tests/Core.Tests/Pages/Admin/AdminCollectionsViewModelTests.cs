@@ -22,7 +22,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         const string PlaylistJson = """
             {"id":"00000000-0000-0000-0000-000000000011","name":"Noches Indie","description":"Late songs",
              "ownerUserId":"102","ownerName":"Marina","visibility":"Public","trackCount":2,"lifeCycleStatus":"Active",
-             "createdAt":"2026-10-20T00:00:00Z","updatedAt":"2026-10-20T00:00:00Z","coAuthors":[]}
+             "createdAt":"2026-10-20T00:00:00Z","updatedAt":"2026-10-20T00:00:00Z","coAuthors":[{"userId":"103","name":"Leo"}]}
             """;
 
         const string ChangedPlaylistJson = """
@@ -78,7 +78,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                             : path == AlbumPath ? TestResponses.JsonText(ChangedAlbumJson, HttpStatusCode.OK) : null;
                     }
 
-                    if (request.Method == HttpMethod.Post && path != null && path.EndsWith("/deletion", StringComparison.Ordinal))
+                    if (request.Method == HttpMethod.Post && path != null
+                        && (path.EndsWith("/deletion", StringComparison.Ordinal) || path.EndsWith("/removal", StringComparison.Ordinal)))
                         return new HttpResponseMessage(HttpStatusCode.NoContent);
 
                     return path switch
@@ -128,6 +129,30 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             Assert.Equal("Noches", playlists.Items[0].Name);
             Assert.Equal("Private", playlists.Items[0].VisibilityText);
             Assert.Null(playlists.Editor);
+        }
+
+        [Fact]
+        public async Task RemovedPlaylistCoAuthorsAreTakenOffBeforeThePlaylistIsSaved()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()));
+            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            playlists.Activate();
+            await WhenAsync(playlists, () => !playlists.IsLoading && playlists.Items.Count == 1);
+            playlists.EditCommand.Execute(playlists.Items[0]);
+            var editor = playlists.Editor ?? throw new InvalidOperationException("The editor did not open.");
+            await WhenAsync(editor.Songs, () => editor.Songs.HasSongs);
+
+            Assert.True(editor.HasCoAuthors);
+            editor.RemoveCoAuthorCommand.Execute("103");
+            editor.Reason = "Left the project";
+            await playlists.SaveCommand.ExecuteAsync(null);
+
+            var writes = _server.Requests.Where(request => request.Method != HttpMethod.Get).ToArray();
+            Assert.Equal(
+                [$"POST {PlaylistPath}/co-authors/103/removal", $"PUT {PlaylistPath}"],
+                writes.Select(request => $"{request.Method} {request.Path}"));
+            Assert.Equal("""{"reason":"Left the project"}""", writes[0].Body);
+            Assert.Empty(editor.CoAuthorTags);
         }
 
         [Fact]
@@ -186,7 +211,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             var change = _server.Requests.Single(request => request.Method == HttpMethod.Put);
             Assert.Equal(AlbumPath, change.Path);
             Assert.Equal(
-                """{"title":"City Lights","description":"Remastered","releaseYear":2026,"trackIds":["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000002"],"reason":"Added the description"}""",
+                """{"ownerUserId":"102","title":"City Lights","description":"Remastered","releaseYear":2026,"trackIds":["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000002"],"reason":"Added the description"}""",
                 change.Body);
             Assert.Null(albums.Editor);
         }

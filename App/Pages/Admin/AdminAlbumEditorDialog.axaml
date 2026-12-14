@@ -17,7 +17,7 @@
                 </StackPanel>
                 <pages:AdminTagField Label="{x:Static uitext:UiText.ArtistContributors}" Tags="{Binding Editor.Contributors}"
                                      AddLabel="{x:Static uitext:UiText.AddContributor}"
-                                     AddUnavailableReason="{x:Static uitext:UiText.ContributorEditingIsNotAvailableYet}" />
+                                     AddUnavailableReason="{x:Static uitext:UiText.AddingContributorsIsNotAvailable}" />
                 <StackPanel Spacing="8">
                     <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
