@@ -25,7 +25,6 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="MaxWidth" Value="{DynamicResource Musify.Size.RecentTrack.Width}" />
         <Setter Property="Height" Value="{DynamicResource Musify.Size.RecentTrack.Height}" />
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.RecentTrackPadding}" />
     </Style>

@@ -14,31 +14,31 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
             <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Margin" Value="0,0,16,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
         <Style Selector="Border.workspace.mobile">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="Border.workspace.queue-open"><Setter Property="Margin" Value="0,0,317,0" /></Style>
+        <Style Selector="Border.workspace.queue-open"><Setter Property="Margin" Value="0,0,301,0" /></Style>
         <Style Selector="Border.workspace.fullscreen-editor">
             <Setter Property="Grid.Row" Value="0" />
             <Setter Property="Grid.RowSpan" Value="5" />
         </Style>
         <Style Selector="components|PlayerBar">
             <Setter Property="Grid.Row" Value="3" />
-            <Setter Property="Margin" Value="0,0,16,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
         <Style Selector="components|PlayerBar.mobile">
             <Setter Property="Grid.Row" Value="2" />
-            <Setter Property="Margin" Value="16,0,16,0" />
+            <Setter Property="Margin" Value="8,0,8,0" />
         </Style>
     </UserControl.Styles>
     <Grid x:Name="RootGrid"
           Background="{DynamicResource Musify.Brush.Background.Base}"
-          ColumnDefinitions="288,*"
-          RowDefinitions="94,*,16,112,16">
+          ColumnDefinitions="272,*"
+          RowDefinitions="94,*,8,112,8">
         <components:SideBar x:Name="DesktopNavigation" Grid.Row="1" Grid.RowSpan="4" />
         <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />
         <Border x:Name="Workspace" Classes="workspace" Grid.Column="1"
@@ -50,7 +50,7 @@
             </Grid>
         </Border>
         <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"
-                               Width="285" HorizontalAlignment="Right" Margin="0,0,16,0"
+                               Width="285" HorizontalAlignment="Right" Margin="0,0,8,0"
                                behaviors:ViewPortClasses.ForceWide="True" IsVisible="False" />
         <components:PlayerBar x:Name="PlayerBar" Grid.Column="1" />
         <components:BottomNavigation x:Name="NavigationBar" Grid.Column="1" Grid.Row="4"

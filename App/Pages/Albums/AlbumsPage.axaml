@@ -8,15 +8,8 @@
              x:Name="AlbumsRoot"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
-        <Style Selector="Grid.albums-content"><Setter Property="Margin" Value="24" /></Style>
-        <Style Selector="Grid.albums-content.viewport-compact:not(.viewport-narrow)"><Setter Property="Margin" Value="32,16,32,24" /></Style>
-        <Style Selector="Grid.albums-content.viewport-narrow"><Setter Property="Margin" Value="24,16,24,24" /></Style>
-        <Style Selector="components|PageHeader.albums-header">
-            <Setter Property="Subtitle" Value="Create albums and organize your songs in one place." />
-        </Style>
-        <Style Selector="components|PageHeader.albums-header.viewport-narrow">
-            <Setter Property="Subtitle" Value="Create albums and organize your music." />
-        </Style>
+        <Style Selector="Grid.albums-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
+        <Style Selector="Grid.albums-content.viewport-compact"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" /></Style>
         <Style Selector="ScrollViewer.albums-scroll"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
         <Style Selector="ScrollViewer.albums-scroll.viewport-narrow"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
         <Style Selector="ScrollViewer.albums-scroll.viewport-narrow.no-albums"><Setter Property="IsVisible" Value="False" /></Style>
@@ -30,7 +23,9 @@
     </UserControl.Styles>
     <Grid>
         <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="16">
-            <components:PageHeader x:Name="AlbumsHeader" Classes="albums-header" behaviors:ViewPortClasses.IsTracked="True" Title="{x:Static uitext:UiText.Albums}" MinHeight="72" />
+            <components:PageHeader x:Name="AlbumsHeader" Title="{x:Static uitext:UiText.Albums}"
+                                   Description="{x:Static uitext:UiText.AlbumsPageDescription}"
+                                   CompactDescription="{x:Static uitext:UiText.AlbumsPageCompactDescription}" />
             <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.AlbumActionMessage}"
                        Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                        HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -119,7 +114,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoAlbumsYet}"
                                        Description="{x:Static uitext:UiText.CreateAnAlbumForYourMusic}"
-                                       IconKind="PlusOutlined" ActionLabel="Create album"
+                                       IconKind="PlusOutlined" ActionLabel="{x:Static uitext:UiText.CreateAlbum}"
                                        ActionCommand="{Binding Library.Editor.CreateAlbumCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" Gap="16"
                                        ActionAlignment="Stretch" />

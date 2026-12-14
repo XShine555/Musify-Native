@@ -20,7 +20,7 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
         </Style>
         <Style Selector="Grid.collection-page">
-            <Setter Property="Margin" Value="24,32,24,24" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCollection}" />
         </Style>
         <Style Selector="Grid.collection-header">
             <Setter Property="ColumnSpacing" Value="32" />
@@ -79,7 +79,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
         </Style>
         <Style Selector="Grid.collection-page.viewport-compact">
-            <Setter Property="Margin" Value="24,16,24,24" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
         </Style>
         <Style Selector="Grid.collection-page.viewport-compact Grid.collection-header">
             <Setter Property="ColumnSpacing" Value="16" />
@@ -218,7 +218,7 @@
                     CornerRadius="16" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.ThisPlaylistIsEmpty}"
                                        Description="{x:Static uitext:UiText.AddSongsToThisPlaylistAnd}"
-                                       IconKind="SearchOutlined" ActionLabel="Browse songs"
+                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.BrowseSongs}"
                                        ActionCommand="{Binding ExploreCommand}"
                                        ActionSize="Small" Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>

@@ -9,13 +9,9 @@
              x:DataType="admin:AdminSongsViewModel">
     <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewPortClasses.IsTracked="True">
-            <StackPanel Spacing="8">
-                <TextBlock Classes="admin-title" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
-                <TextBlock Classes="admin-description wide-only" behaviors:ViewPortClasses.IsTracked="True"
-                           Text="{x:Static uitext:UiText.AdminSongsDescription}" />
-                <TextBlock Classes="admin-description compact-only" behaviors:ViewPortClasses.IsTracked="True"
-                           Text="{x:Static uitext:UiText.AdminSongsCompactDescription}" />
-            </StackPanel>
+            <components:PageHeader Title="{x:Static uitext:UiText.Songs}"
+                                   Description="{x:Static uitext:UiText.AdminSongsDescription}"
+                                   CompactDescription="{x:Static uitext:UiText.AdminSongsCompactDescription}" />
 
             <!-- The search keeps 350 px and each filter 200 px; compact screens stretch every control. -->
             <WrapPanel x:Name="Filters" Classes="admin-filters" ItemSpacing="12" LineSpacing="12" behaviors:ViewPortClasses.IsTracked="True">

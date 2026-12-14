@@ -17,7 +17,15 @@ namespace Musify.Native.Shared.Components
 {
     public partial class TopBar : View<MusifyViewModel>
     {
-        const double PageEdgeSpacing = 40;
+        // WebApp top bar: 24 px inline padding on desktop, 16 px up to 1024 px.
+        const double DesktopEdgeSpacing = 24;
+
+        const double CompactEdgeSpacing = 16;
+        // WebApp: 8 px between top bar items on wide desktops, 12 px from 1025 to 1280 px.
+        const double NarrowDesktopMaxWidth = 1280;
+        const double DesktopItemSpacing = 8;
+        const double NarrowDesktopItemSpacing = 12;
+        const double BrandTrailingPadding = 10;
 
         // Keeps the caption buttons' hover surface from touching the account name.
         const double CaptionLeadingSpacing = 16;
@@ -77,15 +85,27 @@ namespace Musify.Native.Shared.Components
 
             // The column widths below are reset, so the next layout pass must fit the search again.
             _fittedSearch = default;
-            TopBarGrid.ColumnDefinitions[0].Width = isCompact ? new GridLength(0) : new GridLength(160);
+            if (isCompact)
+            {
+                // The compact style owns the spacing again; the desktop width rule sets it on the next fit.
+                TopBarGrid.ClearValue(Grid.ColumnSpacingProperty);
+                ActionsPanel.ClearValue(StackPanel.SpacingProperty);
+                BrandPanel.ClearValue(MarginProperty);
+            }
+
+            TopBarGrid.ColumnDefinitions[0].Width = isCompact ? new GridLength(0) : GridLength.Auto;
             TopBarGrid.ColumnDefinitions[1].Width =
                 isCompact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             TopBarGrid.ColumnDefinitions[2].Width =
                 isCompact ? new GridLength(1, GridUnitType.Star) : new GridLength(350);
             TopBarGrid.ColumnDefinitions[3].Width = GridLength.Auto;
             TopBarGrid.Margin = isCompact
-                ? new Thickness(24, 0)
-                : new Thickness(0, 0, integrated ? _captionInset + CaptionLeadingSpacing : PageEdgeSpacing, 0);
+                ? new Thickness(CompactEdgeSpacing, 0)
+                : new Thickness(
+                    DesktopEdgeSpacing,
+                    0,
+                    integrated ? _captionInset + CaptionLeadingSpacing : DesktopEdgeSpacing,
+                    0);
 
             WindowDecorationProperties.SetElementRole(
                 TopBarGrid,
@@ -102,6 +122,15 @@ namespace Musify.Native.Shared.Components
         {
             if (IsCompact || TopBarGrid.Bounds.Width <= 0)
                 return;
+
+            // The brand keeps the WebApp's 10 px trailing padding whatever the column spacing.
+            var itemSpacing = Bounds.Width <= NarrowDesktopMaxWidth ? NarrowDesktopItemSpacing : DesktopItemSpacing;
+            if (TopBarGrid.ColumnSpacing != itemSpacing || ActionsPanel.Spacing != itemSpacing)
+            {
+                TopBarGrid.ColumnSpacing = itemSpacing;
+                ActionsPanel.Spacing = itemSpacing;
+                BrandPanel.Margin = new Thickness(0, 0, BrandTrailingPadding - itemSpacing, 0);
+            }
 
             var inputs = new SearchFitInputs(
                 TopBarGrid.Bounds.Width,
@@ -121,7 +150,11 @@ namespace Musify.Native.Shared.Components
                 350,
                 Math.Max(headingWidth, SubtitleText.IsVisible ? MeasureNaturalTextWidth(SubtitleText) : 0)
                     + GreetingPanel.Margin.Left);
-            var available = TopBarGrid.Bounds.Width - 160 - ActionsPanel.Bounds.Width - TopBarGrid.ColumnSpacing * 3;
+            var brandWidth = BrandPanel.Bounds.Width + BrandPanel.Margin.Right;
+            var available = TopBarGrid.Bounds.Width
+                - brandWidth
+                - ActionsPanel.Bounds.Width
+                - (TopBarGrid.ColumnSpacing * 3);
             var searchWidth = Math.Clamp(available - greetingWidth, 140, 350);
 
             if (Math.Abs(TopBarGrid.ColumnDefinitions[2].Width.Value - searchWidth) > 0.5)

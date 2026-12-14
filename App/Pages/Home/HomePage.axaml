@@ -95,21 +95,82 @@
         </Style>
         <Style Selector="Border.home-empty"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
         <Style Selector="Border.home-empty.responsive"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" /></Style>
+        <Style Selector="StackPanel.home-content">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <!-- WebApp home: 26 px top inset up to 1024 px, 16 px up to 600 px, the page gutter at the sides. -->
+        <Style Selector="StackPanel.home-content.viewport-compact">
+            <Setter Property="Margin" Value="16,26,16,24" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraLarge}" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-narrow">
+            <Setter Property="Margin" Value="16,16,16,24" />
+        </Style>
+
+        <!-- Listen again: repeat(auto-fill, minmax(min(100%, 389px), 1fr)); up to 1024 px auto-fit with 280 px. -->
+        <Style Selector="components|AdaptiveGridPanel.recent-grid">
+            <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.RecentTrack.Width}" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+            <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-compact components|AdaptiveGridPanel.recent-grid">
+            <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.RecentTrack.MinWidthCompact}" />
+            <Setter Property="CollapsesEmptyColumns" Value="True" />
+        </Style>
         <Style Selector="Button.recent-track">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-            <Setter Property="Width" Value="389" />
-            <Setter Property="Margin" Value="0,0,16,16" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.RecentTrack.Height}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="Button.recent-track.compact">
+        <Style Selector="StackPanel.home-content.viewport-compact Button.recent-track">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
-            <Setter Property="Height" Value="72" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.RecentTrack.HeightCompact}" />
         </Style>
-        <Style Selector="Button.collection-shelf-card"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /><Setter Property="Padding" Value="10,10,10,12" /></Style>
-        <Style Selector="Button.collection-shelf-card.compact"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
+        <Style Selector="Border.recent-cover">
+            <Setter Property="Width" Value="64" />
+            <Setter Property="Height" Value="64" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-compact Border.recent-cover">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+
+        <!-- Shelves: repeat(auto-fill, minmax(205px, 1fr)) with 12 px columns and 16 px rows; below 768 px two
+             equal columns 16 px apart. -->
+        <Style Selector="components|AdaptiveGridPanel.shelf-grid">
+            <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
+            <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-phone components|AdaptiveGridPanel.shelf-grid">
+            <Setter Property="MinItemWidth" Value="0" />
+            <Setter Property="MaxColumnCount" Value="2" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <Style Selector="Button.collection-shelf-card">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.CollectionShelfCardPadding}" />
+            <Setter Property="MinHeight" Value="{StaticResource Musify.Size.CollectionShelfCard.Height}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-compact Button.collection-shelf-card">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-phone Button.collection-shelf-card.mix">
+            <Setter Property="MinHeight" Value="{StaticResource Musify.Size.CollectionShelfCard.HeightCompact}" />
+        </Style>
+        <Style Selector="StackPanel.home-content.viewport-phone Button.collection-shelf-card.playlist">
+            <Setter Property="MinHeight" Value="{StaticResource Musify.Size.CollectionShelfCard.PlaylistHeightCompact}" />
+        </Style>
         <Style Selector="TextBlock.collection-card-subtitle"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /></Style>
     </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
-        <StackPanel x:Name="PageContent" Margin="24,24,24,24" Spacing="16">
+        <StackPanel x:Name="PageContent" Classes="home-content" behaviors:ViewPortClasses.IsTracked="True">
             <Border x:Name="HeroSection" Classes="home-hero" behaviors:ViewPortClasses.IsTracked="True"
                     Classes.anonymous="{Binding IsAnonymousHome}" Classes.has-content="{Binding HasHomeContent}"
                     ClipToBounds="True"
@@ -173,18 +234,18 @@
                     <TextBlock Text="{x:Static uitext:UiText.ListenAgain}" Classes="section-title" />
                     <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle" FontSize="13" Height="21.343612670898438" />
                 </StackPanel>
-                <ItemsControl x:Name="RecentItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding RecentTracks}">
+                <ItemsControl x:Name="RecentItems" ItemsSource="{Binding RecentTracks}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" ItemWidth="405" ItemHeight="104" />
+                            <components:AdaptiveGridPanel Classes="recent-grid" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:TrackViewModel">
                             <Button Classes="recent-track" Command="{Binding PlayCommand}"
                                     AutomationProperties.Name="{x:Static uitext:UiText.PlayTrack}">
-                                <Grid Classes="recent-identity" ColumnDefinitions="64,*" ColumnSpacing="12">
-                                    <Border Classes="recent-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
+                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Classes="recent-cover" CornerRadius="8" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Cover="{Binding Cover}" />
                                     </Border>
@@ -204,18 +265,20 @@
                     <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
                     <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
                 </StackPanel>
-                <ItemsControl x:Name="MixItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding Mixes}">
+                <ItemsControl x:Name="MixItems" ItemsSource="{Binding Mixes}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="205" ItemHeight="258" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><components:AdaptiveGridPanel Classes="shelf-grid" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
-                            <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
+                            <Button Classes="collection-shelf-card mix" Command="{Binding OpenCommand}">
                                 <StackPanel Spacing="8">
-                                    <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
-                                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
-                                    </Border>
+                                    <components:SquareBox>
+                                        <Border Classes="collection-shelf-cover" CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}" ClipToBounds="True"
+                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                            <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
+                                        </Border>
+                                    </components:SquareBox>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -230,18 +293,20 @@
                     <TextBlock Text="{x:Static uitext:UiText.ReturnToYourPlaylists}" Classes="section-title" />
                     <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
                 </StackPanel>
-                <ItemsControl x:Name="PlaylistItems" Margin="0,0,0,-16" HorizontalAlignment="Left" ItemsSource="{Binding HomePlaylists}">
+                <ItemsControl x:Name="PlaylistItems" ItemsSource="{Binding HomePlaylists}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="205" ItemHeight="258" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><components:AdaptiveGridPanel Classes="shelf-grid" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
-                            <Button Classes="collection-shelf-card" Command="{Binding OpenCommand}">
+                            <Button Classes="collection-shelf-card playlist" Command="{Binding OpenCommand}">
                                 <StackPanel Spacing="8">
-                                    <Border Classes="collection-shelf-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
-                                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
-                                    </Border>
+                                    <components:SquareBox>
+                                        <Border Classes="collection-shelf-cover" CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}" ClipToBounds="True"
+                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                            <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
+                                        </Border>
+                                    </components:SquareBox>
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
                                 </StackPanel>

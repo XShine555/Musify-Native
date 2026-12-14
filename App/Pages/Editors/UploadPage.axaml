@@ -17,13 +17,12 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Border.draft-status.ready Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Processed}" /></Style>
         <Style Selector="Border.draft-status.error Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Error}" /></Style>
         <Style Selector="Border.draft-status.processing Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
-        <Style Selector="Grid.upload-content"><Setter Property="Margin" Value="24" /></Style>
-        <Style Selector="components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
+        <Style Selector="Grid.upload-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
+        <Style Selector="components|PageHeader.upload-header"><Setter Property="Description" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
         <Style Selector="components|EmptyState.upload-empty">
             <Setter Property="Description" Value="{x:Static uitext:UiText.UploadAudioFilesToReviewAnd}" />
             <Setter Property="BadgeTone" Value="on-raised" />
         </Style>
-        <Style Selector="StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-mobile-actions"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-mobile-heading"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-table-columns"><Setter Property="behaviors:GridDefinitions.Columns" Value="34.02*,20*,24*,14*,7.98*" /></Style>
@@ -31,20 +30,17 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="MinHeight" Value="72" />
         </Style>
         <Style Selector="Border.draft-mobile-background"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Grid.upload-page.has-files StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="True" /></Style>
-        <Style Selector="Grid.upload-page.has-files components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadBatchSubtitle}" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-content"><Setter Property="Margin" Value="24,16,24,24" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-content"><Setter Property="Margin" Value="24" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact components|PageHeader.upload-header"><Setter Property="Subtitle" Value="{x:Static uitext:UiText.UploadCompactEmptySubtitle}" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact.has-files components|PageHeader.upload-header"><Setter Property="Subtitle" Value="" /></Style>
+        <Style Selector="Grid.upload-page.has-files components|PageHeader.upload-header"><Setter Property="Description" Value="{x:Static uitext:UiText.UploadBatchSubtitle}" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact Grid.upload-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" /></Style>
+        <!-- WebApp hides the whole page header on compact while files are under review. -->
+        <Style Selector="Grid.upload-page.viewport-compact.has-files components|PageHeader.upload-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.upload-add-more"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact components|EmptyState.upload-empty">
             <Setter Property="Description" Value="{x:Static uitext:UiText.UploadCompactEmptyDescription}" />
             <Setter Property="BadgeTone" Value="Raised" />
         </Style>
-        <Style Selector="Grid.upload-page.viewport-compact StackPanel.upload-header-actions"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-mobile-actions"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-mobile-heading"><Setter Property="IsVisible" Value="True" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact.has-files Grid.upload-main-heading"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact Grid.upload-table-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact Border.upload-review-surface">
             <Setter Property="Padding" Value="0" />
@@ -65,18 +61,20 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Grid.viewport-compact Border.draft-author, Grid.viewport-compact Border.draft-status, Grid.viewport-compact ItemsControl.draft-genres"><Setter Property="IsVisible" Value="False" /></Style>
     </UserControl.Styles>
     <Grid Classes="upload-page" behaviors:ViewPortClasses.IsTracked="True" Classes.has-files="{Binding Batch.HasDrafts}">
-        <Grid x:Name="PageContent" Classes="upload-content" IsHitTestVisible="{Binding !Editor.IsOpen}" RowDefinitions="60,*" RowSpacing="16">
-            <Grid x:Name="MainHeading" Classes="upload-main-heading" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <components:PageHeader x:Name="UploadHeader" Classes="upload-header" Title="{x:Static uitext:UiText.UploadSongs}" />
-                <StackPanel x:Name="HeaderActions" Classes="upload-header-actions" Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Button x:Name="AddMoreButton" Content="{x:Static uitext:UiText.AddMoreFiles}" Classes="text-action" Foreground="{DynamicResource Musify.Brush.Text.Primary}" IsEnabled="{Binding Batch.CanAddFiles}" Click="OnChooseAudioClicked" />
-                    <Button x:Name="UploadAllButton" Content="{x:Static uitext:UiText.UploadAll}" Classes="primary-action" IsEnabled="{Binding Batch.CanUpload}" Command="{Binding UploadCommand}" />
-                </StackPanel>
-            </Grid>
+        <Grid x:Name="PageContent" Classes="upload-content" IsHitTestVisible="{Binding !Editor.IsOpen}" RowDefinitions="Auto,*" RowSpacing="16">
+            <components:PageHeader x:Name="UploadHeader" Classes="upload-header" Title="{x:Static uitext:UiText.UploadSongs}"
+                                   CompactDescription="{x:Static uitext:UiText.UploadCompactEmptySubtitle}">
+                <components:PageHeader.Actions>
+                    <StackPanel x:Name="HeaderActions" IsVisible="{Binding Batch.HasDrafts}">
+                        <Button x:Name="AddMoreButton" Content="{x:Static uitext:UiText.AddMoreFiles}" Classes="secondary-action upload-add-more" IsEnabled="{Binding Batch.CanAddFiles}" Click="OnChooseAudioClicked" />
+                        <Button x:Name="UploadAllButton" Content="{x:Static uitext:UiText.UploadAll}" Classes="primary-action" IsEnabled="{Binding Batch.CanUpload}" Command="{Binding UploadCommand}" />
+                    </StackPanel>
+                </components:PageHeader.Actions>
+            </components:PageHeader>
             <Grid x:Name="MobileReviewHeading" Classes="upload-mobile-heading" ColumnDefinitions="48,*" ColumnSpacing="12" Height="60"><Button Content="{x:Static uitext:UiText.ChevronLeft}" FontSize="26" Background="Transparent" BorderThickness="0" Command="{Binding Library.Editor.CancelEditorCommand}" HorizontalContentAlignment="Center" /><StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="{x:Static uitext:UiText.ReviewFiles}" FontSize="26" FontWeight="SemiBold" LineHeight="40" /><TextBlock x:Name="MobileSummary" Classes="page-subtitle" FontSize="13" Text="{Binding Batch.Summary}" /></StackPanel></Grid>
             <Border x:Name="EmptyPanel" Grid.Row="1" IsVisible="{Binding !Batch.HasDrafts}" CornerRadius="16" Padding="24" Background="{DynamicResource Musify.Brush.Background.Raised}">
                 <components:EmptyState x:Name="UploadEmpty" Classes="upload-empty" Title="{x:Static uitext:UiText.NoFilesAddedYet}"
-                    IconKind="UploadCloud" ActionLabel="Upload songs" Centered="True" ContentSized="True" />
+                    IconKind="UploadCloud" ActionLabel="{x:Static uitext:UiText.UploadSongs}" Centered="True" ContentSized="True" />
             </Border>
             <Grid x:Name="ReviewPanel" Grid.Row="1" IsVisible="{Binding Batch.HasDrafts}" RowDefinitions="0,*,Auto">
                 <TextBlock x:Name="BatchSummary" Classes="page-subtitle" Text="{Binding Batch.Summary}" IsVisible="False" />

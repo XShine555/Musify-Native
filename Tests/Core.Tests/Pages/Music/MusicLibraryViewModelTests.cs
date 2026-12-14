@@ -82,6 +82,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.False(music.HasNoMatchingTracks);
             Assert.Equal("Music", music.HeadingText);
             Assert.Equal("Manage your songs and their details.", music.SubtitleText);
+            Assert.Equal("Manage your songs, complete their details and get them ready to play.", music.DescriptionText);
         }
 
         [Fact]
@@ -92,6 +93,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.True(host.ViewModel.Music.HasTracks);
             Assert.Equal("Uploaded songs", host.ViewModel.Music.HeadingText);
             Assert.Equal("Manage, edit, and track your songs in one place.", host.ViewModel.Music.SubtitleText);
+            Assert.Equal("Manage, edit, and track your songs in one place.", host.ViewModel.Music.DescriptionText);
         }
 
         [Fact]

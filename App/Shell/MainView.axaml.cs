@@ -43,7 +43,7 @@ namespace Musify.Native.Shell
 
         static readonly TimeSpan _queueMotionDuration = MotionSettings.Slow;
 
-        const double QueueSlideDistance = 301;
+        const double QueueSlideDistance = 293;
 
         bool _initialized;
 
@@ -287,16 +287,16 @@ namespace Musify.Native.Shell
                     || (PageHost.Content is UploadPage uploadPage && uploadPage.HasFiles));
             var queueOpen = isDesktop && _isQueueOpen && hasPlayer && _viewModel.IsSignedIn && !isFullScreenQueue;
 
-            RootGrid.ColumnDefinitions[0].Width = isDesktop ? new GridLength(288) : new GridLength(0);
+            RootGrid.ColumnDefinitions[0].Width = isDesktop ? new GridLength(272) : new GridLength(0);
             RootGrid.RowDefinitions[0].Height = new GridLength(isDesktop ? 94 : 72);
             RootGrid.RowDefinitions[2].Height = isDesktop
-                ? new GridLength(hasPlayer ? 16 : 0)
+                ? new GridLength(hasPlayer ? 8 : 0)
                 : new GridLength(hasPlayer ? (isCompact ? 72 : 112) : 0);
             RootGrid.RowDefinitions[3].Height = isDesktop
                 ? new GridLength(hasPlayer ? 112 : 0)
-                : new GridLength(hasPlayer || !isCompact ? 16 : 0);
+                : new GridLength(hasPlayer || !isCompact ? 8 : 0);
             RootGrid.RowDefinitions[4].Height = isDesktop
-                ? new GridLength(16)
+                ? new GridLength(8)
                 : new GridLength(isCompact ? 72 : 80);
 
             DesktopNavigation.IsVisible = isDesktop && !isFullScreenQueue;

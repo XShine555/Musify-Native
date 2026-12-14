@@ -59,6 +59,8 @@ namespace Musify.Native.Core.Pages.Music
 
         string _subtitleText = string.Empty;
 
+        string _descriptionText = string.Empty;
+
         string _deleteConfirmationMessage = string.Empty;
 
         bool _isDeleteConfirmationOpen;
@@ -186,10 +188,18 @@ namespace Musify.Native.Core.Pages.Music
             private set => SetProperty(ref _headingText, value);
         }
 
+        // The compact header description.
         public string SubtitleText
         {
             get => _subtitleText;
             private set => SetProperty(ref _subtitleText, value);
+        }
+
+        // The desktop header description, longer than SubtitleText while the library is empty.
+        public string DescriptionText
+        {
+            get => _descriptionText;
+            private set => SetProperty(ref _descriptionText, value);
         }
 
         public string DeleteConfirmationMessage
@@ -439,10 +449,9 @@ namespace Musify.Native.Core.Pages.Music
         {
             HasTracks = hasTracks;
             HasNoMatchingTracks = false;
-            HeadingText = HasTracks ? "Uploaded songs" : "Music";
-            SubtitleText = HasTracks
-                ? UiText.MusicPageSubtitle
-                : "Manage your songs and their details.";
+            HeadingText = HasTracks ? UiText.UploadedSongs : UiText.Music;
+            SubtitleText = HasTracks ? UiText.MusicPageSubtitle : UiText.MusicEmptyCompactDescription;
+            DescriptionText = HasTracks ? UiText.MusicPageSubtitle : UiText.MusicEmptyDescription;
         }
 
         UserTrackFilters GetFilters()

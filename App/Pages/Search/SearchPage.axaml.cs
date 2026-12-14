@@ -91,6 +91,7 @@ namespace Musify.Native.Pages.Search
             SetCategoryActive(SongsCategory, SearchCategory.Songs, _results.Category);
             SetCategoryActive(AlbumsCategory, SearchCategory.Albums, _results.Category);
             SetCategoryActive(UsersCategory, SearchCategory.Users, _results.Category);
+            SearchFilters.Classes.Set("songs-category", _results.Category == SearchCategory.Songs);
         }
 
         static void SetCategoryActive(Button button, SearchCategory category, SearchCategory selectedCategory) =>
@@ -101,12 +102,12 @@ namespace Musify.Native.Pages.Search
             var applicationWidth = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.Bounds.Width
                 ?? Bounds.Width;
             var compact = applicationWidth <= 1024;
-            PageContent.Margin = compact ? new Thickness(24, 16, 24, 24) : new Thickness(24);
+            var horizontalMargin = PageContent.Margin.Left + PageContent.Margin.Right;
 
-            if (Bounds.Width <= 48)
+            if (Bounds.Width <= horizontalMargin)
                 return false;
 
-            var available = Math.Max(0, Bounds.Width - 48);
+            var available = Math.Max(0, Bounds.Width - horizontalMargin);
 
             // The web song category list keeps 88 px rows with 64 px covers up to 1024 px; the overview uses 72 and 48.
             var largeCompactSongs = compact && _results?.Category == SearchCategory.Songs;

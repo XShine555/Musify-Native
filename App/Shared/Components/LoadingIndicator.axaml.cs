@@ -11,7 +11,7 @@ namespace Musify.Native.Shared.Components
 
         // Page indicators that are currently attached and active. The shell indicator hides
         // while any of them is running so two spinners never stack over the same page.
-        static readonly HashSet<LoadingIndicator> ActivePageIndicators = [];
+        static readonly HashSet<LoadingIndicator> _activePageIndicators = [];
 
         static event Action? ActivePageIndicatorsChanged;
 
@@ -70,7 +70,7 @@ namespace Musify.Native.Shared.Components
                 TrackPageIndicator(_isAttached && IsActive);
 
             var shouldShow = _isAttached && IsActive
-                && (!YieldsToPageIndicators || ActivePageIndicators.Count == 0);
+                && (!YieldsToPageIndicators || _activePageIndicators.Count == 0);
 
             if (shouldShow && (IsVisible || _reveal.IsEnabled))
                 return;
@@ -86,7 +86,7 @@ namespace Musify.Native.Shared.Components
 
         void TrackPageIndicator(bool isActive)
         {
-            var changed = isActive ? ActivePageIndicators.Add(this) : ActivePageIndicators.Remove(this);
+            var changed = isActive ? _activePageIndicators.Add(this) : _activePageIndicators.Remove(this);
             if (changed)
                 ActivePageIndicatorsChanged?.Invoke();
         }

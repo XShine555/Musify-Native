@@ -25,7 +25,8 @@ namespace Musify.Native.VisualTests.Pages.Admin
         {
             CheckHiddenFromListeners();
             foreach (var (width, height) in new ViewportSize[]
-                         { new ViewportSize(1360, 900), new ViewportSize(1025, 760), new ViewportSize(390, 844) })
+                         { new ViewportSize(1360, 900), new ViewportSize(1200, 900), new ViewportSize(1025, 760),
+                             new ViewportSize(768, 844), new ViewportSize(390, 844) })
                 CheckAdministrationPages(directory, width, height);
             Console.WriteLine("PASS: Administration navigation, overview, lists, search, owner filter and edit dialogs.");
         }

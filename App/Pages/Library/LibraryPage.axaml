@@ -26,18 +26,16 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
         </Style>
         <Style Selector="Button.library-shortcut"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
-        <Style Selector="StackPanel.library-content"><Setter Property="Margin" Value="24" /><Setter Property="Spacing" Value="16" /></Style>
-        <Style Selector="StackPanel.library-content.viewport-compact"><Setter Property="Margin" Value="24,16,24,24" /></Style>
+        <Style Selector="StackPanel.library-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
+        <Style Selector="StackPanel.library-content.viewport-compact"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" /></Style>
         <Style Selector="UniformGrid.library-shortcuts"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="UniformGrid.library-shortcuts.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
-        <Style Selector="Button.library-create-action"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Button.library-create-action.viewport-wide.has-playlists"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Button.library-mobile-create">
             <Setter Property="IsVisible" Value="False" />
-            <Setter Property="Margin" Value="0,0,24,16" />
+            <Setter Property="Margin" Value="0,0,16,16" />
         </Style>
         <Style Selector="Button.library-mobile-create.viewport-compact">
-            <Setter Property="Margin" Value="0,0,24,40" />
+            <Setter Property="Margin" Value="0,0,16,40" />
         </Style>
         <Style Selector="Button.library-mobile-create.viewport-compact.has-playlists"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="ScrollViewer.library-gallery-scroll">
@@ -56,14 +54,14 @@
     <Grid>
     <ScrollViewer x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="library-content" behaviors:ViewPortClasses.IsTracked="True">
-            <Grid ColumnDefinitions="*,Auto" Height="72">
-                <components:PageHeader Title="{x:Static uitext:UiText.YourLibrary}"
-                                       Subtitle="{x:Static uitext:UiText.LibraryPageSubtitle}" />
-                <Button x:Name="CreateAction" Grid.Column="1" Content="{x:Static uitext:UiText.CreatePlaylist}"
-                        Command="{Binding Editor.CreatePlaylistCommand}" Classes="primary-action library-create-action"
-                        behaviors:ViewPortClasses.IsTracked="True" Classes.has-playlists="{Binding HasPlaylists}"
-                        VerticalAlignment="Center" />
-            </Grid>
+            <components:PageHeader Title="{x:Static uitext:UiText.YourLibrary}"
+                                   Description="{x:Static uitext:UiText.LibraryPageSubtitle}">
+                <components:PageHeader.Actions>
+                    <Button x:Name="CreateAction" Content="{x:Static uitext:UiText.CreatePlaylist}"
+                            Command="{Binding Editor.CreatePlaylistCommand}" Classes="primary-action"
+                            IsVisible="{Binding HasPlaylists}" />
+                </components:PageHeader.Actions>
+            </components:PageHeader>
             <controls:UniformGrid x:Name="MobileShortcuts" Classes="library-shortcuts" behaviors:ViewPortClasses.IsTracked="True"
                                   Columns="2" Margin="-4">
                 <Button Content="{x:Static uitext:UiText.MySongs}" Tag="{x:Static routes:NativeRoute.Music}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
@@ -101,7 +99,7 @@
                 <components:EmptyState Title="{x:Static uitext:UiText.YourLibraryIsEmpty}"
                                        Description="{x:Static uitext:UiText.CreateYourFirstPlaylistToStart}"
                                        IconKind="PlusOutlined"
-                                       ActionLabel="Create playlist"
+                                       ActionLabel="{x:Static uitext:UiText.CreatePlaylist}"
                                        ActionCommand="{Binding Editor.CreatePlaylistCommand}"
                                        ActionSize="Small"
                                        Centered="True" ContentSized="True"

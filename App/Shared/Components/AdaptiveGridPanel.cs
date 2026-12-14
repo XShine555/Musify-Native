@@ -3,18 +3,35 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components
 {
-    // No XAML property can express the largest column count that keeps every item at least MinItemWidth wide.
+    // Mirrors a CSS grid of repeat(auto-fill, minmax(MinItemWidth, 1fr)): the largest column count that keeps every
+    // item at least MinItemWidth wide, with the columns sharing the leftover width. No XAML panel can express it.
     public sealed class AdaptiveGridPanel : Panel
     {
         public static readonly StyledProperty<double> MinItemWidthProperty =
             AvaloniaProperty.Register<AdaptiveGridPanel, double>(nameof(MinItemWidth), 1);
 
-        public static readonly StyledProperty<double> SpacingProperty =
-            AvaloniaProperty.Register<AdaptiveGridPanel, double>(nameof(Spacing));
+        public static readonly StyledProperty<double> ColumnSpacingProperty =
+            AvaloniaProperty.Register<AdaptiveGridPanel, double>(nameof(ColumnSpacing));
+
+        public static readonly StyledProperty<double> RowSpacingProperty =
+            AvaloniaProperty.Register<AdaptiveGridPanel, double>(nameof(RowSpacing));
+
+        public static readonly StyledProperty<int> MaxColumnCountProperty =
+            AvaloniaProperty.Register<AdaptiveGridPanel, int>(nameof(MaxColumnCount), int.MaxValue);
+
+        // CSS auto-fit instead of auto-fill: columns without an item collapse, so a short list stretches to the full
+        // width instead of leaving the end of the row empty.
+        public static readonly StyledProperty<bool> CollapsesEmptyColumnsProperty =
+            AvaloniaProperty.Register<AdaptiveGridPanel, bool>(nameof(CollapsesEmptyColumns));
 
         static AdaptiveGridPanel()
         {
-            AffectsMeasure<AdaptiveGridPanel>(MinItemWidthProperty, SpacingProperty);
+            AffectsMeasure<AdaptiveGridPanel>(
+                MinItemWidthProperty,
+                ColumnSpacingProperty,
+                RowSpacingProperty,
+                MaxColumnCountProperty,
+                CollapsesEmptyColumnsProperty);
         }
 
         public double MinItemWidth
@@ -23,10 +40,28 @@ namespace Musify.Native.Shared.Components
             set => SetValue(MinItemWidthProperty, value);
         }
 
-        public double Spacing
+        public double ColumnSpacing
         {
-            get => GetValue(SpacingProperty);
-            set => SetValue(SpacingProperty, value);
+            get => GetValue(ColumnSpacingProperty);
+            set => SetValue(ColumnSpacingProperty, value);
+        }
+
+        public double RowSpacing
+        {
+            get => GetValue(RowSpacingProperty);
+            set => SetValue(RowSpacingProperty, value);
+        }
+
+        public int MaxColumnCount
+        {
+            get => GetValue(MaxColumnCountProperty);
+            set => SetValue(MaxColumnCountProperty, value);
+        }
+
+        public bool CollapsesEmptyColumns
+        {
+            get => GetValue(CollapsesEmptyColumnsProperty);
+            set => SetValue(CollapsesEmptyColumnsProperty, value);
         }
 
         protected override Size MeasureOverride(Size availableSize)
@@ -48,16 +83,16 @@ namespace Musify.Native.Shared.Components
 
                 if (visibleIndex % columnCount == 0)
                 {
-                    totalHeight += rowHeight + Spacing;
+                    totalHeight += rowHeight + RowSpacing;
                     rowHeight = 0;
                 }
             }
 
             if (visibleIndex % columnCount != 0)
-                totalHeight += rowHeight + Spacing;
+                totalHeight += rowHeight + RowSpacing;
 
             var width = double.IsInfinity(availableSize.Width) ? itemWidth : availableSize.Width;
-            return new Size(width, Math.Max(0, totalHeight - Spacing));
+            return new Size(width, Math.Max(0, totalHeight - RowSpacing));
         }
 
         protected override Size ArrangeOverride(Size finalSize)
@@ -81,7 +116,7 @@ namespace Musify.Native.Shared.Components
                 if (visibleIndex % columnCount == 0)
                 {
                     ArrangeRow(rowChildren, rowTop, itemWidth, rowHeight);
-                    rowTop += rowHeight + Spacing;
+                    rowTop += rowHeight + RowSpacing;
                     rowHeight = 0;
                     rowChildren.Clear();
                 }
@@ -94,7 +129,10 @@ namespace Musify.Native.Shared.Components
         void ArrangeRow(List<Control> rowChildren, double top, double itemWidth, double rowHeight)
         {
             for (var column = 0; column < rowChildren.Count; column++)
-                rowChildren[column].Arrange(new Rect(column * (itemWidth + Spacing), top, itemWidth, rowHeight));
+            {
+                var left = column * (itemWidth + ColumnSpacing);
+                rowChildren[column].Arrange(new Rect(left, top, itemWidth, rowHeight));
+            }
         }
 
         int GetColumnCount(double availableWidth)
@@ -102,7 +140,14 @@ namespace Musify.Native.Shared.Components
             if (double.IsInfinity(availableWidth))
                 return 1;
 
-            return Math.Max(1, (int)Math.Floor((availableWidth + Spacing) / (MinItemWidth + Spacing)));
+            var fittingColumnCount = (int)Math.Floor((availableWidth + ColumnSpacing) / (MinItemWidth + ColumnSpacing));
+            var columnCount = Math.Clamp(fittingColumnCount, 1, Math.Max(1, MaxColumnCount));
+
+            if (!CollapsesEmptyColumns)
+                return columnCount;
+
+            var visibleCount = Children.Count(child => child.IsVisible);
+            return Math.Clamp(visibleCount, 1, columnCount);
         }
 
         double GetItemWidth(double availableWidth, int columnCount)
@@ -110,7 +155,7 @@ namespace Musify.Native.Shared.Components
             if (double.IsInfinity(availableWidth))
                 return MinItemWidth;
 
-            return (availableWidth - ((columnCount - 1) * Spacing)) / columnCount;
+            return Math.Max(0, (availableWidth - ((columnCount - 1) * ColumnSpacing)) / columnCount);
         }
     }
 }

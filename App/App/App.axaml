@@ -16,6 +16,7 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Musify.Native/Styles/TextStyles.axaml" />
+        <StyleInclude Source="avares://Musify.Native/Styles/PageHeaderStyles.axaml" />
         <StyleInclude Source="avares://Musify.Native/Styles/ActionButtonStyles.axaml" />
         <StyleInclude Source="avares://Musify.Native/Styles/InputStyles.axaml" />
         <StyleInclude Source="avares://Musify.Native/Styles/ScrollAndMenuStyles.axaml" />

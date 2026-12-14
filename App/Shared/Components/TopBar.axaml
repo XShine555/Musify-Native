@@ -16,9 +16,14 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
-        <Style Selector="Grid.topbar-grid"><Setter Property="ColumnSpacing" Value="16" /><Setter Property="Height" Value="94" /></Style>
+        <Style Selector="Grid.topbar-grid"><Setter Property="ColumnSpacing" Value="8" /><Setter Property="Height" Value="94" /></Style>
         <Style Selector="Grid.topbar-grid.viewport-compact"><Setter Property="ColumnSpacing" Value="0" /><Setter Property="Height" Value="72" /></Style>
-        <Style Selector="StackPanel.topbar-brand"><Setter Property="Margin" Value="36,0,0,0" /></Style>
+        <!-- WebApp brand column: no leading padding, 10 px trailing padding (2 px here plus the 8 px column spacing),
+             and the brand shifted 4 px left to balance the symbol and the wordmark. -->
+        <Style Selector="StackPanel.topbar-brand">
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="RenderTransform" Value="translate(-4px,0px)" />
+        </Style>
         <Style Selector="StackPanel.topbar-brand.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.topbar-greeting.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <!-- Up to 1024 px the web top bar keeps only the full-width search field. -->
@@ -30,7 +35,7 @@
         <Style Selector="Grid.topbar-admin"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.topbar-admin.admin.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
     </UserControl.Styles>
-    <Grid x:Name="TopBarGrid" Classes="topbar-grid" ColumnDefinitions="160,*,350,Auto"
+    <Grid x:Name="TopBarGrid" Classes="topbar-grid" ColumnDefinitions="Auto,*,350,Auto"
           VerticalAlignment="Center" Background="Transparent" behaviors:ViewPortClasses.IsTracked="True">
         <StackPanel x:Name="BrandPanel" Classes="topbar-brand" Orientation="Horizontal" Spacing="12"
                     VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
@@ -88,7 +93,7 @@
             </Button>
         </Grid>
         <StackPanel x:Name="ActionsPanel" Classes="topbar-actions" Grid.Column="3" Orientation="Horizontal"
-                    Spacing="16" VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
+                    Spacing="8" VerticalAlignment="Center" behaviors:ViewPortClasses.IsTracked="True">
         <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button notification-button"
                 Classes.signed-in="{Binding IsSignedIn}" AutomationProperties.Name="{x:Static uitext:UiText.Notifications}"
                 ToolTip.Tip="{x:Static uitext:UiText.Notifications}">

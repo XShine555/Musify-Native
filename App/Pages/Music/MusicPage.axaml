@@ -13,6 +13,9 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Button.music-track:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
         <Style Selector="Button.music-track"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
         <Style Selector="Grid.music-mobile"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- WebApp compact Music: 24 px below and between header and library while empty, flush bottom with songs. -->
+        <Style Selector="Grid.music-mobile"><Setter Property="Margin" Value="16,16,16,24" /><Setter Property="RowSpacing" Value="24" /></Style>
+        <Style Selector="Grid.music-mobile.has-tracks"><Setter Property="Margin" Value="16,16,16,0" /><Setter Property="RowSpacing" Value="16" /></Style>
         <Style Selector="Grid.music-wide-row:pointerover > Border.row-hover, Grid.music-wide-row:focus-within > Border.row-hover">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         </Style>
@@ -20,17 +23,21 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="TextBlock.music-table-heading"><Setter Property="Margin" Value="16,0" /></Style>
         <Style Selector="Grid.music-page.viewport-compact ScrollViewer.music-desktop"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.music-page.viewport-compact Grid.music-mobile"><Setter Property="IsVisible" Value="True" /></Style>
+        <!-- WebApp: the header's 8 px bottom inset plus a 16 px gap (24 px while the library is empty). -->
+        <Style Selector="Grid.music-desktop-content"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Large}" /></Style>
+        <Style Selector="Grid.music-desktop-content.has-tracks"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
     </UserControl.Styles>
     <Grid Classes="music-page" behaviors:ViewPortClasses.IsTracked="True">
         <!-- The whole page scrolls, as in WebApp, so a short window never squeezes the table into a sliver. The minimum
              height keeps the library card filling the window while the list is short. -->
         <ScrollViewer x:Name="DesktopMusicScroll" Classes="music-desktop" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Panel MinHeight="{Binding Viewport.Height, ElementName=DesktopMusicScroll}">
-        <Grid x:Name="DesktopMusic" Margin="24" RowDefinitions="60,*" RowSpacing="16">
-            <Grid ColumnDefinitions="*,Auto">
-                <components:PageHeader Title="{x:Static uitext:UiText.UploadedSongs}" Subtitle="{x:Static uitext:UiText.MusicPageSubtitle}" />
-                <Button Grid.Column="1" Content="{x:Static uitext:UiText.UploadSongs}" Classes="primary-action" Command="{Binding Library.Editor.UploadCommand}" VerticalAlignment="Center" />
-            </Grid>
+        <Grid x:Name="DesktopMusic" Classes="music-desktop-content" Classes.has-tracks="{Binding Music.HasTracks}" Margin="{StaticResource Musify.Thickness.PageContent}" RowDefinitions="Auto,*">
+            <components:PageHeader x:Name="DesktopHeader" Title="{Binding Music.HeadingText}" Description="{Binding Music.DescriptionText}" CompactDescription="{Binding Music.SubtitleText}">
+                <components:PageHeader.Actions>
+                    <Button Content="{x:Static uitext:UiText.UploadSongs}" Classes="primary-action" Command="{Binding Library.Editor.UploadCommand}" IsVisible="{Binding Music.HasTracks}" />
+                </components:PageHeader.Actions>
+            </components:PageHeader>
             <Border x:Name="DesktopTrackLibrary" Classes="music-library" behaviors:ContainerWidthClass.ClassName="music-table-wide" behaviors:ContainerWidthClass.AtLeastWidth="977" Grid.Row="1" IsVisible="{Binding Music.HasTracks}" Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" Padding="0,0,0,12" ClipToBounds="True">
                 <Grid RowDefinitions="Auto,28,Auto,*">
                     <!-- The web keeps the filters on the left and the song search on the right, shrinking from 480 px
@@ -116,15 +123,15 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     CornerRadius="16" Padding="24" MinHeight="504">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
                                        Description="{x:Static uitext:UiText.UploadSongsToStartBuildingYour}"
-                                       IconKind="SearchOutlined" ActionLabel="Upload songs"
+                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
                                        ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
         </Grid>
         </Panel>
         </ScrollViewer>
-        <Grid x:Name="MobileMusic" Classes="music-mobile" Margin="24,16,24,16" RowDefinitions="Auto,*" RowSpacing="16">
-            <StackPanel Spacing="8"><TextBlock x:Name="MobileHeading" Text="{Binding Music.HeadingText}" FontSize="26" FontWeight="SemiBold" LineHeight="32" LetterSpacing="-0.4" /><TextBlock x:Name="MobileSubtitle" Text="{Binding Music.SubtitleText}" FontSize="14" LineHeight="20" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" /></StackPanel>
+        <Grid x:Name="MobileMusic" Classes="music-mobile" Classes.has-tracks="{Binding Music.HasTracks}" RowDefinitions="Auto,*">
+            <components:PageHeader x:Name="MobileHeader" Title="{Binding Music.HeadingText}" Description="{Binding Music.DescriptionText}" CompactDescription="{Binding Music.SubtitleText}" />
             <ScrollViewer x:Name="MobileTracksScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
                 <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Music.DisplayedTracks}">
                     <ItemsControl.ItemsPanel>
@@ -159,7 +166,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     CornerRadius="16" Padding="24">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
                                        Description="{x:Static uitext:UiText.UploadSongsToStartBuildingYour}"
-                                       IconKind="SearchOutlined" ActionLabel="Upload songs"
+                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
                                        ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>

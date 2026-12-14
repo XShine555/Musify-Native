@@ -89,7 +89,7 @@
     </UserControl.Styles>
     <Grid>
         <ScrollViewer x:Name="DesktopFavoritesScroll" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="DesktopFavorites" Classes="favorites-desktop" behaviors:ViewPortClasses.IsTracked="True" Margin="24,32,24,24" Spacing="16">
+        <StackPanel x:Name="DesktopFavorites" Classes="favorites-desktop" behaviors:ViewPortClasses.IsTracked="True" Margin="{StaticResource Musify.Thickness.PageContentCollection}" Spacing="16">
             <Grid ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="208">
                 <Border Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
@@ -146,14 +146,14 @@
                     CornerRadius="16" Height="569" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"
                                        Description="{x:Static uitext:UiText.SaveTheSongsYouLoveAnd}"
-                                       IconKind="SearchOutlined" ActionLabel="Explore music"
+                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.ExploreMusic}"
                                        ActionCommand="{Binding ExploreCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
         </StackPanel>
         </ScrollViewer>
 
-        <Grid x:Name="MobileFavorites" Classes="favorites-mobile" behaviors:ViewPortClasses.IsTracked="True" Margin="24,16,24,24" RowDefinitions="Auto,Auto,*" RowSpacing="24">
+        <Grid x:Name="MobileFavorites" Classes="favorites-mobile" behaviors:ViewPortClasses.IsTracked="True" Margin="{StaticResource Musify.Thickness.PageContentCompact}" RowDefinitions="Auto,Auto,*" RowSpacing="24">
             <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
                 <Border Width="112" Height="112" CornerRadius="16"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
@@ -215,7 +215,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"
                                        Description="{x:Static uitext:UiText.SaveTheSongsYouLoveAnd}"
-                                       IconKind="Heart" ActionLabel="Explore music"
+                                       IconKind="Heart" ActionLabel="{x:Static uitext:UiText.ExploreMusic}"
                                        ActionCommand="{Binding ExploreCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
                 </ScrollViewer>

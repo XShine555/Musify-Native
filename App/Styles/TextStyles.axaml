@@ -55,6 +55,7 @@
         <Setter Property="RenderTransform" Value="translate(0px,-2px)" />
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.HeadingMedium}" />
         <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Size28}" />
+        <Setter Property="LetterSpacing" Value="-0.2" />
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
     </Style>
 

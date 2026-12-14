@@ -159,6 +159,12 @@ namespace Musify.Native.VisualTests
                 return 0;
             }
 
+            if (args.Length >= 2 && args[1] == "layout-port")
+            {
+                LayoutPortChecks.Run(outputDirectory);
+                return 0;
+            }
+
             if (args.Length >= 2 && args[1] == "admin")
             {
                 AdminAuditChecks.Run(outputDirectory);

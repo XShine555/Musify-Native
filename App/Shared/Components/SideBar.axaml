@@ -12,7 +12,7 @@
         </Style>
     </UserControl.Styles>
     <Grid>
-        <Border Margin="16,0,16,16" Padding="24"
+        <Border Margin="8,0,8,8" Padding="10"
                 CornerRadius="{DynamicResource Musify.Radius.Large}"
                 Background="{DynamicResource Musify.Brush.Background.Surface}"
                 BoxShadow="{DynamicResource Musify.Elevation.Floating}">

@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Mirrors WebApp PageHeader: title and description on the left, actions bottom-aligned on the right. -->
+    <Style Selector="Grid.page-header">
+        <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageHeader}" />
+    </Style>
+    <Style Selector="Grid.page-header.has-actions">
+        <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Large}" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="ColumnSpacing" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.page-header-heading">
+        <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.PageHeaderDescriptionGap}" />
+    </Style>
+
+    <Style Selector="TextBlock.page-header-title">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.PageTitle}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageHeaderTitle}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource Musify.Typography.LetterSpacing.PageHeaderTitle}" />
+        <Setter Property="FontWeight" Value="{StaticResource Musify.Typography.Weight.SemiBold}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact TextBlock.page-header-title">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingLarge}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageHeaderTitleCompact}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource Musify.Typography.LetterSpacing.PageHeaderTitleCompact}" />
+    </Style>
+
+    <Style Selector="TextBlock.page-header-description">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Navigation}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageHeaderDescription}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact TextBlock.page-header-description">
+        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageHeaderDescriptionCompact}" />
+    </Style>
+    <Style Selector="Grid.page-header TextBlock.page-header-compact">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact TextBlock.page-header-wide">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact TextBlock.page-header-compact.has-text">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Grid.page-header TextBlock.page-header-wide:not(.has-text)">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="ContentPresenter.page-header-actions">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.page-header.has-actions ContentPresenter.page-header-actions">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Grid.page-header.viewport-compact ContentPresenter.page-header-actions">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ContentPresenter.page-header-actions > StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+</Styles>

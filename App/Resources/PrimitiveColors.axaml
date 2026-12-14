@@ -8,7 +8,7 @@
     <Color x:Key="Musify.Color.Neutral.700">#2A2A30</Color>
     <Color x:Key="Musify.Color.Neutral.400">#B8BDC1</Color>
     <Color x:Key="Musify.Color.Neutral.50">#F7F8F4</Color>
-    <Color x:Key="Musify.Color.Lime.500">#419C7C</Color>
+    <Color x:Key="Musify.Color.Lime.500">#6982C9</Color>
     <Color x:Key="Musify.Color.Lime.300">#E8FFA8</Color>
     <Color x:Key="Musify.Color.White">#FFFFFF</Color>
     <Color x:Key="Musify.Color.Black">#000000</Color>

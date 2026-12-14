@@ -36,9 +36,8 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <Style Selector="Border.player-surface"><Setter Property="Padding" Value="24,24,64,24" /></Style>
-        <Style Selector="Border.player-surface.viewport-compact"><Setter Property="Padding" Value="24,24,20,24" /></Style>
-        <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
+        <Style Selector="Border.player-surface"><Setter Property="Padding" Value="24" /></Style>
+                <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
         <Style Selector="Grid.player-root"><Setter Property="ColumnSpacing" Value="0" /></Style>
         <Style Selector="Grid.player-track"><Setter Property="ColumnSpacing" Value="12" /><Setter Property="HorizontalAlignment" Value="Left" /></Style>
         <Style Selector="Grid.player-track.viewport-narrow"><Setter Property="ColumnSpacing" Value="8" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>

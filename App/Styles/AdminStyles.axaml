@@ -4,32 +4,13 @@
         xmlns:behaviors="using:Musify.Native.Shared.Behaviors">
     <!-- Administration pages mirror the WebApp admin components and its shared data-table tokens. -->
     <Style Selector="StackPanel.admin-page">
-        <Setter Property="Margin" Value="24,24,24,12" />
+        <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
         <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
     </Style>
     <Style Selector="StackPanel.admin-page.viewport-compact">
-        <Setter Property="Margin" Value="24,16,24,24" />
+        <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
     </Style>
 
-    <!-- The 32 px line height would clip descenders; the padding gives them room without moving the layout. -->
-    <Style Selector="TextBlock.admin-title">
-        <Setter Property="Padding" Value="0,0,0,8" />
-        <Setter Property="Margin" Value="0,0,0,-8" />
-        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.PageTitle}" />
-        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageTitle}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
-    </Style>
-    <Style Selector="TextBlock.admin-title.viewport-compact">
-        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingLarge}" />
-        <Setter Property="LetterSpacing" Value="-0.4" />
-    </Style>
-    <Style Selector="TextBlock.admin-description">
-        <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
-        <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
     <!-- Content that only one layout shows, such as the web's full and compact descriptions. -->
     <Style Selector=":is(Control).compact-only">
         <Setter Property="IsVisible" Value="False" />

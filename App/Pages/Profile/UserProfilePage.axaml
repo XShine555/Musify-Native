@@ -11,7 +11,7 @@
              x:DataType="profileVm:UserProfilePageViewModel">
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="ProfileWidePanel"><WrapPanel ItemSpacing="16" LineSpacing="16" /></ItemsPanelTemplate>
-        <ItemsPanelTemplate x:Key="ProfileTabletPanel"><components:AdaptiveGridPanel MinItemWidth="220" Spacing="16" /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="ProfileTabletPanel"><components:AdaptiveGridPanel MinItemWidth="220" ColumnSpacing="16" RowSpacing="16" /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="ProfilePhonePanel"><StackPanel Spacing="16" /></ItemsPanelTemplate>
     </UserControl.Resources>
     <UserControl.Styles>
@@ -93,7 +93,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
         <Style Selector="StackPanel.profile-page">
-            <Setter Property="Margin" Value="24" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
             <Setter Property="Spacing" Value="16" />
         </Style>
         <Style Selector="Grid.profile-identity">
@@ -162,7 +162,7 @@
             <Setter Property="LineHeight" Value="17" />
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact">
-            <Setter Property="Margin" Value="24,16,24,24" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
             <Setter Property="Spacing" Value="24" />
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact.showing-all-songs"><Setter Property="Spacing" Value="16" /></Style>

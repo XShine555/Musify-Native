@@ -16,13 +16,9 @@
     </UserControl.Styles>
     <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewPortClasses.IsTracked="True">
-            <StackPanel Spacing="8">
-                <TextBlock Classes="admin-title" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Users}" />
-                <TextBlock Classes="admin-description wide-only" behaviors:ViewPortClasses.IsTracked="True"
-                           Text="{x:Static uitext:UiText.AdminUsersDescription}" />
-                <TextBlock Classes="admin-description compact-only" behaviors:ViewPortClasses.IsTracked="True"
-                           Text="{x:Static uitext:UiText.AdminUsersCompactDescription}" />
-            </StackPanel>
+            <components:PageHeader Title="{x:Static uitext:UiText.Users}"
+                                   Description="{x:Static uitext:UiText.AdminUsersDescription}"
+                                   CompactDescription="{x:Static uitext:UiText.AdminUsersCompactDescription}" />
 
             <Border Classes="admin-search" behaviors:ViewPortClasses.IsTracked="True">
                 <Grid ColumnDefinitions="24,*" ColumnSpacing="8">

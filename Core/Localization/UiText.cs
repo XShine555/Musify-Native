@@ -70,6 +70,8 @@ namespace Musify.Native.Core.Localization
 
         public const string BackToProfile = "Back to profile";
 
+        public const string BrowseSongs = "Browse songs";
+
         public const string Cancel = "Cancel";
 
         public const string CerrarSesion = "Cerrar sesi\u00F3n";
@@ -157,6 +159,8 @@ namespace Musify.Native.Core.Localization
         public const string FilterByProcessingStatus = "Filter by processing status";
 
         public const string Explore = "Explore";
+
+        public const string ExploreMusic = "Explore music";
 
         public const string Favorites = "Favorites";
 
@@ -561,6 +565,15 @@ namespace Musify.Native.Core.Localization
 
         public const string MusicPageSubtitle = "Manage, edit, and track your songs in one place.";
 
+        public const string MusicEmptyDescription =
+            "Manage your songs, complete their details and get them ready to play.";
+
+        public const string MusicEmptyCompactDescription = "Manage your songs and their details.";
+
+        public const string AlbumsPageDescription = "Create albums and organize your songs in one place.";
+
+        public const string AlbumsPageCompactDescription = "Create albums and organize your music.";
+
         public const string UnableToOpenSelectedCoverImagePrefix = "Unable to open the selected cover image: ";
 
         public const string Administration = "Administration";
@@ -721,6 +734,16 @@ namespace Musify.Native.Core.Localization
 
         public const string CatalogTotals = "Catalog totals";
 
+        public const string RemoveTagFormat = "Remove {0}";
+
+        public const string CoAuthorsLabel = "Co-authors";
+
+        public const string AddCoAuthor = "Add co-author";
+
+        public const string AddingContributorsIsNotAvailable = "Adding contributors is not available to administrators.";
+
+        public const string AddingCoAuthorsIsNotAvailable = "Adding co-authors is not available to administrators.";
+
         public const string SearchUsers = "Search users";
 
         public const string SearchPlaylists = "Search playlists";
@@ -734,16 +757,6 @@ namespace Musify.Native.Core.Localization
         public const string AdminCollectionSongsCouldNotLoadFormat = "The songs of this {0} could not be loaded.";
 
         public const string AdminCollectionHasNoSongsFormat = "This {0} has no songs.";
-
-        public const string RemoveTagFormat = "Remove {0}";
-
-        public const string CoAuthorsLabel = "Co-authors";
-
-        public const string AddCoAuthor = "Add co-author";
-
-        public const string AddingContributorsIsNotAvailable = "Adding contributors is not available to administrators.";
-
-        public const string AddingCoAuthorsIsNotAvailable = "Adding co-authors is not available to administrators.";
 
         public const string AlbumLowercase = "album";
 

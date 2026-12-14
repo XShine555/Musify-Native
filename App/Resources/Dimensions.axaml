@@ -46,9 +46,11 @@
     <x:Double x:Key="Musify.Size.RecentTrack.Width">389</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.Height">88</x:Double>
     <x:Double x:Key="Musify.Size.RecentTrack.HeightCompact">72</x:Double>
+    <x:Double x:Key="Musify.Size.RecentTrack.MinWidthCompact">280</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCard.Width">205</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCard.Height">258</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCard.HeightCompact">250</x:Double>
+    <x:Double x:Key="Musify.Size.CollectionShelfCard.PlaylistHeightCompact">218</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCover">185</x:Double>
     <x:Double x:Key="Musify.Size.LibraryGalleryCard.MinHeight">282</x:Double>
     <x:Double x:Key="Musify.Size.LibraryShortcut.Height">48</x:Double>
@@ -94,7 +96,7 @@
     <x:Double x:Key="Musify.Size.Icon.Navigation">24</x:Double>
     <x:Double x:Key="Musify.Size.Icon.ProfileMenu">18</x:Double>
 
-    <x:Double x:Key="Musify.Size.Shell.SidebarWidth">288</x:Double>
+    <x:Double x:Key="Musify.Size.Shell.SidebarWidth">272</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeight">94</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeightResponsive">72</x:Double>
     <x:Double x:Key="Musify.Size.Shell.PlayerHeightDesktop">112</x:Double>
@@ -112,7 +114,15 @@
     <x:Double x:Key="Musify.Size.FocusRing.ArtworkOffset">3</x:Double>
 
     <Thickness x:Key="Musify.Thickness.Footer">16,20,16,28</Thickness>
-    <Thickness x:Key="Musify.Thickness.PageContent">24</Thickness>
+    <!-- WebApp desktop pages: 10 px padding inside the content panel. -->
+    <Thickness x:Key="Musify.Thickness.PageContent">10</Thickness>
+    <!-- Collection pages (favorites, playlists, mixes) end flush with the panel, as in the WebApp. -->
+    <Thickness x:Key="Musify.Thickness.PageContentCollection">10,10,10,0</Thickness>
+    <!-- WebApp compact page padding: spacing-medium, then the 16 px page gutter, then spacing-large. -->
+    <Thickness x:Key="Musify.Thickness.PageContentCompact">16,16,16,24</Thickness>
+    <Thickness x:Key="Musify.Thickness.PageHeader">0,12,0,8</Thickness>
+    <x:Double x:Key="Musify.Spacing.PageHeaderDescriptionGap">6</x:Double>
+    <x:Double x:Key="Musify.Size.GenreTag.Height">38</x:Double>
     <Thickness x:Key="Musify.Thickness.CardPadding">24</Thickness>
     <Thickness x:Key="Musify.Thickness.NavigationBar">16,8</Thickness>
     <Thickness x:Key="Musify.Thickness.NavigationItemPadding">8,4</Thickness>
@@ -137,8 +147,9 @@
     <Thickness x:Key="Musify.Thickness.TableRowTrailing">0,0,0,12</Thickness>
     <Thickness x:Key="Musify.Thickness.TableCellInset">16,0</Thickness>
     <x:Double x:Key="Musify.Size.SearchChip">32</x:Double>
+    <x:Double x:Key="Musify.Size.SearchChipSongsCompact">38</x:Double>
+    <x:Double x:Key="Musify.Size.SearchFiltersSongsCompact">84</x:Double>
     <Thickness x:Key="Musify.Thickness.LoadingPadding">24</Thickness>
-    <Thickness x:Key="Musify.Thickness.AlbumEditorTablet">32,0,32,24</Thickness>
     <x:Double x:Key="Musify.Spacing.AlbumEditorTabletGap">20</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletCover">178</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletSongPanel">294</x:Double>
