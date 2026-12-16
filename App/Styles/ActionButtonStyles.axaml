@@ -2,6 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components"
         xmlns:motion="using:Musify.Native.Shared.Behaviors">
+    <!-- Fluent paints a bright pressed fill on every button. Declared first so the specific pressed styles below still win. -->
+    <Style Selector=":is(Button):pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
+        <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
+    </Style>
     <Style Selector="Button.sidebar-item">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -77,6 +83,9 @@
     <!-- The collapsed rail shows only the tiles; the labels stay for assistive technology. -->
     <Style Selector="components|SideBar.collapsed TextBlock.sidebar-label">
         <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="components|SideBar.collapsed components|SkeletonBone.sidebar-label-bone">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="components|SideBar.collapsed TextBlock.sidebar-title">
         <Setter Property="IsVisible" Value="False" />

@@ -10,6 +10,10 @@
              x:DataType="collections:CollectionDetailViewModel">
     <UserControl.Styles>
         <Style Selector="Button.collection-play"><Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" /><Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" /><Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="24" /><Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
+        <Style Selector="components|SkeletonBone.collection-play-bone"><Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" /><Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" /></Style>
+        <Style Selector="Grid.collection-page.viewport-compact components|SkeletonBone.collection-play-bone"><Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Compact}" /><Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Compact}" /></Style>
+        <Style Selector="components|SkeletonBone.collection-title-bone"><Setter Property="Width" Value="260" /><Setter Property="Height" Value="36" /></Style>
+        <Style Selector="Grid.collection-page.viewport-compact components|SkeletonBone.collection-title-bone"><Setter Property="Width" Value="180" /><Setter Property="Height" Value="32" /></Style>
         <Style Selector="Border.collection-tracks"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
         <Style Selector="Border.collection-tracks"><Setter Property="Padding" Value="0,12,0,12" /><Setter Property="CornerRadius" Value="16" /></Style>
         <Style Selector="Border.collection-search"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
@@ -138,7 +142,7 @@
     <Grid>
         <ScrollViewer x:Name="CollectionScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid x:Name="PageContent" Classes="collection-page" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="Auto,Auto,*,Auto">
-            <Grid x:Name="CollectionHeader" Classes="collection-header" ColumnDefinitions="Auto,*,Auto">
+            <Grid x:Name="CollectionHeader" Classes="collection-header" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ShowContent}">
                 <Grid.ContextMenu><ContextMenu><MenuItem Header="{x:Static uitext:UiText.AddSongs}" IsVisible="{Binding Library.CanManageSelectedCollection}" Click="OnAddSongsRequested" /></ContextMenu></Grid.ContextMenu>
                 <Border x:Name="CoverPanel" Classes="collection-cover" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
@@ -178,7 +182,7 @@
                     </StackPanel>
                 </StackPanel>
             </Grid>
-            <Grid x:Name="CollectionControls" Classes="collection-controls" Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding HasCollection}">
+            <Grid x:Name="CollectionControls" Classes="collection-controls" Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding ShowControls}">
                 <StackPanel Classes="collection-actions" Orientation="Horizontal" Spacing="8">
                 <Button x:Name="CollectionPlayButton" Classes="collection-play icon-button" Command="{Binding Library.SelectedCollection.PlayCommand}" IsVisible="{Binding HasTracks}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayCollection}">
@@ -221,6 +225,48 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
+            <components:SkeletonHost Grid.RowSpan="4" IsActive="{Binding IsPending}" VerticalAlignment="Top">
+                <StackPanel>
+                    <Grid Classes="collection-header" ColumnDefinitions="Auto,*">
+                        <Border Classes="collection-cover" VerticalAlignment="Center">
+                            <components:SkeletonBone CornerRadius="16" />
+                        </Border>
+                        <StackPanel Classes="collection-details" Grid.Column="1" VerticalAlignment="Center">
+                            <components:SkeletonBone Classes="line" Width="62" Height="16" />
+                            <components:SkeletonBone Classes="line collection-title-bone" />
+                            <Panel Classes="collection-description-host">
+                                <components:SkeletonBone Classes="line" Width="280" Height="20" />
+                            </Panel>
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <components:SkeletonBone Classes="line" Width="62" Height="20" />
+                                <components:SkeletonBone Classes="line" Width="80" Height="20" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Classes="collection-controls" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <StackPanel Classes="collection-actions" Orientation="Horizontal" Spacing="8">
+                            <components:SkeletonBone Classes="circle collection-play-bone" />
+                        </StackPanel>
+                        <Border Classes="collection-search" Background="Transparent" VerticalAlignment="Center">
+                            <components:SkeletonBone />
+                        </Border>
+                    </Grid>
+                    <Border Classes="collection-tracks">
+                        <StackPanel>
+                            <Grid Classes="collection-table-header" ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40">
+                                <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.Title}" Classes="table-heading" VerticalAlignment="Center" Margin="16,0" />
+                                <TextBlock Grid.Column="2" Text="{x:Static uitext:UiText.Album}" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
+                                <TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Duration}" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32"><components:SongRowSkeleton /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </components:SkeletonHost>
             <Border x:Name="EmptyArea" Grid.Row="2" IsVisible="{Binding ShowEmptyState}" Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.ThisPlaylistIsEmpty}"

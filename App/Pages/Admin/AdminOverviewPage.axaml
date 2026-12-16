@@ -53,6 +53,14 @@
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
             <Setter Property="LetterSpacing" Value="-0.2" />
         </Style>
+        <Style Selector="components|SkeletonBone.admin-value-bone">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.Size44}" />
+        </Style>
+        <Style Selector="components|SkeletonBone.admin-value-bone.viewport-compact">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
+        </Style>
         <Style Selector="StackPanel.admin-section">
             <Setter Property="Spacing" Value="12" />
         </Style>
@@ -135,7 +143,98 @@
                                    Description="{x:Static uitext:UiText.AdminOverviewDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AdminOverviewCompactDescription}" />
 
-            <components:LoadingIndicator IsActive="{Binding IsLoading}" />
+            <components:SkeletonHost IsActive="{Binding IsLoading}">
+                <StackPanel Spacing="16">
+                    <StackPanel Classes="admin-section">
+                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                                   Text="{x:Static uitext:UiText.StorageUsage}" />
+                        <StackPanel Spacing="16">
+                            <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
+                                <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
+                                    <components:SkeletonBone Classes="line" Width="240" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                    <Border Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True" Background="Transparent">
+                                        <components:SkeletonBone />
+                                    </Border>
+                                    <Grid Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12" behaviors:ViewPortClasses.IsTracked="True">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                            </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                            </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="2">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                            </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Grid Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16" behaviors:ViewPortClasses.IsTracked="True">
+                                <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                    <Grid Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewPortClasses.IsTracked="True">
+                        <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                        <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                        <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                    <StackPanel>
+                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Albums}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                    </StackPanel>
+                                </Border>
+                    </Grid>
+                    <StackPanel Classes="admin-section">
+                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                                   Text="{x:Static uitext:UiText.RecentActivity}" />
+                        <Panel>
+                            <StackPanel Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+                                <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Three}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32"><components:TableRowSkeleton Columns="28*,25*,22*,25*" TileColumn="1" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True">
+                                <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Three}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32"><components:CompactRowSkeleton LineCount="3" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                            </StackPanel>
+                        </Panel>
+                    </StackPanel>
+                </StackPanel>
+            </components:SkeletonHost>
             <StackPanel Spacing="12" IsVisible="{Binding HasLoadError}" HorizontalAlignment="Center">
                 <TextBlock Classes="admin-empty" Text="{x:Static uitext:UiText.AdminOverviewCouldNotBeLoaded}" />
                 <Button Classes="secondary-action" HorizontalAlignment="Center" Content="{x:Static uitext:UiText.TryAgain}"

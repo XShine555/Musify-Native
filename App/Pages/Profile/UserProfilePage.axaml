@@ -115,6 +115,24 @@
         <Style Selector="TextBlock.profile-counts-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-counts-wide"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-counts-compact"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="StackPanel.profile-skeleton"><Setter Property="Spacing" Value="16" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-skeleton"><Setter Property="Spacing" Value="24" /></Style>
+        <Style Selector="components|SkeletonBone.profile-name-bone"><Setter Property="Width" Value="240" /><Setter Property="Height" Value="52" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact components|SkeletonBone.profile-name-bone"><Setter Property="Width" Value="190" /><Setter Property="Height" Value="32" /></Style>
+        <Style Selector="components|SkeletonBone.profile-follow-bone">
+            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Width" Value="120" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact components|SkeletonBone.profile-follow-bone">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Margin" Value="0,16,0,0" />
+        </Style>
         <Style Selector="Border.profile-empty"><Setter Property="MinHeight" Value="637" /></Style>
         <Style Selector="components|EmptyState.profile-empty-state"><Setter Property="IconKind" Value="SearchOutlined" /></Style>
         <Style Selector="ItemsControl.profile-gallery">
@@ -281,6 +299,86 @@
     <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="profile-page" behaviors:ViewPortClasses.IsTracked="True"
                     Classes.showing-all-songs="{Binding ShowAllSongs}" Classes.own-profile="{Binding Profile.IsOwnProfile}">
+            <components:SkeletonHost IsActive="{Binding IsPending}">
+                <StackPanel Classes="profile-skeleton">
+                    <Border Classes="profile-header">
+                        <Grid Classes="profile-identity" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                            <Border Classes="profile-avatar" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent">
+                                <components:SkeletonBone Classes="circle" />
+                            </Border>
+                            <StackPanel Classes="profile-identity-details" Grid.Column="1" VerticalAlignment="Center">
+                                <components:SkeletonBone Classes="line" Width="52" Height="16" />
+                                <components:SkeletonBone Classes="line profile-name-bone" />
+                                <components:SkeletonBone Classes="line" Width="190" Height="18" />
+                            </StackPanel>
+                            <components:SkeletonBone Classes="profile-follow-bone" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="{x:Static uitext:UiText.Playlists}" Classes="profile-section-title" />
+                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="profile-card">
+                                        <DockPanel Classes="profile-card-content">
+                                            <Border Classes="profile-card-cover">
+                                                <components:SkeletonBone CornerRadius="13" />
+                                            </Border>
+                                            <StackPanel Classes="profile-card-details" Spacing="2">
+                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <components:SkeletonBone Classes="line name" Height="16" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="{x:Static uitext:UiText.CreatedSongs}" Classes="profile-section-title" />
+                        <ItemsControl Classes="created-songs skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Four}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><controls:UniformGrid Classes="created-songs-grid" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="created-song-card" HorizontalAlignment="Stretch">
+                                        <Grid Classes="created-song-content" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <Border Classes="created-song-cover">
+                                                <components:SkeletonBone />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <components:SkeletonBone Classes="line title" Height="21" />
+                                                <components:SkeletonBone Classes="line name" Height="17" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="{x:Static uitext:UiText.CreatedAlbums}" Classes="profile-section-title" />
+                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="profile-card">
+                                        <DockPanel Classes="profile-card-content">
+                                            <Border Classes="profile-card-cover">
+                                                <components:SkeletonBone CornerRadius="13" />
+                                            </Border>
+                                            <StackPanel Classes="profile-card-details" Spacing="2">
+                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <components:SkeletonBone Classes="line name" Height="16" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </components:SkeletonHost>
             <StackPanel x:Name="AllSongsNavigation" IsVisible="{Binding AllSongsNavigationVisible}" Spacing="12">
                 <Button x:Name="BackToProfileButton" Classes="text-action" Content="{x:Static uitext:UiText.BackToProfile}" HorizontalAlignment="Left" Height="18" MinHeight="0" FontSize="13" Padding="0" Command="{Binding BackToProfileCommand}" />
                 <TextBlock x:Name="AllSongsCount" Text="{Binding AllSongsCountText}" Classes="profile-section-title" />

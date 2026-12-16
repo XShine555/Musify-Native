@@ -142,6 +142,30 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         }
 
         [Fact]
+        public async Task TheFirstPageOfTheListIsPendingUntilItArrives()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()));
+            var songs = CreateSongs(session);
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _server.PathGates["/api/admin/tracks"] = response.Task;
+
+            songs.Activate();
+            try
+            {
+                await WhenAsync(songs, () => songs.IsPending);
+
+                Assert.False(songs.IsEmpty);
+                Assert.False(songs.IsLoadingMore);
+            }
+            finally
+            {
+                response.SetResult();
+            }
+
+            await WhenAsync(songs, () => !songs.IsPending && songs.Items.Count == 2);
+        }
+
+        [Fact]
         public async Task AListenerNeverRequestsAdministrationSongs()
         {
             using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("101", "Listener")));

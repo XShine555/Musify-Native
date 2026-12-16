@@ -68,6 +68,8 @@ namespace Musify.Native.Core.ViewModels
 
         public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
+        public PendingLoad TracksLoad { get; } = new PendingLoad();
+
         public AsyncRelayCommand OpenCommand { get; }
 
         public AsyncRelayCommand PlayCommand { get; }

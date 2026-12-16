@@ -64,7 +64,9 @@
             <Grid x:Name="WideHeader" Classes="admin-header" />
             <ItemsControl x:Name="WideRows" />
         </StackPanel>
-        <ItemsControl x:Name="CompactRows" Classes="admin-compact admin-activity" behaviors:ViewPortClasses.IsTracked="True"
-                      ItemTemplate="{StaticResource CompactRow}" />
+        <Panel x:Name="CompactHost">
+            <ItemsControl x:Name="CompactRows" Classes="admin-compact admin-activity" behaviors:ViewPortClasses.IsTracked="True"
+                          ItemTemplate="{StaticResource CompactRow}" />
+        </Panel>
     </Panel>
 </UserControl>

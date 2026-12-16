@@ -56,4 +56,7 @@
     <SolidColorBrush x:Key="Musify.Brush.Background.OnRaised.Pressed" Color="#212125" />
     <SolidColorBrush x:Key="Musify.Brush.Icon.Secondary.Hover" Color="#E6ECF1" />
     <SolidColorBrush x:Key="Musify.Brush.Icon.Secondary.Pressed" Color="#AFB4B7" />
+    <!-- WebApp skeleton.css: the secondary text color at 14 % for the shapes and for the highlight over them. -->
+    <SolidColorBrush x:Key="Musify.Brush.Skeleton.Fill" Color="#24B8BDC1" />
+    <Color x:Key="Musify.Color.Skeleton.Highlight">#24B8BDC1</Color>
 </ResourceDictionary>

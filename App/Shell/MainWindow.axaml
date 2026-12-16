@@ -55,7 +55,7 @@
                 <components:MusifyIcon Kind="Brand" Width="20" Height="16" Size="16" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
                 <TextBlock Text="{x:Static uitext:UiText.Musify}" FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="12" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
                 <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked" chrome:WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}" ToolTip.Tip="{x:Static uitext:UiText.Minimize}">
                     <Path Data="M2,8 L12,8" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>

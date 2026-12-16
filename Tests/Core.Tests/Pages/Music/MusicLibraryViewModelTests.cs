@@ -260,6 +260,77 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.Equal(before, host.Server.Requests.Count);
         }
 
+        [Fact]
+        public async Task ANewFilterIsPendingUntilItsFirstPageArrives()
+        {
+            await using var host = await CreateHostAsync();
+            var music = host.ViewModel.Music;
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.PathGates[$"/api/tracks/users/{LibraryServer.OwnerId}"] = response.Task;
+
+            music.SelectedStatus = MusicStatusFilter.Queued;
+            var pending = music.ReloadAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.True(music.IsPending);
+                Assert.True(music.ShowsLibrary);
+                Assert.False(music.IsLoadingMore);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+
+            Assert.False(music.IsPending);
+        }
+
+        [Fact]
+        public async Task ReloadingTheSameQueryKeepsItsRows()
+        {
+            await using var host = await CreateHostAsync();
+            var music = host.ViewModel.Music;
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.PathGates[$"/api/tracks/users/{LibraryServer.OwnerId}"] = response.Task;
+
+            var pending = music.ReloadAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.False(music.IsPending);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+        }
+
+        [Fact]
+        public async Task LoadingTheNextPageShowsOnlyTheRowsBeingAdded()
+        {
+            await using var host = await CreateHostAsync();
+            var music = host.ViewModel.Music;
+            host.Server.OwnedTracks.AddRange(Enumerable.Range(5, 60)
+                .Select(id => LibrarySeed.Track(id, $"Song {id}", TrackAudioStatus.Completed, "Pop")));
+            await music.ReloadAsync(TestContext.Current.CancellationToken);
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.PathGates[$"/api/tracks/users/{LibraryServer.OwnerId}"] = response.Task;
+
+            var pending = music.LoadNextPageAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                Assert.True(music.IsLoadingMore);
+                Assert.False(music.IsPending);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+
+            Assert.False(music.IsLoadingMore);
+        }
+
         static async Task<ViewModelHost> CreateHostAsync()
         {
             var server = new LibraryServer();

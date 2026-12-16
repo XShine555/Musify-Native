@@ -30,14 +30,15 @@
     <Border Background="{DynamicResource Musify.Brush.Background.Base}">
         <ScrollViewer VerticalScrollBarVisibility="Hidden">
             <StackPanel x:Name="ScreenPanel" Margin="24,24,24,24">
-                <StackPanel x:Name="BackRow" Height="48" HorizontalAlignment="Left" Margin="0,0,0,0">
+                <Grid x:Name="BackRow" Height="48" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
                     <Button x:Name="BackButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
                             Click="OnBackClicked" AutomationProperties.Name="{x:Static uitext:UiText.GoBack}" ToolTip.Tip="{x:Static uitext:UiText.GoBack}">
                         <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%"
                                                RenderTransform="rotate(180deg)"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
-                </StackPanel>
+                    <components:PlaybackDeviceButton Grid.Column="2" />
+                </Grid>
 
                 <StackPanel x:Name="StagePanel" HorizontalAlignment="Center" Spacing="16" Margin="0,24,0,0"
                             IsVisible="{Binding Player.HasCurrentTrack}">
@@ -137,7 +138,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
-                                <Grid Height="72" ColumnDefinitions="48,*" ColumnSpacing="8" Margin="0">
+                                <Grid Classes="track-menu-host" Height="72" ColumnDefinitions="48,*,Auto" ColumnSpacing="8" Margin="0">
                                     <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
                                             Margin="8,0,0,0"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
@@ -153,6 +154,7 @@
                                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
+                                    <components:TrackMenuButton Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

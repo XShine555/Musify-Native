@@ -13,10 +13,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         int _loadingCount;
 
-        int _indicatorCount;
-
-        bool _showsLoadingIndicator;
-
         string _errorMessage = string.Empty;
 
         bool _isLoading;
@@ -58,29 +54,13 @@ namespace Musify.Native.Core.Pages.Shell
 
         public bool IsBusy => IsLoading;
 
-        // Only operations that load page content show the shell indicator; quick actions
-        // (playback, saves, follows, searches with their own indicator) keep IsLoading only.
-        public bool ShowsLoadingIndicator
-        {
-            get => _showsLoadingIndicator;
-            private set
-            {
-                if (SetProperty(ref _showsLoadingIndicator, value))
-                    _loadingChanged();
-            }
-        }
-
         public void ClearError() => ErrorMessage = string.Empty;
 
         public void SetError(Exception exception) => ErrorMessage = exception.Message;
 
         public void SetErrorMessage(string message) => ErrorMessage = message;
 
-        public Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
-            RunAsync(action, showIndicator: false, cancellationToken);
-
-        public async Task RunAsync(Func<CancellationToken, Task> action, bool showIndicator,
-            CancellationToken cancellationToken)
+        public async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
         {
             var generation = _session.Generation;
             using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -91,12 +71,6 @@ namespace Musify.Native.Core.Pages.Shell
                 ClearError();
 
             IsLoading = true;
-            if (showIndicator)
-            {
-                Interlocked.Increment(ref _indicatorCount);
-                ShowsLoadingIndicator = true;
-            }
-
             try
             {
                 await action(token);
@@ -111,8 +85,6 @@ namespace Musify.Native.Core.Pages.Shell
             }
             finally
             {
-                if (showIndicator)
-                    ShowsLoadingIndicator = Interlocked.Decrement(ref _indicatorCount) > 0;
                 IsLoading = Interlocked.Decrement(ref _loadingCount) > 0;
             }
         }

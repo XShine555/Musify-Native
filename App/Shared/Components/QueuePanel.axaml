@@ -154,7 +154,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+                            <Grid Classes="track-menu-host" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
                                 <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">
                                     <Grid ColumnDefinitions="46,*" ColumnSpacing="10">
                                         <Border Width="46" Height="46" CornerRadius="8" ClipToBounds="True"
@@ -171,7 +171,8 @@
                                         </StackPanel>
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Classes="icon-button"
+                                <components:TrackMenuButton Grid.Column="1" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Classes="icon-button"
                                         Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="{x:Static uitext:UiText.RemoveFromQueue}"
                                         AutomationProperties.Name="{x:Static uitext:UiText.RemoveFromQueue}">

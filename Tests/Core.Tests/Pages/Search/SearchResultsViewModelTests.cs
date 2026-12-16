@@ -78,7 +78,8 @@ namespace Musify.Native.Core.Tests.Pages.Search
             var pending = host.ViewModel.Search.LoadMoreTracksCommand.ExecuteAsync(null);
             try
             {
-                Assert.True(results.IsLoadingMore);
+                Assert.True(results.IsLoadingMoreSongs);
+                Assert.False(results.IsLoadingMoreUsers);
                 Assert.False(results.IsLoadingInitial);
             }
             finally
@@ -87,8 +88,37 @@ namespace Musify.Native.Core.Tests.Pages.Search
                 await pending;
             }
 
-            Assert.False(results.IsLoadingMore);
+            Assert.False(results.IsLoadingMoreSongs);
             Assert.False(results.IsLoadingInitial);
+        }
+
+        [Fact]
+        public async Task ANewSearchLoadsTheSkeletonOfItsCategory()
+        {
+            await using var host = await CreateHostAsync(songs: 2, albums: 0, users: 0);
+            var results = host.ViewModel.Results;
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.TrackSearchGate = response.Task;
+
+            var pending = host.ViewModel.Search.SearchCommand.ExecuteAsync(null);
+            try
+            {
+                Assert.True(results.IsLoadingOverview);
+                Assert.False(results.IsLoadingSongs);
+                Assert.False(results.IsLoadingUsers);
+
+                results.SelectCategory(SearchCategory.Songs);
+
+                Assert.True(results.IsLoadingSongs);
+                Assert.False(results.IsLoadingOverview);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+
+            Assert.False(results.IsLoadingSongs);
         }
 
         [Fact]
@@ -171,6 +201,31 @@ namespace Musify.Native.Core.Tests.Pages.Search
             Assert.Equal("1 song", results.SongCountText);
             Assert.Equal("0 albums", results.AlbumCountText);
             Assert.Equal("Results for “fresh”", results.HeaderSubtitle);
+        }
+
+        [Fact]
+        public async Task ASupersededSearchKeepsTheLoadingStateOfTheNewerOne()
+        {
+            await using var host = await CreateHostAsync(songs: 2, albums: 0, users: 0);
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.TrackSearchGate = response.Task;
+            using var superseded = new CancellationTokenSource();
+            var first = host.ViewModel.Search.SearchAsync(superseded.Token);
+            var second = host.ViewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                await superseded.CancelAsync();
+                await first;
+
+                Assert.True(host.ViewModel.Results.IsLoadingInitial);
+            }
+            finally
+            {
+                response.TrySetResult();
+                await second;
+            }
+
+            Assert.False(host.ViewModel.Results.IsLoadingInitial);
         }
 
         static async Task<ViewModelHost> CreateHostAsync(int songs, int albums, int users)

@@ -56,9 +56,9 @@ namespace Musify.Native.VisualTests.Pages.Admin
 
             if (compact)
             {
-                // The bottom "More" item opens the administration overview for administrators, as in the web.
+                // The bottom "Admin" item opens the administration overview for administrators, as in the web.
                 var bottom = view.FindControl<BottomNavigation>("NavigationBar")!;
-                PageInteractionChecks.Click(window, bottom.FindControl<Button>("MoreNavigation")!);
+                PageInteractionChecks.Click(window, bottom.FindControl<Button>("AdminNavigation")!);
                 Require(bottom.FindControl<Grid>("AdminItems")!.IsVisible, "Administration pages switch the bottom bar");
             }
             else

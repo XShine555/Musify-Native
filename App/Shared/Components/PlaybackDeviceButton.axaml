@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:player="using:Musify.Native.Core.Pages.Player"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
+             x:Class="Musify.Native.Shared.Components.PlaybackDeviceButton"
+             x:DataType="vm:MusifyViewModel">
+    <!-- Device picker for layouts without the player bar's device column, such as the phone player. -->
+    <Button x:Name="DeviceButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
+            IsVisible="{Binding Player.CanChoosePlaybackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
+            AutomationProperties.Name="{x:Static uitext:UiText.ConnectToADevice}">
+        <components:MusifyIcon x:Name="DeviceActionIcon" Kind="Monitor" Size="24"
+                               Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="profile-menu device-menu"
+                    Opening="OnDeviceFlyoutOpening" Closed="OnDeviceFlyoutClosed">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{x:Static uitext:UiText.ConnectToADevice}" FontSize="13" FontWeight="Medium"
+                               Foreground="{DynamicResource Musify.Brush.Text.Primary}" Margin="8,0" />
+                    <Border CornerRadius="{DynamicResource Musify.Radius.Small}" Padding="12"
+                            Background="{DynamicResource Musify.Brush.Background.Raised}">
+                        <Grid ColumnDefinitions="24,*" ColumnSpacing="16">
+                            <components:MusifyIcon Kind="DeviceEqualizer" Size="24" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Static uitext:UiText.CurrentDevice}" FontSize="11"
+                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                <TextBlock Text="{Binding Player.ActiveDeviceName}" FontSize="14" FontWeight="Medium"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Musify.Brush.Accent.Primary}" />
+                                <TextBlock Text="{Binding Player.ActiveDeviceDetail}" FontSize="11"
+                                           IsVisible="{Binding Player.HasActiveDevice}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Player.OtherDevices}" IsVisible="{Binding Player.HasOtherDevices}"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.OtherDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="player:PlaybackDeviceViewModel">
+                                <Button Classes="profile-menu-item device-menu-item" Click="OnDeviceClicked">
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <components:MusifyIcon Kind="{Binding Icon}" Size="24"
+                                                               Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{x:Static uitext:UiText.NoOtherDevicesAvailable}" FontSize="12" Margin="8,4"
+                               IsVisible="{Binding !Player.HasOtherDevices}"
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                </StackPanel>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

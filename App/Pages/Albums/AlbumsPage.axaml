@@ -18,6 +18,8 @@
         <Style Selector="Border.albums-empty.viewport-narrow.no-albums"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="ItemsControl.albums-mobile-gallery"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="ItemsControl.albums-mobile-gallery.viewport-narrow.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Panel.albums-mobile-skeleton"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Panel.albums-mobile-skeleton.viewport-narrow"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Button.library-mobile-create"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Button.library-mobile-create.viewport-narrow.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
     </UserControl.Styles>
@@ -31,7 +33,7 @@
                        HorizontalAlignment="Left" VerticalAlignment="Top"
                        AutomationProperties.LiveSetting="Polite" />
             <ScrollViewer x:Name="AlbumScroll" Classes="albums-scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                          behaviors:ViewPortClasses.IsTracked="True" Classes.no-albums="{Binding !Albums.HasAlbums}">
+                          behaviors:ViewPortClasses.IsTracked="True" Classes.no-albums="{Binding Albums.IsEmpty}">
             <Grid>
             <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewPortClasses.IsTracked="True"
                         Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
@@ -78,7 +80,48 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <components:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
+                <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:Int32">
+                            <Button Classes="library-gallery-card" Width="205"
+                                    Background="{DynamicResource Musify.Brush.Background.Raised}">
+                                <StackPanel Spacing="8">
+                                    <components:SkeletonBone Width="185" Height="185" CornerRadius="13" />
+                                    <StackPanel Spacing="2">
+                                        <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                        <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </components:SkeletonHost>
             </StackPanel>
+            <Panel x:Name="MobileAlbumSkeleton" Classes="albums-mobile-skeleton" behaviors:ViewPortClasses.IsTracked="True">
+                <components:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
+                    <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <Button Classes="library-gallery-card mobile-album-card" HorizontalAlignment="Stretch" Padding="8"
+                                        MinHeight="88" Margin="0,0,0,8" CornerRadius="{DynamicResource Musify.Radius.Medium}">
+                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
+                                        <components:SkeletonBone Width="64" Height="64" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                            <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </components:SkeletonHost>
+            </Panel>
             <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewPortClasses.IsTracked="True"
                           Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}" Margin="0,0,0,-8">
                 <ItemsControl.ItemsPanel>
@@ -107,7 +150,7 @@
             </Grid>
             </ScrollViewer>
             <Border x:Name="EmptyArea" Classes="albums-empty" Grid.Row="1" behaviors:ViewPortClasses.IsTracked="True"
-                    Classes.no-albums="{Binding !Albums.HasAlbums}"
+                    Classes.no-albums="{Binding Albums.IsEmpty}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     Padding="{StaticResource Musify.Thickness.EmptyStateCompact}">

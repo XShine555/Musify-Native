@@ -18,6 +18,8 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Button.search-category:disabled /template/ ContentPresenter"><Setter Property="Background" Value="{Binding $parent[Button].Background}" /><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
         <Style Selector="Button.search-category:disabled"><Setter Property="Opacity" Value="1" /></Style>
         <Style Selector="TextBlock.top-result-kind"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Medium" /></Style>
+        <Style Selector="components|SkeletonBone.top-title-bone"><Setter Property="Width" Value="220" /><Setter Property="Height" Value="42" /></Style>
+        <Style Selector="Border.search-top.compact components|SkeletonBone.top-title-bone"><Setter Property="Width" Value="130" /><Setter Property="Height" Value="34" /></Style>
         <Style Selector="Border.search-top.compact TextBlock.top-result-kind"><Setter Property="FontSize" Value="12" /></Style>
         <!-- WebApp shows plain covers, without the fallback icon, in the list of the Songs category. -->
         <Style Selector="ItemsControl.songs-only components|ArtworkImage"><Setter Property="ShowsPlaceholder" Value="False" /></Style>
@@ -33,12 +35,133 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <StackPanel x:Name="PageContent" Classes="search-content" behaviors:ViewPortClasses.IsTracked="True" Spacing="16">
             <components:PageHeader x:Name="ResultsHeader" Title="{Binding Results.HeaderTitle}" Description="{Binding Results.HeaderSubtitle}" />
             <!-- WebApp pulls the filters up by the header's 8 px bottom inset on desktop, so 16 px sit above and below them. -->
-            <WrapPanel x:Name="SearchFilters" Classes="search-filters" behaviors:ViewPortClasses.IsTracked="True" ItemSpacing="12" LineSpacing="8">
+            <WrapPanel x:Name="SearchFilters" Classes="search-filters" behaviors:ViewPortClasses.IsTracked="True" ItemSpacing="12" LineSpacing="8" IsVisible="{Binding !Results.IsLoadingInitial}">
                 <Button x:Name="AllCategory" behaviors:ViewPortClasses.IsTracked="True" Classes="search-category active" Content="{x:Static uitext:UiText.All}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.All}" />
                 <Button x:Name="SongsCategory" behaviors:ViewPortClasses.IsTracked="True" Classes="search-category" Content="{x:Static uitext:UiText.Songs}" IsVisible="{Binding Results.SongsCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Songs}" />
                 <Button x:Name="AlbumsCategory" behaviors:ViewPortClasses.IsTracked="True" Classes="search-category" Content="{x:Static uitext:UiText.Albums}" IsEnabled="False" IsVisible="{Binding Results.AlbumsCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Albums}" />
                 <Button x:Name="UsersCategory" behaviors:ViewPortClasses.IsTracked="True" Classes="search-category" Content="{x:Static uitext:UiText.Users}" IsVisible="{Binding Results.UsersCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}" CommandParameter="{x:Static search:SearchCategory.Users}" />
             </WrapPanel>
+            <components:SkeletonHost IsActive="{Binding Results.IsLoadingInitial}">
+                <StackPanel Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <components:SkeletonBone Width="44" Height="{StaticResource Musify.Size.SearchChip}" />
+                        <components:SkeletonBone Width="66" Height="{StaticResource Musify.Size.SearchChip}" />
+                        <components:SkeletonBone Width="72" Height="{StaticResource Musify.Size.SearchChip}" />
+                        <components:SkeletonBone Width="62" Height="{StaticResource Musify.Size.SearchChip}" />
+                    </StackPanel>
+                    <StackPanel Spacing="16" IsVisible="{Binding Results.IsLoadingOverview}">
+                        <TextBlock Text="{x:Static uitext:UiText.TopResult}" Classes="section-title" />
+                        <Border Classes="search-top" Height="180" CornerRadius="16" Padding="16,16,32,16">
+                            <Grid Classes="top-result-layout" ColumnDefinitions="140,*,56" ColumnSpacing="24">
+                                <Border Classes="top-result-cover" Width="140" Height="140">
+                                    <components:SkeletonBone CornerRadius="12" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                    <components:SkeletonBone Classes="line" Width="42" Height="21" />
+                                    <components:SkeletonBone Classes="line top-title-bone" />
+                                    <components:SkeletonBone Classes="line" Width="80" Height="21" />
+                                </StackPanel>
+                                <components:SkeletonBone Grid.Column="2" Classes="circle" Width="56" Height="56" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static uitext:UiText.Songs}" Classes="section-title" />
+                            <components:SkeletonBone Classes="line" Width="64" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                        </StackPanel>
+                        <ItemsControl x:Name="OverviewSongSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Four}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <Border Classes="search-song-cover" Width="64" Height="64">
+                                                <components:SkeletonBone />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                                <components:SkeletonBone Classes="line title" Height="21" />
+                                                <components:SkeletonBone Classes="line name" Height="17" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static uitext:UiText.Albums}" Classes="section-title" />
+                            <components:SkeletonBone Classes="line" Width="64" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                        </StackPanel>
+                        <ItemsControl x:Name="OverviewAlbumSkeletons" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-album">
+                                        <StackPanel Spacing="8">
+                                            <Border Classes="search-album-cover" Width="185" Height="185">
+                                                <components:SkeletonBone CornerRadius="13" />
+                                            </Border>
+                                            <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                            <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static uitext:UiText.Users}" Classes="section-title" />
+                            <components:SkeletonBone Classes="line" Width="64" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                        </StackPanel>
+                        <ItemsControl x:Name="OverviewUserSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Four}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song search-user" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <components:SkeletonBone Classes="circle" Width="64" Height="64" />
+                                            <components:SkeletonBone Grid.Column="1" Classes="line name" Height="21" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Results.IsLoadingSongs}">
+                        <ItemsControl x:Name="SongSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <Border Classes="search-song-cover" Width="64" Height="64">
+                                                <components:SkeletonBone />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                                <components:SkeletonBone Classes="line title" Height="21" />
+                                                <components:SkeletonBone Classes="line name" Height="17" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding Results.IsLoadingUsers}">
+                        <ItemsControl x:Name="UserSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Four}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song search-user" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <components:SkeletonBone Classes="circle" Width="64" Height="64" />
+                                            <components:SkeletonBone Grid.Column="1" Classes="line name" Height="21" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </components:SkeletonHost>
+            <StackPanel Spacing="16" IsVisible="{Binding !Results.IsLoadingInitial}">
             <StackPanel x:Name="TopSection" Spacing="16" IsVisible="{Binding Results.TopSectionVisible}">
                 <TextBlock Text="{x:Static uitext:UiText.TopResult}" Classes="section-title" />
                 <ContentControl x:Name="TopResultHost" Content="{Binding Results.TopResult}">
@@ -58,9 +181,12 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                 <ItemsControl x:Name="SongResults" Classes.songs-only="{Binding !Results.IsAllCategory}" ItemsSource="{Binding Results.Songs}" HorizontalAlignment="Left" Margin="0,0,0,-16">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
-                        <Button Classes="search-song" Command="{Binding PlayCommand}" Margin="0,0,16,16">
-                            <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Cover="{Binding Cover}" /></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
+                        <Grid Classes="track-menu-host" Margin="0,0,16,16">
+                        <Button Classes="search-song" Command="{Binding PlayCommand}">
+                            <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12" Margin="0,0,36,0"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"><components:ArtworkImage Cover="{Binding Cover}" /></Border><StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding ArtistName}" FontSize="13" LineHeight="17" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" /></StackPanel></Grid>
                         </Button>
+                        <components:TrackMenuButton HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </Grid>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
@@ -72,10 +198,44 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                 <StackPanel Spacing="4"><TextBlock Text="{x:Static uitext:UiText.Users}" Classes="section-title" /><TextBlock x:Name="UserCount" Classes="page-subtitle" Text="{Binding Results.UserCountText}" /></StackPanel>
                 <ItemsControl x:Name="UserResults" ItemsSource="{Binding Results.Users}" HorizontalAlignment="Left" Margin="0,0,0,-16"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate x:DataType="models:UserSummary"><Button Classes="search-song search-user" Command="{Binding #SearchRoot.DataContext.Profile.OpenUserProfileCommand}" CommandParameter="{Binding}" Margin="0,0,16,16" HorizontalContentAlignment="Stretch"><Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12"><Border Classes="search-song-cover" Width="64" Height="64" CornerRadius="32" Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" /><TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></Grid></Button></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             </StackPanel>
-            <components:LoadingIndicator IsActive="{Binding Results.IsLoadingMore}" />
             <components:EmptyState x:Name="NoResults" Title="{Binding Results.NoResultsTitle}" Description="{Binding Results.NoResultsDescription}" IconKind="Search" Centered="True" IsVisible="{Binding Results.NoResultsVisible}" />
+            </StackPanel>
+            <components:SkeletonHost IsActive="{Binding Results.IsLoadingMoreSongs}">
+                        <ItemsControl x:Name="MoreSongSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Two}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <Border Classes="search-song-cover" Width="64" Height="64">
+                                                <components:SkeletonBone />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                                <components:SkeletonBone Classes="line title" Height="21" />
+                                                <components:SkeletonBone Classes="line name" Height="17" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+            </components:SkeletonHost>
+            <components:SkeletonHost IsActive="{Binding Results.IsLoadingMoreUsers}">
+                        <ItemsControl x:Name="MoreUserSkeletons" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Two}" HorizontalAlignment="Left" Margin="0,0,0,-16">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Button Classes="search-song search-user" Margin="0,0,16,16">
+                                        <Grid Classes="search-song-layout" ColumnDefinitions="64,*" ColumnSpacing="12">
+                                            <components:SkeletonBone Classes="circle" Width="64" Height="64" />
+                                            <components:SkeletonBone Grid.Column="1" Classes="line name" Height="21" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+            </components:SkeletonHost>
         </StackPanel>
         </ScrollViewer>
-        <components:LoadingIndicator Grid.Row="1" IsActive="{Binding Results.IsLoadingInitial}" Delay="0:0:0.3" />
     </Grid>
 </UserControl>

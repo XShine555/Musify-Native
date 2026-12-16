@@ -40,9 +40,9 @@ namespace Musify.Native.Core.Pages.Admin
             _time = time;
             _actions = actions;
             Owner = new AdminUserPickerViewModel(api, session, background, time, AdminUserSelection.Many);
-            Owner.SelectionChanged += (_, _) => ScheduleReload(debounce: false);
+            Owner.SelectionChanged += (_, _) => ReloadForNewQuery();
             Genre = new GenreFilterViewModel();
-            Genre.SelectionChanged += (_, _) => ScheduleReload(debounce: false);
+            Genre.SelectionChanged += (_, _) => ReloadForNewQuery();
             StatusOptions = BuildStatusOptions();
             Action = new AdminActionState(session);
         }
@@ -90,7 +90,7 @@ namespace Musify.Native.Core.Pages.Admin
             _status = status;
             StatusOptions = BuildStatusOptions();
             OnPropertyChanged(nameof(StatusDisplayText));
-            ScheduleReload(debounce: false);
+            ReloadForNewQuery();
         }
 
         [RelayCommand]

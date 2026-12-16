@@ -28,7 +28,7 @@ namespace Musify.Native.Core.Pages.Profile
 
         readonly Func<Playlist, int, CollectionViewModel> _createPlaylist;
 
-        readonly Func<Func<CancellationToken, Task>, bool, CancellationToken, Task> _runLoadingAsync;
+        readonly Func<Func<CancellationToken, Task>, CancellationToken, Task> _runLoadingAsync;
 
         readonly Action _clearError;
 
@@ -47,7 +47,7 @@ namespace Musify.Native.Core.Pages.Profile
         public ProfileViewModel(IMusifyApi api, SessionState session,
             INavigationService navigation, Func<Track, TrackViewModel> createTrack,
             Func<Album, CollectionViewModel> createAlbum, Func<Playlist, int, CollectionViewModel> createPlaylist,
-            Func<Func<CancellationToken, Task>, bool, CancellationToken, Task> runLoadingAsync, Action clearError,
+            Func<Func<CancellationToken, Task>, CancellationToken, Task> runLoadingAsync, Action clearError,
             Func<bool> isApplicationLoading, Action<string, bool> updateSearchFollowState)
         {
             _api = api;
@@ -96,6 +96,11 @@ namespace Musify.Native.Core.Pages.Profile
 
         public bool IsLoading => Volatile.Read(ref _loadingCount) > 0;
 
+        public PendingLoad ContentLoad { get; } = new PendingLoad();
+
+        // The account the profile page was last opened for.
+        public string RequestedUserId { get; private set; } = string.Empty;
+
         public BatchedObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
 
         public BatchedObservableCollection<CollectionViewModel> ProfileAlbums { get; } = [];
@@ -114,10 +119,14 @@ namespace Musify.Native.Core.Pages.Profile
             var requestId = Interlocked.Increment(ref _requestId);
             _clearError();
 
+            // The page opens before its data arrives, so it can draw its own loading shapes.
+            RequestedUserId = userId;
+            using var pending = ContentLoad.Begin(hasContent: ProfileUser?.Id == userId);
+            _navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
+
             await RunProfileOperationAsync(
                 lease => LoadProfileAsync(userId, requestId, lease),
                 requireSignedIn: false,
-                showIndicator: true,
                 cancellationToken);
         }
 
@@ -126,6 +135,11 @@ namespace Musify.Native.Core.Pages.Profile
         public void ClearForViewerChange()
         {
             InvalidatePendingRequests();
+            ClearProfile();
+        }
+
+        void ClearProfile()
+        {
             ProfileUser = null;
             IsFollowingProfile = false;
             ProfileTracks.Clear();
@@ -172,11 +186,15 @@ namespace Musify.Native.Core.Pages.Profile
                     .Select(_createTrack));
                 ProfileAlbums.ReplaceAll((await albumsTask).Select(_createAlbum));
                 ProfilePlaylists.ReplaceAll(profilePlaylists);
-
-                _navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
+                throw;
+            }
+            catch (Exception) when (IsCurrentRequest(requestId, lease) && ProfileUser?.Id != userId)
+            {
+                // The page already shows this request, so another account's profile must not stay on it.
+                ClearProfile();
                 throw;
             }
         }
@@ -209,7 +227,7 @@ namespace Musify.Native.Core.Pages.Profile
                     FollowersCount = Math.Max(0, profile.FollowersCount + (following ? 1 : -1))
                 };
                 _updateSearchFollowState(profile.Id, following);
-            }, requireSignedIn: true, showIndicator: false, cancellationToken);
+            }, requireSignedIn: true, cancellationToken);
         }
 
         bool CanToggleFollow() =>
@@ -220,7 +238,7 @@ namespace Musify.Native.Core.Pages.Profile
             && !_isApplicationLoading();
 
         async Task RunProfileOperationAsync(Func<SessionLease, Task> operation, bool requireSignedIn,
-            bool showIndicator, CancellationToken cancellationToken)
+            CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref _loadingCount) == 1)
                 OnPropertyChanged(nameof(IsLoading));
@@ -232,7 +250,7 @@ namespace Musify.Native.Core.Pages.Profile
                 {
                     using var lease = _session.Capture(requireSignedIn, loadingToken);
                     await operation(lease);
-                }, showIndicator, cancellationToken);
+                }, cancellationToken);
             }
             finally
             {

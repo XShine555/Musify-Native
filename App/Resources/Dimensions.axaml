@@ -151,7 +151,6 @@
     <x:Double x:Key="Musify.Size.SearchChip">32</x:Double>
     <x:Double x:Key="Musify.Size.SearchChipSongsCompact">38</x:Double>
     <x:Double x:Key="Musify.Size.SearchFiltersSongsCompact">84</x:Double>
-    <Thickness x:Key="Musify.Thickness.LoadingPadding">24</Thickness>
     <x:Double x:Key="Musify.Spacing.AlbumEditorTabletGap">20</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletCover">178</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletSongPanel">294</x:Double>

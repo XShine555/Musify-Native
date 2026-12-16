@@ -28,12 +28,14 @@
         <TextBlock x:Name="AlbumText" Grid.Column="2" FontSize="13" Text="{x:Static uitext:UiText.Dash}" Classes="page-subtitle" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
         <TextBlock x:Name="DurationText" Grid.Column="3" FontSize="13" Text="{Binding DurationText}" Classes="page-subtitle"
                    VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
-        <Button x:Name="RemoveButton" Grid.Column="4" Classes="table-action song-table-remove"
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                Command="{Binding #RowRoot.RemoveCommand}" CommandParameter="{Binding #RowRoot.RemoveCommandParameter}"
-                IsVisible="{Binding #RowRoot.IsRemoveVisible}"
-                AutomationProperties.Name="{Binding #RowRoot.RemoveLabel}">
-            <components:MusifyIcon x:Name="RemoveIconControl" Kind="Close" Size="16" />
-        </Button>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <components:TrackMenuButton VerticalAlignment="Center" />
+            <Button x:Name="RemoveButton" Classes="table-action song-table-remove"
+                                    Command="{Binding #RowRoot.RemoveCommand}" CommandParameter="{Binding #RowRoot.RemoveCommandParameter}"
+                    IsVisible="{Binding #RowRoot.IsRemoveVisible}"
+                    AutomationProperties.Name="{Binding #RowRoot.RemoveLabel}">
+                <components:MusifyIcon x:Name="RemoveIconControl" Kind="Close" Size="16" />
+            </Button>
+        </StackPanel>
     </Grid>
 </UserControl>

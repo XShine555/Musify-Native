@@ -27,6 +27,9 @@ namespace Musify.Native.Core.Pages.Admin
 
         bool _isActive;
 
+        // Rows of another query are not worth keeping on screen while the next one loads.
+        bool _isQueryChanged;
+
         string _searchText = string.Empty;
 
         protected AdminListViewModel(SessionState session, BackgroundWork background, TimeProvider time, string operation)
@@ -51,6 +54,13 @@ namespace Musify.Native.Core.Pages.Admin
         [ObservableProperty]
         public partial bool HasMore { get; private set; }
 
+        // The first page of a new list or query is being read.
+        [ObservableProperty]
+        public partial bool IsPending { get; private set; }
+
+        [ObservableProperty]
+        public partial bool IsLoadingMore { get; private set; }
+
         // Kept for diagnostics; the list shows the web's generic retry message.
         [ObservableProperty]
         public partial string LoadError { get; private set; } = string.Empty;
@@ -62,8 +72,11 @@ namespace Musify.Native.Core.Pages.Admin
             get => _searchText;
             set
             {
-                if (SetProperty(ref _searchText, value ?? string.Empty))
-                    ScheduleReload(debounce: true);
+                if (!SetProperty(ref _searchText, value ?? string.Empty))
+                    return;
+
+                _isQueryChanged = true;
+                ScheduleReload(debounce: true);
             }
         }
 
@@ -77,6 +90,7 @@ namespace Musify.Native.Core.Pages.Admin
             _isActive = true;
             SetProperty(ref _searchText, string.Empty, nameof(SearchText));
             OnActivated();
+            _isQueryChanged = true;
             ScheduleReload(debounce: false);
         }
 
@@ -96,6 +110,12 @@ namespace Musify.Native.Core.Pages.Admin
         [RelayCommand]
         Task RetryAsync(CancellationToken cancellationToken) =>
             IsLoading ? Task.CompletedTask : LoadPageAsync(debounce: false, cancellationToken);
+
+        protected void ReloadForNewQuery()
+        {
+            _isQueryChanged = true;
+            ScheduleReload(debounce: false);
+        }
 
         protected void ReplaceItem(TRow current, TRow changed)
         {
@@ -136,6 +156,8 @@ namespace Musify.Native.Core.Pages.Admin
             _request = null;
             request?.Cancel();
             IsLoading = false;
+            IsPending = false;
+            IsLoadingMore = false;
         }
 
         async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
@@ -155,6 +177,8 @@ namespace Musify.Native.Core.Pages.Admin
                 if (debounce)
                     await Task.Delay(_searchDelay, _time, request.Token);
 
+                IsPending = pageNumber == 1 && (_isQueryChanged || Items.Count == 0);
+                IsLoadingMore = pageNumber > 1;
                 var page = await ReadPageAsync(pageNumber, request.Token);
                 request.Token.ThrowIfCancellationRequested();
                 lease.ThrowIfStale();
@@ -166,6 +190,7 @@ namespace Musify.Native.Core.Pages.Admin
                     Items.Add(row);
 
                 _nextPage = pageNumber + 1;
+                _isQueryChanged = false;
                 HasMore = page.HasNextPage;
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
@@ -186,6 +211,8 @@ namespace Musify.Native.Core.Pages.Admin
                 {
                     _request = null;
                     IsLoading = false;
+                    IsPending = false;
+                    IsLoadingMore = false;
                 }
             }
         }

@@ -30,6 +30,8 @@ namespace Musify.Native.Core.ViewModels
 
         bool _isLoading;
 
+        int _runningCount;
+
         int _trackPage;
 
         int _albumPage;
@@ -321,6 +323,8 @@ namespace Musify.Native.Core.ViewModels
             if (!IsLoading)
                 _clearError();
 
+            // A superseded request finishes while its replacement is still running, so loading ends with the last one.
+            _runningCount++;
             IsLoading = true;
 
             using var lease = _session.Capture(requireSignedIn: false, cancellationToken: cancellationToken);
@@ -340,7 +344,8 @@ namespace Musify.Native.Core.ViewModels
             }
             finally
             {
-                IsLoading = false;
+                _runningCount--;
+                IsLoading = _runningCount > 0;
             }
         }
 

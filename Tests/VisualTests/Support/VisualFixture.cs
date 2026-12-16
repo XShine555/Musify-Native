@@ -100,6 +100,19 @@ namespace Musify.Native.VisualTests.Support
             _handler.CatalogGate = null;
         }
 
+        // Requests whose path starts with the prefix wait until ReleaseHeldRequests, so a loading view stays on screen.
+        public void HoldRequests(string pathPrefix)
+        {
+            _handler.HeldPathPrefix = pathPrefix;
+            _handler.HeldGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        public void ReleaseHeldRequests()
+        {
+            _handler.HeldPathPrefix = string.Empty;
+            _handler.HeldGate.TrySetResult();
+        }
+
         public void AllowTrackUpdates() => _handler.AllowTrackUpdates = true;
 
         public List<Track> ExtraOwnedTracks => _handler.ExtraOwnedTracks;
@@ -122,6 +135,7 @@ namespace Musify.Native.VisualTests.Support
         public void Dispose()
         {
             ReleaseCatalogRequests();
+            ReleaseHeldRequests();
             Composition.DisposeAsync().CompleteSynchronously();
         }
 
@@ -138,6 +152,10 @@ namespace Musify.Native.VisualTests.Support
             public TaskCompletionSource? CatalogGate { get; set; }
 
             public bool AllowTrackUpdates { get; set; }
+
+            public string HeldPathPrefix { get; set; } = string.Empty;
+
+            public TaskCompletionSource HeldGate { get; set; } = new TaskCompletionSource();
 
             public List<Track> ExtraOwnedTracks { get; } = [];
 
@@ -256,6 +274,10 @@ namespace Musify.Native.VisualTests.Support
                 HttpRequestMessage request,
                 CancellationToken cancellationToken)
             {
+                if (HeldPathPrefix.Length > 0
+                    && request.RequestUri!.AbsolutePath.StartsWith(HeldPathPrefix, StringComparison.Ordinal))
+                    await HeldGate.Task.WaitAsync(cancellationToken);
+
                 if (VisitorProfileMode && request.RequestUri!.AbsolutePath == "/api/users/profile-visitor/follow")
                 {
                     _isFollowingVisitor = request.Method == HttpMethod.Post;

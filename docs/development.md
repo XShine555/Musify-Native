@@ -34,6 +34,7 @@ The default run captures every route at 390, 768, 1025, 1200 and 1360 px (95 PNG
 | `window` | Desktop window routing, transitions, caption controls, dark and light |
 | `icons` | Icon atlas and player icon states |
 | `scroll-extent <state>`, `compact-hover`, `progress-track` | Scroll extents, hover states, range tracks |
+| `skeletons` | Every loading skeleton, captured while its data is held back, at 390 and 1200 px |
 | `now-playing` | The full-screen player at 390, 768 and 1360 px |
 | `pages`, `editors`, `lists`, `catalog`, `states` | Navigation, dialogs, editors, long lists, search, errors |
 | `virtualization` | Realized row containers of the long track lists with 500 rows, at the top and mid-scroll |

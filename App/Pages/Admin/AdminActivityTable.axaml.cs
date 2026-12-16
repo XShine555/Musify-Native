@@ -15,6 +15,9 @@ namespace Musify.Native.Pages.Admin
         public static readonly StyledProperty<bool> ShowReasonProperty =
             AvaloniaProperty.Register<AdminActivityTable, bool>(nameof(ShowReason));
 
+        public static readonly StyledProperty<bool> AreRowsHiddenProperty =
+            AvaloniaProperty.Register<AdminActivityTable, bool>(nameof(AreRowsHidden));
+
         public AdminActivityTable()
         {
             InitializeComponent();
@@ -25,6 +28,13 @@ namespace Musify.Native.Pages.Admin
         {
             get => GetValue(EntriesProperty);
             set => SetValue(EntriesProperty, value);
+        }
+
+        // Hides the rows and keeps the header while a skeleton stands in for them.
+        public bool AreRowsHidden
+        {
+            get => GetValue(AreRowsHiddenProperty);
+            set => SetValue(AreRowsHiddenProperty, value);
         }
 
         public bool ShowReason
@@ -41,6 +51,12 @@ namespace Musify.Native.Pages.Admin
             {
                 WideRows.ItemsSource = Entries;
                 CompactRows.ItemsSource = Entries;
+            }
+            else if (change.Property == AreRowsHiddenProperty)
+            {
+                WideRows.IsVisible = !AreRowsHidden;
+                // A viewport style owns the visibility of the compact rows, so their host is hidden instead.
+                CompactHost.IsVisible = !AreRowsHidden;
             }
             else if (change.Property == ShowReasonProperty)
             {

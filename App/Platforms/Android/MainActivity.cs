@@ -8,7 +8,7 @@ namespace Musify.Native.Platforms.Android
 {
     [Activity(
         Label = "Musify",
-        Theme = "@android:style/Theme.Material.Light.NoActionBar",
+        Theme = "@style/Theme.AppCompat.NoActionBar",
         MainLauncher = true,
         LaunchMode = LaunchMode.SingleTop,
         ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]

@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Shared.Components.SongRowSkeleton">
+    <UserControl.Styles>
+        <Style Selector="Grid.song-skeleton-compact">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.song-skeleton-compact.viewport-compact">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid.song-skeleton-wide.viewport-compact">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+    <!-- Mirrors the two layouts of SongTableRow: a table row, and up to 1024 px a 64 px raised item. -->
+    <Panel>
+        <Grid Classes="song-skeleton-wide" behaviors:ViewPortClasses.IsTracked="True" ColumnDefinitions="4*,36*,38*,11.5*,10.5*"
+              Height="{StaticResource Musify.Size.TableRow}" Margin="{StaticResource Musify.Thickness.TableRowTrailing}">
+            <Border Classes="row-hover" Grid.ColumnSpan="5" />
+            <components:SkeletonBone Classes="line center" Width="12" Height="18" VerticalAlignment="Center" />
+            <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="16" Margin="16,0" VerticalAlignment="Center">
+                <components:SkeletonBone Width="48" Height="48" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <components:SkeletonBone Classes="line title" Height="20" />
+                    <components:SkeletonBone Classes="line name" Height="17" />
+                </StackPanel>
+            </Grid>
+            <components:SkeletonBone Grid.Column="2" Classes="line" Width="16" Height="17" VerticalAlignment="Center"
+                                     Margin="{StaticResource Musify.Thickness.TableCellInset}" />
+            <components:SkeletonBone Grid.Column="3" Classes="line center" Width="28" Height="17" VerticalAlignment="Center" />
+        </Grid>
+        <Grid Classes="song-skeleton-compact" behaviors:ViewPortClasses.IsTracked="True" ColumnDefinitions="52,*,Auto"
+              Height="64" Margin="{StaticResource Musify.Thickness.TableRowTrailing}">
+            <Border Classes="row-hover" Grid.ColumnSpan="3" />
+            <components:SkeletonBone Classes="line center" Width="12" Height="18" VerticalAlignment="Center" />
+            <Grid Grid.Column="1" ColumnDefinitions="32,*" ColumnSpacing="12" VerticalAlignment="Center">
+                <components:SkeletonBone Width="32" Height="32" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <components:SkeletonBone Classes="line title" Height="20" />
+                    <components:SkeletonBone Classes="line name" Height="18" />
+                </StackPanel>
+            </Grid>
+            <components:SkeletonBone Grid.Column="2" Classes="line" Width="28" Height="18" VerticalAlignment="Center" Margin="12,0" />
+        </Grid>
+    </Panel>
+</UserControl>

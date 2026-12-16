@@ -32,6 +32,7 @@
         <Setter Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
         <Setter Property="LineHeight" Value="{Binding LineHeight, RelativeSource={RelativeSource FindAncestor, AncestorType=TextBox, Tree=Visual}}" />
         <Setter Property="Opacity" Value="1" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="TextBox.search-field">
         <Setter Property="SelectionBrush" Value="{DynamicResource Musify.Brush.Input.Selection}" />

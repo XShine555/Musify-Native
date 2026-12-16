@@ -78,13 +78,17 @@ namespace Musify.Native.Core.Pages.Search
 
         public SearchCategory Category => _category;
 
-        public bool IsLoadingMore => _category switch
-        {
-            SearchCategory.Songs => _search.LoadMoreTracksCommand.IsRunning,
-            SearchCategory.Albums => _search.LoadMoreAlbumsCommand.IsRunning,
-            SearchCategory.Users => _search.LoadMoreUsersCommand.IsRunning,
-            _ => false
-        };
+        public bool IsLoadingMoreSongs =>
+            _category == SearchCategory.Songs && _search.LoadMoreTracksCommand.IsRunning;
+
+        public bool IsLoadingMoreUsers =>
+            _category == SearchCategory.Users && _search.LoadMoreUsersCommand.IsRunning;
+
+        public bool IsLoadingOverview => IsLoadingInitial && _category == SearchCategory.All;
+
+        public bool IsLoadingSongs => IsLoadingInitial && _category == SearchCategory.Songs;
+
+        public bool IsLoadingUsers => IsLoadingInitial && _category == SearchCategory.Users;
 
         public bool IsLoadingInitial => _search.IsLoading
             && !_search.LoadMoreTracksCommand.IsRunning
@@ -261,8 +265,12 @@ namespace Musify.Native.Core.Pages.Search
 
         void NotifyLoadingState()
         {
-            OnPropertyChanged(nameof(IsLoadingMore));
+            OnPropertyChanged(nameof(IsLoadingMoreSongs));
+            OnPropertyChanged(nameof(IsLoadingMoreUsers));
             OnPropertyChanged(nameof(IsLoadingInitial));
+            OnPropertyChanged(nameof(IsLoadingOverview));
+            OnPropertyChanged(nameof(IsLoadingSongs));
+            OnPropertyChanged(nameof(IsLoadingUsers));
         }
 
         void OnResultsChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)

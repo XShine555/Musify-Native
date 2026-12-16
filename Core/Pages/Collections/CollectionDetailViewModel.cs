@@ -68,7 +68,13 @@ namespace Musify.Native.Core.Pages.Collections
 
         public bool HasTracks => _collection?.Tracks.Count > 0;
 
-        public bool ShowEmptyState => HasCollection && !HasTracks;
+        public bool IsPending => _collection != null && _collection.TracksLoad.IsPending;
+
+        public bool ShowContent => !IsPending;
+
+        public bool ShowControls => HasCollection && !IsPending;
+
+        public bool ShowEmptyState => HasCollection && !HasTracks && !IsPending;
 
         // As in the WebApp, only someone who can edit the playlist sees the hint of an empty description.
         public bool ShowDescription =>
@@ -253,7 +259,11 @@ namespace Musify.Native.Core.Pages.Collections
 
         void SetCollection(CollectionViewModel? collection)
         {
+            UnsubscribeTracksLoad();
             _collection = collection;
+            if (_collection != null)
+                _collection.TracksLoad.PropertyChanged += OnTracksLoadChanged;
+
             _searchDebouncer.Cancel();
 
             RefreshCollectionMetadata();
@@ -261,6 +271,23 @@ namespace Musify.Native.Core.Pages.Collections
 
             OnPropertyChanged(nameof(Collection));
             OnPropertyChanged(nameof(SearchPlaceholder));
+            NotifyPendingState();
+        }
+
+        void UnsubscribeTracksLoad()
+        {
+            if (_collection != null)
+                _collection.TracksLoad.PropertyChanged -= OnTracksLoadChanged;
+        }
+
+        void OnTracksLoadChanged(object? sender, PropertyChangedEventArgs eventArgs) => NotifyPendingState();
+
+        void NotifyPendingState()
+        {
+            OnPropertyChanged(nameof(IsPending));
+            OnPropertyChanged(nameof(ShowContent));
+            OnPropertyChanged(nameof(ShowControls));
+            OnPropertyChanged(nameof(ShowEmptyState));
         }
 
         void OnCollectionTracksChanged(CollectionViewModel collection)

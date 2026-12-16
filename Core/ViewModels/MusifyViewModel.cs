@@ -145,7 +145,7 @@ namespace Musify.Native.Core.ViewModels
                 track => Library.CreateTrackViewModel(track),
                 Library.CreateAlbumViewModel,
                 (playlist, count) => Library.CreatePlaylistViewModel(playlist, count),
-                (action, showIndicator, token) => Shell.RunAsync(action, showIndicator, token),
+                Shell.RunAsync,
                 ClearError,
                 () => IsLoading,
                 UpdateSearchFollowState);
@@ -173,9 +173,6 @@ namespace Musify.Native.Core.ViewModels
                 _api,
                 track => Library.CreateTrackViewModel(track),
                 Library,
-                Playback.PlayTracksAsync,
-                Playback.StartRemotePlaybackAsync,
-                _remoteQueue.IsRemoteSession,
                 _session,
                 SignInCommand);
 
@@ -236,8 +233,6 @@ namespace Musify.Native.Core.ViewModels
 
         public bool IsBusy => Shell.IsBusy;
 
-        public bool ShowsLoadingIndicator => Shell.ShowsLoadingIndicator;
-
         public bool HasExploreTracks => ExploreTracks.Count > 0;
 
         public bool IsSignedIn => _session.CurrentUser != null;
@@ -286,6 +281,9 @@ namespace Musify.Native.Core.ViewModels
 
             await RunPageLoadingAsync(async token =>
             {
+                using var pendingHome = Home.ContentLoad.Begin(hasContent: Home.HasHomeContent);
+                using var pendingLibrary = Library.ContentLoad.Begin(hasContent: Library.IsContentLoaded);
+
                 if (_session.IsConfigured && _session.CurrentUser == null && !Volatile.Read(ref _isSigningIn))
                 {
                     Volatile.Write(ref _isSigningIn, true);
@@ -344,11 +342,13 @@ namespace Musify.Native.Core.ViewModels
                 {
                     _loadedAccountId = null;
                     Home.ClearForAnonymousInitialization();
+                    pendingHome.Dispose();
                     var libraryError = await Library.RefreshAsync(lease);
                     if (libraryError != null)
                         privateDataLoadErrors.Add(libraryError);
                 }
 
+                pendingLibrary.Dispose();
                 await Search.LoadGenresAsync(lease.Token);
                 await Search.SearchAsync(lease.Token);
                 ExploreTracks.ReplaceAll(Search.Tracks);
@@ -663,7 +663,7 @@ namespace Musify.Native.Core.ViewModels
             Shell.RunAsync(action, cancellationToken);
 
         Task RunPageLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
-            Shell.RunAsync(action, showIndicator: true, cancellationToken);
+            Shell.RunAsync(action, cancellationToken);
 
         Task ILibraryShell.RunPageLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             RunPageLoadingAsync(action, cancellationToken);
@@ -694,7 +694,6 @@ namespace Musify.Native.Core.ViewModels
         {
             OnPropertyChanged(nameof(IsLoading));
             OnPropertyChanged(nameof(IsBusy));
-            OnPropertyChanged(nameof(ShowsLoadingIndicator));
             SearchCommand.NotifyCanExecuteChanged();
             LoadMoreCommand.NotifyCanExecuteChanged();
             RefreshCommand.NotifyCanExecuteChanged();

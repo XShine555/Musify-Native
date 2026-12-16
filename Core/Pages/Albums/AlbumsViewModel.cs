@@ -15,11 +15,14 @@ namespace Musify.Native.Core.Pages.Albums
         {
             _library = library;
             _library.PropertyChanged += OnLibraryPropertyChanged;
+            _library.ContentLoad.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         }
 
         public ObservableCollection<CollectionViewModel> Items => _library.Albums;
 
         public bool HasAlbums => _library.HasAlbums;
+
+        public bool IsEmpty => !HasAlbums && !_library.ContentLoad.IsPending;
 
         public IReadOnlyList<AlbumPlaylistTarget> PlaylistTargets() => _library.Playlists
             .Select(item => item.Playlist)
@@ -34,7 +37,10 @@ namespace Musify.Native.Core.Pages.Albums
         void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName == nameof(LibraryViewModel.HasAlbums))
+            {
                 OnPropertyChanged(nameof(HasAlbums));
+                OnPropertyChanged(nameof(IsEmpty));
+            }
         }
     }
 }

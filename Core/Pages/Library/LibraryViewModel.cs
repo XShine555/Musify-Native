@@ -111,6 +111,7 @@ namespace Musify.Native.Core.Pages.Library
                     : Task.CompletedTask,
                 _ => CanManageSelectedCollection);
 
+            ContentLoad.PropertyChanged += (_, _) => NotifyEmptyStates();
             store.SnapshotChanged += OnSnapshotChanged;
             ApplySnapshot(_snapshot);
         }
@@ -153,6 +154,17 @@ namespace Musify.Native.Core.Pages.Library
         public bool HasPlaylists => Playlists.Count > 0;
 
         public bool HasAlbums => Albums.Count > 0;
+
+        // An empty state is only true once the content has loaded.
+        public bool ShowsEmptyFavorites => !HasFavoriteTracks && !ContentLoad.IsPending;
+
+        public bool ShowsEmptyPlaylists => !HasPlaylists && !ContentLoad.IsPending;
+
+        void NotifyEmptyStates()
+        {
+            OnPropertyChanged(nameof(ShowsEmptyFavorites));
+            OnPropertyChanged(nameof(ShowsEmptyPlaylists));
+        }
 
         public string? CurrentAccountId => _session.AccountId;
 
@@ -276,8 +288,13 @@ namespace Musify.Native.Core.Pages.Library
             NotifyPlaylistPermissionsChanged();
         }
 
+        public PendingLoad ContentLoad { get; } = new PendingLoad();
+
+        public bool IsContentLoaded => _store.Snapshot.IsLoaded;
+
         public async Task<Exception?> RefreshAsync(SessionLease lease)
         {
+            using var pending = ContentLoad.Begin(hasContent: IsContentLoaded);
             var error = await _store.RefreshAsync(lease);
             lease.ThrowIfStale();
             ApplySnapshot(_store.Snapshot);
@@ -664,6 +681,7 @@ namespace Musify.Native.Core.Pages.Library
             FavoritesChanged?.Invoke();
 
             OnPropertyChanged(nameof(HasFavoriteTracks));
+            NotifyEmptyStates();
             OnPropertyChanged(nameof(FavoriteTrackCount));
             OnPropertyChanged(nameof(FavoriteDurationText));
             OnPropertyChanged(nameof(FavoritesMetadataText));
@@ -719,6 +737,7 @@ namespace Musify.Native.Core.Pages.Library
                 return;
 
             lease.ThrowIfStale();
+            using var pending = collection.TracksLoad.Begin(hasContent: collection.Tracks.Count > 0);
             SelectedCollection = collection;
             _navigation.Navigate(NativeRoute.Collection, recordHistory: true);
             _shell.ClearError();

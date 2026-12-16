@@ -2,12 +2,9 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Mixes;
-using Musify.Native.Core.Models.PlayBack.Contexts;
-using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
-using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.State.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
@@ -19,12 +16,12 @@ namespace Musify.Native.Core.Tests.Pages.Home
     {
         protected override async Task RunAsync()
         {
-            await HomeStateAndListenNowAsync();
+            await HomeStateAsync();
             await SuccessfulSupersessionAsync();
             await AccountInvalidationAsync();
         }
 
-        async Task HomeStateAndListenNowAsync()
+        async Task HomeStateAsync()
         {
             var tracks = Enumerable.Range(1, 11).Select(index => TrackOf(index, $"Recent {index}")).ToArray();
             var mixes = Enumerable.Range(0, 7).Select(index => new Mix(
@@ -36,20 +33,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TestAuthentication(new AuthenticatedUser("owner", "Owner")), NullLogger<MusifyApiClient>.Instance);
             using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("owner", "Owner")));
-            IReadOnlyList<TrackViewModel>? locallyPlayed = null;
-            CollectionViewModel? playedMix = null;
-            PlaybackContext? remoteContext = null;
-            var localHome = CreateHome(api, session, hasRemotePlayback: false,
-                playedTracks: played =>
-                {
-                    locallyPlayed = played;
-                    return Task.CompletedTask;
-                },
-                playCollection: collection =>
-                {
-                    playedMix = collection;
-                    return Task.CompletedTask;
-                }, startRemote: null);
+            var localHome = CreateHome(api, session);
 
             using var localLease = session.Capture(
                 requireSignedIn: true,
@@ -64,8 +48,6 @@ namespace Musify.Native.Core.Tests.Pages.Home
                   && localHome.HomeListeningTimeText == "1h 1m"
                   && localHome.HomeStreakText == "4 days",
                 "Home stats and derived labels reflect loaded history and listening data");
-            Check(localHome.ListenNowCommand.CanExecute(null),
-                "Listen now enables when Home has recent tracks or playable mixes");
 
             var playlists = Enumerable.Range(1, 3).Select(index => new CollectionViewModel(
                 $"Playlist {index}",
@@ -81,33 +63,12 @@ namespace Musify.Native.Core.Tests.Pages.Home
             Check(localHome.HasHomePlaylists && localHome.HomePlaylists.SequenceEqual(playlists),
                 "Home presents the library's first-three playlist projection");
 
-            await localHome.ListenNowCommand.ExecuteAsync(null);
-            Check(locallyPlayed?.Count == 10 && locallyPlayed[0].Title == "Recent 1" && playedMix == null,
-                "Listen now chooses recent tracks before any available mix");
-            localHome.RecentTracks.Clear();
-            await localHome.ListenNowCommand.ExecuteAsync(null);
-            Check(playedMix?.Title == "Mix 2", "Listen now falls back to the first playable mix when history is empty");
-
-            var remoteHome = CreateHome(api, session, hasRemotePlayback: true,
-                startRemote: (context, _) =>
-                {
-                    remoteContext = context;
-                    return Task.CompletedTask;
-                }, playedTracks: null, playCollection: null);
-            var remoteRequest = remoteHome.BeginLoad(localLease);
-            await remoteHome.LoadListeningDataAsync(remoteRequest, localLease);
-            await remoteHome.ListenNowCommand.ExecuteAsync(null);
-
-            Check(remoteContext is SelectionPlaybackContext remoteSelection && remoteSelection.TrackIds.Count == 10,
-                "Listen now starts remote playback with the loaded recent-track selection");
-
             localHome.ClearForViewerChange();
             Check(!localHome.HasHomeContent && !localHome.HasListeningStats
                   && localHome.RecentTracks.Count == 0
                   && localHome.Mixes.Count == 0
                   && localHome.HomePlaylists.Count == 0
-                  && localHome.ListeningTracksThisWeek == 0
-                  && !localHome.ListenNowCommand.CanExecute(null),
+                  && localHome.ListeningTracksThisWeek == 0,
                 "Viewer reset clears Home history, mixes, playlist cards and listening stats");
         }
 
@@ -127,7 +88,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             using var session = new SessionState(authentication);
             var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, authentication, NullLogger<MusifyApiClient>.Instance);
-            var home = CreateHome(api, session, hasRemotePlayback: false, playedTracks: null, playCollection: null, startRemote: null);
+            var home = CreateHome(api, session);
             using var lease = session.Capture(
                 requireSignedIn: true,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -158,7 +119,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             using var session = new SessionState(authentication);
             var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, authentication, NullLogger<MusifyApiClient>.Instance);
-            var home = CreateHome(api, session, hasRemotePlayback: false, playedTracks: null, playCollection: null, startRemote: null);
+            var home = CreateHome(api, session);
             session.Changed += _ => home.InvalidatePendingRequests();
             using var lease = session.Capture(
                 requireSignedIn: true,
@@ -179,26 +140,21 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");
         }
 
-        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, bool hasRemotePlayback,
-            Func<IReadOnlyList<TrackViewModel>, Task>? playedTracks,
-            Func<CollectionViewModel, Task>? playCollection,
-            Func<PlaybackContext, PlaybackStart, Task>? startRemote) =>
+        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session) =>
             new HomeViewModel(api,
                 track => new TrackViewModel(
                     track,
                     new InertViewModelActions(),
                     new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null)),
-                new CollectionPlayActions(playCollection ?? (_ => Task.CompletedTask)),
-                playedTracks ?? (_ => Task.CompletedTask),
-                startRemote ?? ((_, _) => Task.CompletedTask),
-                hasRemotePlayback, session,
+                new InertCollectionActions(),
+                session,
                 new RelayCommand(() => { }));
 
-        sealed class CollectionPlayActions(Func<CollectionViewModel, Task> play) : ICollectionActions
+        sealed class InertCollectionActions : ICollectionActions
         {
             public Task OpenAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
 
-            public Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken) => play(collection);
+            public Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
         }
 
         static Track TrackOf(int index, string title) => new Track(

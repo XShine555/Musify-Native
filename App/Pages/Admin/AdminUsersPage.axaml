@@ -36,7 +36,7 @@
                     <TextBlock Grid.Column="1" Classes="admin-heading end" Text="{x:Static uitext:UiText.Account}" />
                     <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Role}" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="admin:AdminUserRow">
                             <Border Classes="admin-row">
@@ -57,7 +57,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ItemsControl Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True" ItemsSource="{Binding Items}">
+            <ItemsControl Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True" ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="admin:AdminUserRow">
                         <Border Classes="admin-compact-row">
@@ -80,7 +80,42 @@
             </ItemsControl>
 
             <TextBlock Classes="admin-empty" IsVisible="{Binding IsEmpty}" Text="{x:Static uitext:UiText.NoUsersMatchThisSearchMessage}" />
-            <components:LoadingIndicator IsActive="{Binding IsLoading}" />
+            <components:SkeletonHost IsActive="{Binding IsPending}">
+                <Panel>
+                    <StackPanel Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><components:TableRowSkeleton Columns="34*,34*,32*" AlignsEnd="True" IsRound="True" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><components:CompactRowSkeleton IsRound="True" TrailingWidth="56" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </Panel>
+            </components:SkeletonHost>
+            <components:SkeletonHost IsActive="{Binding IsLoadingMore}">
+                <Panel>
+                    <StackPanel Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Two}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><components:TableRowSkeleton Columns="34*,34*,32*" AlignsEnd="True" IsRound="True" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Two}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><components:CompactRowSkeleton IsRound="True" TrailingWidth="56" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </Panel>
+            </components:SkeletonHost>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasLoadError}">
                 <TextBlock Classes="admin-empty" Margin="0" VerticalAlignment="Center" Text="{x:Static uitext:UiText.MoreResultsCouldNotBeLoaded}" />
                 <Button Classes="text-action" Content="{x:Static uitext:UiText.TryAgain}" Command="{Binding RetryCommand}" />

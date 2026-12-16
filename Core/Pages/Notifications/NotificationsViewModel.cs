@@ -26,7 +26,7 @@ namespace Musify.Native.Core.Pages.Notifications
         public partial bool HasMore { get; private set; }
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsEmpty))]
+        [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(IsPending))]
         public partial bool IsBusy { get; private set; }
 
         [ObservableProperty]
@@ -36,6 +36,9 @@ namespace Musify.Native.Core.Pages.Notifications
         public event Action? PlaylistInvitationAccepted;
 
         public bool HasUnread => UnreadCount > 0;
+
+        // Only the first page has nothing to show; later operations keep the list on screen.
+        public bool IsPending => IsBusy && _page == 0;
 
         public bool HasError => Error.Length != 0;
 

@@ -237,6 +237,26 @@
                                     </Grid>
                                 </Border>
                             </Grid>
+                            <components:SkeletonHost Grid.Row="1" IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Top" ClipToBounds="True">
+                                <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:Int32">
+                                            <Border Classes="album-song-row available-song-row">
+                                                <Button Classes="album-song-button">
+                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="10">
+                                                        <components:SkeletonBone Width="48" Height="48" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                                            <components:SkeletonBone Classes="line title" Height="18" />
+                                                            <components:SkeletonBone Classes="line name" Height="16" />
+                                                        </StackPanel>
+                                                        <components:SkeletonBone Grid.Column="2" Classes="circle" Width="32" Height="32" />
+                                                    </Grid>
+                                                </Button>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </components:SkeletonHost>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="AvailableSongs" ItemsSource="{Binding Editor.Album.AvailableSongs}">
                                     <ItemsControl.ItemsPanel>
@@ -369,6 +389,20 @@
                                Classes="page-subtitle" />
                     <TextBox x:Name="MobileSongSearch" Classes="album-field" Height="48"
                              Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.SearchSongs}" />
+                    <components:SkeletonHost IsActive="{Binding ContentLoad.IsPending}">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <Grid Classes="mobile-album-track-row" ColumnDefinitions="40,*,24" ColumnSpacing="12" Height="56"
+                                          Margin="0,0,0,8" Background="{DynamicResource Musify.Brush.Background.Surface}">
+                                        <components:SkeletonBone Width="40" Height="40" />
+                                        <components:SkeletonBone Grid.Column="1" Classes="line title" Height="18" VerticalAlignment="Center" />
+                                        <components:SkeletonBone Grid.Column="2" Width="20" Height="20" CornerRadius="4" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </components:SkeletonHost>
                     <ItemsControl x:Name="MobileAvailableSongs" ItemsSource="{Binding Editor.Album.MatchingSongs}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>

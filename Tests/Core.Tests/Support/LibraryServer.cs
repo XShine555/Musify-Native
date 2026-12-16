@@ -21,6 +21,9 @@ namespace Musify.Native.Core.Tests.Support
         public Dictionary<Guid, Task> StreamGates { get; } = [];
         public Task? TrackSearchGate { get; set; }
 
+        // Holds every request to a path until its task completes, to observe a view model while it loads.
+        public Dictionary<string, Task> PathGates { get; } = [];
+
         public Guid? ListenId { get; set; }
 
         public double? PreviewDurationSeconds { get; set; }
@@ -72,6 +75,9 @@ namespace Musify.Native.Core.Tests.Support
             var path = request.RequestUri!.AbsolutePath;
             var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             Requests.Add(new ServerRequest(request.Method, path, body));
+
+            if (PathGates.TryGetValue(path, out var pathGate))
+                await pathGate.WaitAsync(cancellationToken);
 
             var intercepted = Intercept?.Invoke(request);
             if (intercepted != null)

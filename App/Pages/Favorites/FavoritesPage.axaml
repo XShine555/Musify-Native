@@ -90,7 +90,7 @@
     <Grid>
         <ScrollViewer x:Name="DesktopFavoritesScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="DesktopFavorites" Classes="favorites-desktop" behaviors:ViewPortClasses.IsTracked="True" Margin="{StaticResource Musify.Thickness.PageContentCollection}" Spacing="16">
-            <Grid ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="208">
+            <Grid ColumnDefinitions="208,*,Auto" ColumnSpacing="32" MinHeight="224" IsVisible="{Binding !Library.ContentLoad.IsPending}">
                 <Border Width="208" Height="208" CornerRadius="16" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
@@ -109,7 +109,7 @@
                     </StackPanel>
                 </StackPanel>
             </Grid>
-            <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="56" IsVisible="{Binding Library.HasFavoriteTracks}">
+            <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="48" Margin="0,0,0,-4" IsVisible="{Binding Library.HasFavoriteTracks}">
                 <Button Classes="collection-play icon-button" Command="{Binding Library.PlayFavoritesCommand}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayFavorites}">
                     <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
@@ -141,7 +141,44 @@
                     </ItemsControl>
                 </Grid>
             </Border>
-            <Border x:Name="DesktopEmpty" IsVisible="{Binding !Library.HasFavoriteTracks}"
+            <components:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="208,*" ColumnSpacing="32" MinHeight="208">
+                        <components:SkeletonBone Width="208" Height="208" CornerRadius="16" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="12">
+                            <components:SkeletonBone Classes="line" Width="62" Height="16" />
+                            <components:SkeletonBone Classes="line" Width="180" Height="44" />
+                            <components:SkeletonBone Classes="line" Width="300" Height="24" />
+                            <StackPanel Orientation="Horizontal" Spacing="24">
+                                <components:SkeletonBone Classes="line" Width="62" Height="24" />
+                                <components:SkeletonBone Classes="line" Width="96" Height="24" />
+                                <components:SkeletonBone Classes="line" Width="48" Height="24" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="48,*,420" ColumnSpacing="16" Height="48">
+                        <components:SkeletonBone Classes="circle" Width="{StaticResource Musify.Size.CollectionControls.Desktop}"
+                                                 Height="{StaticResource Musify.Size.CollectionControls.Desktop}" />
+                        <components:SkeletonBone Grid.Column="2" Height="{StaticResource Musify.Size.CollectionControls.Desktop}"
+                                                 VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" Padding="0,12,0,12">
+                        <Grid RowDefinitions="52,Auto">
+                            <Grid ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40" VerticalAlignment="Top">
+                                <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.Title}" Classes="table-heading" VerticalAlignment="Center" Margin="16,0" />
+                                <TextBlock Grid.Column="2" Text="{x:Static uitext:UiText.Album}" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
+                                <TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Duration}" Classes="table-heading" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl Grid.Row="1" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32"><components:SongRowSkeleton /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </components:SkeletonHost>
+            <Border x:Name="DesktopEmpty" IsVisible="{Binding Library.ShowsEmptyFavorites}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="16" Height="569" Padding="32">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"
@@ -153,7 +190,7 @@
         </ScrollViewer>
 
         <Grid x:Name="MobileFavorites" Classes="favorites-mobile" behaviors:ViewPortClasses.IsTracked="True" Margin="{StaticResource Musify.Thickness.PageContentCompact}" RowDefinitions="Auto,Auto,*" RowSpacing="24">
-            <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
+            <Grid ColumnDefinitions="112,*" ColumnSpacing="16" IsVisible="{Binding !Library.ContentLoad.IsPending}">
                 <Border Width="112" Height="112" CornerRadius="16"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                     <components:ArtworkImage CoverKind="Favorite" Width="112" Height="112" />
@@ -165,7 +202,7 @@
                     <TextBlock Text="{Binding Library.FavoritesMetadataText}" Classes="collection-meta-compact" />
                 </StackPanel>
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="48" IsVisible="{Binding Library.HasFavoriteTracks}">
+            <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="56" IsVisible="{Binding Library.HasFavoriteTracks}">
                 <Button Classes="collection-play icon-button compact" Command="{Binding Library.PlayFavoritesCommand}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayFavorites}">
                     <components:MusifyIcon Kind="Play" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
@@ -187,9 +224,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Border Classes="favorite-mobile-row" MinHeight="64" Margin="0,0,0,12" CornerRadius="12">
+                                <Grid Classes="track-menu-host">
                                 <Button Classes="mobile-track-main" Command="{Binding PlayCommand}" Padding="12" HorizontalAlignment="Stretch"
                                         VerticalAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
-                                    <Grid ColumnDefinitions="28,32,*,Auto" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="28,32,*,Auto" ColumnSpacing="12" Margin="0,0,36,0">
                                         <TextBlock Text="{Binding RowNumber}" FontSize="14" TextAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                         <Border Grid.Column="1" Width="32" Height="32" CornerRadius="8" ClipToBounds="True"
@@ -204,12 +242,48 @@
                                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                     </Grid>
                                 </Button>
+                                <components:TrackMenuButton HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-            <Border Grid.Row="2" IsVisible="{Binding !Library.HasFavoriteTracks}"
+            <components:SkeletonHost Grid.RowSpan="3" IsActive="{Binding Library.ContentLoad.IsPending}">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="24">
+                    <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
+                        <components:SkeletonBone Width="112" Height="112" CornerRadius="16" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                            <components:SkeletonBone Classes="line" Width="62" Height="16" />
+                            <components:SkeletonBone Classes="line" Width="140" Height="32" />
+                            <components:SkeletonBone Classes="line" Width="180" Height="20" />
+                            <components:SkeletonBone Classes="line" Width="150" Height="16" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="16" Height="48">
+                        <components:SkeletonBone Classes="circle" Width="48" Height="48" />
+                        <components:SkeletonBone Grid.Column="1" Height="{StaticResource Musify.Size.CollectionControls.Compact}" />
+                    </Grid>
+                    <ItemsControl Grid.Row="2" Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}" VerticalAlignment="Top">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <Border Classes="favorite-mobile-row" MinHeight="64" Margin="0,0,0,12" CornerRadius="12" Padding="12">
+                                    <Grid ColumnDefinitions="28,32,*,Auto" ColumnSpacing="12">
+                                        <components:SkeletonBone Classes="line center" Width="12" Height="18" VerticalAlignment="Center" />
+                                        <components:SkeletonBone Grid.Column="1" Width="32" Height="32" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                            <components:SkeletonBone Classes="line title" Height="20" />
+                                            <components:SkeletonBone Classes="line name" Height="18" />
+                                        </StackPanel>
+                                        <components:SkeletonBone Grid.Column="3" Classes="line" Width="28" Height="18" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </components:SkeletonHost>
+            <Border Grid.Row="2" IsVisible="{Binding Library.ShowsEmptyFavorites}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="16" Padding="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <components:EmptyState Title="{x:Static uitext:UiText.NoFavoritesYet}"

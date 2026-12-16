@@ -28,6 +28,8 @@ namespace Musify.Native.App
             if (AreAnimationsEnabled)
                 Styles.Add(new MotionStyles());
 
+            SmoothWheelScroll.Register();
+
             Control.LoadedEvent.AddClassHandler<TopLevel>((root, _) =>
                 TextOptions.SetTextRenderingMode(root, TextRenderingMode.Antialias));
         }

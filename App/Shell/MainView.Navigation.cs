@@ -74,9 +74,6 @@ namespace Musify.Native.Shell
                 return;
             }
 
-            if (route != NativeRoute.UserProfile)
-                _viewModel.Profile.InvalidatePendingRequests();
-
             RenderRoute(route);
         }
 

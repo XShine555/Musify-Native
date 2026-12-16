@@ -113,6 +113,35 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <components:SkeletonHost>
+                                <components:SkeletonHost.IsActive>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsSignedIn" />
+                                        <Binding Path="Library.ContentLoad.IsPending" />
+                                    </MultiBinding>
+                                </components:SkeletonHost.IsActive>
+                                <StackPanel Spacing="8">
+                                    <Border Classes="sidebar-divider" />
+                                    <ItemsControl ItemsSource="{x:Static components:SkeletonRows.Three}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:Int32">
+                                                <Button Classes="sidebar-item sidebar-playlist">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Classes="sidebar-tile cover" Background="Transparent">
+                                                            <components:SkeletonBone CornerRadius="6" />
+                                                        </Border>
+                                                        <components:SkeletonBone Classes="line sidebar-label-bone" Width="120" Height="18"
+                                                                                 Margin="12,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </components:SkeletonHost>
                         </StackPanel>
 
                         <!-- Administration pages replace the app links, as in the web. -->

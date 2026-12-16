@@ -20,7 +20,7 @@ namespace Musify.Native.Shared.Components
         public void SetAccount(bool isSignedIn, bool isAdministrator)
         {
             LibraryNavigation.IsVisible = isSignedIn;
-            MoreNavigation.IsVisible = isSignedIn && isAdministrator;
+            AdminNavigation.IsVisible = isSignedIn && isAdministrator;
         }
 
         public void SetActivePage(NativeRoute page)

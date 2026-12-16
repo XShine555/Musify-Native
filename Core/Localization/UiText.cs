@@ -186,8 +186,6 @@ namespace Musify.Native.Core.Localization
 
         public const string ListenAgain = "Listen again";
 
-        public const string ListenNow = "Listen now";
-
         public const string ListeningStreak = "Listening streak";
 
         public const string ListeningTimeThisWeek = "Listening time this week";
@@ -454,7 +452,14 @@ namespace Musify.Native.Core.Localization
         public const string MarkAsRead = "Mark as read";
         public const string MarkAllAsRead = "Mark all as read";
         public const string LoadMore = "Load more";
-        public const string More = "More";
+        public const string JustNow = "Just now";
+        public const string MinutesAgo = "{0} min ago";
+        public const string HoursAgo = "{0} h ago";
+        public const string OneDayAgo = "1 day ago";
+        public const string DaysAgo = "{0} days ago";
+        public const string MoreActions = "More actions";
+        public const string NotificationSong = "Song";
+        public const string NotificationPlaylist = "Playlist";
         public const string LeavePlaylist = "Leave playlist";
         public const string CoAuthors = "Coauthors";
         public const string CoAuthorsHint = "Invited users become coauthors after they accept.";
@@ -583,6 +588,8 @@ namespace Musify.Native.Core.Localization
         public const string UnableToOpenSelectedCoverImagePrefix = "Unable to open the selected cover image: ";
 
         public const string Administration = "Administration";
+
+        public const string Admin = "Admin";
 
         public const string CommunityCatalog = "Community catalog";
 
@@ -729,8 +736,6 @@ namespace Musify.Native.Core.Localization
         public const string AdminEditFormat = "Edit {0}";
 
         public const string AdminDeleteFormat = "Delete {0}";
-
-        public const string AdminMoreMenuIsNotDesignedYet = "The administration More menu is not designed yet.";
 
         public const string AdminPlayFormat = "Play {0}";
 

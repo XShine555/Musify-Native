@@ -113,41 +113,80 @@
             <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="8" FlyoutPresenterClasses="profile-menu notifications-menu"
                         Opening="OnNotificationsOpening">
-                    <StackPanel x:Name="NotificationsPanel" Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock Text="{x:Static uitext:UiText.Notifications}" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            <Button Grid.Column="1" Classes="text-action" Content="{x:Static uitext:UiText.MarkAllAsRead}"
+                    <StackPanel x:Name="NotificationsPanel" Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="8,4">
+                            <TextBlock Text="{x:Static uitext:UiText.Notifications}" VerticalAlignment="Center"
+                                       FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" />
+                            <Button Grid.Column="1" Classes="text-action" Padding="0" MinHeight="0"
+                                    Content="{x:Static uitext:UiText.MarkAllAsRead}"
                                     Command="{Binding Notifications.MarkAllReadCommand}" IsEnabled="{Binding !Notifications.IsBusy}"
                                     IsVisible="{Binding Notifications.HasUnread}" />
                         </Grid>
                         <TextBlock Text="{Binding Notifications.Error}" IsVisible="{Binding Notifications.HasError}"
-                                   TextWrapping="Wrap" Foreground="{DynamicResource Musify.Brush.Status.Error}" />
-                        <TextBlock Text="{x:Static uitext:UiText.NoNotifications}" IsVisible="{Binding Notifications.IsEmpty}"
-                                   Classes="page-subtitle" />
-                        <components:LoadingIndicator IsActive="{Binding Notifications.IsBusy}" />
-                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="8">
+                                   Margin="8" TextWrapping="Wrap" FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                                   Foreground="{DynamicResource Musify.Brush.Status.Error}" />
+                        <StackPanel IsVisible="{Binding Notifications.IsEmpty}" Spacing="12" Margin="0,32"
+                                    HorizontalAlignment="Center">
+                            <components:MusifyIcon Kind="NotificationOutline" Size="24" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                            <TextBlock Text="{x:Static uitext:UiText.NoNotifications}" HorizontalAlignment="Center"
+                                       FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                        </StackPanel>
+                        <components:SkeletonHost IsActive="{Binding Notifications.IsPending}">
+                            <ItemsControl ItemsSource="{x:Static components:SkeletonRows.Three}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32">
+                                        <Border Classes="notification-row"><Grid ColumnDefinitions="32,*" ColumnSpacing="12">
+                                            <components:SkeletonBone Width="32" Height="32" CornerRadius="16" VerticalAlignment="Top" />
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <components:SkeletonBone Classes="line" Width="220" Height="20" HorizontalAlignment="Left" />
+                                                <components:SkeletonBone Classes="line" Width="110" Height="16" HorizontalAlignment="Left" />
+                                            </StackPanel>
+                                        </Grid></Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </components:SkeletonHost>
+                        <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="4">
                                 <ItemsControl ItemsSource="{Binding Notifications.Items}" IsEnabled="{Binding !Notifications.IsBusy}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="notifications:NotificationItem">
-                                            <Border Padding="8" CornerRadius="8" Background="{DynamicResource Musify.Brush.Background.Raised}"
-                                                    Margin="0,0,0,4">
-                                                <StackPanel Spacing="8">
-                                                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-                                                    <WrapPanel ItemSpacing="8" LineSpacing="8">
-                                                        <Button Content="{x:Static uitext:UiText.AcceptInvitation}" Classes="secondary-action"
-                                                                IsVisible="{Binding CanDecide}" Command="{Binding #NotificationsPanel.DataContext.Notifications.AcceptCommand}" CommandParameter="{Binding}" />
+                                            <Border Classes="notification-row" Classes.unread="{Binding IsUnread}">
+                                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="12">
+                                                <Border Width="32" Height="32" CornerRadius="16" VerticalAlignment="Top"
+                                                        Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                                                    <TextBlock Text="{Binding Initials}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium"
+                                                               Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="12">
+                                                    <Button Classes="notification-message"
+                                                            Command="{Binding #NotificationsPanel.DataContext.Notifications.MarkReadCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                                       FontSize="{StaticResource Musify.Typography.FontSize.Small}" />
+                                                            <TextBlock Text="{Binding Meta}" TextWrapping="Wrap" FontSize="12"
+                                                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding CanDecide}">
+                                                        <Button Content="{x:Static uitext:UiText.AcceptInvitation}" Classes="primary-action"
+                                                                Command="{Binding #NotificationsPanel.DataContext.Notifications.AcceptCommand}" CommandParameter="{Binding}" />
                                                         <Button Content="{x:Static uitext:UiText.RejectInvitation}" Classes="secondary-action"
-                                                                IsVisible="{Binding CanDecide}" Command="{Binding #NotificationsPanel.DataContext.Notifications.RejectCommand}" CommandParameter="{Binding}" />
-                                                        <Button Content="{x:Static uitext:UiText.MarkAsRead}" Classes="text-action"
-                                                                IsVisible="{Binding IsUnread}" Command="{Binding #NotificationsPanel.DataContext.Notifications.MarkReadCommand}" CommandParameter="{Binding}" />
+                                                                Command="{Binding #NotificationsPanel.DataContext.Notifications.RejectCommand}" CommandParameter="{Binding}" />
                                                     </WrapPanel>
                                                 </StackPanel>
+                                                <Ellipse Grid.Column="2" Width="8" Height="8" VerticalAlignment="Top" Margin="0,4,0,0"
+                                                         IsVisible="{Binding IsUnread}" Fill="{DynamicResource Musify.Brush.Accent.Primary}" />
+                                            </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Content="{x:Static uitext:UiText.LoadMore}" Classes="secondary-action"
+                                <Button Classes="text-action" HorizontalAlignment="Center" Content="{x:Static uitext:UiText.LoadMore}"
                                         IsVisible="{Binding Notifications.HasMore}" IsEnabled="{Binding !Notifications.IsBusy}"
                                         Command="{Binding Notifications.LoadMoreCommand}" />
                             </StackPanel>

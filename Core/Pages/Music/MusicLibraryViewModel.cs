@@ -41,6 +41,13 @@ namespace Musify.Native.Core.Pages.Music
 
         bool _hasLoadError;
 
+        bool _isPending;
+
+        bool _isLoadingMore;
+
+        // Rows of another query are not worth keeping on screen while the next one loads.
+        bool _isQueryChanged;
+
         readonly HashSet<Guid> _displayedIds = [];
 
         string _searchText = string.Empty;
@@ -121,6 +128,26 @@ namespace Musify.Native.Core.Pages.Music
             }
         }
 
+        // The first page of a new list or query is being read.
+        public bool IsPending
+        {
+            get => _isPending;
+            private set
+            {
+                if (SetProperty(ref _isPending, value))
+                    OnPropertyChanged(nameof(ShowsLibrary));
+            }
+        }
+
+        public bool IsLoadingMore
+        {
+            get => _isLoadingMore;
+            private set => SetProperty(ref _isLoadingMore, value);
+        }
+
+        // The card with the filters stays while its rows load.
+        public bool ShowsLibrary => HasTracks || IsPending;
+
         public bool ShowEmptyState => !HasTracks && !IsLoading && !HasLoadError;
 
         internal bool RequiresFullPlaybackSource =>
@@ -142,6 +169,7 @@ namespace Musify.Native.Core.Pages.Music
                     return;
 
                 GenreFilter.Selected = value;
+                _isQueryChanged = true;
                 ScheduleReload(debounce: false);
             }
         }
@@ -151,8 +179,11 @@ namespace Musify.Native.Core.Pages.Music
             get => _selectedStatus;
             set
             {
-                if (SetProperty(ref _selectedStatus, value))
-                    ScheduleReload(debounce: false);
+                if (!SetProperty(ref _selectedStatus, value))
+                    return;
+
+                _isQueryChanged = true;
+                ScheduleReload(debounce: false);
             }
         }
 
@@ -161,8 +192,11 @@ namespace Musify.Native.Core.Pages.Music
             get => _searchText;
             set
             {
-                if (SetProperty(ref _searchText, value ?? string.Empty))
-                    ScheduleReload(debounce: true);
+                if (!SetProperty(ref _searchText, value ?? string.Empty))
+                    return;
+
+                _isQueryChanged = true;
+                ScheduleReload(debounce: true);
             }
         }
 
@@ -171,8 +205,11 @@ namespace Musify.Native.Core.Pages.Music
             get => _hasTracks;
             private set
             {
-                if (SetProperty(ref _hasTracks, value))
-                    OnPropertyChanged(nameof(ShowEmptyState));
+                if (!SetProperty(ref _hasTracks, value))
+                    return;
+
+                OnPropertyChanged(nameof(ShowEmptyState));
+                OnPropertyChanged(nameof(ShowsLibrary));
             }
         }
 
@@ -221,6 +258,7 @@ namespace Musify.Native.Core.Pages.Music
 
             _isActive = true;
             ResetFilters();
+            _isQueryChanged = true;
             ScheduleReload(debounce: false);
             _background.Run(_library.LoadAvailableGenresAsync, "Load music filters");
         }
@@ -365,6 +403,8 @@ namespace Musify.Native.Core.Pages.Music
             _request = null;
             request?.Cancel();
             IsLoading = false;
+            IsPending = false;
+            IsLoadingMore = false;
         }
 
         async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
@@ -389,6 +429,8 @@ namespace Musify.Native.Core.Pages.Music
                 if (debounce)
                     await Task.Delay(_searchDelay, _time, request.Token);
 
+                IsPending = pageNumber == 1 && (_isQueryChanged || DisplayedTracks.Count == 0);
+                IsLoadingMore = pageNumber > 1;
                 var page = await _tracks.GetUserTracksAsync(
                     userId, pageNumber, LibraryPageLoader.PageSize, filters, request.Token);
                 request.Token.ThrowIfCancellationRequested();
@@ -412,6 +454,7 @@ namespace Musify.Native.Core.Pages.Music
                 }
 
                 _nextPage++;
+                _isQueryChanged = false;
                 _hasMore = page.HasNextPage;
                 HasNoMatchingTracks = HasTracks && DisplayedTracks.Count == 0;
                 UpdateGenreOptions();
@@ -434,6 +477,8 @@ namespace Musify.Native.Core.Pages.Music
                 {
                     _request = null;
                     IsLoading = false;
+                    IsPending = false;
+                    IsLoadingMore = false;
                 }
             }
         }

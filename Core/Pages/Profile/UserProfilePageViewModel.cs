@@ -61,6 +61,8 @@ namespace Musify.Native.Core.Pages.Profile
 
         public ProfileViewModel Profile => _profile;
 
+        public bool IsPending => _profile.ContentLoad.IsPending && _profile.ProfileUser?.Id != _profile.RequestedUserId;
+
         public bool ShowAllSongs
         {
             get => _showAllSongs;
@@ -174,6 +176,7 @@ namespace Musify.Native.Core.Pages.Profile
 
             _isActive = true;
             _profile.PropertyChanged += OnProfilePropertyChanged;
+            _profile.ContentLoad.PropertyChanged += OnContentLoadChanged;
             _profile.ProfileTracks.CollectionChanged += OnCollectionChanged;
             _profile.ProfileAlbums.CollectionChanged += OnCollectionChanged;
             _profile.ProfilePlaylists.CollectionChanged += OnCollectionChanged;
@@ -188,6 +191,7 @@ namespace Musify.Native.Core.Pages.Profile
 
             _isActive = false;
             _profile.PropertyChanged -= OnProfilePropertyChanged;
+            _profile.ContentLoad.PropertyChanged -= OnContentLoadChanged;
             _profile.ProfileTracks.CollectionChanged -= OnCollectionChanged;
             _profile.ProfileAlbums.CollectionChanged -= OnCollectionChanged;
             _profile.ProfilePlaylists.CollectionChanged -= OnCollectionChanged;
@@ -200,11 +204,15 @@ namespace Musify.Native.Core.Pages.Profile
                 Refresh();
         }
 
+        void OnContentLoadChanged(object? sender, PropertyChangedEventArgs eventArgs) => Refresh();
+
         void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => Refresh();
 
         void Refresh()
         {
-            var profile = _profile.ProfileUser;
+            // While another profile loads, the previous one is not shown under its skeleton.
+            var profile = IsPending ? null : _profile.ProfileUser;
+            OnPropertyChanged(nameof(IsPending));
 
             if (profile == null)
             {
@@ -213,6 +221,7 @@ namespace Musify.Native.Core.Pages.Profile
                 PlaylistsSectionVisible = false;
                 CreatedSongsSectionVisible = false;
                 AlbumsSectionVisible = false;
+                AllSongsNavigationVisible = false;
                 return;
             }
 

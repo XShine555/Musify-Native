@@ -7,6 +7,51 @@ namespace Musify.Native.Core.Tests.Pages.Notifications
     public sealed class NotificationsViewModelTests
     {
         [Fact]
+        public async Task OnlyTheFirstLoadOfNotificationsIsPending()
+        {
+            var server = new LibraryServer
+            {
+                Intercept = request => request.RequestUri?.AbsolutePath switch
+                {
+                    "/api/notifications" => TestResponses.JsonText(
+                        """{"items":[],"pageNumber":1,"hasNextPage":false}""", HttpStatusCode.OK),
+                    "/api/notifications/unread-count" => TestResponses.Json(new { count = 0 }, HttpStatusCode.OK),
+                    _ => null
+                }
+            };
+            await using var host = new ViewModelHost(server, signedIn: true, new LocalOnlyQueue(), null, null);
+            var notifications = host.ViewModel.Notifications;
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            server.PathGates["/api/notifications"] = response.Task;
+
+            var pending = notifications.LoadCommand.ExecuteAsync(null);
+            try
+            {
+                Assert.True(notifications.IsPending);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+
+            Assert.False(notifications.IsPending);
+
+            response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            server.PathGates["/api/notifications"] = response.Task;
+            pending = notifications.LoadCommand.ExecuteAsync(null);
+            try
+            {
+                Assert.False(notifications.IsPending);
+            }
+            finally
+            {
+                response.SetResult();
+                await pending;
+            }
+        }
+
+        [Fact]
         public async Task AcceptingAnInvitationMarksTheNotificationRead()
         {
             const string notificationId = "a0c9e311-4052-4388-9fba-4685b99f4142";

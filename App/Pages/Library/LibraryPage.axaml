@@ -92,7 +92,25 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             </ScrollViewer>
-            <Border x:Name="EmptyArea" IsVisible="{Binding !HasPlaylists}"
+            <components:SkeletonHost IsActive="{Binding ContentLoad.IsPending}">
+                <ItemsControl Classes="library-playlists skeleton-rows" behaviors:ViewPortClasses.IsTracked="True"
+                              ItemsSource="{x:Static components:SkeletonRows.Six}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:Int32">
+                            <Button Classes="library-gallery-card">
+                                <StackPanel Spacing="8">
+                                    <components:SkeletonBone Width="185" Height="185" CornerRadius="13" />
+                                    <StackPanel Spacing="2">
+                                        <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                        <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </components:SkeletonHost>
+            <Border x:Name="EmptyArea" IsVisible="{Binding ShowsEmptyPlaylists}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     MinHeight="480" Padding="32">

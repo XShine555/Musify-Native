@@ -5,10 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Mixes;
-using Musify.Native.Core.Models.PlayBack.Contexts;
-using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
@@ -23,12 +20,6 @@ namespace Musify.Native.Core.Pages.Home
 
         readonly ICollectionActions _collectionActions;
 
-        readonly Func<IReadOnlyList<TrackViewModel>, Task> _playTracks;
-
-        readonly Func<PlaybackContext, PlaybackStart, Task> _startRemotePlayback;
-
-        readonly bool _hasRemotePlayback;
-
         readonly SessionState _session;
 
         bool _hasListeningStats;
@@ -37,22 +28,14 @@ namespace Musify.Native.Core.Pages.Home
 
         public HomeViewModel(IMusifyApi api, Func<Track, TrackViewModel> createTrack,
             ICollectionActions collectionActions,
-            Func<IReadOnlyList<TrackViewModel>, Task> playTracks,
-            Func<PlaybackContext, PlaybackStart, Task> startRemotePlayback, bool hasRemotePlayback,
             SessionState session,
             ICommand signInCommand)
         {
             _api = api;
             _createTrack = createTrack;
             _collectionActions = collectionActions;
-            _playTracks = playTracks;
-            _startRemotePlayback = startRemotePlayback;
-            _hasRemotePlayback = hasRemotePlayback;
             _session = session;
             SignInCommand = signInCommand;
-
-            ListenNowCommand = new AsyncRelayCommand(ListenNowAsync,
-                () => RecentTracks.Count > 0 || Mixes.Any(collection => collection.Mix?.ItemCount > 0));
 
             RecentTracks.CollectionChanged += (_, _) =>
             {
@@ -65,7 +48,22 @@ namespace Musify.Native.Core.Pages.Home
                 OnPropertyChanged(nameof(HasHomePlaylists));
                 NotifyPresentation();
             };
+            ContentLoad.PropertyChanged += (_, _) => NotifyPresentation();
         }
+
+        public PendingLoad ContentLoad { get; } = new PendingLoad();
+
+        // While loading, the hero keeps the layout it has once the content arrives.
+        public bool ShowsHeroContent => HasHomeContent || ContentLoad.IsPending;
+
+        // Sections arrive one by one, and they appear together once the whole load ends.
+        public bool ShowsRecentTracks => HasRecentTracks && !ContentLoad.IsPending;
+
+        public bool ShowsMixes => HasMixes && !ContentLoad.IsPending;
+
+        public bool ShowsHomePlaylists => HasHomePlaylists && !ContentLoad.IsPending;
+
+        public bool ShowsEmptyState => !HasHomeContent && !ContentLoad.IsPending;
 
         public BatchedObservableCollection<TrackViewModel> RecentTracks { get; } = [];
 
@@ -116,8 +114,6 @@ namespace Musify.Native.Core.Pages.Home
             TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm", CultureInfo.CurrentCulture);
 
         public ICommand SignInCommand { get; }
-
-        public IAsyncRelayCommand ListenNowCommand { get; }
 
         public HomeLoadRequest BeginLoad(SessionLease lease)
         {
@@ -270,29 +266,15 @@ namespace Musify.Native.Core.Pages.Home
         void NotifyPresentation()
         {
             OnPropertyChanged(nameof(HasHomeContent));
+            OnPropertyChanged(nameof(ShowsHeroContent));
             OnPropertyChanged(nameof(HasMixes));
+            OnPropertyChanged(nameof(ShowsRecentTracks));
+            OnPropertyChanged(nameof(ShowsMixes));
+            OnPropertyChanged(nameof(ShowsHomePlaylists));
+            OnPropertyChanged(nameof(ShowsEmptyState));
             OnPropertyChanged(nameof(HomeNewSongsText));
             OnPropertyChanged(nameof(HomeListeningTimeText));
             OnPropertyChanged(nameof(HomeStreakText));
-            ListenNowCommand.NotifyCanExecuteChanged();
-        }
-
-        async Task ListenNowAsync(CancellationToken cancellationToken)
-        {
-            if (RecentTracks.Count > 0)
-            {
-                if (_hasRemotePlayback && _session.CurrentUser != null)
-                    await _startRemotePlayback(
-                        new SelectionPlaybackContext(RecentTracks.Select(track => track.Id).ToArray()),
-                        new BeginningPlaybackStart());
-                else
-                    await _playTracks(RecentTracks.ToArray());
-                return;
-            }
-
-            var mix = Mixes.FirstOrDefault(collection => collection.Mix?.ItemCount > 0);
-            if (mix != null)
-                await _collectionActions.PlayAsync(mix, cancellationToken);
         }
 
         static async Task<HomeLoadResult<T>> TryLoadAsync<T>(

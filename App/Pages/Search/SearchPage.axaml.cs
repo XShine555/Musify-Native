@@ -15,6 +15,12 @@ namespace Musify.Native.Pages.Search
         // inputs changed. The flag stays set until every visible list could be measured.
         bool _isLayoutStale = true;
 
+        readonly ItemsControl[] _songLists;
+
+        readonly ItemsControl[] _albumLists;
+
+        readonly ItemsControl[] _userLists;
+
         public SearchPage()
         {
             InitializeComponent();
@@ -38,6 +44,17 @@ namespace Musify.Native.Pages.Search
             SongResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
             AlbumResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
             UserResults.LayoutUpdated += (_, _) => ApplyStaleLayout();
+
+            // The skeleton cards take the same sizes as the loaded ones.
+            _songLists = [SongResults, OverviewSongSkeletons, SongSkeletons, MoreSongSkeletons];
+            _albumLists = [AlbumResults, OverviewAlbumSkeletons];
+            _userLists = [UserResults, OverviewUserSkeletons, UserSkeletons, MoreUserSkeletons];
+            foreach (var skeleton in _songLists.Skip(1).Concat(_albumLists.Skip(1)).Concat(_userLists.Skip(1)))
+            {
+                skeleton.ContainerPrepared += (_, _) => _isLayoutStale = true;
+                skeleton.LayoutUpdated += (_, _) => ApplyStaleLayout();
+            }
+
             ResultsScroll.ScrollChanged += (_, _) => LoadNextPage();
         }
 
@@ -114,37 +131,10 @@ namespace Musify.Native.Pages.Search
             var songRowHeight = compact && !largeCompactSongs ? 72 : 88;
             var songCoverSize = compact && !largeCompactSongs ? 48 : 64;
 
-            if (SongResults.ItemsPanelRoot is WrapPanel panel)
-            {
-                var columns = compact
-                    ? 1
-                    : _results?.Category == SearchCategory.Songs ? Math.Max(1, Math.Floor((available + 16) / 405)) : 4;
-                var width = (available + 16) / columns;
-                SongResults.Width = available + 16;
-                panel.ItemWidth = width;
-                panel.ItemHeight = songRowHeight + 16;
+            foreach (var list in _songLists)
+                LayoutSongCards(list, available, compact, songRowHeight, songCoverSize);
 
-                foreach (var button in SongResults.GetVisualDescendants().OfType<Button>())
-                {
-                    button.Width = width - 16;
-                    button.Height = songRowHeight;
-                    button.Classes.Set("compact", compact);
-                }
-
-                foreach (var grid in SongResults
-                    .GetVisualDescendants()
-                    .OfType<Grid>()
-                    .Where(grid => grid.Classes.Contains("search-song-layout")))
-                    grid.ColumnDefinitions[0].Width = new GridLength(songCoverSize);
-
-                foreach (var cover in SongResults
-                    .GetVisualDescendants()
-                    .OfType<Border>()
-                    .Where(border => border.Classes.Contains("search-song-cover")))
-                    cover.Width = cover.Height = songCoverSize;
-            }
-
-            foreach (var card in TopResultHost
+            foreach (var card in PageContent
                 .GetVisualDescendants()
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("search-top")))
@@ -154,7 +144,7 @@ namespace Musify.Native.Pages.Search
                 card.Padding = new Thickness(16, 16, 32, 16);
             }
 
-            foreach (var grid in TopResultHost
+            foreach (var grid in PageContent
                 .GetVisualDescendants()
                 .OfType<Grid>()
                 .Where(grid => grid.Classes.Contains("top-result-layout")))
@@ -164,19 +154,19 @@ namespace Musify.Native.Pages.Search
                 grid.ColumnSpacing = compact ? 9 : 24;
             }
 
-            foreach (var cover in TopResultHost
+            foreach (var cover in PageContent
                 .GetVisualDescendants()
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("top-result-cover")))
                 cover.Width = cover.Height = compact ? 100 : 140;
 
-            foreach (var button in TopResultHost
+            foreach (var button in PageContent
                 .GetVisualDescendants()
                 .OfType<Button>()
                 .Where(button => button.Classes.Contains("top-result-play")))
                 button.Width = button.Height = 56;
 
-            foreach (var title in TopResultHost
+            foreach (var title in PageContent
                 .GetVisualDescendants()
                 .OfType<TextBlock>()
                 .Where(text => text.Classes.Contains("top-result-title")))
@@ -185,37 +175,82 @@ namespace Musify.Native.Pages.Search
                 title.LineHeight = compact ? 34 : 42;
             }
 
+            foreach (var list in _albumLists)
+                LayoutAlbumCards(list, available, compact);
+
+            foreach (var list in _userLists)
+                LayoutUserCards(list, available, compact);
+
+            return _songLists.All(IsPanelReady) && _userLists.All(IsPanelReady);
+        }
+
+        void LayoutSongCards(ItemsControl list, double available, bool compact, double rowHeight, double coverSize)
+        {
+            if (list.ItemsPanelRoot is not WrapPanel panel)
+                return;
+
+            var columns = compact
+                ? 1
+                : _results?.Category == SearchCategory.Songs ? Math.Max(1, Math.Floor((available + 16) / 405)) : 4;
+            var width = (available + 16) / columns;
+            list.Width = available + 16;
+            panel.ItemWidth = width;
+            panel.ItemHeight = rowHeight + 16;
+
+            foreach (var button in list.GetVisualDescendants().OfType<Button>())
+            {
+                button.Width = width - 16;
+                button.Height = rowHeight;
+                button.Classes.Set("compact", compact);
+            }
+
+            foreach (var grid in list
+                .GetVisualDescendants()
+                .OfType<Grid>()
+                .Where(grid => grid.Classes.Contains("search-song-layout")))
+                grid.ColumnDefinitions[0].Width = new GridLength(coverSize);
+
+            foreach (var cover in list
+                .GetVisualDescendants()
+                .OfType<Border>()
+                .Where(border => border.Classes.Contains("search-song-cover")))
+                cover.Width = cover.Height = coverSize;
+        }
+
+        static void LayoutAlbumCards(ItemsControl list, double available, bool compact)
+        {
             var albumWidth = compact ? (available - 16) / 2 : 205;
 
-            foreach (var button in AlbumResults.GetVisualDescendants().OfType<Button>())
+            foreach (var button in list.GetVisualDescendants().OfType<Button>())
             {
                 button.Width = albumWidth;
                 button.Height = compact ? albumWidth + 77 : 282;
                 button.Classes.Set("compact", compact);
             }
 
-            foreach (var cover in AlbumResults
+            foreach (var cover in list
                 .GetVisualDescendants()
                 .OfType<Border>()
                 .Where(border => border.Classes.Contains("search-album-cover")))
                 cover.Width = cover.Height = albumWidth - 20;
+        }
 
-            if (UserResults.ItemsPanelRoot is WrapPanel userPanel)
+        static void LayoutUserCards(ItemsControl list, double available, bool compact)
+        {
+            if (list.ItemsPanelRoot is not WrapPanel panel)
+                return;
+
+            var width = (available + 16) / (compact ? 1 : 4);
+            list.Width = available + 16;
+            panel.ItemWidth = width;
+            panel.ItemHeight = compact ? 88 : 104;
+
+            foreach (var button in list.GetVisualDescendants().OfType<Button>())
             {
-                var width = (available + 16) / (compact ? 1 : 4);
-                UserResults.Width = available + 16;
-                userPanel.ItemWidth = width;
-                userPanel.ItemHeight = compact ? 88 : 104;
-
-                foreach (var button in UserResults.GetVisualDescendants().OfType<Button>())
-                {
-                    button.Width = width - 16;
-                    button.Height = compact ? 72 : 88;
-                    button.Classes.Set("compact", compact);
-                }
+                button.Width = width - 16;
+                button.Height = compact ? 72 : 88;
+                button.Classes.Set("compact", compact);
             }
-
-            return IsPanelReady(SongResults) && IsPanelReady(UserResults);
         }
 
         static bool IsPanelReady(ItemsControl items) => !items.IsEffectivelyVisible || items.ItemsPanelRoot is WrapPanel;
