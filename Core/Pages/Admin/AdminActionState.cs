@@ -1,13 +1,15 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
     // One administrator action at a time, such as saving a change or deleting an item. A failure shows the
     // web's error modal, which can run the same action again.
-    public sealed partial class AdminActionState(SessionState session) : ObservableObject
+    public sealed partial class AdminActionState(SessionState session, IErrorReporter errors) : ObservableObject
     {
         Func<CancellationToken, Task>? _lastAction;
 
@@ -31,7 +33,7 @@ namespace Musify.Native.Core.Pages.Admin
             if (IsBusy)
                 return;
 
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             _lastAction = action;
             IsBusy = true;
             HasFailed = false;
@@ -46,7 +48,8 @@ namespace Musify.Native.Core.Pages.Admin
             }
             catch (Exception exception)
             {
-                FailureDetail = exception.Message;
+                errors.Record(exception, "Run administration action");
+                FailureDetail = UserFacingError.Describe(exception);
                 HasFailed = true;
             }
             finally

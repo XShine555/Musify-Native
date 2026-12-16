@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -25,6 +27,8 @@ namespace Musify.Native.Core.Pages.Admin
 
         int _nextPage = 1;
 
+        readonly IErrorReporter _errors;
+
         bool _isActive;
 
         // Rows of another query are not worth keeping on screen while the next one loads.
@@ -32,9 +36,15 @@ namespace Musify.Native.Core.Pages.Admin
 
         string _searchText = string.Empty;
 
-        protected AdminListViewModel(SessionState session, BackgroundWork background, TimeProvider time, string operation)
+        protected AdminListViewModel(
+            SessionState session,
+            BackgroundWork background,
+            TimeProvider time,
+            IErrorReporter errors,
+            string operation)
         {
             _session = session;
+            _errors = errors;
             _background = background;
             _time = time;
             _operation = operation;
@@ -162,7 +172,7 @@ namespace Musify.Native.Core.Pages.Admin
 
         async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 
@@ -201,7 +211,8 @@ namespace Musify.Native.Core.Pages.Admin
             {
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                 {
-                    LoadError = exception.Message;
+                    _errors.Record(exception, _operation);
+                    LoadError = UserFacingError.Describe(exception);
                     HasLoadError = true;
                 }
             }

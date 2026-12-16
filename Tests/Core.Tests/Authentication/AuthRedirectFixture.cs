@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native.Core.Auth;
-using Musify.Native.Core.Services.Authentication;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Authentication;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.Authentication.OAuthTextParser;

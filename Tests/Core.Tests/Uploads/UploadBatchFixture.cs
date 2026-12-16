@@ -1,6 +1,7 @@
 using Musify.Native.Core.Models.Uploads;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Tests.Scenarios;
-using Musify.Native.Core.ViewModels;
+using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Uploads
 {
@@ -25,7 +26,7 @@ namespace Musify.Native.Core.Tests.Uploads
                     return Task.FromResult<Stream>(stream);
                 });
 
-            var batch = new UploadBatchViewModel(async (request, _) =>
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader(async (request, _) =>
             {
                 requests.Add(request.Title);
                 if (requests.Count == 1)
@@ -35,7 +36,7 @@ namespace Musify.Native.Core.Tests.Uploads
                 }
 
                 return request.Title == "Second" ? "Connection lost after submit" : null;
-            });
+            }), new RecordingErrorReporter());
 
             UploadDraftViewModel Ready(string title)
             {
@@ -75,7 +76,7 @@ namespace Musify.Native.Core.Tests.Uploads
             var releaseSnapshot = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var snapshotEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var submittedTitles = new List<string>();
-            var frozenBatch = new UploadBatchViewModel(async (request, _) =>
+            var frozenBatch = new UploadBatchViewModel(new DelegateTrackUploader(async (request, _) =>
             {
                 submittedTitles.Add(request.Title);
                 if (submittedTitles.Count == 1)
@@ -85,7 +86,7 @@ namespace Musify.Native.Core.Tests.Uploads
                 }
 
                 return null;
-            });
+            }), new RecordingErrorReporter());
 
             foreach (var title in new[] { "One", "Two" })
             {

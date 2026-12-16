@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 
 namespace Musify.Native.Core.Pages.Admin
@@ -47,7 +49,7 @@ namespace Musify.Native.Core.Pages.Admin
         public AdminChangeAlbumRequest ToRequest()
         {
             var trackIds = Songs.TrackIds
-                ?? throw new InvalidOperationException("The album songs are not loaded.");
+                ?? throw new UserMessageException(UiText.AlbumSongsNotLoaded);
             var description = Description.Trim();
 
             return new AdminChangeAlbumRequest(

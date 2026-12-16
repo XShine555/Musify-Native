@@ -1,7 +1,7 @@
 using System.Collections.Specialized;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Search;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Search
@@ -16,6 +16,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
 
             Assert.Equal(SearchCategory.All, results.Category);
             Assert.True(results.IsAllCategory);
+            Assert.False(results.IsSongsCategory);
             Assert.True(results.TopSectionVisible);
             Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, results.TopResult?.Id);
             Assert.Equal(8, results.Songs.Count);
@@ -32,7 +33,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
         public async Task SongsCategoryListsEverySongWithAQueryHeader()
         {
             await using var host = await CreateHostAsync(songs: 10, albums: 4, users: 2);
-            host.ViewModel.SearchText = "tune";
+            host.ViewModel.Search.Query = "tune";
             await host.ViewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
             host.ViewModel.Results.SelectCategory(SearchCategory.Songs);
@@ -40,6 +41,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
             var results = host.ViewModel.Results;
             Assert.Equal(SearchCategory.Songs, results.Category);
             Assert.False(results.IsAllCategory);
+            Assert.True(results.IsSongsCategory);
             Assert.False(results.TopSectionVisible);
             Assert.Equal(10, results.Songs.Count);
             Assert.Equal("Songs", results.HeaderTitle);
@@ -154,7 +156,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
         public async Task QueryWithNoResultsShowsTheNoResultsState()
         {
             await using var host = await CreateHostAsync(songs: 0, albums: 0, users: 0);
-            host.ViewModel.SearchText = "nothing matches";
+            host.ViewModel.Search.Query = "nothing matches";
             await host.ViewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
             var results = host.ViewModel.Results;
@@ -195,7 +197,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
             await using var host = await CreateHostAsync(songs: 1, albums: 0, users: 0);
             var results = host.ViewModel.Results;
 
-            host.ViewModel.SearchText = "fresh";
+            host.ViewModel.Search.Query = "fresh";
             await host.ViewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal("1 song", results.SongCountText);

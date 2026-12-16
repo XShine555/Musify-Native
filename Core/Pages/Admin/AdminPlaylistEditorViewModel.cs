@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Playlists;
 
@@ -64,7 +66,7 @@ namespace Musify.Native.Core.Pages.Admin
         public AdminChangePlaylistRequest ToRequest()
         {
             var trackIds = Songs.TrackIds
-                ?? throw new InvalidOperationException("The playlist songs are not loaded.");
+                ?? throw new UserMessageException(UiText.PlaylistSongsNotLoaded);
             var owner = Owner.SelectedUsers.Single();
             var description = Description.Trim();
 

@@ -1,29 +1,29 @@
 using System.Globalization;
+using System.Text;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Notifications;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Notifications
 {
-    public sealed record NotificationItem(Notification Notification, bool IsResolved)
+    public sealed record NotificationItem(Notification Notification, bool IsResolved, TimeProvider TimeProvider)
     {
-        static readonly System.Text.CompositeFormat _received =
-            System.Text.CompositeFormat.Parse(UiText.InvitationReceived);
-        static readonly System.Text.CompositeFormat _accepted =
-            System.Text.CompositeFormat.Parse(UiText.InvitationAccepted);
-        static readonly System.Text.CompositeFormat _rejected =
-            System.Text.CompositeFormat.Parse(UiText.InvitationRejected);
-        static readonly System.Text.CompositeFormat _removed =
-            System.Text.CompositeFormat.Parse(UiText.CoAuthorRemoved);
-        static readonly System.Text.CompositeFormat _left =
-            System.Text.CompositeFormat.Parse(UiText.CoAuthorLeft);
+        static readonly CompositeFormat _received = CompositeFormat.Parse(UiText.InvitationReceived);
 
-        static readonly System.Text.CompositeFormat _minutesAgo =
-            System.Text.CompositeFormat.Parse(UiText.MinutesAgo);
-        static readonly System.Text.CompositeFormat _hoursAgo =
-            System.Text.CompositeFormat.Parse(UiText.HoursAgo);
-        static readonly System.Text.CompositeFormat _daysAgo =
-            System.Text.CompositeFormat.Parse(UiText.DaysAgo);
+        static readonly CompositeFormat _accepted = CompositeFormat.Parse(UiText.InvitationAccepted);
+
+        static readonly CompositeFormat _rejected = CompositeFormat.Parse(UiText.InvitationRejected);
+
+        static readonly CompositeFormat _removed = CompositeFormat.Parse(UiText.CoAuthorRemoved);
+
+        static readonly CompositeFormat _left = CompositeFormat.Parse(UiText.CoAuthorLeft);
+
+        static readonly CompositeFormat _minutesAgo = CompositeFormat.Parse(UiText.MinutesAgo);
+
+        static readonly CompositeFormat _hoursAgo = CompositeFormat.Parse(UiText.HoursAgo);
+
+        static readonly CompositeFormat _daysAgo = CompositeFormat.Parse(UiText.DaysAgo);
 
         public bool IsUnread => !Notification.ReadAt.HasValue;
 
@@ -32,10 +32,9 @@ namespace Musify.Native.Core.Pages.Notifications
         public bool CanDecide => IsInvitation && !IsResolved;
 
         // Two letters of the actor's name, like the avatar of the WebApp notification row.
-        public string Initials => string.Concat(Notification.ActorName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Take(2).Select(part => char.ToUpperInvariant(part[0])));
+        public string Initials => NameInitials.FromName(Notification.ActorName);
 
-        public string Meta => Describe(DateTime.UtcNow);
+        public string Meta => Describe(TimeProvider.GetUtcNow().UtcDateTime);
 
         public string Describe(DateTime now)
         {
@@ -47,12 +46,12 @@ namespace Musify.Native.Core.Pages.Notifications
                 : string.Format(CultureInfo.CurrentCulture, _daysAgo, (int)age.TotalDays);
             var kind = Notification.ResourceKind switch
             {
-                CoAuthorResource.Track => UiText.NotificationSong,
-                CoAuthorResource.PlayList => UiText.NotificationPlaylist,
+                CoAuthorResource.Track => UiText.Song,
+                CoAuthorResource.Playlist => UiText.Playlist,
                 _ => string.Empty
             };
 
-            return kind.Length == 0 ? ageText : $"{ageText} · {kind}";
+            return kind.Length == 0 ? ageText : UiTextFormatter.Format(UiText.MetadataPairFormat, ageText, kind);
         }
 
         public string Message

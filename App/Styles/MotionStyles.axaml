@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:motion="using:Musify.Native.Shared.Behaviors"
+        xmlns:components="using:Musify.Native.Shared.Components"
         x:Class="Musify.Native.Styles.MotionStyles">
     <Styles.Resources>
         <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.16"
@@ -55,6 +56,24 @@
             <Transitions>
                 <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Base}"
                                                Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <!-- The shell styles set where the docked queue and the workspace are when the queue is open or closed; these
+         transitions only animate the change between the two states. -->
+    <Style Selector="Grid.shell > components|QueuePanel#DesktopQueue">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Slow}"
+                                               Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Grid.shell > Border.workspace-slot">
+        <Setter Property="Transitions">
+            <Transitions>
+                <ThicknessTransition Property="Padding" Duration="{x:Static motion:MotionSettings.Slow}"
+                                     Easing="{x:Static motion:MotionSettings.Standard}" />
             </Transitions>
         </Setter>
     </Style>
@@ -122,7 +141,13 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Button.icon-button /template/ ContentPresenter, Button.table-action /template/ ContentPresenter, Button.player-icon-button /template/ ContentPresenter, Button.now-playing-transport /template/ ContentPresenter, Button.sidebar-toggle /template/ ContentPresenter, Button.admin-row-action /template/ ContentPresenter, Button.mobile-album-action /template/ ContentPresenter, Button.admin-tag-add /template/ ContentPresenter">
+    <Style Selector="Button.icon-button /template/ ContentPresenter, Button.table-action /template/ ContentPresenter,
+                     Button.player-icon-button /template/ ContentPresenter,
+                     Button.now-playing-transport /template/ ContentPresenter,
+                     Button.sidebar-toggle /template/ ContentPresenter,
+                     Button.admin-row-action /template/ ContentPresenter,
+                     Button.mobile-album-action /template/ ContentPresenter,
+                     Button.admin-tag-add /template/ ContentPresenter">
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Foreground" Duration="{x:Static motion:MotionSettings.Base}"
@@ -135,7 +160,14 @@
     <Style Selector="Button.primary-action:pressed /template/ ContentPresenter, Button.secondary-action:pressed /template/ ContentPresenter">
         <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
-    <Style Selector="Button.table-action:pressed /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter, Button.player-icon-button:pressed /template/ ContentPresenter, Button.now-playing-transport:pressed /template/ ContentPresenter, Button.sidebar-toggle:pressed /template/ ContentPresenter, Button.admin-row-action:pressed /template/ ContentPresenter, Button.mobile-album-action:pressed /template/ ContentPresenter, Button.admin-tag-add:pressed /template/ ContentPresenter">
+    <Style Selector="Button.table-action:pressed /template/ ContentPresenter,
+                     Button.icon-button:pressed /template/ ContentPresenter,
+                     Button.player-icon-button:pressed /template/ ContentPresenter,
+                     Button.now-playing-transport:pressed /template/ ContentPresenter,
+                     Button.sidebar-toggle:pressed /template/ ContentPresenter,
+                     Button.admin-row-action:pressed /template/ ContentPresenter,
+                     Button.mobile-album-action:pressed /template/ ContentPresenter,
+                     Button.admin-tag-add:pressed /template/ ContentPresenter">
         <Setter Property="RenderTransform" Value="scale(0.92)" />
     </Style>
 </Styles>

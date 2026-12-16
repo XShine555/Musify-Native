@@ -11,6 +11,19 @@ namespace Musify.Native.Core.Tests.Navigation
             NativeRoute.AlbumEditor
         };
 
+        [Fact(DisplayName = "An unknown route is rejected instead of opening a default page")]
+        public void UnknownRouteIsRejected()
+        {
+            var navigation = new NavigationService();
+            var requests = new List<NativeRoute>();
+            navigation.NavigationRequested += requests.Add;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => navigation.Navigate(NativeRoute.Unknown, recordHistory: true));
+
+            Assert.Empty(requests);
+            Assert.Equal(NativeRoute.Home, navigation.CurrentRoute);
+        }
+
         [Fact(DisplayName = "An empty navigation history cannot go back")]
         public void EmptyHistoryCannotGoBack()
         {
@@ -58,12 +71,16 @@ namespace Musify.Native.Core.Tests.Navigation
         {
             var navigation = new NavigationService();
             var requests = new List<NativeRoute>();
+            var accountRequestCount = 0;
             navigation.NavigationRequested += requests.Add;
+            navigation.AccountRequested += () => accountRequestCount++;
             navigation.Navigate(NativeRoute.Music, recordHistory: true);
             var previous = navigation.PreviousRoute;
+            var requestCount = requests.Count;
 
             Assert.True(navigation.Navigate(NativeRoute.Account, recordHistory: true)
-                && requests[^1] == NativeRoute.Account
+                && accountRequestCount == 1
+                && requests.Count == requestCount
                 && navigation.CurrentRoute == NativeRoute.Music
                 && navigation.PreviousRoute == previous);
         }
@@ -121,7 +138,7 @@ namespace Musify.Native.Core.Tests.Navigation
             var previous = navigation.PreviousRoute;
             var requestCount = requests.Count;
 
-            navigation.SetGuard(_ => false);
+            navigation.AddGuard(new RejectingGuard());
 
             Assert.True(!navigation.Navigate(NativeRoute.Library, recordHistory: true)
                 && !navigation.GoBack()
@@ -130,19 +147,40 @@ namespace Musify.Native.Core.Tests.Navigation
                 && requests.Count == requestCount);
         }
 
-        [Fact(DisplayName = "Clearing the guard restores navigation and preserves the blocked back destination")]
-        public void ClearingGuardRestoresNavigation()
+        [Fact(DisplayName = "Removing the guard restores navigation and preserves the blocked back destination")]
+        public void RemovingGuardRestoresNavigation()
         {
             var navigation = new NavigationService();
             navigation.Navigate(NativeRoute.Music, recordHistory: true);
             navigation.Navigate(NativeRoute.Queue, recordHistory: true);
-            navigation.SetGuard(_ => false);
-            navigation.SetGuard(null);
+            var guard = new RejectingGuard();
+            navigation.AddGuard(guard);
+            navigation.RemoveGuard(guard);
 
             Assert.True(navigation.Navigate(NativeRoute.Library, recordHistory: true)
                 && navigation.CurrentRoute == NativeRoute.Library
                 && navigation.GoBack()
                 && navigation.CurrentRoute == NativeRoute.Music);
+        }
+
+        [Fact(DisplayName = "One rejecting guard blocks a route that the other guards allow")]
+        public void OneRejectingGuardBlocksRoute()
+        {
+            var navigation = new NavigationService();
+            navigation.AddGuard(new AllowingGuard());
+            navigation.AddGuard(new RejectingGuard());
+
+            Assert.False(navigation.Navigate(NativeRoute.Library, recordHistory: true));
+        }
+
+        sealed class RejectingGuard : INavigationGuard
+        {
+            public bool CanNavigate(NativeRoute route) => false;
+        }
+
+        sealed class AllowingGuard : INavigationGuard
+        {
+            public bool CanNavigate(NativeRoute route) => true;
         }
     }
 }

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 
@@ -6,12 +7,10 @@ namespace Musify.Native.Pages.Admin
 {
     public partial class AdminAlbumEditorDialog : UserControl
     {
-        public AdminAlbumEditorDialog(IFilePickerService filePickerService, BackgroundWork backgroundTasks)
+        public AdminAlbumEditorDialog(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
             InitializeComponent();
-            CoverField.FilePickerService = filePickerService;
-            CoverField.BackgroundTasks = backgroundTasks;
-            CoverField.Purpose = ImagePickerPurpose.AlbumCover;
+            AdminCoverController.Attach(CoverField, filePicker, background, errors, ImagePickerPurpose.AlbumCover);
         }
     }
 }

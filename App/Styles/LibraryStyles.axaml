@@ -1,0 +1,82 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.library-gallery-card">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCard}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.LibraryGalleryCard.MinHeight}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.LibraryGalleryCardPadding}" />
+    </Style>
+    <Style Selector="Border.library-gallery-cover">
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCover}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.library-shortcut">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.LibraryShortcut.Height}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.library-shortcut:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+    <Style Selector="Button.library-mobile-create">
+        <Setter Property="Width" Value="{DynamicResource Musify.Size.LibraryMobileCreate}" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.LibraryMobileCreate}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Musify.Size.LibraryMobileCreate}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.LibraryMobileCreate}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.IconButtonPadding}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
+    </Style>
+    <!-- The playlist gallery of the Library page is one horizontal row of 205 px cards above 1024 px, a grid of equal
+         columns up to 1024 px, and two columns up to 767 px. -->
+    <Style Selector="ItemsControl.library-playlists Button.library-gallery-card">
+        <Setter Property="Width" Value="{DynamicResource Musify.Size.CollectionShelfCard.Width}" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.LibraryGalleryCard.MinHeight}" />
+        <Setter Property="Margin" Value="{DynamicResource Musify.Thickness.LibraryGalleryCard}" />
+    </Style>
+    <Style Selector="ItemsControl.library-playlists.viewport-compact Button.library-gallery-card">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="{DynamicResource Musify.Thickness.LibraryGalleryCardCompact}" />
+    </Style>
+    <Style Selector="ItemsControl.library-playlists.viewport-phone Button.library-gallery-card">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.LibraryGalleryCard.HeightPhone}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.LibraryGalleryCard.HeightPhone}" />
+    </Style>
+    <Style Selector="ItemsControl.library-playlists components|UniformWrapPanel">
+        <Setter Property="MinItemWidth" Value="{DynamicResource Musify.Size.LibraryGalleryCard.MinColumnWidth}" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource Musify.Spacing.Medium}" />
+    </Style>
+    <Style Selector="ItemsControl.library-playlists.viewport-phone components|UniformWrapPanel">
+        <Setter Property="Columns" Value="2" />
+    </Style>
+    <Style Selector="components|UniformWrapPanel.library-shortcuts">
+        <Setter Property="MinItemWidth" Value="{DynamicResource Musify.Size.LibraryShortcut.MinWidth}" />
+        <Setter Property="MinColumns" Value="2" />
+        <Setter Property="MaxColumns" Value="4" />
+        <Setter Property="ColumnSpacing" Value="{DynamicResource Musify.Spacing.ExtraSmall}" />
+        <Setter Property="RowSpacing" Value="{DynamicResource Musify.Spacing.ExtraSmall}" />
+    </Style>
+    <Style Selector="components|UniformWrapPanel.library-shortcuts.viewport-phone">
+        <Setter Property="Columns" Value="2" />
+    </Style>
+</Styles>

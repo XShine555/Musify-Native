@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Shared.Components;
 
 namespace Musify.Native.VisualTests.Shell
@@ -51,7 +52,7 @@ namespace Musify.Native.VisualTests.Shell
                         && topBar.FindControl<TextBlock>("AccountNameText")!.IsEffectivelyVisible,
                     "The web greeting, subtitle and account name remain visible");
                 Check(
-                    Grid.GetColumn(searchSurface) == 2 && searchSurface.Bounds.Width == 350,
+                    searchSurface.Parent is LeadingPriorityPanel && searchSurface.Bounds.Width == 350,
                     "Search keeps the web position and width");
 
                 var searchBounds = searchSurface.TranslatePoint(default, window)!.Value;
@@ -92,7 +93,7 @@ namespace Musify.Native.VisualTests.Shell
                 VisualHarness.Pump(window);
                 Check(
                     window.WindowState == WindowState.Maximized
-                        && AutomationProperties.GetName(maximize) == "Restore window",
+                        && AutomationProperties.GetName(maximize) == UiText.RestoreWindow,
                     "Maximize updates the restore action");
                 maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 VisualHarness.Pump(window);

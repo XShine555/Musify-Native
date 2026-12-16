@@ -1,14 +1,17 @@
 using System.Collections;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
-using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Pages.Albums;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
@@ -18,6 +21,8 @@ namespace Musify.Native.Pages.Albums
 {
     public partial class AlbumsPage : View<MusifyViewModel>
     {
+        readonly BackgroundWork _background;
+
         ContextMenu? _activeAlbumMenu;
 
         Button? _activeAlbumCard;
@@ -26,8 +31,9 @@ namespace Musify.Native.Pages.Albums
 
         TopLevel? _albumMenuPopup;
 
-        public AlbumsPage()
+        public AlbumsPage(BackgroundWork background)
         {
+            _background = background;
             InitializeComponent();
             DetachedFromVisualTree += (_, _) => _activeAlbumMenu?.Close();
         }
@@ -53,14 +59,14 @@ namespace Musify.Native.Pages.Albums
                 {
                     new MenuItem
                     {
-                        Header = CreateMenuHeader(UiText.AlbumPlayNext, "Musify.Brush.Text.Secondary"),
+                        Header = CreateMenuHeader(UiText.PlayNext, "Musify.Brush.Text.Secondary"),
                         IsEnabled = false,
                         Icon = CreateMenuIcon("QueuePlayNext"),
                         Classes = { "musify-album-context-item", "unavailable" },
                     },
                     new MenuItem
                     {
-                        Header = CreateMenuHeader(UiText.AlbumAddToQueue, "Musify.Brush.Text.Secondary"),
+                        Header = CreateMenuHeader(UiText.AddToQueue, "Musify.Brush.Text.Secondary"),
                         IsEnabled = false,
                         Icon = CreateMenuIcon("QueueAdd"),
                         Classes = { "musify-album-context-item", "unavailable" },
@@ -183,9 +189,9 @@ namespace Musify.Native.Pages.Albums
                     Header = CreateMenuHeader(playlist.Name, "Musify.Brush.Text.Primary"),
                     Classes = { "musify-album-playlist-item" }
                 };
-                Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
+                AutomationProperties.SetName(item, playlist.Name);
 
-                item.Click += (_, _) => BackgroundTasks.Run(
+                item.Click += (_, _) => _background.Run(
                     token => AddAlbumToPlaylistAsync(album.Id, playlist.Id, token),
                     "Add album to playlist");
 
@@ -213,11 +219,11 @@ namespace Musify.Native.Pages.Albums
             var header = new TextBlock
             {
                 Text = text,
-                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
             };
             header.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundResource));
-            Avalonia.Automation.AutomationProperties.SetName(header, text);
+            AutomationProperties.SetName(header, text);
 
             return header;
         }

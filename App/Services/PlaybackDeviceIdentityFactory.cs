@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
-using Musify.Native.Core.Models.PlayBack;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Playback;
 
 namespace Musify.Native.Services
 {

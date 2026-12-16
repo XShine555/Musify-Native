@@ -1,5 +1,5 @@
 using Android.Content;
-using Musify.Native.Core.Services.Authentication;
+using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Platforms.Android
 {

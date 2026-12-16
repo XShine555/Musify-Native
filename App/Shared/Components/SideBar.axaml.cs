@@ -1,8 +1,9 @@
-using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
 
@@ -53,13 +54,13 @@ namespace Musify.Native.Shared.Components
 
             var label = isCollapsed ? UiText.ExpandSidebar : UiText.CollapseSidebar;
             ToolTip.SetTip(CollapseButton, label);
-            Avalonia.Automation.AutomationProperties.SetName(CollapseButton, label);
+            AutomationProperties.SetName(CollapseButton, label);
         }
 
         void UpdateAdministrationLink() =>
             AdministrationLink.IsVisible = !_activePage.IsAdministration()
                 && DataContext is MusifyViewModel viewModel
-                && viewModel.IsAdministrator;
+                && viewModel.Account.IsAdministrator;
 
         void SetActiveButton(Button button)
         {
@@ -83,9 +84,9 @@ namespace Musify.Native.Shared.Components
         {
             if (DataContext is MusifyViewModel viewModel)
             {
-                viewModel.PropertyChanged += (_, change) =>
+                viewModel.Account.PropertyChanged += (_, change) =>
                 {
-                    if (change.PropertyName == nameof(MusifyViewModel.IsAdministrator))
+                    if (change.PropertyName == nameof(AccountViewModel.IsAdministrator))
                         UpdateAdministrationLink();
                 };
             }

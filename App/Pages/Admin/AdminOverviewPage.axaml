@@ -9,10 +9,10 @@
              x:DataType="admin:AdminOverviewViewModel">
     <UserControl.Styles>
         <Style Selector="Grid.admin-totals">
-            <Setter Property="ColumnSpacing" Value="16" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
         <Style Selector="Grid.admin-totals.viewport-compact">
-            <Setter Property="ColumnSpacing" Value="8" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
         </Style>
         <Style Selector="Border.admin-metric">
             <!-- The web min-height (140 and 82) excludes the padding, so the cards add it here. -->
@@ -28,10 +28,10 @@
         </Style>
         <Style Selector="Border.admin-metric StackPanel">
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Spacing" Value="8" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
         </Style>
         <Style Selector="Border.admin-metric.viewport-compact StackPanel">
-            <Setter Property="Spacing" Value="4" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraExtraSmall}" />
         </Style>
         <Style Selector="TextBlock.admin-metric-label">
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
@@ -62,7 +62,7 @@
             <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
         </Style>
         <Style Selector="StackPanel.admin-section">
-            <Setter Property="Spacing" Value="12" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Small}" />
         </Style>
         <Style Selector="Button.admin-link">
             <Setter Property="Background" Value="Transparent" />
@@ -88,10 +88,10 @@
             <Setter Property="Padding" Value="16" />
         </Style>
         <Style Selector="StackPanel.admin-capacity-content">
-            <Setter Property="Spacing" Value="16" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
         <Style Selector="StackPanel.admin-capacity-content.viewport-compact">
-            <Setter Property="Spacing" Value="12" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Small}" />
         </Style>
         <Style Selector="TextBlock.admin-capacity-label">
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
@@ -138,93 +138,99 @@
         </Style>
     </UserControl.Styles>
     <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewPortClasses.IsTracked="True">
+        <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewportClasses.IsTracked="True">
             <components:PageHeader Title="{x:Static uitext:UiText.Overview}"
                                    Description="{x:Static uitext:UiText.AdminOverviewDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AdminOverviewCompactDescription}" />
 
             <components:SkeletonHost IsActive="{Binding IsLoading}">
-                <StackPanel Spacing="16">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                     <StackPanel Classes="admin-section">
-                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                        <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
                                    Text="{x:Static uitext:UiText.StorageUsage}" />
-                        <StackPanel Spacing="16">
-                            <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
-                                <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                            <Border Classes="admin-capacity" behaviors:ViewportClasses.IsTracked="True">
+                                <StackPanel Classes="admin-capacity-content" behaviors:ViewportClasses.IsTracked="True">
                                     <components:SkeletonBone Classes="line" Width="240" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
-                                    <Border Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True" Background="Transparent">
+                                    <Border Classes="admin-capacity-bar" behaviors:ViewportClasses.IsTracked="True" Background="Transparent">
                                         <components:SkeletonBone />
                                     </Border>
-                                    <Grid Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12" behaviors:ViewPortClasses.IsTracked="True">
-                                        <StackPanel Grid.Column="0" Spacing="2">
-                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
-                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                    <Grid Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" behaviors:ViewportClasses.IsTracked="True">
+                                        <StackPanel Grid.Column="0" Spacing="{StaticResource Musify.Spacing.Minimal}">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                                             </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="2">
-                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
-                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                        <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Minimal}">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                                             </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="2">
-                                                <components:SkeletonBone Classes="line" Width="56" Height="20" />
-                                                <components:SkeletonBone Classes="line" Width="40" Height="20" />
+                                        <StackPanel Grid.Column="2" Spacing="{StaticResource Musify.Spacing.Minimal}">
+                                                <components:SkeletonBone Classes="line" Width="56" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                                <components:SkeletonBone Classes="line" Width="40" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                                             </StackPanel>
                                     </Grid>
                                 </StackPanel>
                             </Border>
-                            <Grid Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16" behaviors:ViewPortClasses.IsTracked="True">
-                                <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                            <Grid Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource Musify.Spacing.Medium}" behaviors:ViewportClasses.IsTracked="True">
+                                <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <components:SkeletonBone Classes="line" Width="96" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <components:SkeletonBone Classes="line" Width="96" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                                <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <components:SkeletonBone Classes="line" Width="96" Height="20" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <components:SkeletonBone Classes="line" Width="96" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
                         </StackPanel>
                     </StackPanel>
-                    <Grid Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewPortClasses.IsTracked="True">
-                        <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                    <Grid Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewportClasses.IsTracked="True">
+                        <Border Grid.Column="0" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <TextBlock Classes="admin-metric-label"
+                                                   behaviors:ViewportClasses.IsTracked="True"
+                                                   Text="{x:Static uitext:UiText.Songs}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
-                        <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                        <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <TextBlock Classes="admin-metric-label"
+                                                   behaviors:ViewportClasses.IsTracked="True"
+                                                   Text="{x:Static uitext:UiText.Playlists}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
-                        <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                        <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                                     <StackPanel>
-                                        <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Albums}" />
-                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewPortClasses.IsTracked="True" />
+                                        <TextBlock Classes="admin-metric-label"
+                                                   behaviors:ViewportClasses.IsTracked="True"
+                                                   Text="{x:Static uitext:UiText.Albums}" />
+                                        <components:SkeletonBone Classes="line admin-value-bone" behaviors:ViewportClasses.IsTracked="True" />
                                     </StackPanel>
                                 </Border>
                     </Grid>
                     <StackPanel Classes="admin-section">
-                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                        <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
                                    Text="{x:Static uitext:UiText.RecentActivity}" />
                         <Panel>
-                            <StackPanel Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+                            <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
                                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Three}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32"><components:TableRowSkeleton Columns="28*,25*,22*,25*" TileColumn="1" /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                             </StackPanel>
-                            <StackPanel Classes="admin-compact" behaviors:ViewPortClasses.IsTracked="True">
+                            <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
                                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Three}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32"><components:CompactRowSkeleton LineCount="3" /></DataTemplate>
@@ -235,70 +241,70 @@
                     </StackPanel>
                 </StackPanel>
             </components:SkeletonHost>
-            <StackPanel Spacing="12" IsVisible="{Binding HasLoadError}" HorizontalAlignment="Center">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" IsVisible="{Binding HasLoadError}" HorizontalAlignment="Center">
                 <TextBlock Classes="admin-empty" Text="{x:Static uitext:UiText.AdminOverviewCouldNotBeLoaded}" />
                 <Button Classes="secondary-action" HorizontalAlignment="Center" Content="{x:Static uitext:UiText.TryAgain}"
                         Command="{Binding RetryCommand}" />
             </StackPanel>
 
-            <StackPanel Spacing="16" IsVisible="{Binding IsReady}">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding IsReady}">
                 <StackPanel Classes="admin-section">
-                    <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                    <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
                                Text="{x:Static uitext:UiText.StorageUsage}" />
-                    <StackPanel Spacing="16" DataContext="{Binding Storage}" x:DataType="admin:AdminStorageSummary">
-                        <Border Classes="admin-capacity" behaviors:ViewPortClasses.IsTracked="True">
-                            <StackPanel Classes="admin-capacity-content" behaviors:ViewPortClasses.IsTracked="True">
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" DataContext="{Binding Storage}" x:DataType="admin:AdminStorageSummary">
+                        <Border Classes="admin-capacity" behaviors:ViewportClasses.IsTracked="True">
+                            <StackPanel Classes="admin-capacity-content" behaviors:ViewportClasses.IsTracked="True">
                                 <Panel>
-                                    <TextBlock Classes="admin-capacity-label wide-only" behaviors:ViewPortClasses.IsTracked="True">
+                                    <TextBlock Classes="admin-capacity-label wide-only" behaviors:ViewportClasses.IsTracked="True">
                                         <Run Text="{Binding UsedOfCapacityText}" /><Run Text="{Binding FreeText}" />
                                     </TextBlock>
-                                    <TextBlock Classes="admin-capacity-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                                    <TextBlock Classes="admin-capacity-label compact-only" behaviors:ViewportClasses.IsTracked="True"
                                                Text="{Binding UsedOfCapacityText}" />
                                 </Panel>
-                                <Border x:Name="CapacityBar" Classes="admin-capacity-bar" behaviors:ViewPortClasses.IsTracked="True"
+                                <Border x:Name="CapacityBar" Classes="admin-capacity-bar" behaviors:ViewportClasses.IsTracked="True"
                                         AutomationProperties.Name="{Binding UsedOfCapacityText}">
                                     <Grid x:Name="CapacitySegments" />
                                 </Border>
-                                <Grid x:Name="CompactLegend" Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="12"
-                                      behaviors:ViewPortClasses.IsTracked="True" />
+                                <Grid x:Name="CompactLegend" Classes="admin-compact" ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}"
+                                      behaviors:ViewportClasses.IsTracked="True" />
                             </StackPanel>
                         </Border>
-                        <Grid x:Name="StorageCards" Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="16"
-                              behaviors:ViewPortClasses.IsTracked="True" />
+                        <Grid x:Name="StorageCards" Classes="admin-wide" ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource Musify.Spacing.Medium}"
+                              behaviors:ViewportClasses.IsTracked="True" />
                     </StackPanel>
                 </StackPanel>
 
-                <Grid x:Name="Totals" Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewPortClasses.IsTracked="True"
+                <Grid x:Name="Totals" Classes="admin-totals" ColumnDefinitions="*,*,*" behaviors:ViewportClasses.IsTracked="True"
                       AutomationProperties.Name="{x:Static uitext:UiText.CatalogTotals}">
-                    <Border Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                    <Border Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                         <StackPanel>
-                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
-                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding SongsText}" />
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewportClasses.IsTracked="True" Text="{x:Static uitext:UiText.Songs}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewportClasses.IsTracked="True" Text="{Binding SongsText}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                    <Border Grid.Column="1" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                         <StackPanel>
-                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
-                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding PlaylistsText}" />
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewportClasses.IsTracked="True" Text="{x:Static uitext:UiText.Playlists}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewportClasses.IsTracked="True" Text="{Binding PlaylistsText}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewPortClasses.IsTracked="True">
+                    <Border Grid.Column="2" Classes="admin-metric" behaviors:ViewportClasses.IsTracked="True">
                         <StackPanel>
-                            <TextBlock Classes="admin-metric-label" behaviors:ViewPortClasses.IsTracked="True" Text="{x:Static uitext:UiText.Albums}" />
-                            <TextBlock Classes="admin-metric-value" behaviors:ViewPortClasses.IsTracked="True" Text="{Binding AlbumsText}" />
+                            <TextBlock Classes="admin-metric-label" behaviors:ViewportClasses.IsTracked="True" Text="{x:Static uitext:UiText.Albums}" />
+                            <TextBlock Classes="admin-metric-value" behaviors:ViewportClasses.IsTracked="True" Text="{Binding AlbumsText}" />
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <StackPanel Classes="admin-section">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <TextBlock Classes="admin-section-title" behaviors:ViewPortClasses.IsTracked="True"
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Medium}">
+                        <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
                                    Text="{x:Static uitext:UiText.RecentActivity}" />
                         <Button x:Name="ViewActivityButton" Grid.Column="1" Classes="admin-link" Command="{Binding ViewActivityCommand}">
                             <Panel>
-                                <TextBlock Classes="admin-link-label wide-only" behaviors:ViewPortClasses.IsTracked="True"
+                                <TextBlock Classes="admin-link-label wide-only" behaviors:ViewportClasses.IsTracked="True"
                                            Text="{x:Static uitext:UiText.ViewAll}" />
-                                <TextBlock Classes="admin-link-label compact-only" behaviors:ViewPortClasses.IsTracked="True"
+                                <TextBlock Classes="admin-link-label compact-only" behaviors:ViewportClasses.IsTracked="True"
                                            Text="{x:Static uitext:UiText.ViewActivity}" />
                             </Panel>
                         </Button>

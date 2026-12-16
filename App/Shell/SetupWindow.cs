@@ -6,9 +6,9 @@ namespace Musify.Native.Shell
 {
     public sealed class SetupWindow : Window
     {
-        readonly SetUpComposition _composition;
+        readonly SetupComposition _composition;
 
-        public SetupWindow(SetUpComposition composition)
+        public SetupWindow(SetupComposition composition)
         {
             _composition = composition;
             Title = UiText.Musify;

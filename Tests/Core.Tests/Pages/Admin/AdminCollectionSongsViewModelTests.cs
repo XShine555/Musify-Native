@@ -6,7 +6,7 @@ using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
@@ -60,12 +60,13 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         public async Task TheEditorListsTheCollectionAndOffersOnlySongsItDoesNotHave()
         {
             var administrator = new AuthenticatedUser("100", "Admin") { IsAdministrator = true };
-            using var session = new SessionState(new TestAuthentication(administrator));
+            using var session = new SessionState(new TestAuthentication(administrator), NullLogger<SessionState>.Instance);
             var api = new MusifyApiClient(
                 _http,
+                TestApi.StorageClient,
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TestAuthentication(administrator),
-                NullLogger<MusifyApiClient>.Instance);
+                NullLoggerFactory.Instance);
             var songs = new AdminCollectionSongsViewModel(
                 api, session, _background, new FakeTimeProvider(), AdminCollectionKind.Playlist, _playlistId);
 

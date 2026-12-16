@@ -7,16 +7,16 @@ using Musify.Native.App;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
-using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Playback;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shell.Services;
 
@@ -59,17 +59,13 @@ namespace Musify.Native.VisualTests.Support
             _handler = new FixtureApiHandler(isFilled);
             _httpClient = new HttpClient(_handler);
             var options = new MusifyApiOptions { BaseAddress = new Uri("http://127.0.0.1:1/api/") };
-            var api = new MusifyApiClient(_httpClient, options, authentication, NullLogger<MusifyApiClient>.Instance);
-            var navigation = new NavigationService();
-            var dispatcher = new AvaloniaUiDispatcher();
-            Composition = AppComposition.CreateForTesting(
-                api,
-                _playback,
-                authentication,
-                remoteQueue,
+            var api = new MusifyApiClient(
                 _httpClient,
-                navigation,
-                dispatcher);
+                new StorageHttpClient(new HttpClient()),
+                options,
+                authentication,
+                NullLoggerFactory.Instance);
+            Composition = VisualComposition.Create(api, _playback, authentication, remoteQueue, _httpClient);
             ViewModel = Composition.ViewModel;
         }
 
@@ -77,7 +73,7 @@ namespace Musify.Native.VisualTests.Support
 
         public HomeViewModel Home => ViewModel.Home;
 
-        public ProfileViewModel Profile => ViewModel.Profile;
+        public ViewedProfileViewModel Profile => ViewModel.Profile;
 
         public AppComposition Composition { get; }
 

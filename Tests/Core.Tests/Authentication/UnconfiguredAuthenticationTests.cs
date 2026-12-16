@@ -1,4 +1,4 @@
-using Musify.Native.Core.Auth;
+using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Core.Tests.Authentication
 {
@@ -7,7 +7,7 @@ namespace Musify.Native.Core.Tests.Authentication
         [Fact]
         public async Task IsNotConfiguredAndHasNoUserOrToken()
         {
-            var authentication = new UnConfiguredAuthentication();
+            var authentication = new UnconfiguredAuthentication();
 
             var token = await authentication.GetAccessTokenAsync(TestContext.Current.CancellationToken);
 
@@ -19,7 +19,7 @@ namespace Musify.Native.Core.Tests.Authentication
         [Fact]
         public async Task SignInExplainsHowToConfigureIt()
         {
-            var authentication = new UnConfiguredAuthentication();
+            var authentication = new UnconfiguredAuthentication();
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => authentication.SignInAsync(TestContext.Current.CancellationToken));

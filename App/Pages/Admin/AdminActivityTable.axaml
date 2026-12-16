@@ -11,7 +11,7 @@
             <Border Classes="admin-row">
                 <Grid ColumnDefinitions="28*,25*,22*,25*">
                     <TextBlock Classes="admin-cell primary" Text="{Binding Change}" />
-                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="12" Margin="16,0" VerticalAlignment="Center">
+                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
                         <Border Classes="admin-tile">
                             <components:ArtworkImage CoverKind="{Binding CoverKind}"
                                                      PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -28,7 +28,7 @@
             <Border Classes="admin-row">
                 <Grid ColumnDefinitions="17.5*,17.5*,15*,25*,25*">
                     <TextBlock Classes="admin-cell primary" Text="{Binding Change}" />
-                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="12" Margin="16,0" VerticalAlignment="Center">
+                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
                         <Border Classes="admin-tile">
                             <components:ArtworkImage CoverKind="{Binding CoverKind}"
                                                      PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -43,14 +43,14 @@
         </DataTemplate>
         <DataTemplate x:Key="CompactRow" x:DataType="admin:AdminActivityItem">
             <Border Classes="admin-compact-row">
-                <Grid ColumnDefinitions="32,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="32,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                     <Border Classes="admin-tile compact" VerticalAlignment="Center">
                         <components:ArtworkImage CoverKind="{Binding CoverKind}"
                                                  PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Minimal}" VerticalAlignment="Center">
                         <TextBlock Classes="admin-compact-name" Text="{Binding Change}" />
-                        <TextBlock Text="{Binding ResourceName}" FontSize="13" LineHeight="18" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{Binding ResourceName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                         <TextBlock Classes="admin-compact-meta reason" Text="{Binding Reason}" />
                         <TextBlock Classes="admin-compact-meta" Text="{Binding ActorAndDateText}" />
@@ -60,12 +60,12 @@
         </DataTemplate>
     </UserControl.Resources>
     <Panel>
-        <StackPanel x:Name="WideTable" Classes="admin-wide" behaviors:ViewPortClasses.IsTracked="True">
+        <StackPanel x:Name="WideTable" Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
             <Grid x:Name="WideHeader" Classes="admin-header" />
             <ItemsControl x:Name="WideRows" />
         </StackPanel>
         <Panel x:Name="CompactHost">
-            <ItemsControl x:Name="CompactRows" Classes="admin-compact admin-activity" behaviors:ViewPortClasses.IsTracked="True"
+            <ItemsControl x:Name="CompactRows" Classes="admin-compact admin-activity" behaviors:ViewportClasses.IsTracked="True"
                           ItemTemplate="{StaticResource CompactRow}" />
         </Panel>
     </Panel>

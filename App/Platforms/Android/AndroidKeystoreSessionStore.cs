@@ -7,7 +7,7 @@ using Android.Security.Keystore;
 using Java.Security;
 using Javax.Crypto;
 using Javax.Crypto.Spec;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Platforms.Android
 {

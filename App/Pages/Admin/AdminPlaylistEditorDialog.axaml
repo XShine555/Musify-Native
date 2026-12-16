@@ -11,14 +11,14 @@
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                 <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Playlist.Cover}" CoverKind="Playlist" />
                 <!-- The owner picker searches accounts on the server, as in the WebApp. -->
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Owner}" Classes="edit-field-label" />
                     <components:SearchableDropdown x:Name="OwnerPicker" Classes="edit-owner"
                                                    Label="{x:Static uitext:UiText.Owner}"
                                                    Options="{Binding Editor.Owner.Options}"
                                                    DisplayText="{Binding Editor.Owner.DisplayText}"
                                                    SearchText="{Binding Editor.Owner.SearchText, Mode=TwoWay}"
-                                                   SearchPlaceholder="{x:Static uitext:UiText.AdminSearchUsers}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
                                                    SearchLabel="{x:Static uitext:UiText.SearchUsers}"
                                                    ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
                 </StackPanel>
@@ -28,21 +28,21 @@
                                      RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
                                      AddLabel="{x:Static uitext:UiText.AddCoAuthor}"
                                      AddUnavailableReason="{x:Static uitext:UiText.AddingCoAuthorsIsNotAvailable}" />
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.PlaylistName}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Name, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static uitext:UiText.PlaylistName}" />
                 </StackPanel>
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                              Text="{Binding Editor.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterADescription}"
                              AutomationProperties.Name="{x:Static uitext:UiText.Description}" />
                 </StackPanel>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                     <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsPublic, Mode=TwoWay}" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
-                    <StackPanel Grid.Column="1" Spacing="4">
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                         <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.PublicPlaylist}" />
                         <TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>

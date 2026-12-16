@@ -1,9 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -11,7 +12,8 @@ namespace Musify.Native.Core.Pages.Admin
         IMusifyApi api,
         SessionState session,
         BackgroundWork background,
-        INavigationService navigation)
+        INavigationService navigation,
+        IErrorReporter errors)
         : ObservableObject
     {
         const int RecentActivityLimit = 3;
@@ -69,7 +71,7 @@ namespace Musify.Native.Core.Pages.Admin
         async Task LoadAsync(CancellationToken cancellationToken)
         {
             _request?.Cancel();
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 
@@ -87,9 +89,9 @@ namespace Musify.Native.Core.Pages.Admin
                 var overview = await overviewTask;
                 var storage = await storageTask;
 
-                SongsText = AdminFormat.Count(overview.TrackCount);
-                PlaylistsText = AdminFormat.Count(overview.PlayListCount);
-                AlbumsText = AdminFormat.Count(overview.AlbumCount);
+                SongsText = AdminDisplayFormat.Count(overview.TrackCount);
+                PlaylistsText = AdminDisplayFormat.Count(overview.PlaylistCount);
+                AlbumsText = AdminDisplayFormat.Count(overview.AlbumCount);
                 RecentActivity = AdminActivityItem.CreateAll(overview.RecentActivity).Take(RecentActivityLimit).ToArray();
                 Storage = new AdminStorageSummary(storage);
             }
@@ -101,7 +103,8 @@ namespace Musify.Native.Core.Pages.Admin
             {
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                 {
-                    LoadError = exception.Message;
+                    errors.Record(exception, "Load administration overview");
+                    LoadError = UserFacingError.Describe(exception);
                     HasLoadError = true;
                 }
             }

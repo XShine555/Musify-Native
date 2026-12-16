@@ -1,7 +1,7 @@
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -89,7 +89,7 @@ namespace Musify.Native.Core.Tests.ViewModels
             var response = CreateGate(host, $"/api/playlists/{playlist.Id}/tracks");
 
             var pending = collection.OpenCommand.ExecuteAsync(null);
-            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.ExploreTracks);
+            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.Search.Tracks);
             detail.Activate();
             try
             {
@@ -153,7 +153,7 @@ namespace Musify.Native.Core.Tests.ViewModels
             await host.ViewModel.Profile.LoadUserProfileAsync("missing", TestContext.Current.CancellationToken);
 
             Assert.Null(host.ViewModel.Profile.ProfileUser);
-            Assert.True(host.ViewModel.HasError);
+            Assert.True(host.ViewModel.Shell.HasError);
         }
 
         static ViewModelHost CreateHost(LibraryServer server, bool signedIn) =>

@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
@@ -14,8 +13,6 @@ namespace Musify.Native.Core.Pages.Collections
 {
     public sealed class CollectionDetailViewModel : ObservableObject
     {
-        const string DescriptionPlaceholder = "Add a description";
-
         readonly SearchDebouncer _searchDebouncer;
 
         CollectionViewModel? _collection;
@@ -178,7 +175,7 @@ namespace Musify.Native.Core.Pages.Collections
 
             MetadataValidationMessage = string.Empty;
 
-            return field == CollectionMetadataField.Title ? playlist.Name : playlist.Description ?? string.Empty;
+            return IsTitle(field) ? playlist.Name : playlist.Description ?? string.Empty;
         }
 
         public async Task<MetadataSaveOutcome> SaveMetadataAsync(CollectionMetadataField field, string value,
@@ -189,7 +186,7 @@ namespace Musify.Native.Core.Pages.Collections
             if (!CanEditMetadata || playlist == null)
                 return MetadataSaveOutcome.NotEditable;
 
-            var isTitle = field == CollectionMetadataField.Title;
+            var isTitle = IsTitle(field);
             var original = isTitle ? playlist.Name : playlist.Description ?? string.Empty;
             if (string.Equals(value, original, StringComparison.Ordinal))
             {
@@ -199,8 +196,8 @@ namespace Musify.Native.Core.Pages.Collections
             }
 
             var validation = isTitle && (string.IsNullOrWhiteSpace(value) || value.Trim().Length > 50)
-                ? "Enter a playlist name of up to 50 characters."
-                : !isTitle && value.Length > 256 ? "Keep the description within 256 characters."
+                ? UiText.PlaylistNameLengthValidation
+                : !isTitle && value.Length > 256 ? UiText.DescriptionLengthValidation
                     : string.Empty;
             MetadataValidationMessage = validation;
             if (validation.Length > 0)
@@ -229,7 +226,7 @@ namespace Musify.Native.Core.Pages.Collections
                 return;
 
             _playlistPendingDelete = playlist.Id;
-            DeleteConfirmationMessage = $"Delete playlist ‘{playlist.Name}’ permanently?";
+            DeleteConfirmationMessage = UiTextFormatter.Format(UiText.DeletePlaylistConfirmationFormat, playlist.Name);
             IsDeleteConfirmationOpen = true;
         }
 
@@ -245,8 +242,15 @@ namespace Musify.Native.Core.Pages.Collections
             return Library.DeletePlaylistAsync(playlistId, cancellationToken);
         }
 
+        static bool IsTitle(CollectionMetadataField field) => field switch
+        {
+            CollectionMetadataField.Title => true,
+            CollectionMetadataField.Description => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(field), field, null)
+        };
+
         static string ToDescriptionText(string value) =>
-            string.IsNullOrWhiteSpace(value) ? DescriptionPlaceholder : value;
+            string.IsNullOrWhiteSpace(value) ? UiText.AddADescription : value;
 
         void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
@@ -311,13 +315,12 @@ namespace Musify.Native.Core.Pages.Collections
 
             var count = _collection.TrackCount ?? _collection.Tracks.Count;
             DescriptionText = string.IsNullOrWhiteSpace(_collection.Subtitle) && _collection.IsPlaylist
-                ? DescriptionPlaceholder
+                ? UiText.AddADescription
                 : _collection.Subtitle;
-            TrackCountText = $"{count} {(count == 1 ? "song" : "songs")}";
+            TrackCountText = UiTextFormatter.Count(count, UiText.SongCountSingularFormat, UiText.SongCountFormat);
 
             var totalSeconds = _collection.Tracks.Sum(track => track.Track.Duration);
-            var duration = TimeSpan.FromSeconds(Math.Max(0, totalSeconds));
-            DurationText = $"{(int)duration.TotalMinutes} min {duration.Seconds:00} s";
+            DurationText = DurationFormatter.MinutesAndSeconds(totalSeconds);
 
             OnPropertyChanged(nameof(ShowDescription));
             OnPropertyChanged(nameof(ShowDescriptionAfterEdit));

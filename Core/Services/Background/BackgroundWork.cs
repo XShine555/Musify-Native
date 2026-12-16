@@ -7,13 +7,14 @@ namespace Musify.Native.Core.Services.Background
         // Bounds the shutdown wait so a task that ignores cancellation cannot block the app from closing.
         static readonly TimeSpan _shutdownTimeout = TimeSpan.FromSeconds(5);
 
-        static readonly TimeSpan _runStartPollInterval = TimeSpan.FromMilliseconds(10);
-
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         readonly Lock _gate = new Lock();
 
         readonly Dictionary<Task, string> _operations = [];
+
+        // Completed by the last Run that was starting when disposal began. Null until disposal has to wait.
+        TaskCompletionSource? _startsDrained;
 
         int _starting;
 
@@ -49,59 +50,63 @@ namespace Musify.Native.Core.Services.Background
                     _operations.Remove(finished);
 
                 _operations.Add(started, operation);
+                if (_starting == 0)
+                    _startsDrained?.TrySetResult();
             }
         }
 
         public async ValueTask DisposeAsync()
         {
+            Task startsDrained;
             lock (_gate)
             {
                 if (_isDisposing)
                     return;
 
                 _isDisposing = true;
+                _startsDrained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                if (_starting == 0)
+                    _startsDrained.SetResult();
+
+                startsDrained = _startsDrained.Task;
             }
 
             // Shutdown resumes off the captured context: the UI thread may be blocked by the caller waiting for this dispose.
             await _lifetime.CancelAsync().ConfigureAwait(false);
-            var (pending, pendingOperations) = await TakeUnfinishedOperationsAsync().ConfigureAwait(false);
-            await WaitForCancelledOperationsAsync(pending, pendingOperations).ConfigureAwait(false);
+
+            // A Run that passed the disposal check is still registering its task. Wait for it so no operation is missed.
+            await startsDrained.ConfigureAwait(false);
+            var unfinished = TakeUnfinishedOperations();
+            await WaitForCancelledOperationsAsync(unfinished).ConfigureAwait(false);
             _isLifetimeDisposed = true;
             _lifetime.Dispose();
         }
 
-        async Task<(Task[] Tasks, string[] Operations)> TakeUnfinishedOperationsAsync()
+        IReadOnlyList<UnfinishedOperation> TakeUnfinishedOperations()
         {
-            while (true)
+            lock (_gate)
             {
-                lock (_gate)
-                {
-                    if (_starting == 0)
-                    {
-                        var unfinished = _operations.Where(entry => !entry.Key.IsCompleted).ToArray();
-                        return (unfinished.Select(entry => entry.Key).ToArray(), unfinished.Select(entry => entry.Value).ToArray());
-                    }
-                }
-
-                await Task.Delay(_runStartPollInterval).ConfigureAwait(false);
+                return _operations
+                    .Where(entry => !entry.Key.IsCompleted)
+                    .Select(entry => new UnfinishedOperation(entry.Key, entry.Value))
+                    .ToArray();
             }
         }
 
-        async Task WaitForCancelledOperationsAsync(Task[] pending, string[] pendingOperations)
+        async Task WaitForCancelledOperationsAsync(IReadOnlyList<UnfinishedOperation> unfinished)
         {
-            var allStopped = Task.WhenAll(pending);
+            var allStopped = Task.WhenAll(unfinished.Select(operation => operation.Completion));
             var timeout = Task.Delay(_shutdownTimeout);
             await Task.WhenAny(allStopped, timeout).ConfigureAwait(false);
             if (allStopped.IsCompleted)
                 return;
 
-            for (var index = 0; index < pending.Length; index++)
+            foreach (var operation in unfinished.Where(operation => !operation.Completion.IsCompleted))
             {
-                if (!pending[index].IsCompleted)
-                    logger.LogWarning(
-                        "Background operation {Operation} did not stop within {TimeoutSeconds} seconds after cancellation.",
-                        pendingOperations[index],
-                        _shutdownTimeout.TotalSeconds);
+                logger.LogWarning(
+                    "Background operation {Operation} did not stop within {TimeoutSeconds} seconds after cancellation.",
+                    operation.Name,
+                    _shutdownTimeout.TotalSeconds);
             }
         }
 
@@ -121,5 +126,7 @@ namespace Musify.Native.Core.Services.Background
                 Failed?.Invoke(new BackgroundFailure(operation, exception));
             }
         }
+
+        sealed record UnfinishedOperation(Task Completion, string Name);
     }
 }

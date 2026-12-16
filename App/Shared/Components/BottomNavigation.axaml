@@ -3,8 +3,16 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:routes="using:Musify.Native.Core.Services.Navigation"
              xmlns:components="using:Musify.Native.Shared.Components"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Shared.Components.BottomNavigation">
     <UserControl.Styles>
+        <Style Selector="Border.bottom-navigation">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.BottomNavigation}" />
+        </Style>
+        <Style Selector="Border.bottom-navigation.viewport-narrow">
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.BottomNavigationCompact}" />
+        </Style>
         <Style Selector="Button.bottom-navigation-item">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -18,7 +26,7 @@
             <Setter Property="VerticalAlignment" Value="Stretch" />
         </Style>
         <Style Selector="Button.bottom-navigation-item TextBlock">
-            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Medium}" />
         </Style>
         <Style Selector="Button.bottom-navigation-item components|MusifyIcon">
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
@@ -30,24 +38,23 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
     </UserControl.Styles>
-    <Border x:Name="NavigationBorder" Background="{DynamicResource Musify.Brush.Background.Surface}"
-            Padding="0,12,0,16">
+    <Border x:Name="NavigationBorder" Classes="bottom-navigation" behaviors:ViewportClasses.IsTracked="True">
         <Grid>
         <!-- Only the items the account can use take a column, as in the web. -->
         <UniformGrid x:Name="MainItems" Rows="1">
             <Button x:Name="HomeNavigation" Classes="bottom-navigation-item active"
                     Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Home}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="HomeActive" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="HomeActive" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Home}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="LibraryNavigation" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.Library}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Playlists}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="MenuBook" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MenuBook" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -55,8 +62,8 @@
             <Button x:Name="AdminNavigation" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Admin}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="Administration" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="Administration" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Admin}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -66,32 +73,32 @@
             <Button x:Name="AdminOverviewNavigation" Grid.Column="0" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Overview}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="Dashboard" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="Dashboard" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Overview}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="AdminSongsNavigation" Grid.Column="1" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminSongs}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Songs}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="MusicActive" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MusicActive" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Songs}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="AdminPlaylistsNavigation" Grid.Column="2" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminPlaylists}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Playlists}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="MenuBook" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="MenuBook" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button x:Name="AdminBackNavigation" Grid.Column="3" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.GoBack}">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <components:MusifyIcon Kind="ArrowBack" Size="24" HorizontalAlignment="Center" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+                    <components:MusifyIcon Kind="ArrowBack" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
                     <TextBlock Text="{x:Static uitext:UiText.GoBack}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>

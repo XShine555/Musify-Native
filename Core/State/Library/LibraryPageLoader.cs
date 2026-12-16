@@ -1,19 +1,16 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
     sealed class LibraryPageLoader(IMusifyApi api)
     {
-        public const int PageSize = 50;
-
-        const int MaximumPages = 1000;
-
         public async Task<LibraryReadResult> LoadLibraryAsync(SessionLease lease)
         {
-            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load library data.");
+            var userId = lease.UserId ?? throw new SignInRequiredException();
 
             var favoritesTask = TryLoadAsync(
                 lease,
@@ -22,7 +19,7 @@ namespace Musify.Native.Core.State.Library
                     (page, size, token) => api.Listening.GetLikedTracksAsync(page, size, token)));
             var ownedTracksTask = TryLoadAsync(
                 lease,
-                () => api.Tracks.GetUserTracksAsync(userId, 1, PageSize, lease.Token));
+                () => api.Tracks.GetUserTracksAsync(userId, 1, MusifyApiHttp.DefaultPageSize, lease.Token));
             var playlistsTask = TryLoadAsync(
                 lease,
                 () => FetchAllPagesAsync(
@@ -67,7 +64,7 @@ namespace Musify.Native.Core.State.Library
 
         public async Task<LibraryPlaylistReadResult> LoadPlaylistsAsync(SessionLease lease)
         {
-            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load playlist data.");
+            var userId = lease.UserId ?? throw new SignInRequiredException();
 
             var playlists = await TryLoadAsync(
                 lease,
@@ -93,29 +90,19 @@ namespace Musify.Native.Core.State.Library
             return new LibraryPlaylistReadResult(summaries.Summaries, true, error);
         }
 
-        public async Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(
+        public Task<IReadOnlyList<T>> FetchAllPagesAsync<T>(
             SessionLease lease,
-            Func<int, int, CancellationToken, Task<Page<T>>> fetch)
-        {
-            var items = new List<T>();
-            for (var pageNumber = 1; pageNumber <= MaximumPages; pageNumber++)
-            {
-                lease.ThrowIfStale();
-                var page = await fetch(pageNumber, PageSize, lease.Token);
-                lease.ThrowIfStale();
-                if (page.PageNumber != pageNumber)
-                    throw new InvalidDataException("The Musify API returned a mismatched page number.");
-                if (page.HasNextPage && page.Items.Count == 0)
-                    throw new InvalidDataException(
-                        "The Musify API returned an empty page that claims to have more results.");
+            Func<int, int, CancellationToken, Task<Page<T>>> fetch) =>
+            PageCollector.CollectAllAsync(
+                async (pageNumber, pageSize, cancellationToken) =>
+                {
+                    lease.ThrowIfStale();
+                    var page = await fetch(pageNumber, pageSize, cancellationToken);
+                    lease.ThrowIfStale();
 
-                items.AddRange(page.Items);
-                if (!page.HasNextPage)
-                    return items;
-            }
-
-            throw new InvalidDataException("The Musify API returned more than 1000 pages.");
-        }
+                    return page;
+                },
+                lease.Token);
 
         public async Task<LibraryPlaylistSummaryResult> LoadPlaylistSummariesAsync(
             SessionLease lease,

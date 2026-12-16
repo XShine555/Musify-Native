@@ -1,18 +1,18 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 
@@ -42,6 +42,18 @@ namespace Musify.Native.Shared.Components
             host.AddHandler(TrackMenuButton.MenuRequestedEvent, OnMenuRequested);
         }
 
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            _host.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
+            _host.RemoveHandler(TrackMenuButton.MenuRequestedEvent, OnMenuRequested);
+            _activeMenu?.Close();
+            _activeMenu = null;
+        }
+
         void OnContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
         {
             if (_disposed || eventArgs.Handled || eventArgs.Source is not Visual source)
@@ -62,17 +74,11 @@ namespace Musify.Native.Shared.Components
 
         bool ShowMenu(Visual source, PlacementMode placement)
         {
-            if (!TryResolveTarget(source, out var anchor, out var track, out var collection))
+            var target = ResolveTarget(source);
+            if (target == null)
                 return false;
 
-            List<MenuItem> items;
-            if (track != null)
-                items = BuildTrackItems(track);
-            else if (collection != null)
-                items = BuildCollectionItems(collection);
-            else
-                return false;
-
+            var items = BuildItems(target);
             if (items.Count == 0)
                 return false;
 
@@ -84,63 +90,52 @@ namespace Musify.Native.Shared.Components
 
             MenuExitMotion.Attach(menu);
 
-            var menuButton = source as TrackMenuButton;
-            menuButton?.Classes.Add("menu-open");
+            SetMenuOpen(source, isOpen: true);
 
             menu.Closed += (_, _) =>
             {
-                menuButton?.Classes.Remove("menu-open");
+                SetMenuOpen(source, isOpen: false);
                 if (ReferenceEquals(_activeMenu, menu))
                     _activeMenu = null;
-                if (ReferenceEquals(anchor.ContextMenu, menu))
-                    anchor.ContextMenu = null;
+                if (ReferenceEquals(target.Anchor.ContextMenu, menu))
+                    target.Anchor.ContextMenu = null;
             };
 
             _activeMenu = menu;
-            anchor.ContextMenu = menu;
-            menu.Open(anchor);
+            target.Anchor.ContextMenu = menu;
+            menu.Open(target.Anchor);
             return true;
         }
 
-        public void Dispose()
-        {
-            if (_disposed)
-                return;
-
-            _disposed = true;
-            _host.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
-            _host.RemoveHandler(TrackMenuButton.MenuRequestedEvent, OnMenuRequested);
-            _activeMenu?.Close();
-            _activeMenu = null;
-        }
-
-        static bool TryResolveTarget(
-            Visual source,
-            [NotNullWhen(true)] out Control? anchor,
-            out TrackViewModel? track,
-            out CollectionViewModel? collection)
+        static MenuTarget? ResolveTarget(Visual source)
         {
             for (Visual? visual = source; visual != null; visual = visual.GetVisualParent())
             {
                 if (visual is not Control control)
                     continue;
 
-                if (control.DataContext is TrackViewModel foundTrack)
-                {
-                    (anchor, track, collection) = (control, foundTrack, null);
-                    return true;
-                }
+                if (control.DataContext is TrackViewModel track)
+                    return new TrackMenuTarget(control, track);
 
-                if (control.DataContext is CollectionViewModel foundCollection && foundCollection.IsAlbum == false)
-                {
-                    (anchor, track, collection) = (control, null, foundCollection);
-                    return true;
-                }
+                if (control.DataContext is CollectionViewModel collection && collection.IsAlbum == false)
+                    return new CollectionMenuTarget(control, collection);
             }
 
-            (anchor, track, collection) = (null, null, null);
-            return false;
+            return null;
         }
+
+        static void SetMenuOpen(Visual source, bool isOpen)
+        {
+            if (source is TrackMenuButton menuButton)
+                menuButton.Classes.Set("menu-open", isOpen);
+        }
+
+        List<MenuItem> BuildItems(MenuTarget target) => target switch
+        {
+            TrackMenuTarget trackTarget => BuildTrackItems(trackTarget.Track),
+            CollectionMenuTarget collectionTarget => BuildCollectionItems(collectionTarget.Collection),
+            _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown menu target.")
+        };
 
         List<MenuItem> BuildTrackItems(TrackViewModel track)
         {
@@ -160,7 +155,7 @@ namespace Musify.Native.Shared.Components
                     () => queue.AddToQueueCommand.Execute(track))
             };
 
-            if (_viewModel.IsSignedIn)
+            if (_viewModel.Account.IsSignedIn)
             {
                 items.Add(Action(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", enabled: true,
                     () => track.ToggleLikeCommand.Execute(null)));
@@ -218,7 +213,7 @@ namespace Musify.Native.Shared.Components
                     Header = Header(playlist.Name, "Musify.Brush.Text.Primary"),
                     Classes = { "musify-album-playlist-item" }
                 };
-                Avalonia.Automation.AutomationProperties.SetName(item, playlist.Name);
+                AutomationProperties.SetName(item, playlist.Name);
                 item.Click += (_, _) => _viewModel.Background.Run(
                     token => _viewModel.Library.AddTrackToPlaylistAsync(
                         playlist.Id,
@@ -266,7 +261,7 @@ namespace Musify.Native.Shared.Components
                 }));
 
             if (playlist != null
-                && _viewModel.IsSignedIn
+                && _viewModel.Account.IsSignedIn
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
             {
                 items.Add(Action(
@@ -283,11 +278,9 @@ namespace Musify.Native.Shared.Components
 
         async Task ConfirmPlaylistDeletionAsync(Playlist playlist, CancellationToken cancellationToken)
         {
-            SessionLease? lease = null;
+            using var lease = _viewModel.Library.CaptureWriteLease(cancellationToken: cancellationToken);
             try
             {
-                lease = _viewModel.Library.CaptureWriteLease(token: cancellationToken);
-
                 if (!await _dialogService.ConfirmAsync(
                     string.Format(CultureInfo.CurrentCulture, _deletePlaylistConfirmation, playlist.Name),
                     lease.Token))
@@ -296,12 +289,9 @@ namespace Musify.Native.Shared.Components
                 lease.ThrowIfStale();
                 await _viewModel.Library.DeletePlaylistAsync(playlist.Id, lease);
             }
-            catch (OperationCanceledException) when (lease?.Token.IsCancellationRequested == true)
+            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-            }
-            finally
-            {
-                lease?.Dispose();
+                // The account changed or the app is closing, so the confirmation no longer applies.
             }
         }
 
@@ -333,11 +323,17 @@ namespace Musify.Native.Shared.Components
             {
                 Text = text,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                VerticalAlignment = VerticalAlignment.Center
             };
             header.Bind(TextBlock.ForegroundProperty, _host.GetResourceObservable(foregroundResource));
-            Avalonia.Automation.AutomationProperties.SetName(header, text);
+            AutomationProperties.SetName(header, text);
             return header;
         }
+
+        abstract record MenuTarget(Control Anchor);
+
+        sealed record TrackMenuTarget(Control Anchor, TrackViewModel Track) : MenuTarget(Anchor);
+
+        sealed record CollectionMenuTarget(Control Anchor, CollectionViewModel Collection) : MenuTarget(Anchor);
     }
 }

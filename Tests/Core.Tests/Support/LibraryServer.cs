@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.Albums;
-using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Playback;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;

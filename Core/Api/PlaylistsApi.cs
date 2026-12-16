@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Models.Playlists;
@@ -28,12 +27,15 @@ namespace Musify.Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Playlist>>(
-                $"playlists/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(("onlyPublic", onlyPublic ? "true" : null), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
-                authenticated: false,
+                $"playlists/users/{Uri.EscapeDataString(userId)}?{MusifyApiHttp.BuildQuery(
+                    new QueryParameter("onlyPublic", onlyPublic ? "true" : null),
+                    new QueryParameter("pageNumber", pageNumber),
+                    new QueryParameter("pageSize", pageSize))}",
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<Playlist> GetPlaylistAsync(Guid playlistId, CancellationToken cancellationToken) =>
-            _http.GetAsync<Playlist>($"playlists/{playlistId:D}", authenticated: false, cancellationToken);
+            _http.GetAsync<Playlist>($"playlists/{playlistId:D}", AuthRequirement.Optional, cancellationToken);
 
         public Task<Page<Track>> GetPlaylistTracksAsync(
             Guid playlistId,
@@ -41,27 +43,41 @@ namespace Musify.Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<Track>>(
-                $"playlists/{playlistId:D}/tracks?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
-                authenticated: false,
+                $"playlists/{playlistId:D}/tracks?{MusifyApiHttp.BuildQuery(
+                    new QueryParameter("pageNumber", pageNumber),
+                    new QueryParameter("pageSize", pageSize))}",
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<Playlist> CreatePlaylistAsync(PlaylistWriteRequest request, CancellationToken cancellationToken) =>
-            _http.PostAsync<Playlist>("playlists", request, authenticated: true, cancellationToken);
+            _http.PostAsync<Playlist, PlaylistWriteRequest>(
+                "playlists",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task<Playlist> ChangePlaylistAsync(
             Guid playlistId,
             ChangePlaylistRequest request,
             CancellationToken cancellationToken) =>
-            _http.PutAsync<Playlist>($"playlists/{playlistId:D}", request, authenticated: true, cancellationToken);
+            _http.PutAsync<Playlist, ChangePlaylistRequest>(
+                $"playlists/{playlistId:D}",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task<Playlist> ChangePlaylistImageAsync(
             Guid playlistId,
             ChangePlaylistImageRequest request,
             CancellationToken cancellationToken) =>
-            _http.PatchAsync<Playlist>($"playlists/{playlistId:D}/image", request, authenticated: true, cancellationToken);
+            _http.PatchAsync<Playlist, ChangePlaylistImageRequest>(
+                $"playlists/{playlistId:D}/image",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task DeletePlaylistAsync(Guid playlistId, CancellationToken cancellationToken) =>
-            _http.DeleteAsync($"playlists/{playlistId:D}", authenticated: true, cancellationToken);
+            _http.DeleteAsync($"playlists/{playlistId:D}", AuthRequirement.Required, cancellationToken);
 
         public Task AddTrackToPlaylistAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
             TryAddTrackAsync(playlistId, trackId, cancellationToken);
@@ -95,7 +111,10 @@ namespace Musify.Native.Core.Api
         }
 
         public Task RemoveTrackFromPlaylistAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
-            _http.DeleteAsync($"playlists/{playlistId:D}/tracks/{trackId:D}", authenticated: true, cancellationToken);
+            _http.DeleteAsync(
+                $"playlists/{playlistId:D}/tracks/{trackId:D}",
+                AuthRequirement.Required,
+                cancellationToken);
 
         Task<bool> TryAddTrackAsync(Guid playlistId, Guid trackId, CancellationToken cancellationToken) =>
             _http.PostCreatedUnlessConflictAsync(

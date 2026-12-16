@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
@@ -73,17 +75,17 @@ namespace Musify.Native.Pages.Admin
                     Text = segment.SizeLabel,
                     FontSize = 16,
                     LineHeight = 20,
-                    FontWeight = Avalonia.Media.FontWeight.SemiBold
+                    FontWeight = FontWeight.SemiBold
                 });
                 Grid.SetColumn(legend, index);
                 CompactLegend.Children.Add(legend);
 
                 var card = new Border { Classes = { "admin-metric" } };
-                ViewPortClasses.SetIsTracked(card, true);
+                ViewportClasses.SetIsTracked(card, true);
                 var content = new StackPanel();
                 content.Children.Add(CreateName(segment, segment.Label, fontSize: 16));
                 var size = new TextBlock { Text = segment.SizeLabel, Classes = { "admin-metric-value" } };
-                ViewPortClasses.SetIsTracked(size, true);
+                ViewportClasses.SetIsTracked(size, true);
                 content.Children.Add(size);
                 card.Child = content;
                 Grid.SetColumn(card, index);
@@ -96,7 +98,7 @@ namespace Musify.Native.Pages.Admin
 
         static StackPanel CreateName(AdminStorageSegment segment, string label, double fontSize)
         {
-            var name = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+            var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var dot = new Ellipse { Classes = { "admin-storage-dot" } };
             SetCategoryClasses(dot, segment);
             name.Children.Add(dot);

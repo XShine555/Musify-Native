@@ -3,19 +3,32 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Auth;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Authentication;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Admin;
+using Musify.Native.Core.Pages.Albums;
+using Musify.Native.Core.Pages.Favorites;
+using Musify.Native.Core.Pages.Home;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Music;
+using Musify.Native.Core.Pages.Notifications;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Queue;
+using Musify.Native.Core.Pages.Search;
+using Musify.Native.Core.Pages.Shell;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
-using Musify.Native.Core.Services.Authentication;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Services.Session;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.PlayBack;
+using Musify.Native.Playback;
 using Musify.Native.Services;
 using Musify.Native.Shell.Services;
 
@@ -31,20 +44,31 @@ namespace Musify.Native.App
 
         int _disposeStarted;
 
-        AppComposition(ServiceProvider services, MusifyViewModel viewModel, INavigationService navigationService,
-            IUiDispatcher uiDispatcher, IShellServicesFactory shellServicesFactory, ArtworkLoader artworkLoader,
+        AppComposition(
+            ServiceProvider services,
+            MusifyViewModel viewModel,
+            IPageViewModels pageViewModels,
+            INavigationService navigationService,
+            IUiDispatcher uiDispatcher,
+            IShellServicesFactory shellServicesFactory,
+            ILayoutPreferences layoutPreferences,
+            ArtworkLoader artworkLoader,
             ILogger<AppComposition> logger)
         {
             _services = services;
             ViewModel = viewModel;
+            PageViewModels = pageViewModels;
             NavigationService = navigationService;
             UiDispatcher = uiDispatcher;
             ShellServicesFactory = shellServicesFactory;
+            LayoutPreferences = layoutPreferences;
             ArtworkLoader = artworkLoader;
             _logger = logger;
         }
 
         public MusifyViewModel ViewModel { get; }
+
+        public IPageViewModels PageViewModels { get; }
 
         public INavigationService NavigationService { get; }
 
@@ -54,12 +78,15 @@ namespace Musify.Native.App
 
         public ArtworkLoader ArtworkLoader { get; }
 
-        // Absent in test compositions, which must not read or write the user's files.
-        public ILayoutPreferences? LayoutPreferences => _services.GetService<ILayoutPreferences>();
+        public ILogger Logger => _logger;
 
-        public static StartUpResult TryCreate(IConfiguration configuration, IAuthenticationRedirectFlow redirectFlow)
+        public ILayoutPreferences LayoutPreferences { get; }
+
+        public static StartupResult TryCreate(IConfiguration configuration, IAuthenticationRedirectFlow redirectFlow)
         {
-            var services = CreateServices();
+            var services = new ServiceCollection();
+            AddAppLogging(services);
+            AddShellServices(services);
             var isSignInConfigured = HasSignInSettings(configuration);
             AddConnectedServices(services, configuration, redirectFlow, isSignInConfigured);
 
@@ -68,7 +95,7 @@ namespace Musify.Native.App
             if (failure != null)
             {
                 container.Dispose();
-                return new StartUpResult.Misconfigured(failure);
+                return new StartupResult.Misconfigured(failure);
             }
 
             var composition = Compose(container);
@@ -76,28 +103,35 @@ namespace Musify.Native.App
                 "Musify API configured at {ApiAuthority}.",
                 container.GetRequiredService<MusifyApiOptions>().BaseAddress.GetLeftPart(UriPartial.Authority));
 
-            return new StartUpResult.Started(composition, container.GetRequiredService<AppearanceOptions>().Theme);
+            return new StartupResult.Started(composition, container.GetRequiredService<AppearanceOptions>().Theme);
         }
 
-        public static AppComposition CreateForTesting(IMusifyApi api, IMediaPlayback playback,
-            IAuthenticationSession authentication, IRemoteQueue remoteQueue, HttpClient ownedHttpClient,
-            INavigationService navigationService, IUiDispatcher uiDispatcher)
+        // Builds the composition from services that already hold everything the view models need. TryCreate registers
+        // the production services; a caller that replaces the platform services, such as the visual tests, registers
+        // AddShellServices, its own platform services and AddViewModelServices.
+        public static AppComposition Create(IServiceCollection services) => Compose(BuildContainer(services));
+
+        public static void AddShellServices(IServiceCollection services)
         {
-            var services = new ServiceCollection();
-            services.AddLogging();
             services.AddSingleton(TimeProvider.System);
-            services.AddSingleton(navigationService);
-            services.AddSingleton(uiDispatcher);
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
             services.AddSingleton<IShellServicesFactory, AvaloniaShellServicesFactory>();
             services.AddSingleton<BackgroundWork>();
-            services.AddSingleton(container => ownedHttpClient);
-            services.AddSingleton(api);
-            services.AddSingleton(playback);
-            services.AddSingleton(authentication);
-            services.AddSingleton(remoteQueue);
-            AddViewModelServices(services);
+        }
 
-            return Compose(BuildContainer(services));
+        public static void AddViewModelServices(IServiceCollection services)
+        {
+            services.AddSingleton<SessionState>();
+            services.AddSingleton<LibraryStore>();
+            services.AddSingleton<TrackLibraryService>();
+            services.AddSingleton<PlaylistLibraryService>();
+            services.AddSingleton<AlbumLibraryService>();
+            services.AddSingleton<ArtworkDownloader>();
+            services.AddSingleton<ArtworkLoader>();
+            AddSharedState(services);
+            AddPlaybackServices(services);
+            AddPageViewModels(services);
         }
 
         public ValueTask DisposeAsync()
@@ -109,7 +143,7 @@ namespace Musify.Native.App
         }
 
         static void AddConnectedServices(
-            ServiceCollection services,
+            IServiceCollection services,
             IConfiguration configuration,
             IAuthenticationRedirectFlow redirectFlow,
             bool isSignInConfigured)
@@ -118,6 +152,7 @@ namespace Musify.Native.App
             AddAppearanceOptions(services, configuration);
 
             services.AddSingleton(_ => CreateHttpClient());
+            services.AddSingleton(_ => new StorageHttpClient(CreateHttpClient()));
 
             services.AddSingleton(provider => SecureSessionStoreFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
@@ -132,7 +167,7 @@ namespace Musify.Native.App
                 AddAuthenticationOptions(services, configuration);
 
                 services.AddSingleton<OidcDiscovery>();
-                services.AddSingleton<AuthorizationCallBack>();
+                services.AddSingleton<AuthorizationCallback>();
                 services.AddSingleton<RefreshTokenStore>();
                 services.AddSingleton<TokenEndpointClient>();
                 services.AddSingleton<UserInfoClient>();
@@ -142,9 +177,9 @@ namespace Musify.Native.App
             }
             else
             {
-                services.AddSingleton<UnConfiguredAuthentication>();
+                services.AddSingleton<UnconfiguredAuthentication>();
                 services.AddSingleton<IAuthenticationSession>(provider =>
-                    provider.GetRequiredService<UnConfiguredAuthentication>());
+                    provider.GetRequiredService<UnconfiguredAuthentication>());
             }
 
             services.AddSingleton<IAccessTokenProvider>(provider =>
@@ -157,14 +192,16 @@ namespace Musify.Native.App
             services.AddSingleton<IPlaybackPresence, PlaybackHubPresence>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
-            services.AddSingleton(provider => PlayBackFactory.Create(provider.GetRequiredService<ILoggerFactory>()));
+            services.AddSingleton(provider => PlaybackFactory.Create(
+                provider.GetRequiredService<ILoggerFactory>(),
+                provider.GetRequiredService<TimeProvider>()));
 
             AddViewModelServices(services);
         }
 
         // Options are bound at concrete call sites so the configuration binding generator can emit AOT-safe code.
         // Consumers inject the options class, not IOptions<T>, so each value is also exposed as a singleton.
-        static void AddApiOptions(ServiceCollection services, IConfiguration configuration)
+        static void AddApiOptions(IServiceCollection services, IConfiguration configuration)
         {
             services
                 .AddOptions<MusifyApiOptions>()
@@ -175,7 +212,7 @@ namespace Musify.Native.App
             services.AddSingleton(provider => provider.GetRequiredService<IOptions<MusifyApiOptions>>().Value);
         }
 
-        static void AddAppearanceOptions(ServiceCollection services, IConfiguration configuration)
+        static void AddAppearanceOptions(IServiceCollection services, IConfiguration configuration)
         {
             services
                 .AddOptions<AppearanceOptions>()
@@ -185,7 +222,7 @@ namespace Musify.Native.App
             services.AddSingleton(provider => provider.GetRequiredService<IOptions<AppearanceOptions>>().Value);
         }
 
-        static void AddAuthenticationOptions(ServiceCollection services, IConfiguration configuration)
+        static void AddAuthenticationOptions(IServiceCollection services, IConfiguration configuration)
         {
             services
                 .AddOptions<NativeAuthOptions>()
@@ -198,7 +235,7 @@ namespace Musify.Native.App
 
         static HttpClient CreateHttpClient()
         {
-            // One long-lived client for the whole app. Recycling pooled connections keeps it aware of DNS changes.
+            // Each consumer keeps one long-lived client. Recycling pooled connections keeps it aware of DNS changes.
             var handler = new SocketsHttpHandler
             {
                 PooledConnectionLifetime = _httpConnectionLifetime
@@ -207,37 +244,63 @@ namespace Musify.Native.App
             return new HttpClient(handler);
         }
 
-        static void AddViewModelServices(ServiceCollection services)
+        static void AddSharedState(IServiceCollection services)
         {
-            services.AddSingleton<SessionState>();
-            services.AddSingleton<LibraryStore>();
-            services.AddSingleton<TrackLibraryService>();
-            services.AddSingleton<PlaylistLibraryService>();
-            services.AddSingleton<AlbumLibraryService>();
-            services.AddSingleton<MusifyViewModel>();
-            services.AddSingleton<ArtworkDownloader>();
-            services.AddSingleton<ArtworkLoader>();
+            services.AddSingleton<TrackRowRegistry>();
+            services.AddSingleton<ArtistNameDirectory>();
+            services.AddSingleton<IArtistNames>(provider => provider.GetRequiredService<ArtistNameDirectory>());
+            services.AddSingleton<ShellViewModel>();
+            services.AddSingleton<IErrorReporter>(provider => provider.GetRequiredService<ShellViewModel>());
+            services.AddSingleton<ILoadingScope>(provider => provider.GetRequiredService<ShellViewModel>());
+            services.AddSingleton<TrackLikes>();
+            services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
         }
 
-        static ServiceCollection CreateServices()
+        static void AddPlaybackServices(IServiceCollection services)
         {
-            var services = new ServiceCollection();
+            services.AddSingleton<IRandomSource, SystemRandomSource>();
+            services.AddSingleton<PlaybackSources>();
+            services.AddSingleton<IPlaybackSourceProvider>(provider => provider.GetRequiredService<PlaybackSources>());
+            services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
+            services.AddSingleton<PlaybackCoordinator>();
+            services.AddSingleton<ILibraryPlayback>(provider => provider.GetRequiredService<PlaybackCoordinator>());
+            services.AddSingleton<PlayerViewModel>();
+            services.AddSingleton<QueueViewModel>();
+        }
+
+        static void AddPageViewModels(IServiceCollection services)
+        {
+            services.AddSingleton<LibraryViewModel>();
+            services.AddSingleton<ITrackViewModelFactory>(provider => provider.GetRequiredService<LibraryViewModel>());
+            services.AddSingleton<ICollectionViewModelFactory>(
+                provider => provider.GetRequiredService<LibraryViewModel>());
+            services.AddSingleton<SearchViewModel>();
+            services.AddSingleton<IFollowStateSink>(provider => provider.GetRequiredService<SearchViewModel>());
+            services.AddSingleton<SearchResultsViewModel>();
+            services.AddSingleton<HomeViewModel>();
+            services.AddSingleton<ViewedProfileViewModel>();
+            services.AddSingleton<NotificationsViewModel>();
+            services.AddSingleton<FavoritesViewModel>();
+            services.AddSingleton<MusicLibraryViewModel>();
+            services.AddSingleton<AlbumsViewModel>();
+            services.AddSingleton<AdminViewModel>();
+            services.AddSingleton<SessionCoordinator>();
+            services.AddSingleton<AccountViewModel>();
+            services.AddSingleton<MusifyViewModel>();
+            services.AddSingleton<ShellLayoutViewModel>();
+            services.AddSingleton<PageViewModelFactory>();
+            services.AddSingleton<IPageViewModels>(provider => provider.GetRequiredService<PageViewModelFactory>());
+        }
+
+        static void AddAppLogging(IServiceCollection services) =>
             services.AddLogging(builder =>
             {
                 builder.AddDebug();
 #if DEBUG
-                builder.AddFilter("Musify.Native.Core.PlayBack.PlaybackCoordinator", LogLevel.Debug);
+                builder.AddFilter(typeof(TracingMediaPlayback).FullName, LogLevel.Debug);
                 builder.AddConsole();
 #endif
             });
-            services.AddSingleton(TimeProvider.System);
-            services.AddSingleton<INavigationService, NavigationService>();
-            services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
-            services.AddSingleton<IShellServicesFactory, AvaloniaShellServicesFactory>();
-            services.AddSingleton<BackgroundWork>();
-
-            return services;
-        }
 
         // Sign-in is optional: it is on when the Auth section holds at least one value. A partial section is then
         // reported by its validator instead of being silently ignored.
@@ -246,7 +309,7 @@ namespace Musify.Native.App
             .GetChildren()
             .Any(setting => !string.IsNullOrWhiteSpace(setting.Value));
 
-        static ServiceProvider BuildContainer(ServiceCollection services) =>
+        static ServiceProvider BuildContainer(IServiceCollection services) =>
             services.BuildServiceProvider(new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
@@ -274,7 +337,7 @@ namespace Musify.Native.App
                 container.GetRequiredService<ILogger<AppComposition>>()
                     .LogWarning(exception, "A configuration value could not be read.");
 
-                return "A configuration value has an invalid format.";
+                return UiText.InvalidConfigurationValue;
             }
         }
 
@@ -286,20 +349,17 @@ namespace Musify.Native.App
             try
             {
                 // The container only disposes singletons it has created, and it creates them on first use. Resolving
-                // the shared client here guarantees it is disposed even when no service uses it, as with the test client.
+                // the shared client here guarantees it is disposed even when no service uses it.
                 container.GetRequiredService<HttpClient>();
 
-                var navigationService = container.GetRequiredService<INavigationService>();
-                var uiDispatcher = container.GetRequiredService<IUiDispatcher>();
-                var shellServicesFactory = container.GetRequiredService<IShellServicesFactory>();
-
-                var viewModel = container.GetRequiredService<MusifyViewModel>();
                 var composition = new AppComposition(
                     container,
-                    viewModel,
-                    navigationService,
-                    uiDispatcher,
-                    shellServicesFactory,
+                    container.GetRequiredService<MusifyViewModel>(),
+                    container.GetRequiredService<IPageViewModels>(),
+                    container.GetRequiredService<INavigationService>(),
+                    container.GetRequiredService<IUiDispatcher>(),
+                    container.GetRequiredService<IShellServicesFactory>(),
+                    container.GetRequiredService<ILayoutPreferences>(),
                     container.GetRequiredService<ArtworkLoader>(),
                     logger);
                 isOwnedByComposition = true;

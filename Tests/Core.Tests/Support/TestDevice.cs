@@ -1,4 +1,4 @@
-using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Playback;
 
 namespace Musify.Native.Core.Tests.Support
 {

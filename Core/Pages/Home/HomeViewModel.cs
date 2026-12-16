@@ -1,41 +1,61 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Mixes;
+using Musify.Native.Core.Models.Playback.Starts;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Playback;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Home
 {
     public sealed class HomeViewModel : ObservableObject
     {
+        const int HomePlaylistCount = 3;
+
         readonly IMusifyApi _api;
 
-        readonly Func<Track, TrackViewModel> _createTrack;
+        readonly ITrackViewModelFactory _trackFactory;
 
-        readonly ICollectionActions _collectionActions;
+        readonly LibraryViewModel _library;
 
         readonly SessionState _session;
+
+        readonly ILoadingScope _loading;
 
         bool _hasListeningStats;
 
         int _requestId;
 
-        public HomeViewModel(IMusifyApi api, Func<Track, TrackViewModel> createTrack,
-            ICollectionActions collectionActions,
+        public HomeViewModel(
+            IMusifyApi api,
+            ITrackViewModelFactory trackFactory,
+            LibraryViewModel library,
             SessionState session,
-            ICommand signInCommand)
+            ILoadingScope loading,
+            PlaybackSources sources)
         {
             _api = api;
-            _createTrack = createTrack;
-            _collectionActions = collectionActions;
+            _trackFactory = trackFactory;
+            _library = library;
             _session = session;
-            SignInCommand = signInCommand;
+            _loading = loading;
+            sources.Register(RecentTracks);
+
+            SignInCommand = new RelayCommand(
+                () => SignInRequested?.Invoke(),
+                () => !_loading.IsLoading && _session.IsConfigured);
+            loading.LoadingChanged += SignInCommand.NotifyCanExecuteChanged;
+            library.PlaylistsChanged += ShowLibraryPlaylists;
+            ShowLibraryPlaylists();
 
             RecentTracks.CollectionChanged += (_, _) =>
             {
@@ -50,6 +70,8 @@ namespace Musify.Native.Core.Pages.Home
             };
             ContentLoad.PropertyChanged += (_, _) => NotifyPresentation();
         }
+
+        public event Action? SignInRequested;
 
         public PendingLoad ContentLoad { get; } = new PendingLoad();
 
@@ -85,15 +107,12 @@ namespace Musify.Native.Core.Pages.Home
 
         public bool HasMixes => Mixes.Count > 0;
 
-        public string EmptyStateTitle => IsAnonymousHome
-            ? "No podemos guardar tus gustos"
-            : "You haven't explored anything yet.";
+        public string EmptyStateTitle => IsAnonymousHome ? UiText.HomeSignedOutEmptyTitle : UiText.HomeEmptyTitle;
 
-        public string EmptyStateDescription => IsAnonymousHome
-            ? "No tienes una cuenta. Inicia sesión para guardar tus gustos y recibir recomendaciones personalizadas."
-            : "Discover new music and find something you'll love.";
+        public string EmptyStateDescription =>
+            IsAnonymousHome ? UiText.HomeSignedOutEmptyDescription : UiText.HomeEmptyDescription;
 
-        public string? EmptyStateActionLabel => IsAnonymousHome ? "Iniciar sesión" : null;
+        public string? EmptyStateActionLabel => IsAnonymousHome ? UiText.SignIn : null;
 
         public ICommand? EmptyStateActionCommand => IsAnonymousHome ? SignInCommand : null;
 
@@ -105,22 +124,20 @@ namespace Musify.Native.Core.Pages.Home
             ? ListeningTracksThisWeek.ToString(CultureInfo.CurrentCulture)
             : "0";
 
-        public string HomeListeningTimeText => HasHomeContent && HasListeningStats
-            ? $"{ListeningSecondsThisWeek / 3600}h {ListeningSecondsThisWeek % 3600 / 60}m" : "0h 0m";
+        public string HomeListeningTimeText =>
+            DurationFormatter.HoursAndMinutes(HasHomeContent && HasListeningStats ? ListeningSecondsThisWeek : 0);
 
-        public string HomeStreakText => $"{(HasHomeContent && HasListeningStats ? ListeningStreakDays : 0)} days";
+        public string HomeStreakText =>
+            UiTextFormatter.Format(UiText.StreakDaysFormat, HasHomeContent && HasListeningStats ? ListeningStreakDays : 0);
 
-        public string ListeningTimeThisWeekText =>
-            TimeSpan.FromSeconds(Math.Max(0, ListeningSecondsThisWeek)).ToString(@"h\:mm", CultureInfo.CurrentCulture);
-
-        public ICommand SignInCommand { get; }
+        public RelayCommand SignInCommand { get; }
 
         public HomeLoadRequest BeginLoad(SessionLease lease)
         {
             var userId = lease.UserId;
 
             if (userId == null)
-                throw new InvalidOperationException("A signed-in account is required to load personalized Home data.");
+                throw new SignInRequiredException();
             lease.ThrowIfStale();
 
             return new HomeLoadRequest(Interlocked.Increment(ref _requestId), userId, lease.Generation);
@@ -137,7 +154,7 @@ namespace Musify.Native.Core.Pages.Home
             OnPropertyChanged(nameof(EmptyStateActionCommand));
         }
 
-        public void SetHomePlaylists(IEnumerable<CollectionViewModel> playlists) => HomePlaylists.ReplaceAll(playlists);
+        void ShowLibraryPlaylists() => HomePlaylists.ReplaceAll(_library.Playlists.Take(HomePlaylistCount));
 
         public void ClearForAnonymousInitialization()
         {
@@ -160,7 +177,6 @@ namespace Musify.Native.Core.Pages.Home
             OnPropertyChanged(nameof(ListeningTracksThisWeek));
             OnPropertyChanged(nameof(ListeningSecondsThisWeek));
             OnPropertyChanged(nameof(ListeningStreakDays));
-            OnPropertyChanged(nameof(ListeningTimeThisWeekText));
             SetListeningStatsAvailable(isAvailable: false);
         }
 
@@ -188,7 +204,7 @@ namespace Musify.Native.Core.Pages.Home
                     mix.Title,
                     mix.Subtitle,
                     mix.ItemCount,
-                    _collectionActions,
+                    _library,
                     mix: mix,
                     playlist: null,
                     album: null,
@@ -216,7 +232,7 @@ namespace Musify.Native.Core.Pages.Home
             if (historyResult.Error != null)
                 errors.Add(historyResult.Error);
             else if (historyResult.Value != null && IsLatestRequest(request, lease))
-                RecentTracks.ReplaceAll(historyResult.Value.Take(10).Select(_createTrack));
+                RecentTracks.ReplaceAll(historyResult.Value.Take(10).Select(_trackFactory.CreateTrack));
 
             var statsResult = await TryLoadAsync(
                 () => _api.Listening.GetListeningStatsAsync(request.UserId, lease.Token),
@@ -240,7 +256,6 @@ namespace Musify.Native.Core.Pages.Home
                 OnPropertyChanged(nameof(ListeningTracksThisWeek));
                 OnPropertyChanged(nameof(ListeningSecondsThisWeek));
                 OnPropertyChanged(nameof(ListeningStreakDays));
-                OnPropertyChanged(nameof(ListeningTimeThisWeekText));
                 NotifyPresentation();
             }
 

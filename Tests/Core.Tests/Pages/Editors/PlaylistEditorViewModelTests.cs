@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Editors;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 

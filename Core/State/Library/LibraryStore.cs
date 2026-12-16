@@ -1,9 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
@@ -128,7 +129,7 @@ namespace Musify.Native.Core.State.Library
         internal async Task LoadAllOwnedTracksAsync(SessionLease lease)
         {
             EnsureLease(lease);
-            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to load tracks for the album.");
+            var userId = lease.UserId ?? throw new SignInRequiredException();
             var request = BeginRefresh(_refreshVersions.BeginOwnedTracks);
             var tracks = await _pageLoader.FetchAllPagesAsync(
                 lease,
@@ -177,7 +178,7 @@ namespace Musify.Native.Core.State.Library
             ArgumentNullException.ThrowIfNull(track);
             EnsureLease(lease);
             if (string.IsNullOrWhiteSpace(lease.UserId))
-                throw new InvalidOperationException("Sign in to use this feature.");
+                throw new SignInRequiredException();
 
             var isLiked = await _api.Listening.ToggleLikeAsync(track.Id, lease.Token);
             lease.ThrowIfStale();

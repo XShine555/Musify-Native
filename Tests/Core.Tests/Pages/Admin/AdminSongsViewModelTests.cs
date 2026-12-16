@@ -8,7 +8,7 @@ using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
@@ -128,7 +128,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task AnAdministratorSeesTheSongsOfEveryAccount()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
 
             songs.Activate();
@@ -144,7 +144,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task TheFirstPageOfTheListIsPendingUntilItArrives()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _server.PathGates["/api/admin/tracks"] = response.Task;
@@ -168,7 +168,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task AListenerNeverRequestsAdministrationSongs()
         {
-            using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("101", "Listener")));
+            using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("101", "Listener")), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
 
             songs.Activate();
@@ -181,7 +181,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task SearchWaitsForTypingToSettle()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -197,7 +197,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task ChoosingSeveralOwnersFiltersTheSongsByEachAccount()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs.Owner, () => songs.Owner.Options.Any(option => option.Value == "103"));
@@ -220,7 +220,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task ChoosingAChosenOwnerAgainRemovesItFromTheFilter()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs.Owner, () => songs.Owner.Options.Any(option => option.Value == "103"));
@@ -240,7 +240,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         {
             _server.AvailableGenres.Add(new AvailableGenre("Latin", []));
             _server.AvailableGenres.Add(new AvailableGenre("Indie", []));
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs.Genre, () => songs.Genre.Options.Any(option => option.Value == "Indie"));
@@ -260,7 +260,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task OnlyPublishedSongsPlay()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -274,7 +274,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task EditingASongStartsFromItsCurrentValues()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -290,7 +290,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task SavingASongSendsItsTitleGenresAndReasonAndShowsTheChangedRow()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -311,7 +311,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task RemovedCoAuthorsAreTakenOffWithTheReasonBeforeTheSongIsSaved()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -336,7 +336,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task ARemovedCoAuthorCanBeRestoredAndOthersCannotBeInvitedByANonOwner()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -360,7 +360,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         public async Task TheSongOwnerInvitesANewCoAuthorWhenSaving()
         {
             var owner = new AuthenticatedUser("102", "Marina") { IsAdministrator = true };
-            using var session = new SessionState(new TestAuthentication(owner));
+            using var session = new SessionState(new TestAuthentication(owner), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -385,7 +385,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task ASongNeedsAtLeastOneGenre()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -401,7 +401,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task ASongCannotBeSavedWithoutAReason()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -419,7 +419,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         public async Task DeletingASongRecordsTheReasonAndRemovesItsRow()
         {
             _deletionStatuses.Enqueue(HttpStatusCode.NoContent);
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -442,7 +442,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         {
             _deletionStatuses.Enqueue(HttpStatusCode.InternalServerError);
             _deletionStatuses.Enqueue(HttpStatusCode.NoContent);
-            using var session = new SessionState(new TestAuthentication(Administrator()));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var songs = CreateSongs(session);
             songs.Activate();
             await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
@@ -465,10 +465,11 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         {
             var api = new MusifyApiClient(
                 _http,
+                TestApi.StorageClient,
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TestAuthentication(Administrator()),
-                NullLogger<MusifyApiClient>.Instance);
-            return new AdminSongsViewModel(api, session, _background, _time, _actions);
+                NullLoggerFactory.Instance);
+            return new AdminSongsViewModel(api, session, _background, _time, new RecordingErrorReporter(), _actions);
         }
 
         static string[] OwnerIds(Uri request) =>

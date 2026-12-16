@@ -2,6 +2,7 @@ namespace Musify.Native.Core.Services.Navigation
 {
     public enum NativeRoute
     {
+        Unknown = 0,
         Home,
         Search,
         Albums,

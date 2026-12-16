@@ -20,7 +20,9 @@
 
     <Style Selector="Button.bottom-navigation-item:pointerover /template/ ContentPresenter, Button.bottom-navigation-item:pressed /template/ ContentPresenter,
                      Button.profile-button:pointerover /template/ ContentPresenter, Button.profile-button:pressed /template/ ContentPresenter,
-                     Button.music-track:pressed /template/ ContentPresenter, Button.mobile-album-action:pointerover /template/ ContentPresenter, Button.mobile-album-action:pressed /template/ ContentPresenter,
+                     Button.music-track:pressed /template/ ContentPresenter,
+                     Button.mobile-album-action:pointerover /template/ ContentPresenter,
+                     Button.mobile-album-action:pressed /template/ ContentPresenter,
                      Button.search-category:pointerover /template/ ContentPresenter, Button.search-category:pressed /template/ ContentPresenter,
                      Button.upload-cover:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
@@ -39,7 +41,9 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
-    <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.music-track, Button.search-category, Button.upload-cover, Button.genre-pill, Button.sidebar-item, Button.table-action">
+    <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.music-track,
+                     Button.search-category, Button.upload-cover, Button.genre-pill, Button.sidebar-item,
+                     Button.table-action">
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>
 
@@ -48,7 +52,8 @@
                     Button.icon-button:pointerover /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter,
                     Button.text-action:pointerover /template/ ContentPresenter, Button.text-action:pressed /template/ ContentPresenter,
                     Button.player-icon-button:pointerover /template/ ContentPresenter, Button.player-icon-button:pressed /template/ ContentPresenter,
-                    ToggleButton.player-icon-button:pointerover /template/ ContentPresenter, ToggleButton.player-icon-button:pressed /template/ ContentPresenter,
+                    ToggleButton.player-icon-button:pointerover /template/ ContentPresenter,
+                    ToggleButton.player-icon-button:pressed /template/ ContentPresenter,
                     Button.mobile-header-action:pointerover /template/ ContentPresenter, Button.mobile-header-action:pressed /template/ ContentPresenter,
                     Button.album-cover-picker:pointerover /template/ ContentPresenter, Button.album-cover-picker:pressed /template/ ContentPresenter,
                     Button.album-song-action:pointerover /template/ ContentPresenter, Button.album-song-action:pressed /template/ ContentPresenter,
@@ -58,7 +63,8 @@
         <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
         <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
-    <Style Selector="ToggleButton.player-icon-button:pointerover /template/ ContentPresenter, ToggleButton.player-icon-button:pressed /template/ ContentPresenter">
+    <Style Selector="ToggleButton.player-icon-button:pointerover /template/ ContentPresenter,
+                     ToggleButton.player-icon-button:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding $parent[ToggleButton].Background}" />
         <Setter Property="BorderBrush" Value="{Binding $parent[ToggleButton].BorderBrush}" />
         <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />

@@ -1,4 +1,4 @@
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Tests.Support
 {

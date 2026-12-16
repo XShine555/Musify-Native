@@ -6,7 +6,7 @@
     <StackPanel x:Name="EmptyLayout" Classes="empty-state" Spacing="{Binding #EmptyStateRoot.Gap}">
         <Border x:Name="IconBadge" Classes="empty-state-icon-badge" Width="56" Height="56"
                 CornerRadius="28" HorizontalAlignment="Center">
-            <components:MusifyIcon Kind="{Binding #EmptyStateRoot.IconKind}" Size="24"
+            <components:MusifyIcon Kind="{Binding #EmptyStateRoot.IconKind}" Size="{StaticResource Musify.Size.Icon.Default}"
                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>

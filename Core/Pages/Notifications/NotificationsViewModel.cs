@@ -2,13 +2,19 @@ using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Notifications
 {
-    public sealed partial class NotificationsViewModel(IMusifyApi api, SessionState session) : ObservableObject
+    public sealed partial class NotificationsViewModel(
+        IMusifyApi api,
+        SessionState session,
+        IErrorReporter errors,
+        TimeProvider timeProvider)
+        : ObservableObject
     {
         readonly HashSet<Guid> _resolvedInvitations = [];
 
@@ -59,7 +65,7 @@ namespace Musify.Native.Core.Pages.Notifications
         [RelayCommand(AllowConcurrentExecutions = true)]
         async Task RefreshCountAsync(CancellationToken cancellationToken)
         {
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.UserId == null)
                 return;
 
@@ -76,7 +82,10 @@ namespace Musify.Native.Core.Pages.Notifications
             catch (Exception exception)
             {
                 if (lease.IsCurrent && !IsBusy)
-                    Error = exception.Message;
+                {
+                    errors.Record(exception, "Load notifications");
+                    Error = UserFacingError.Describe(exception);
+                }
             }
         }
 
@@ -118,7 +127,7 @@ namespace Musify.Native.Core.Pages.Notifications
                 return Task.CompletedTask;
 
             var notification = item.Notification;
-            if (notification.ResourceKind != CoAuthorResource.Track && notification.ResourceKind != CoAuthorResource.PlayList)
+            if (notification.ResourceKind != CoAuthorResource.Track && notification.ResourceKind != CoAuthorResource.Playlist)
                 return Task.CompletedTask;
 
             return RunAsync(async lease =>
@@ -140,7 +149,7 @@ namespace Musify.Native.Core.Pages.Notifications
 
                     lease.ThrowIfStale();
                     _resolvedInvitations.Add(notification.Id);
-                    if (!isGone && accept && notification.ResourceKind == CoAuthorResource.PlayList)
+                    if (!isGone && accept && notification.ResourceKind == CoAuthorResource.Playlist)
                         PlaylistInvitationAccepted?.Invoke();
                 }
 
@@ -156,7 +165,7 @@ namespace Musify.Native.Core.Pages.Notifications
             var number = next ? _page + 1 : 1;
             var result = await api.Notifications.GetNotificationsAsync(number, lease.Token);
             lease.ThrowIfStale();
-            var items = result.Items.Select(item => new NotificationItem(item, _resolvedInvitations.Contains(item.Id))).ToArray();
+            var items = result.Items.Select(item => new NotificationItem(item, _resolvedInvitations.Contains(item.Id), timeProvider)).ToArray();
             Items = next ? [.. Items, .. items] : items;
             _page = number;
             HasMore = result.HasNextPage;
@@ -170,7 +179,7 @@ namespace Musify.Native.Core.Pages.Notifications
             if (IsBusy)
                 return;
 
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.UserId == null)
                 return;
 
@@ -187,7 +196,10 @@ namespace Musify.Native.Core.Pages.Notifications
             catch (Exception exception)
             {
                 if (lease.IsCurrent)
-                    Error = exception.Message;
+                {
+                    errors.Record(exception, "Update notifications");
+                    Error = UserFacingError.Describe(exception);
+                }
             }
             finally
             {

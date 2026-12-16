@@ -9,7 +9,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Components;
 
@@ -32,7 +32,7 @@ namespace Musify.Native.VisualTests.Controls
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 900, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
             Check(TextOptions.GetTextRenderingMode(window) == TextRenderingMode.Antialias,
                 "Application windows use grayscale text antialiasing like WebApp");
 
@@ -42,7 +42,7 @@ namespace Musify.Native.VisualTests.Controls
                 .OfType<TextBlock>()
                 .Single(block => block.IsEffectivelyVisible
                     && EffectiveOpacity(block) > 0
-                    && block.Text == "What do you want to listen to");
+                    && block.Text == UiText.WhatDoYouWantToListen);
             samples.Add(new ColorSample(
                 "TopBar search placeholder",
                 placeholder.Text,
@@ -120,7 +120,7 @@ namespace Musify.Native.VisualTests.Controls
 
             var addGenre = genrePicker.GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Add genre");
+                .Single(button => AutomationProperties.GetName(button) == UiText.AddGenre);
             PageInteractionChecks.Click(genericWindow, addGenre);
             var genreMenu = (MenuFlyout)addGenre.Flyout!;
             var rock = genreMenu.Items.OfType<MenuItem>().Single(item => item.Header as string == "Rock");
@@ -148,7 +148,7 @@ namespace Musify.Native.VisualTests.Controls
 
             var removeRock = genrePicker.GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Remove Rock");
+                .Single(button => AutomationProperties.GetName(button) == UiTextFormatter.Format(UiText.RemoveTagFormat, "Rock"));
             PageInteractionChecks.Click(genericWindow, removeRock);
             Check(genrePicker.SelectedGenres.SequenceEqual(new[] { "Pop" }),
                 "Pointer removal of a selected genre updates the editor state");
@@ -343,7 +343,7 @@ namespace Musify.Native.VisualTests.Controls
         {
             var trigger = filter.FindControl<Button>("Trigger")!;
             var value = filter.FindControl<TextBlock>("TriggerText")!;
-            Check(value.Text == "All genres" && ColorOf(value.Foreground) == "#B8BDC1",
+            Check(value.Text == UiText.AllGenres && ColorOf(value.Foreground) == "#B8BDC1",
                 "The genre filter trigger shows All genres in secondary text");
 
             PageInteractionChecks.Click(window, trigger);
@@ -395,7 +395,7 @@ namespace Musify.Native.VisualTests.Controls
             VisualHarness.Pump(window);
 
             Button FindTrigger() => picker.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Add genre");
+                .Single(button => AutomationProperties.GetName(button) == UiText.AddGenre);
 
             var trigger = FindTrigger();
             trigger.Focus();

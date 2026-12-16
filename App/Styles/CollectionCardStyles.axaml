@@ -1,0 +1,28 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.recent-track">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="{DynamicResource Musify.Size.RecentTrack.Height}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.RecentTrackPadding}" />
+    </Style>
+    <Style Selector="Button.recent-track:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+    <Style Selector="Button.collection-shelf-card">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCard}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.CollectionShelfCardPadding}" />
+    </Style>
+    <Style Selector="Button.collection-shelf-card:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+</Styles>

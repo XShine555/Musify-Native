@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -13,9 +14,10 @@ namespace Musify.Native.Core.Pages.Admin
         SessionState session,
         BackgroundWork background,
         TimeProvider time,
+        IErrorReporter errors,
         IAdminCatalogActions actions,
-        AdminEditorParts parts)
-        : AdminListViewModel<AdminPlaylistRow>(session, background, time, "Load administration playlists"),
+        AdminEditorFactory editors)
+        : AdminListViewModel<AdminPlaylistRow>(session, background, time, errors, "Load administration playlists"),
             IAdminDeletionHost
     {
         AdminPlaylistRow? _deletedRow;
@@ -23,7 +25,7 @@ namespace Musify.Native.Core.Pages.Admin
         [ObservableProperty]
         public partial AdminPlaylistEditorViewModel? Editor { get; private set; }
 
-        public AdminActionState Action { get; } = new AdminActionState(session);
+        public AdminActionState Action { get; } = new AdminActionState(session, errors);
 
         [ObservableProperty]
         public partial AdminDeletionViewModel? Deletion { get; private set; }
@@ -37,8 +39,8 @@ namespace Musify.Native.Core.Pages.Admin
             CloseEditor();
             var editor = new AdminPlaylistEditorViewModel(
                 row,
-                parts.CreateOwnerPicker(AdminUserSelection.One),
-                parts.CreateCollectionSongs(AdminCollectionKind.Playlist, row.Playlist.Id));
+                editors.CreateOwnerPicker(AdminUserSelection.One),
+                editors.CreateCollectionSongs(AdminCollectionKind.Playlist, row.Playlist.Id));
             Editor = editor;
             editor.Open();
         }
@@ -138,6 +140,6 @@ namespace Musify.Native.Core.Pages.Admin
         AdminPlaylistRow CreateRow(AdminPlaylist playlist) =>
             new AdminPlaylistRow(
                 playlist,
-                AdminCovers.Create(size => api.Playlists.GetPlaylistCoverUri(playlist.Id, size), playlist.UpdatedAt));
+                AdminCoverSources.Create(size => api.Playlists.GetPlaylistCoverUri(playlist.Id, size), playlist.UpdatedAt));
     }
 }

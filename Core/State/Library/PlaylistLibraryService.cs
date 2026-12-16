@@ -1,8 +1,10 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
@@ -118,11 +120,11 @@ namespace Musify.Native.Core.State.Library
             if (!Library.IsCurrentSnapshot(snapshot)
                 || snapshot.AccountId != lease.UserId
                 || snapshot.SessionGeneration != lease.Generation)
-                throw new InvalidOperationException("The library changed before the album could be added.");
+                throw new UserMessageException(UiText.LibraryChangedBeforeAlbumAdded);
             if (snapshot.Albums.All(album => album.Id != albumId))
-                throw new InvalidOperationException("The album is no longer in your library.");
+                throw new UserMessageException(UiText.AlbumNoLongerInLibrary);
             if (!snapshot.Playlists.Any(item => item.Playlist.Id == playlistId && item.Playlist.Role != ResourceRole.None))
-                throw new InvalidOperationException("The playlist is no longer in your library.");
+                throw new UserMessageException(UiText.PlaylistNoLongerInLibrary);
 
             var addedCount = await Api.Playlists.AddAlbumToPlaylistAsync(
                 playlistId,

@@ -1,11 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin
@@ -31,8 +32,9 @@ namespace Musify.Native.Core.Pages.Admin
             SessionState session,
             BackgroundWork background,
             TimeProvider time,
+            IErrorReporter errors,
             IAdminCatalogActions actions)
-            : base(session, background, time, "Load administration songs")
+            : base(session, background, time, errors, "Load administration songs")
         {
             _api = api;
             _session = session;
@@ -44,7 +46,7 @@ namespace Musify.Native.Core.Pages.Admin
             Genre = new GenreFilterViewModel();
             Genre.SelectionChanged += (_, _) => ReloadForNewQuery();
             StatusOptions = BuildStatusOptions();
-            Action = new AdminActionState(session);
+            Action = new AdminActionState(session, errors);
         }
 
         public AdminUserPickerViewModel Owner { get; }
@@ -109,7 +111,7 @@ namespace Musify.Native.Core.Pages.Admin
 
         async Task LoadGenreOptionsAsync(AdminSongEditorViewModel editor, CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             try
             {
                 var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
@@ -251,12 +253,12 @@ namespace Musify.Native.Core.Pages.Admin
         AdminSongRow CreateRow(AdminTrack track) =>
             new AdminSongRow(
                 track,
-                AdminCovers.Create(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt));
+                AdminCoverSources.Create(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt));
 
         // The genre menu lists every genre the API accepts, so it can filter songs of any account.
         async Task LoadGenresAsync(CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 

@@ -1,10 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace Musify.Native.Core.Models.Admin
 {
     public enum AdminResourceKind
     {
         Unknown = 0,
         Track,
-        PlayList,
+        [JsonStringEnumMemberName("PlayList")]
+        Playlist,
         Album
     }
 }

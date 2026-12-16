@@ -4,7 +4,7 @@ namespace Musify.Native.Core.Services.Navigation
     {
         readonly Stack<NativeRoute> _history = new Stack<NativeRoute>();
 
-        Func<NativeRoute, bool>? _guard;
+        readonly List<INavigationGuard> _guards = [];
 
         NativeRoute _baseRoute = NativeRoute.Home;
 
@@ -14,16 +14,23 @@ namespace Musify.Native.Core.Services.Navigation
 
         public event Action<NativeRoute>? NavigationRequested;
 
-        public void SetGuard(Func<NativeRoute, bool>? guard) => _guard = guard;
+        public event Action? AccountRequested;
+
+        public void AddGuard(INavigationGuard guard) => _guards.Add(guard);
+
+        public void RemoveGuard(INavigationGuard guard) => _guards.Remove(guard);
 
         public bool Navigate(NativeRoute route, bool recordHistory)
         {
-            if (_guard != null && !_guard(route))
+            if (route == NativeRoute.Unknown)
+                throw new ArgumentOutOfRangeException(nameof(route), route, "A route is required.");
+
+            if (!IsAllowed(route))
                 return false;
 
             if (route == NativeRoute.Account)
             {
-                NavigationRequested?.Invoke(route);
+                AccountRequested?.Invoke();
                 return true;
             }
 
@@ -48,7 +55,7 @@ namespace Musify.Native.Core.Services.Navigation
 
         public bool GoBack()
         {
-            if (!_history.TryPeek(out var previous) || (_guard != null && !_guard(previous)))
+            if (!_history.TryPeek(out var previous) || !IsAllowed(previous))
                 return false;
 
             _history.Pop();
@@ -58,6 +65,8 @@ namespace Musify.Native.Core.Services.Navigation
 
             return true;
         }
+
+        bool IsAllowed(NativeRoute route) => _guards.All(guard => guard.CanNavigate(route));
 
         static bool IsTransient(NativeRoute route) =>
             route == NativeRoute.PlaylistEditor || route == NativeRoute.TrackEditor || route == NativeRoute.AlbumEditor;

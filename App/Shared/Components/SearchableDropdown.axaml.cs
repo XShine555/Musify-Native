@@ -2,10 +2,12 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Shared.Components
@@ -22,7 +24,7 @@ namespace Musify.Native.Shared.Components
             AvaloniaProperty.Register<SearchableDropdown, string>(
                 nameof(SearchText),
                 string.Empty,
-                defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
+                defaultBindingMode: BindingMode.TwoWay);
 
         // Without a placeholder the menu has no search field, as the WebApp status filters.
         public static readonly StyledProperty<string?> SearchPlaceholderProperty =
@@ -125,7 +127,7 @@ namespace Musify.Native.Shared.Components
         }
 
         void UpdateTriggerName() =>
-            AutomationProperties.SetName(Trigger, Label == null ? DisplayText : $"{Label}: {DisplayText}");
+            AutomationProperties.SetName(Trigger, Label == null ? DisplayText : UiTextFormatter.Format(UiText.LabelWithValueFormat, Label, DisplayText));
 
         // The menu takes the trigger width, as the WebApp menu does.
         void OnMenuOpening()

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
@@ -12,12 +13,10 @@ namespace Musify.Native.Pages.Admin
 
         AdminSongEditorViewModel? _editor;
 
-        public AdminSongEditorDialog(IFilePickerService filePickerService, BackgroundWork backgroundTasks)
+        public AdminSongEditorDialog(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
             InitializeComponent();
-            CoverField.FilePickerService = filePickerService;
-            CoverField.BackgroundTasks = backgroundTasks;
-            CoverField.Purpose = ImagePickerPurpose.TrackCover;
+            AdminCoverController.Attach(CoverField, filePicker, background, errors, ImagePickerPurpose.TrackCover);
             DataContextChanged += (_, _) => ObserveSongs(DataContext is AdminSongsViewModel songs ? songs : null);
             DetachedFromVisualTree += (_, _) => ObserveSongs(null);
         }

@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text;
-using Musify.Native.Core.Services.Authentication;
+using Musify.Native.Core.Authentication;
+using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Platforms.Desktop
 {
@@ -45,7 +46,7 @@ namespace Musify.Native.Platforms.Desktop
 
                 context.Response.StatusCode = 200;
                 context.Response.ContentType = "text/plain; charset=utf-8";
-                var body = Encoding.UTF8.GetBytes("Sign-in completed. You can return to Musify.");
+                var body = Encoding.UTF8.GetBytes(UiText.SignInCompleted);
                 await context.Response.OutputStream.WriteAsync(body, cancellationToken);
                 context.Response.Close();
 

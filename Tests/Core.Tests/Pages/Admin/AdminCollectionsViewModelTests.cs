@@ -7,7 +7,7 @@ using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
@@ -106,8 +106,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task SavingAPlaylistSendsEveryFieldWithTheEditedSongs()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             playlists.Activate();
             await WhenAsync(playlists, () => !playlists.IsLoading && playlists.Items.Count == 1);
             playlists.EditCommand.Execute(playlists.Items[0]);
@@ -134,8 +134,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task RemovedPlaylistCoAuthorsAreTakenOffBeforeThePlaylistIsSaved()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             playlists.Activate();
             await WhenAsync(playlists, () => !playlists.IsLoading && playlists.Items.Count == 1);
             playlists.EditCommand.Execute(playlists.Items[0]);
@@ -160,8 +160,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         {
             // Saving sends the whole song list, so a list that never loaded would empty the playlist.
             _failsCollectionTracks = true;
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             playlists.Activate();
             await WhenAsync(playlists, () => !playlists.IsLoading && playlists.Items.Count == 1);
             playlists.EditCommand.Execute(playlists.Items[0]);
@@ -177,8 +177,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task DeletingAPlaylistRecordsTheReasonAndRemovesItsRow()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             playlists.Activate();
             await WhenAsync(playlists, () => !playlists.IsLoading && playlists.Items.Count == 1);
 
@@ -196,8 +196,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task SavingAnAlbumKeepsItsReleaseYearAndSongs()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var albums = new AdminAlbumsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var albums = new AdminAlbumsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             albums.Activate();
             await WhenAsync(albums, () => !albums.IsLoading && albums.Items.Count == 1);
             albums.EditCommand.Execute(albums.Items[0]);
@@ -219,8 +219,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task DeletingAnAlbumRecordsTheReasonAndRemovesItsRow()
         {
-            using var session = new SessionState(new TestAuthentication(Administrator()));
-            var albums = new AdminAlbumsViewModel(Api(), session, _background, _time, new InertActions(), Parts(session));
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var albums = new AdminAlbumsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
             albums.Activate();
             await WhenAsync(albums, () => !albums.IsLoading && albums.Items.Count == 1);
 
@@ -237,11 +237,12 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         MusifyApiClient Api() =>
             new MusifyApiClient(
                 _http,
+                TestApi.StorageClient,
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TestAuthentication(Administrator()),
-                NullLogger<MusifyApiClient>.Instance);
+                NullLoggerFactory.Instance);
 
-        AdminEditorParts Parts(SessionState session) => new AdminEditorParts(Api(), session, _background, _time);
+        AdminEditorFactory Editors(SessionState session) => new AdminEditorFactory(Api(), session, _background, _time);
 
         static string Page(string item) =>
             $$"""{"items":[{{item}}],"pageNumber":1,"pageSize":25,"pageCount":1,"totalItemCount":1,"hasNextPage":false,"hasPreviousPage":false}""";

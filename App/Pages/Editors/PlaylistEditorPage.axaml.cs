@@ -1,8 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services;
 using Musify.Native.Shared;
@@ -11,14 +14,21 @@ namespace Musify.Native.Pages.Editors
 {
     public partial class PlaylistEditorPage : View<LibraryViewModel>
     {
+        readonly IFilePickerService _filePicker;
+
+        readonly BackgroundWork _background;
+
+        readonly IErrorReporter _errors;
+
         Bitmap? _preview;
 
         CancellationTokenSource? _filePickerCancellation;
 
-        public IFilePickerService? FilePickerService { get; set; }
-
-        public PlaylistEditorPage()
+        public PlaylistEditorPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
+            _filePicker = filePicker;
+            _background = background;
+            _errors = errors;
             InitializeComponent();
 
             AttachedToVisualTree += (_, _) =>
@@ -47,17 +57,13 @@ namespace Musify.Native.Pages.Editors
             };
         }
 
-        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
+            _background.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
         }
 
         async Task ChooseCoverAsync()
         {
-            var filePicker = FilePickerService;
-            if (filePicker == null)
-                return;
-
             var viewModel = ViewModel;
             if (viewModel == null)
                 return;
@@ -67,7 +73,7 @@ namespace Musify.Native.Pages.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                var selectedAsset = await filePicker.PickImageAsync(
+                var selectedAsset = await _filePicker.PickImageAsync(
                     ImagePickerPurpose.PlaylistCover,
                     pickerCancellation.Token);
                 if (selectedAsset != null
@@ -90,10 +96,13 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
+                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
-                viewModel.Editor.Playlist.ShowValidation(UiText.UnableToOpenSelectedCoverImagePrefix + exception.Message);
+                _errors.Record(exception, "Open playlist cover image");
+                viewModel.Editor.Playlist.ShowValidation(
+                    UiTextFormatter.Format(UiText.UnableToOpenCoverImageFormat, UserFacingError.Describe(exception)));
             }
             finally
             {

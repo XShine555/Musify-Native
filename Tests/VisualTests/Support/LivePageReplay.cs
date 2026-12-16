@@ -1,17 +1,15 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native;
 using Musify.Native.App;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shell.Services;
 
@@ -37,18 +35,11 @@ namespace Musify.Native.VisualTests.Support
                 var playback = new FixturePlayback();
                 var api = new MusifyApiClient(
                     http,
+                    new StorageHttpClient(new HttpClient()),
                     new MusifyApiOptions { BaseAddress = new Uri("http://localhost:5111/") },
-                    authentication, NullLogger<MusifyApiClient>.Instance);
-                var navigation = new NavigationService();
-                var dispatcher = new AvaloniaUiDispatcher();
-                var composition = AppComposition.CreateForTesting(
-                    api,
-                    playback,
                     authentication,
-                    new LocalOnlyQueue(),
-                    http,
-                    navigation,
-                    dispatcher);
+                    NullLoggerFactory.Instance);
+                var composition = VisualComposition.Create(api, playback, authentication, new LocalOnlyQueue(), http);
                 var model = composition.ViewModel;
                 var view = new MainView(composition);
                 var window = new MainWindow(view) { Width = width, Height = 844 };
@@ -123,7 +114,7 @@ namespace Musify.Native.VisualTests.Support
             {
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                if (!model.IsBusy)
+                if (!model.Shell.IsLoading)
                     return;
                 Thread.Sleep(10);
             } while (Environment.TickCount64 - started < 5000);
@@ -133,8 +124,8 @@ namespace Musify.Native.VisualTests.Support
 
         static void Check(MusifyViewModel model)
         {
-            if (model.HasError)
-                throw new InvalidOperationException("Live payload replay: " + model.ErrorMessage);
+            if (model.Shell.HasError)
+                throw new InvalidOperationException("Live payload replay: " + model.Shell.ErrorMessage);
         }
 
         sealed record LiveResponse(int Status, string Body);

@@ -1,6 +1,7 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -8,8 +9,9 @@ namespace Musify.Native.Core.Pages.Admin
         IMusifyApi api,
         SessionState session,
         BackgroundWork background,
-        TimeProvider time)
-        : AdminListViewModel<AdminActivityItem>(session, background, time, "Load administration activity")
+        TimeProvider time,
+        IErrorReporter errors)
+        : AdminListViewModel<AdminActivityItem>(session, background, time, errors, "Load administration activity")
     {
         protected override async Task<AdminRowPage<AdminActivityItem>> ReadPageAsync(
             int pageNumber,

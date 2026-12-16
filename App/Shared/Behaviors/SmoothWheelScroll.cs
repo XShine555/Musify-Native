@@ -17,16 +17,8 @@ namespace Musify.Native.Shared.Behaviors
 
         const double SettleDistancePixels = 0.5;
 
-        static readonly ConditionalWeakTable<ScrollViewer, ScrollState> States = new();
-
-        sealed class ScrollState
-        {
-            public double TargetOffsetY;
-
-            public bool IsAnimating;
-
-            public TimeSpan LastFrame;
-        }
+        static readonly ConditionalWeakTable<ScrollViewer, ScrollState> _states =
+            new ConditionalWeakTable<ScrollViewer, ScrollState>();
 
         public static void Register()
         {
@@ -49,7 +41,7 @@ namespace Musify.Native.Shared.Behaviors
                 return;
 
             var maxOffsetY = viewer.Extent.Height - viewer.Viewport.Height;
-            var state = States.GetValue(viewer, _ => new ScrollState());
+            var state = _states.GetValue(viewer, _ => new ScrollState());
             var baseOffsetY = state.IsAnimating ? state.TargetOffsetY : viewer.Offset.Y;
             var targetOffsetY = Math.Clamp(baseOffsetY - e.Delta.Y * PixelsPerWheelNotch, 0, maxOffsetY);
             if (Math.Abs(targetOffsetY - viewer.Offset.Y) < SettleDistancePixels && !state.IsAnimating)
@@ -57,7 +49,8 @@ namespace Musify.Native.Shared.Behaviors
 
             e.Handled = true;
             state.TargetOffsetY = targetOffsetY;
-            if (state.IsAnimating || TopLevel.GetTopLevel(viewer) is not { } topLevel)
+            var topLevel = TopLevel.GetTopLevel(viewer);
+            if (state.IsAnimating || topLevel == null)
                 return;
 
             state.IsAnimating = true;
@@ -81,6 +74,15 @@ namespace Musify.Native.Shared.Behaviors
             var progress = 1 - Math.Exp(-Math.Max(elapsedSeconds, 0) / SmoothingTimeSeconds);
             viewer.Offset = new Vector(viewer.Offset.X, viewer.Offset.Y + remaining * progress);
             topLevel.RequestAnimationFrame(next => Step(viewer, state, topLevel, next));
+        }
+
+        sealed class ScrollState
+        {
+            public double TargetOffsetY;
+
+            public bool IsAnimating;
+
+            public TimeSpan LastFrame;
         }
     }
 }

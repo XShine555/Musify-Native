@@ -1,15 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using Musify.Native.Core.State.Session;
+using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    public sealed class ShellViewModel : ObservableObject
+    public sealed class ShellViewModel : ObservableObject, IErrorReporter, ILoadingScope
     {
         readonly SessionState _session;
 
-        readonly Action _errorChanged;
-
-        readonly Action _loadingChanged;
+        readonly ILogger<ShellViewModel> _logger;
 
         int _loadingCount;
 
@@ -17,12 +18,15 @@ namespace Musify.Native.Core.Pages.Shell
 
         bool _isLoading;
 
-        public ShellViewModel(SessionState session, Action errorChanged, Action loadingChanged)
+        public ShellViewModel(SessionState session, ILogger<ShellViewModel> logger)
         {
             _session = session;
-            _errorChanged = errorChanged;
-            _loadingChanged = loadingChanged;
+            _logger = logger;
         }
+
+        public event Action? ErrorChanged;
+
+        public event Action? LoadingChanged;
 
         public string ErrorMessage
         {
@@ -33,7 +37,7 @@ namespace Musify.Native.Core.Pages.Shell
                     return;
 
                 OnPropertyChanged(nameof(HasError));
-                _errorChanged();
+                ErrorChanged?.Invoke();
             }
         }
 
@@ -47,41 +51,47 @@ namespace Musify.Native.Core.Pages.Shell
                 if (!SetProperty(ref _isLoading, value))
                     return;
 
-                OnPropertyChanged(nameof(IsBusy));
-                _loadingChanged();
+                LoadingChanged?.Invoke();
             }
         }
 
-        public bool IsBusy => IsLoading;
+        public void Clear() => ErrorMessage = string.Empty;
 
-        public void ClearError() => ErrorMessage = string.Empty;
+        public void Report(Exception exception)
+        {
+            _logger.LogError(exception, "A failure was reported to the user.");
+            ErrorMessage = UserFacingError.Describe(exception);
+        }
 
-        public void SetError(Exception exception) => ErrorMessage = exception.Message;
+        public void Record(Exception exception, string operation) =>
+            _logger.LogError(exception, "The operation {Operation} failed.", operation);
 
-        public void SetErrorMessage(string message) => ErrorMessage = message;
+        public void ReportMessage(string message) => ErrorMessage = message;
 
-        public async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+        public async Task RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
         {
             var generation = _session.Generation;
-            using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var token = operationCancellation.Token;
 
             var operationDepth = Interlocked.Increment(ref _loadingCount);
             if (operationDepth == 1)
-                ClearError();
+                Clear();
 
             IsLoading = true;
             try
             {
-                await action(token);
+                await operation(cancellationToken);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                // The caller cancelled the operation, so there is no failure to show.
+                _logger.LogDebug("A loading operation was cancelled.");
             }
             catch (Exception exception)
             {
                 if (generation == _session.Generation)
-                    SetError(exception);
+                    Report(exception);
+                else
+                    _logger.LogDebug(exception, "A loading operation failed after the account changed.");
             }
             finally
             {

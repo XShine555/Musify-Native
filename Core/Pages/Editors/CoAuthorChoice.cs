@@ -6,13 +6,13 @@ namespace Musify.Native.Core.Pages.Editors
     public sealed record CoAuthorChoice(string UserId, string Name, CoAuthorStatus Status)
     {
         public string Label => Status == CoAuthorStatus.Pending
-            ? Name + UiText.PendingCoAuthorSuffix
+            ? UiTextFormatter.Format(UiText.PendingCoAuthorFormat, Name)
             : Name;
 
         public bool IsPending => Status == CoAuthorStatus.Pending;
 
         public string StatusText => IsPending ? UiText.Pending : string.Empty;
 
-        public string RemoveLabel => UiText.RemoveCoAuthorPrefix + Label;
+        public string RemoveLabel => UiTextFormatter.Format(UiText.RemoveTagFormat, Label);
     }
 }

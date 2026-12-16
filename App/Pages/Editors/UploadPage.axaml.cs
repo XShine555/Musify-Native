@@ -5,10 +5,11 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Editors;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.ViewModels;
 using Musify.Native.Services;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components;
@@ -17,6 +18,12 @@ namespace Musify.Native.Pages.Editors
 {
     public partial class UploadPage : View<UploadViewModel>
     {
+        readonly IFilePickerService _filePicker;
+
+        readonly BackgroundWork _background;
+
+        readonly IErrorReporter _errors;
+
         Bitmap? _editorPreview;
 
         readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
@@ -41,10 +48,11 @@ namespace Musify.Native.Pages.Editors
 
         public UploadBatchViewModel? Batch => ViewModel?.Batch;
 
-        public IFilePickerService? FilePickerService { get; set; }
-
-        public UploadPage()
+        public UploadPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
+            _filePicker = filePicker;
+            _background = background;
+            _errors = errors;
             InitializeComponent();
             UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
             RemoveConfirmation.ConfirmCommand = new RelayCommand(OnRemoveConfirmed);
@@ -59,7 +67,7 @@ namespace Musify.Native.Pages.Editors
                     viewModel.Editor.Tags = EditorGenres.SelectedGenres;
             };
 
-            AttachedToVisualTree += (_, _) => BackgroundTasks.Run(
+            AttachedToVisualTree += (_, _) => _background.Run(
                 token => PrepareAttachedPageAsync(token),
                 "Prepare upload page");
 
@@ -188,14 +196,13 @@ namespace Musify.Native.Pages.Editors
 
         void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => ChooseAudioAsync(), nameof(OnChooseAudioClicked));
+            _background.Run(_ => ChooseAudioAsync(), nameof(OnChooseAudioClicked));
         }
 
         async Task ChooseAudioAsync()
         {
             var viewModel = ViewModel;
-            var filePicker = FilePickerService;
-            if (viewModel == null || viewModel.Batch.IsBusy || filePicker == null)
+            if (viewModel == null || viewModel.Batch.IsBusy)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -203,7 +210,7 @@ namespace Musify.Native.Pages.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                await foreach (var asset in filePicker.PickAudioFilesAsync(pickerCancellation.Token))
+                await foreach (var asset in _filePicker.PickAudioFilesAsync(pickerCancellation.Token))
                 {
                     if (_detached || pickerCancellation.IsCancellationRequested)
                         break;
@@ -213,10 +220,12 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
+                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
-                ShowError(exception.Message);
+                _errors.Record(exception, "Choose audio files");
+                ShowError(UserFacingError.Describe(exception));
             }
             finally
             {
@@ -229,8 +238,7 @@ namespace Musify.Native.Pages.Editors
 
         async Task ChooseCoverAsync(UploadDraftViewModel draft)
         {
-            var filePicker = FilePickerService;
-            if (!draft.IsEditable || ViewModel?.Batch.IsBusy == true || filePicker == null)
+            if (!draft.IsEditable || ViewModel?.Batch.IsBusy == true)
                 return;
 
             _filePickerCancellation?.Cancel();
@@ -238,7 +246,7 @@ namespace Musify.Native.Pages.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                var asset = await filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
+                var asset = await _filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
                 if (asset == null || _detached || pickerCancellation.IsCancellationRequested)
                     return;
 
@@ -264,11 +272,13 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
+                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
+                _errors.Record(exception, "Open upload cover image");
                 if (ViewModel?.Editor.Draft == draft)
-                    ViewModel.Editor.ShowValidation(exception.Message);
+                    ViewModel.Editor.ShowValidation(UserFacingError.Describe(exception));
             }
             finally
             {
@@ -279,7 +289,7 @@ namespace Musify.Native.Pages.Editors
 
         void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => ChooseEditorCoverAsync(), nameof(OnEditorCoverClicked));
+            _background.Run(_ => ChooseEditorCoverAsync(), nameof(OnEditorCoverClicked));
         }
 
         async Task ChooseEditorCoverAsync()

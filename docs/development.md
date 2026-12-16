@@ -64,4 +64,4 @@ Options: `--iterations <n>`, `--sequences <n>` and `--tracks <n>` (play several 
 
 ### In-app trace
 
-`PlaybackCoordinator` logs `Playback trace:` lines at Information level for pause and resume: how long the request waited before the engine was called (this includes the remote queue round trip for signed-in sessions) and how long the engine then took to confirm. Use them to see whether a slow button is waiting on the network or on libvlc.
+`TracingMediaPlayback` (App/Playback) wraps the media engine when the `Musify.Native.Playback.TracingMediaPlayback` category logs at Debug level. Debug builds enable it. It logs two `Playback trace:` lines for pause and resume: when the command is sent to the engine, and how long the engine took to flip its state flag. The sound can play on briefly after the flag changes, until the audio output buffer drains. The trace does not measure the wait before the command reaches the engine, so a slow button in a signed-in session may still be waiting on the remote queue round trip rather than on libvlc.

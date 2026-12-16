@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Microsoft.Extensions.Logging;
 using Musify.Native.App;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Shared;
@@ -11,15 +13,11 @@ namespace Musify.Native.Shell
 {
     public partial class MainWindow : Window
     {
-        const double CaptionControlsWidth = 138;
-
-        const double CaptionEdgeSpacing = 40;
-
-        const double CaptionButtonHeight = 32;
-
         bool _hasCompletedShutdown;
 
         readonly MainView _view;
+
+        readonly ILogger _logger;
 
         public MainWindow(AppComposition composition)
             : this(new MainView(composition))
@@ -30,9 +28,10 @@ namespace Musify.Native.Shell
         {
             InitializeComponent();
             _view = view;
+            _logger = view.Logger;
             ApplicationHost.Content = view;
             Closing += OnClosing;
-            SizeChanged += (_, _) => UpdateCaptionState();
+            TitleBar.SizeChanged += (_, _) => UpdateCaptionInset();
             PropertyChanged += (_, eventArgs) =>
             {
                 if (eventArgs.Property == WindowStateProperty)
@@ -58,25 +57,13 @@ namespace Musify.Native.Shell
             AutomationProperties.SetName(MaximizeButton, maximized ? UiText.RestoreWindow : UiText.MaximizeWindow);
             ToolTip.SetTip(MaximizeButton, maximized ? UiText.Restore : UiText.Maximize);
 
-            TitleBar.IsVisible = WindowState != WindowState.FullScreen;
-            var integrated = Bounds.Width > 1024;
-            var captionHeight = integrated ? 94 : 32;
-            TitleBar.Height = captionHeight;
-            TitleBar.Width = integrated ? CaptionControlsWidth : double.NaN;
-            TitleBar.Margin = integrated ? new Thickness(0, 0, CaptionEdgeSpacing, 0) : new Thickness(0);
-
-            TitleBar.HorizontalAlignment = integrated
-                ? Avalonia.Layout.HorizontalAlignment.Right
-                : Avalonia.Layout.HorizontalAlignment.Stretch;
-            CompactBrand.IsVisible = !integrated;
-            MinimizeButton.Height = MaximizeButton.Height = CloseButton.Height = CaptionButtonHeight;
-            WindowLayout.RowDefinitions[0].Height = new GridLength(TitleBar.IsVisible && !integrated ? 32 : 0);
-
-            ExtendClientAreaTitleBarHeightHint = captionHeight;
-            _view.SetDesktopHeader(
-                integrated,
-                TitleBar.IsVisible ? CaptionControlsWidth + (integrated ? CaptionEdgeSpacing : 0) : 0);
+            WindowLayout.Classes.Set("fullscreen", WindowState == WindowState.FullScreen);
+            UpdateCaptionInset();
         }
+
+        // The top bar leaves room for the caption buttons, wherever the styles put them.
+        void UpdateCaptionInset() =>
+            _view.SetCaptionInset(TitleBar.IsVisible ? TitleBar.Bounds.Width + TitleBar.Margin.Right : 0);
 
         void OnClosing(object? sender, WindowClosingEventArgs eventArgs)
         {
@@ -90,7 +77,7 @@ namespace Musify.Native.Shell
             // :disabled style (light Fluent backgrounds) while the cleanup below runs.
             Hide();
 
-            EventTask.RunTraced("Native shutdown cleanup", CompleteShutdownAsync);
+            EventTask.Run(CompleteShutdownAsync, _logger, "Native shutdown cleanup");
         }
 
         async Task CompleteShutdownAsync()

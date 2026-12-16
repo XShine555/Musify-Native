@@ -1,8 +1,10 @@
-using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services;
 using Musify.Native.Shared;
@@ -12,20 +14,27 @@ namespace Musify.Native.Pages.Editors
 {
     public partial class TrackEditorPage : View<LibraryViewModel>, IDisposable
     {
+        readonly IFilePickerService _filePicker;
+
+        readonly BackgroundWork _background;
+
+        readonly IErrorReporter _errors;
+
         Bitmap? _preview;
 
         CancellationTokenSource? _filePickerCancellation;
 
-        public IFilePickerService? FilePickerService { get; set; }
-
-        public TrackEditorPage()
+        public TrackEditorPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
+            _filePicker = filePicker;
+            _background = background;
+            _errors = errors;
             InitializeComponent();
             DataContextChanged += (_, _) => InitializeFields();
 
             AttachedToVisualTree += (_, _) =>
             {
-                BackgroundTasks.Run(LoadGenreOptionsAsync, "Load track editor genres");
+                _background.Run(LoadGenreOptionsAsync, "Load track editor genres");
                 ViewModel?.Editor.Track.CoAuthors.LoadCommand.Execute(null);
             };
             DetachedFromVisualTree += (_, _) =>
@@ -55,17 +64,13 @@ namespace Musify.Native.Pages.Editors
             _preview = null;
         }
 
-        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
+            _background.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
         }
 
         async Task ChooseCoverAsync()
         {
-            var filePicker = FilePickerService;
-            if (filePicker == null)
-                return;
-
             var viewModel = ViewModel;
             if (viewModel == null)
                 return;
@@ -75,7 +80,7 @@ namespace Musify.Native.Pages.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                var selectedAsset = await filePicker.PickImageAsync(
+                var selectedAsset = await _filePicker.PickImageAsync(
                     ImagePickerPurpose.TrackCover,
                     pickerCancellation.Token);
                 if (selectedAsset != null && !pickerCancellation.IsCancellationRequested)
@@ -96,10 +101,13 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
+                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
-                viewModel.Editor.Track.ShowValidation(UiText.UnableToOpenSelectedCoverImagePrefix + exception.Message);
+                _errors.Record(exception, "Open track cover image");
+                viewModel.Editor.Track.ShowValidation(
+                    UiTextFormatter.Format(UiText.UnableToOpenCoverImageFormat, UserFacingError.Describe(exception)));
             }
             finally
             {

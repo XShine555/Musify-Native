@@ -1,7 +1,9 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
@@ -25,8 +27,7 @@ namespace Musify.Native.Core.State.Library
         {
             EnsureWriteLease(lease);
             if (IsCreationBlocked)
-                throw new InvalidOperationException(
-                    "This album was already created. Open a new album form before creating another one.");
+                throw new UserMessageException(UiText.AlbumAlreadyCreated);
 
             var trackIds = ValidateSelectedTracks(lease, selectedTrackIds);
             var reservation = await UploadPictureAsync(
@@ -37,8 +38,7 @@ namespace Musify.Native.Core.State.Library
             lease.ThrowIfStale();
 
             if (Interlocked.CompareExchange(ref _creationBlocked, 1, 0) != 0)
-                throw new InvalidOperationException(
-                    "This album was already created. Open a new album form before creating another one.");
+                throw new UserMessageException(UiText.AlbumAlreadyCreated);
 
             Album album;
             try
@@ -60,9 +60,7 @@ namespace Musify.Native.Core.State.Library
             catch (Exception exception)
             {
                 lease.ThrowIfStale();
-                var unknown = new InvalidOperationException(
-                    $"Album creation could not be confirmed. Check your library before starting a new album form. {exception.Message}",
-                    exception);
+                var unknown = new UserMessageException(UiText.AlbumCreationUnconfirmed, exception);
 
                 return new AlbumCreateResult(null, true, unknown, null);
             }
@@ -165,7 +163,7 @@ namespace Musify.Native.Core.State.Library
             if (!Library.IsCurrentSnapshot(snapshot)
                 || snapshot.AccountId != lease.UserId
                 || snapshot.SessionGeneration != lease.Generation)
-                throw new InvalidOperationException("The library changed before the album could be created.");
+                throw new UserMessageException(UiText.LibraryChangedBeforeAlbumCreated);
 
             var ownedTracks = snapshot.OwnedTracks
                 .Where(track => track.OwnerUserId == lease.UserId)
@@ -173,7 +171,7 @@ namespace Musify.Native.Core.State.Library
                 .ToHashSet();
             var trackIds = (selectedTrackIds ?? []).Distinct().ToArray();
             if (trackIds.Any(trackId => !ownedTracks.Contains(trackId)))
-                throw new InvalidOperationException("Only your own tracks can be added to this album.");
+                throw new UserMessageException(UiText.OnlyOwnTracksCanBeAddedToAlbum);
 
             return trackIds;
         }

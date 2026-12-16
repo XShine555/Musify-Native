@@ -37,7 +37,7 @@ namespace Musify.Native.VisualTests.Support
             do
             {
                 Dispatcher.UIThread.RunJobs();
-                if (!viewModel.IsLoading && !viewModel.Search.IsLoading)
+                if (!viewModel.Shell.IsLoading && !viewModel.Search.IsLoading)
                 {
                     Thread.Sleep(40);
                     Dispatcher.UIThread.RunJobs();
@@ -103,8 +103,8 @@ namespace Musify.Native.VisualTests.Support
                 Thread.Sleep(8);
             }
 
-            if (window.Content is MainView mainView && mainView.DataContext is MusifyViewModel failed && failed.HasError)
-                throw new InvalidOperationException(name + ": " + failed.ErrorMessage);
+            if (window.Content is MainView mainView && mainView.DataContext is MusifyViewModel failed && failed.Shell.HasError)
+                throw new InvalidOperationException(name + ": " + failed.Shell.ErrorMessage);
 
             for (var frameIndex = 0; frameIndex < 3; frameIndex++)
             {

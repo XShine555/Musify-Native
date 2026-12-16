@@ -45,7 +45,7 @@ namespace Musify.Native.VisualTests.Shell
                 window.KeyTextInput("Midnight");
                 Wait(window, () => fixture.ViewModel.Search.Query == "Midnight"
                                   && fixture.ViewModel.Search.IsSearchContextCurrent
-                                  && !fixture.ViewModel.IsBusy
+                                  && !fixture.ViewModel.Shell.IsLoading
                                   && view.FindControl<ContentControl>("PageHost")!.Content is SearchPage);
                 CheckSearchFilters(view, width);
                 VisualHarness.Capture(window, outputDirectory, $"layout-port-search-{width}");

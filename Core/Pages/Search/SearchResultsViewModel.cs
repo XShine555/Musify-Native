@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Shared;
@@ -18,11 +19,11 @@ namespace Musify.Native.Core.Pages.Search
 
         readonly SearchViewModel _search;
 
-        readonly Func<bool> _hasError;
+        readonly IErrorReporter _errors;
 
         SearchCategory _category = SearchCategory.All;
 
-        string _headerTitle = "Search";
+        string _headerTitle = UiText.Search;
 
         string _headerSubtitle = string.Empty;
 
@@ -32,9 +33,9 @@ namespace Musify.Native.Core.Pages.Search
 
         string _userCountText = string.Empty;
 
-        string _noResultsTitle = "No results found";
+        string _noResultsTitle = UiText.NoResultsFound;
 
-        string _noResultsDescription = "Try a different search or check your spelling.";
+        string _noResultsDescription = UiText.NoResultsHint;
 
         bool _noResultsVisible;
 
@@ -56,10 +57,10 @@ namespace Musify.Native.Core.Pages.Search
 
         TrackViewModel? _topResult;
 
-        public SearchResultsViewModel(SearchViewModel search, Func<bool> hasError)
+        public SearchResultsViewModel(SearchViewModel search, IErrorReporter errors)
         {
             _search = search;
-            _hasError = hasError;
+            _errors = errors;
             _category = string.IsNullOrWhiteSpace(search.SelectedGenre) ? SearchCategory.All : SearchCategory.Songs;
 
             search.PropertyChanged += OnSearchChanged;
@@ -96,6 +97,8 @@ namespace Musify.Native.Core.Pages.Search
             && !_search.LoadMoreUsersCommand.IsRunning;
 
         public bool IsAllCategory => _category == SearchCategory.All;
+
+        public bool IsSongsCategory => _category == SearchCategory.Songs;
 
         public BatchedObservableCollection<TrackViewModel> Songs { get; } = [];
 
@@ -217,6 +220,7 @@ namespace Musify.Native.Core.Pages.Search
             OnPropertyChanged(nameof(Category));
             NotifyLoadingState();
             OnPropertyChanged(nameof(IsAllCategory));
+            OnPropertyChanged(nameof(IsSongsCategory));
             Refresh();
         }
 
@@ -297,32 +301,25 @@ namespace Musify.Native.Core.Pages.Search
 
             HeaderTitle = category switch
             {
-                SearchCategory.Songs => "Songs",
-                SearchCategory.Albums => "Albums",
-                SearchCategory.Users => "Users",
-                _ => "Search"
+                SearchCategory.Songs => UiText.Songs,
+                SearchCategory.Albums => UiText.Albums,
+                SearchCategory.Users => UiText.Users,
+                _ => UiText.Search
             };
-            HeaderSubtitle = category == SearchCategory.All
-                ? (query.Length > 0 ? string.Format(CultureInfo.CurrentCulture, _resultsForQuery, query) : UiText.SearchSubtitle)
-                : $"{CountLabel(count, category == SearchCategory.Users ? "user" : category == SearchCategory.Albums ? "album" : "song")} found"
-                    + (query.Length > 0
-                        ? $" for “{query}”"
-                        : !string.IsNullOrWhiteSpace(_search.SelectedGenre)
-                            ? $" in {_search.SelectedGenre}"
-                            : string.Empty);
+            HeaderSubtitle = CreateHeaderSubtitle(category, query, count);
 
             SongsCategoryVisible = category == SearchCategory.Songs || _search.TrackResultCount > 0;
             AlbumsCategoryVisible = category == SearchCategory.Albums || _search.AlbumResultCount > 0;
             UsersCategoryVisible = category == SearchCategory.Users || _search.UserResultCount > 0;
             var hasQuery = query.Length > 0 || !string.IsNullOrWhiteSpace(_search.SelectedGenre);
-            NoResultsVisible = hasQuery && count == 0 && !_hasError();
+            NoResultsVisible = hasQuery && count == 0 && !_errors.HasError;
 
             NoResultsTitle = !string.IsNullOrEmpty(_search.SelectedGenre) && category == SearchCategory.Songs
-                ? $"No songs found for {_search.SelectedGenre}"
-                : "No results found";
+                ? UiTextFormatter.Format(UiText.NoSongsFoundForGenreFormat, _search.SelectedGenre)
+                : UiText.NoResultsFound;
             NoResultsDescription = _search.SelectedGenre != null && category == SearchCategory.Songs
-                ? "Try another genre or remove the genre filter."
-                : "Try a different search or check your spelling.";
+                ? UiText.NoGenreResultsHint
+                : UiText.NoResultsHint;
 
             TopSectionVisible = category == SearchCategory.All && _search.Tracks.Count > 0;
             TopResult = _search.Tracks.FirstOrDefault();
@@ -347,9 +344,25 @@ namespace Musify.Native.Core.Pages.Search
             UsersSectionVisible = Users.Count > 0;
             SongsHeadingVisible = category == SearchCategory.All;
 
-            SongCountText = CountLabel(_search.TrackResultCount, "song");
-            AlbumCountText = CountLabel(_search.AlbumResultCount, "album");
-            UserCountText = CountLabel(_search.UserResultCount, "user");
+            SongCountText = CountLabel(SearchCategory.Songs, _search.TrackResultCount);
+            AlbumCountText = CountLabel(SearchCategory.Albums, _search.AlbumResultCount);
+            UserCountText = CountLabel(SearchCategory.Users, _search.UserResultCount);
+        }
+
+        string CreateHeaderSubtitle(SearchCategory category, string query, int count)
+        {
+            if (category == SearchCategory.All)
+                return query.Length > 0 ? string.Format(CultureInfo.CurrentCulture, _resultsForQuery, query) : UiText.SearchSubtitle;
+
+            var countLabel = CountLabel(category, count);
+
+            if (query.Length > 0)
+                return UiTextFormatter.Format(UiText.CountFoundForQueryFormat, countLabel, query);
+
+            if (!string.IsNullOrWhiteSpace(_search.SelectedGenre))
+                return UiTextFormatter.Format(UiText.CountFoundInGenreFormat, countLabel, _search.SelectedGenre);
+
+            return UiTextFormatter.Format(UiText.CountFoundFormat, countLabel);
         }
 
         static void UpdateResults<T>(BatchedObservableCollection<T> displayed, IEnumerable<T> results)
@@ -361,7 +374,11 @@ namespace Musify.Native.Core.Pages.Search
                 displayed.ReplaceAll(results);
         }
 
-        static string CountLabel(int count, string singular) =>
-            $"{count} {(count == 1 ? singular : singular + "s")}";
+        static string CountLabel(SearchCategory category, int count) => category switch
+        {
+            SearchCategory.Users => UiTextFormatter.Count(count, UiText.UserCountSingularFormat, UiText.UserCountFormat),
+            SearchCategory.Albums => UiTextFormatter.Count(count, UiText.AlbumCountSingularFormat, UiText.AlbumCountFormat),
+            _ => UiTextFormatter.Count(count, UiText.SongCountSingularFormat, UiText.SongCountFormat)
+        };
     }
 }

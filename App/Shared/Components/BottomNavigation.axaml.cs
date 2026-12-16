@@ -13,7 +13,6 @@ namespace Musify.Native.Shared.Components
         public BottomNavigation()
         {
             InitializeComponent();
-            SizeChanged += OnSizeChanged;
             Loaded += (_, _) => SetActivePage(_activePage);
         }
 
@@ -49,13 +48,6 @@ namespace Musify.Native.Shared.Components
             }
 
             PageRequested?.Invoke(page);
-        }
-
-        void OnSizeChanged(object? sender, SizeChangedEventArgs eventArgs)
-        {
-            NavigationBorder.Padding = eventArgs.NewSize.Width <= 600
-                ? new Avalonia.Thickness(0, 12, 0, 12)
-                : new Avalonia.Thickness(0, 12, 0, 16);
         }
     }
 }

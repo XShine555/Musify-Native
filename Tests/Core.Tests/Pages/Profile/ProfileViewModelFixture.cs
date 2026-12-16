@@ -1,11 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Pages.Profile
 {
@@ -17,7 +16,12 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             using var http = new HttpClient(handler);
             var authentication = new TestAuthentication(new AuthenticatedUser("viewer", "Viewer"));
             var dispatcher = new QueuedDispatcher();
-            var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, authentication, NullLogger<MusifyApiClient>.Instance);
+            var api = new MusifyApiClient(
+                http,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLoggerFactory.Instance);
             await using var host = new MusifyTestComposition(api, new TestPlayback(), authentication,
                 dispatcher: dispatcher, navigation: new NavigationService(), remoteQueue: new LocalOnlyQueue());
             var viewModel = host.ViewModel;
@@ -51,7 +55,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             await failingProfile;
             Check(viewModel.Profile.ProfileUser?.Id == "target",
                 "A failed superseded profile request leaves the newer profile visible");
-            Check(viewModel.HasError, "Superseded profile failure retains the existing global error behavior");
+            Check(viewModel.Shell.HasError, "Superseded profile failure retains the existing global error behavior");
 
             await viewModel.Profile.OpenUserProfileCommand.ExecuteAsync(
                 new UserSummary("target", "Target", null, null, null, IsFollowedByViewer: false));
@@ -87,9 +91,8 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             await staleFailure;
             Check(viewModel.Profile.ProfileUser?.Id == "target",
                 "Stale account failure leaves the prior profile state untouched");
-            Check(!viewModel.HasError, "Account change suppresses stale profile errors before UI dispatch");
+            Check(!viewModel.Shell.HasError, "Account change suppresses stale profile errors before UI dispatch");
 
-            await viewModel.DisposeAsync();
         }
     }
 }

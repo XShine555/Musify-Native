@@ -2,12 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Library;
@@ -34,7 +32,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 1360, "Library");
             var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -50,15 +48,15 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.KeyTextInput("Created fixture playlist");
             VisualHarness.Pump(window);
             Click(window, editor.FindControl<Button>("SaveButton")!);
-            Wait(window, () => fixture.ViewModel.HasError && !fixture.ViewModel.IsBusy);
+            Wait(window, () => fixture.ViewModel.Shell.HasError && !fixture.ViewModel.Shell.IsLoading);
             Check(dialog.IsVisible && name.Text == "Created fixture playlist",
                 "A failed playlist creation keeps the typed draft");
 
             fixture.AllowPlaylistWrites();
             Click(window, editor.FindControl<Button>("SaveButton")!);
-            Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.IsBusy);
+            Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.Shell.IsLoading);
             Check(fixture.ViewModel.Library.Playlists.Any(playlist => playlist.Title == "Created fixture playlist")
-                  && !fixture.ViewModel.HasError,
+                  && !fixture.ViewModel.Shell.HasError,
                 "Successful fixture playlist creation closes the dialog and refreshes the library");
 
             window.Close();
@@ -122,12 +120,12 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 1360, "Music");
             var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var edit = music.GetVisualDescendants().OfType<Button>()
-                .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Edit song"
+                .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == UiText.EditSong
                                  && button.IsEffectivelyVisible);
             Click(window, edit);
             var host = view.FindControl<ContentControl>("TrackEditorHost")!;
@@ -169,7 +167,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             fixture.AllowTrackUpdates();
             var reopenedEdit = view.GetVisualDescendants().OfType<Button>()
                 .First(button => button.IsEffectivelyVisible
-                                 && Avalonia.Automation.AutomationProperties.GetName(button) == "Edit song");
+                                 && Avalonia.Automation.AutomationProperties.GetName(button) == UiText.EditSong);
             Click(window, reopenedEdit);
             var successEditor = view.GetVisualDescendants().OfType<TrackEditorPage>()
                 .Single(control => control.IsEffectivelyVisible);
@@ -180,11 +178,11 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
 
             Click(window, successEditor.FindControl<Button>("SongSaveButton")!);
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                                && !view.GetVisualDescendants().OfType<TrackEditorPage>()
                                    .Any(control => control.IsEffectivelyVisible));
             Check(fixture.ViewModel.Library.MyTracks.Any(track => track.Title == "Saved fixture song")
-                  && !fixture.ViewModel.HasError,
+                  && !fixture.ViewModel.Shell.HasError,
                 "A successful fixture save refreshes the song row and closes its song dialog");
 
             window.Close();
@@ -227,7 +225,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(title.Text == "Long revised song title", "The upload editor accepts typed title changes");
             // As in the WebApp, the dialog buttons scroll with the fields on a short screen.
             var save = view.GetVisualDescendants().OfType<Button>()
-                .First(button => button.Content as string == "Save changes");
+                .First(button => button.Content as string == UiText.SaveChanges);
             save.BringIntoView();
             VisualHarness.Pump(window);
             Click(window, save);
@@ -288,12 +286,12 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 390, Height = 844, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 390, "Albums");
             var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Click(window, view.GetVisualDescendants().OfType<Button>()
-                .First(button => button.IsEffectivelyVisible && button.Content as string == "Create album"));
+                .First(button => button.IsEffectivelyVisible && button.Content as string == UiText.CreateAlbum));
             var editor = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var next = editor.FindControl<Button>("MobileSubmitButton")!;
             Click(window, next);

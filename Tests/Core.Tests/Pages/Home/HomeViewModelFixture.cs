@@ -5,7 +5,9 @@ using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Playback;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -30,13 +32,29 @@ namespace Musify.Native.Core.Tests.Pages.Home
             using var http = new HttpClient(new HomeHandler(tracks, mixes));
             var api = new MusifyApiClient(
                 http,
+                TestApi.StorageClient,
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
-                new TestAuthentication(new AuthenticatedUser("owner", "Owner")), NullLogger<MusifyApiClient>.Instance);
-            using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("owner", "Owner")));
-            var localHome = CreateHome(api, session);
+                new TestAuthentication(new AuthenticatedUser("owner", "Owner")),
+                NullLoggerFactory.Instance);
+            using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("owner", "Owner")), NullLogger<SessionState>.Instance);
+            using var store = TestLibrary.CreateStore(api, session);
+            using var library = TestLibrary.Create(api, session, store);
+            var playlists = Enumerable.Range(1, 4).Select(index => new CollectionViewModel(
+                $"Playlist {index}",
+                null,
+                index,
+                new InertViewModelActions(),
+                playlist: null,
+                album: null,
+                mix: null,
+                cover: null,
+                artistName: null)).ToArray();
+            foreach (var playlist in playlists)
+                library.Playlists.Add(playlist);
+            var localHome = CreateHome(api, session, library);
 
             using var localLease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             var request = localHome.BeginLoad(localLease);
             Check(await localHome.LoadMixesAsync(request, localLease) == null, "Home loads mixes without error");
@@ -49,18 +67,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                   && localHome.HomeStreakText == "4 days",
                 "Home stats and derived labels reflect loaded history and listening data");
 
-            var playlists = Enumerable.Range(1, 3).Select(index => new CollectionViewModel(
-                $"Playlist {index}",
-                null,
-                index,
-                new InertViewModelActions(),
-                playlist: null,
-                album: null,
-                mix: null,
-                cover: null,
-                artistName: null)).ToArray();
-            localHome.SetHomePlaylists(playlists);
-            Check(localHome.HasHomePlaylists && localHome.HomePlaylists.SequenceEqual(playlists),
+            Check(localHome.HasHomePlaylists && localHome.HomePlaylists.SequenceEqual(playlists.Take(3)),
                 "Home presents the library's first-three playlist projection");
 
             localHome.ClearForViewerChange();
@@ -86,11 +93,18 @@ namespace Musify.Native.Core.Tests.Pages.Home
             });
 
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-            using var session = new SessionState(authentication);
-            var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, authentication, NullLogger<MusifyApiClient>.Instance);
-            var home = CreateHome(api, session);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
+            var api = new MusifyApiClient(
+                http,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLoggerFactory.Instance);
+            using var store = TestLibrary.CreateStore(api, session);
+            using var library = TestLibrary.Create(api, session, store);
+            var home = CreateHome(api, session, library);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             var older = home.BeginLoad(lease);
             var olderTask = home.LoadListeningDataAsync(older, lease);
@@ -117,12 +131,19 @@ namespace Musify.Native.Core.Tests.Pages.Home
             });
 
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-            using var session = new SessionState(authentication);
-            var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, authentication, NullLogger<MusifyApiClient>.Instance);
-            var home = CreateHome(api, session);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
+            var api = new MusifyApiClient(
+                http,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                NullLoggerFactory.Instance);
+            using var store = TestLibrary.CreateStore(api, session);
+            using var library = TestLibrary.Create(api, session, store);
+            var home = CreateHome(api, session, library);
             session.Changed += _ => home.InvalidatePendingRequests();
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             var request = home.BeginLoad(lease);
             var load = home.LoadListeningDataAsync(request, lease);
@@ -140,15 +161,14 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");
         }
 
-        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session) =>
-            new HomeViewModel(api,
-                track => new TrackViewModel(
-                    track,
-                    new InertViewModelActions(),
-                    new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null)),
-                new InertCollectionActions(),
+        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, LibraryViewModel library) =>
+            new HomeViewModel(
+                api,
+                library,
+                library,
                 session,
-                new RelayCommand(() => { }));
+                new DirectLoadingScope(),
+                new PlaybackSources());
 
         sealed class InertCollectionActions : ICollectionActions
         {

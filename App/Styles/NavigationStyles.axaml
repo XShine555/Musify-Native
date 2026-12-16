@@ -1,0 +1,21 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.navigation-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.NavigationItemPadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.navigation-item.active">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+    </Style>
+</Styles>

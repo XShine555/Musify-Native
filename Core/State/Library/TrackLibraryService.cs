@@ -1,7 +1,8 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
@@ -15,11 +16,11 @@ namespace Musify.Native.Core.State.Library
             var track = await Api.Uploads.UploadTrackAsync(request, lease.Token);
             lease.ThrowIfStale();
 
-            var userId = lease.UserId ?? throw new InvalidOperationException("Sign in to refresh your tracks.");
+            var userId = lease.UserId ?? throw new SignInRequiredException();
             var page = await Api.Tracks.GetUserTracksAsync(
                 userId,
                 1,
-                LibraryPageLoader.PageSize,
+                MusifyApiHttp.DefaultPageSize,
                 lease.Token);
             lease.ThrowIfStale();
 

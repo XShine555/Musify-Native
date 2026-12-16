@@ -3,7 +3,7 @@
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Shared.Components.PageHeader">
     <Grid x:Name="HeaderLayout" Classes="page-header" ColumnDefinitions="*,Auto"
-          behaviors:ViewPortClasses.IsTracked="True">
+          behaviors:ViewportClasses.IsTracked="True">
         <StackPanel Classes="page-header-heading" VerticalAlignment="Bottom">
             <TextBlock x:Name="TitleText" Classes="page-header-title" TextWrapping="Wrap" />
             <TextBlock x:Name="DescriptionText" Classes="page-header-description page-header-wide" TextWrapping="Wrap" />

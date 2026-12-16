@@ -10,23 +10,23 @@
         <components:EditDialog.Fields>
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                 <pages:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Album.Cover}" CoverKind="Album" />
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
                 </StackPanel>
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Author}" Classes="edit-field-label" />
                     <components:SearchableDropdown x:Name="AuthorPicker" Classes="edit-owner"
                                                    Label="{x:Static uitext:UiText.Author}"
                                                    Options="{Binding Editor.Author.Options}"
                                                    DisplayText="{Binding Editor.Author.DisplayText}"
                                                    SearchText="{Binding Editor.Author.SearchText, Mode=TwoWay}"
-                                                   SearchPlaceholder="{x:Static uitext:UiText.AdminSearchUsers}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
                                                    SearchLabel="{x:Static uitext:UiText.SearchUsers}"
                                                    ChooseCommand="{Binding Editor.Author.ChooseCommand}" />
                 </StackPanel>
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
                     <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                              Text="{Binding Editor.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterADescription}"

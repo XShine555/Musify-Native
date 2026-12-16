@@ -3,20 +3,24 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Collections;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Collections
 {
     public partial class CollectionDetailPage : View<CollectionDetailViewModel>
     {
+        readonly BackgroundWork _background;
+
         CollectionDetailViewModel? _observedViewModel;
 
         bool _suppressTitleBlur;
 
         bool _suppressDescriptionBlur;
 
-        public CollectionDetailPage()
+        public CollectionDetailPage(BackgroundWork background)
         {
+            _background = background;
             InitializeComponent();
             DataContextChanged += (_, _) => BindViewModel();
 
@@ -116,7 +120,7 @@ namespace Musify.Native.Pages.Collections
 
         void OnTitleLostFocus(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => SaveTitleOnLostFocusAsync(), nameof(OnTitleLostFocus));
+            _background.Run(_ => SaveTitleOnLostFocusAsync(), nameof(OnTitleLostFocus));
         }
 
         async Task SaveTitleOnLostFocusAsync()
@@ -132,7 +136,7 @@ namespace Musify.Native.Pages.Collections
 
         void OnDescriptionLostFocus(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => SaveDescriptionOnLostFocusAsync(), nameof(OnDescriptionLostFocus));
+            _background.Run(_ => SaveDescriptionOnLostFocusAsync(), nameof(OnDescriptionLostFocus));
         }
 
         async Task SaveDescriptionOnLostFocusAsync()
@@ -148,7 +152,7 @@ namespace Musify.Native.Pages.Collections
 
         void OnTitleEditorKeyDown(object? sender, KeyEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => HandleTitleEditorKeyAsync(eventArgs), nameof(OnTitleEditorKeyDown));
+            _background.Run(_ => HandleTitleEditorKeyAsync(eventArgs), nameof(OnTitleEditorKeyDown));
         }
 
         async Task HandleTitleEditorKeyAsync(KeyEventArgs eventArgs)

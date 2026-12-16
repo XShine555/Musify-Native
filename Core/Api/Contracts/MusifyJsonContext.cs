@@ -5,7 +5,7 @@ using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Notifications;
-using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Playback;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
@@ -80,6 +80,7 @@ namespace Musify.Native.Core.Api.Contracts
     [JsonSerializable(typeof(UserProfile))]
     [JsonSerializable(typeof(Page<UserSummary>))]
     [JsonSerializable(typeof(bool))]
+    [JsonSerializable(typeof(ProblemDetails))]
     partial class MusifyJsonContext : JsonSerializerContext
     {
     }

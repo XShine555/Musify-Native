@@ -1,14 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Shared;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
-using RelayCommand = CommunityToolkit.Mvvm.Input.RelayCommand;
 
 namespace Musify.Native.Core.Pages.Library
 {
@@ -16,33 +13,23 @@ namespace Musify.Native.Core.Pages.Library
     {
         readonly INavigationService _navigation;
 
-        readonly Func<bool> _isLoading;
-
-        readonly Action<CollectionViewModel?> _selectCollection;
-
-        readonly Func<CollectionViewModel, bool> _canEditPlaylist;
-
-        readonly Action _resetAlbumCreation;
-
-        readonly Action _albumCreationBlockChanged;
+        readonly ILibraryEditorHost _host;
 
         NativeRoute _returnRoute = NativeRoute.Library;
 
-        public LibraryEditorViewModel(INavigationService navigation, Func<bool> isLoading,
-            Action<CollectionViewModel?> selectCollection,
-            Func<CollectionViewModel, bool> canEditPlaylist, SessionState session, Action resetAlbumCreation,
-            Action albumCreationBlockChanged, PlaylistEditorViewModel playlist, AlbumEditorViewModel album,
+        public LibraryEditorViewModel(
+            INavigationService navigation,
+            ILibraryEditorHost host,
+            SessionState session,
+            PlaylistEditorViewModel playlist,
+            AlbumEditorViewModel album,
             TrackEditorViewModel track)
         {
             Playlist = playlist;
             Album = album;
             Track = track;
             _navigation = navigation;
-            _isLoading = isLoading;
-            _selectCollection = selectCollection;
-            _canEditPlaylist = canEditPlaylist;
-            _resetAlbumCreation = resetAlbumCreation;
-            _albumCreationBlockChanged = albumCreationBlockChanged;
+            _host = host;
 
             UploadCommand = new RelayCommand(BeginUpload);
             CreatePlaylistCommand = new RelayCommand(BeginPlaylistCreation);
@@ -58,10 +45,11 @@ namespace Musify.Native.Core.Pages.Library
                 Album.ResetForCreation();
                 CancelEditorCommand.Execute(null);
             });
-            EditPlaylistCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<CollectionViewModel>(
+            EditPlaylistCommand = new AsyncRelayCommand<CollectionViewModel>(
                 OpenPlaylistEditorAsync,
-                collection => collection != null && _canEditPlaylist(collection));
-            EditTrackCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel>(OpenTrackEditorAsync,
+                collection => collection != null && _host.CanEditPlaylist(collection));
+            EditTrackCommand = new AsyncRelayCommand<TrackViewModel>(
+                OpenTrackEditorAsync,
                 track => track != null && session.AccountId == track.Track.OwnerUserId);
         }
 
@@ -83,9 +71,9 @@ namespace Musify.Native.Core.Pages.Library
 
         public RelayCommand CancelAlbumCommand { get; }
 
-        public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<CollectionViewModel> EditPlaylistCommand { get; }
+        public AsyncRelayCommand<CollectionViewModel> EditPlaylistCommand { get; }
 
-        public CommunityToolkit.Mvvm.Input.AsyncRelayCommand<TrackViewModel> EditTrackCommand { get; }
+        public AsyncRelayCommand<TrackViewModel> EditTrackCommand { get; }
 
         public void NotifyApplicationLoadingChanged()
         {
@@ -113,7 +101,7 @@ namespace Musify.Native.Core.Pages.Library
             if (playlist == null)
                 return;
 
-            _selectCollection(collection);
+            _host.SelectCollection(collection);
             Playlist.LoadPlaylist(playlist);
             _returnRoute = NativeRoute.Collection;
             _navigation.Navigate(NativeRoute.PlaylistEditor, recordHistory: true);
@@ -128,7 +116,7 @@ namespace Musify.Native.Core.Pages.Library
 
         public void BeginPlaylistCreation()
         {
-            _selectCollection(null);
+            _host.SelectCollection(null);
             Playlist.ResetForCreation();
             _returnRoute = NativeRoute.Library;
             _navigation.Navigate(NativeRoute.PlaylistEditor, recordHistory: true);
@@ -136,10 +124,9 @@ namespace Musify.Native.Core.Pages.Library
 
         public void BeginAlbumCreation()
         {
-            _selectCollection(null);
+            _host.SelectCollection(null);
             Album.ResetForCreation();
-            _resetAlbumCreation();
-            _albumCreationBlockChanged();
+            _host.ResetAlbumCreation();
 
             Album.ClearSongSelection();
 
@@ -149,14 +136,14 @@ namespace Musify.Native.Core.Pages.Library
 
         public void FinishPlaylistEdit()
         {
-            _selectCollection(null);
+            _host.SelectCollection(null);
             Playlist.ResetForCreation();
             _navigation.Navigate(NativeRoute.Library, recordHistory: true);
         }
 
         public void ResetForIdentityChange()
         {
-            _selectCollection(null);
+            _host.SelectCollection(null);
             Track.Clear();
             Playlist.ResetForCreation();
             Album.ResetForCreation();

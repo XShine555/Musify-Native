@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Core.Tests.Support
 {
@@ -11,7 +12,12 @@ namespace Musify.Native.Core.Tests.Support
                 Task.FromException<HttpResponseMessage>(new InvalidOperationException(
                     $"The test must not reach the Musify API: {request.Method} {request.RequestUri}."))));
 
-            return new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, null, NullLogger<MusifyApiClient>.Instance);
+            return new MusifyApiClient(
+                http,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new UnconfiguredAuthentication(),
+                NullLoggerFactory.Instance);
         }
     }
 }

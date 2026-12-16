@@ -2,15 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Albums;
-using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Editors;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Albums
 {
@@ -24,7 +21,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 var view = new MainView(fixture.Composition);
                 var window = new Window { Width = width, Height = 844, Content = view };
                 window.Show();
-                Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
                 for (var index = 1; index <= 8; index++)
                 {
@@ -48,7 +45,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
                             CheckTabletEditor(editor);
 
                         var cancel = editor.GetVisualDescendants().OfType<Button>()
-                            .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel");
+                            .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel);
                         if (width == 768)
                             cancel.BringIntoView();
 

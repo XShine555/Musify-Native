@@ -1,12 +1,11 @@
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Tests.Support;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Pages.Editors
 {
     public sealed class UploadDraftEditorViewModelTests
     {
-        readonly UploadBatchViewModel _batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+        readonly UploadBatchViewModel _batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
 
         [Fact]
         public void OpenLoadsTheDraftValuesAndItsPosition()

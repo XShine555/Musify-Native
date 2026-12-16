@@ -1,7 +1,7 @@
-using Musify.Native.Core.Models.PlayBack;
-using Musify.Native.Core.Models.PlayBack.Contexts;
-using Musify.Native.Core.Models.PlayBack.Operations;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Models.Playback.Contexts;
+using Musify.Native.Core.Models.Playback.Operations;
+using Musify.Native.Core.Playback;
 
 namespace Musify.Native.VisualTests.Support
 {

@@ -32,9 +32,9 @@ namespace Musify.Native.Core.ViewModels
             _isLiked = options.IsLiked;
 
             PlayCommand = new AsyncRelayCommand(
-                () => QueueEntryId.HasValue
-                    ? _actions.SelectQueueEntryAsync(QueueEntryId.Value)
-                    : _actions.PlayAsync(this),
+                cancellationToken => QueueEntryId.HasValue
+                    ? _actions.SelectQueueEntryAsync(QueueEntryId.Value, cancellationToken)
+                    : _actions.PlayAsync(this, cancellationToken),
                 () => CanPlay && (!QueueEntryId.HasValue || _actions.CanSelectQueueEntry));
             ToggleLikeCommand = new AsyncRelayCommand(
                 cancellationToken => _actions.ToggleLikeAsync(this, cancellationToken));
@@ -50,31 +50,29 @@ namespace Musify.Native.Core.ViewModels
 
         public string Title => Track.Title;
 
-        public string ArtistName => string.IsNullOrWhiteSpace(Track.Artist) ? "Unknown artist" : Track.Artist;
+        public string ArtistName => string.IsNullOrWhiteSpace(Track.Artist) ? UiText.UnknownArtist : Track.Artist;
 
         public string AlbumTitle => string.Empty;
 
         public string CoauthorsText => Track.CoAuthors.Count > 0
             ? string.Join(", ", Track.CoAuthors.Select(coauthor => coauthor.Name))
-            : UiText.NoCoauthors;
+            : UiText.NoValue;
 
         public string AudioStatusText => Track.AudioStatus switch
         {
-            TrackAudioStatus.Processing => "Processing",
-            TrackAudioStatus.Completed => "Processed",
-            TrackAudioStatus.Failed => "Errors",
-            _ => "Queued"
+            TrackAudioStatus.Processing => UiText.Processing,
+            TrackAudioStatus.Completed => UiText.Processed,
+            TrackAudioStatus.Failed => UiText.Errors,
+            _ => UiText.Queued
         };
 
         public bool HasAudioError => Track.AudioStatus == TrackAudioStatus.Failed;
 
         public bool IsQueued => !CanPlay && !HasAudioError;
 
-        public string DurationText =>
-            TimeSpan.FromSeconds(Math.Max(0, Track.Duration))
-                .ToString(Track.Duration >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.CurrentCulture);
+        public string DurationText => DurationFormatter.Clock(Track.Duration);
 
-        public string AddedDateText => FormatAddedDate(Track.CreatedAt);
+        public string AddedDateText => Track.CreatedAt.HasValue ? FormatAddedDate(Track.CreatedAt.Value) : UiText.NoValue;
 
         public CoverSource? Cover => _cover;
 

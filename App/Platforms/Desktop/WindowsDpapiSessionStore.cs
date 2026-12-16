@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Platforms.Desktop
 {

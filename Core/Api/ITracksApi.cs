@@ -1,5 +1,4 @@
-using Musify.Native.Core.Api.Contracts;
-using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Playback;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 

@@ -25,6 +25,15 @@ namespace Musify.Native.Core.Tests.Api
         public void SizeForPixelsPicksTheSmallestVariantThatCoversTheBucket(int bucketPixels, CoverSize expected) =>
             Assert.Equal(expected, CoverSource.SizeForPixels(bucketPixels));
 
+        [Fact]
+        public void UnknownSizeSelectsNoVariant()
+        {
+            var cover = new CoverSource("s", "m", "l");
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => cover.Select(CoverSize.Unknown));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CoverSource.NativePixels(CoverSize.Unknown));
+        }
+
         [Theory]
         [InlineData(CoverSize.Small, "s")]
         [InlineData(CoverSize.Medium, "m")]

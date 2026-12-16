@@ -16,7 +16,7 @@ namespace Musify.Native.Core.Pages.Admin
                 track.OwnerName,
                 track.AudioStatus,
                 track.Duration,
-                ListensCount: 0,
+                ListensCount: null,
                 track.CreatedAt,
                 track.UpdatedAt,
                 track.OwnerUserId,
@@ -26,21 +26,21 @@ namespace Musify.Native.Core.Pages.Admin
                 CoAuthors = track.CoAuthors
             };
 
-            return library.PlayAsync(library.CreateTrackViewModel(playable));
+            return library.PlayAsync(library.CreateTrack(playable), cancellationToken);
         }
 
         public async Task OpenPlaylistAsync(Guid playlistId, CancellationToken cancellationToken)
         {
             var playlist = await api.Playlists.GetPlaylistAsync(playlistId, cancellationToken);
-            await library.OpenCollectionAsync(
-                library.CreatePlaylistViewModel(playlist, playlist.TrackCount),
+            await library.OpenAsync(
+                library.CreatePlaylist(playlist, playlist.TrackCount),
                 cancellationToken);
         }
 
         public async Task OpenAlbumAsync(Guid albumId, CancellationToken cancellationToken)
         {
             var album = await api.Albums.GetAlbumAsync(albumId, cancellationToken);
-            await library.OpenCollectionAsync(library.CreateAlbumViewModel(album), cancellationToken);
+            await library.OpenAsync(library.CreateAlbum(album), cancellationToken);
         }
     }
 }

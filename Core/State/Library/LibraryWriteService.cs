@@ -1,6 +1,7 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.State.Library
 {
@@ -28,7 +29,7 @@ namespace Musify.Native.Core.State.Library
             if (!ReferenceEquals(lease.Owner, _session))
                 throw new InvalidOperationException("The session lease belongs to a different SessionState.");
             if (string.IsNullOrWhiteSpace(lease.UserId))
-                throw new InvalidOperationException("Sign in to use this feature.");
+                throw new SignInRequiredException();
             lease.ThrowIfStale();
         }
 

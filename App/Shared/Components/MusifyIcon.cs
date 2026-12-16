@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Platform;
+using AvaloniaSize = Avalonia.Size;
 
 namespace Musify.Native.Shared.Components
 {
@@ -72,7 +73,8 @@ namespace Musify.Native.Shared.Components
             this.Bind(ForegroundProperty, this.GetResourceObservable(resource));
         }
 
-        protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize) => new Avalonia.Size(Size, Size);
+        // The Size property of this control hides the Avalonia Size type, so the type is used through an alias.
+        protected override AvaloniaSize MeasureOverride(AvaloniaSize availableSize) => new AvaloniaSize(Size, Size);
 
         public override void Render(DrawingContext context)
         {

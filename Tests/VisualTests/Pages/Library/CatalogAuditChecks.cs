@@ -2,9 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
 using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Profile;
@@ -23,7 +21,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 var view = new MainView(fixture.Composition);
                 var window = new Window { Width = width, Height = 700, Content = view };
                 window.Show();
-                Wait(window, () => !fixture.ViewModel.IsBusy);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
 
                 Control navigation = width > 1024
                     ? view.FindControl<SideBar>("DesktopNavigation")!
@@ -41,7 +39,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 VisualHarness.Pump(window);
                 Wait(window, () => fixture.ViewModel.Search.Query == "Midnight"
                                   && fixture.ViewModel.Search.IsSearchContextCurrent
-                                  && !fixture.ViewModel.IsBusy);
+                                  && !fixture.ViewModel.Shell.IsLoading);
 
                 var page = (SearchPage)view.FindControl<ContentControl>("PageHost")!.Content!;
                 Check(!page.FindControl<Button>("AlbumsCategory")!.IsEnabled,
@@ -80,7 +78,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 VisualHarness.Pump(window);
                 Wait(window, () => fixture.ViewModel.Search.Query == "After Midnight"
                                   && fixture.ViewModel.Search.IsSearchContextCurrent
-                                  && !fixture.ViewModel.IsBusy);
+                                  && !fixture.ViewModel.Shell.IsLoading);
                 Check(fixture.ViewModel.Search.Tracks.Single().Title == "After Midnight",
                     "Typing a replacement query refreshes results");
 
@@ -93,7 +91,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 Click(window, userCard);
                 Wait(window, () => view.FindControl<ContentControl>("PageHost")!.Content is UserProfilePage
                                   && fixture.Profile.ProfileUser?.Id == selectedUser.Id
-                                  && !fixture.ViewModel.IsBusy);
+                                  && !fixture.ViewModel.Shell.IsLoading);
                 var profile = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
                 Check(profile.DataContext is UserProfilePageViewModel profilePage
                       && profilePage.Profile.ProfileUser?.Id == selectedUser.Id,

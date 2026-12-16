@@ -1,0 +1,39 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="Button.track-table-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
+    </Style>
+    <Style Selector="Button.track-table-row:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+    <Style Selector="Button.track-table-row.in-row:pointerover /template/ ContentPresenter, Button.track-table-row.in-row:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Grid.song-table-row:pointerover > Border.row-hover, Grid.song-table-row:focus-within > Border.row-hover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
+    <Style Selector="Button.song-table-remove"><Setter Property="Opacity" Value="0" /></Style>
+    <!-- The three-dot button shows on row hover or keyboard focus, and while its menu is open. Opacity (not IsVisible)
+         keeps it focusable. Touch has no hover: long press opens the same menu. -->
+    <Style Selector="Button.track-menu-button"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector=".track-menu-host:pointerover Button.track-menu-button,
+                     .track-menu-host:focus-within Button.track-menu-button,
+                     Grid.song-table-row:pointerover Button.track-menu-button,
+                     Grid.song-table-row:focus-within Button.track-menu-button,
+                     Grid.music-wide-row:pointerover Button.track-menu-button,
+                     Grid.music-wide-row:focus-within Button.track-menu-button, Button.track-menu-button.menu-open">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Grid.song-table-row:pointerover Button.song-table-remove, Grid.song-table-row:focus-within Button.song-table-remove">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.row-hover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+    </Style>
+</Styles>

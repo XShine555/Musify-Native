@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -75,9 +76,9 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsEditing => _library.SelectedCollection?.Playlist != null;
 
-        public string DialogTitle => IsEditing ? "Edit playlist" : "Create playlist";
+        public string DialogTitle => IsEditing ? UiText.EditPlaylist : UiText.CreatePlaylist;
 
-        public string SaveLabel => IsEditing ? "Save changes" : "Create playlist";
+        public string SaveLabel => IsEditing ? UiText.SaveChanges : UiText.CreatePlaylist;
 
         public UploadAsset? CoverAsset
         {
@@ -120,7 +121,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void ResetForCreation()
         {
-            CoAuthors.Reset(CoAuthorResource.PlayList, null, null, isEnabled: false);
+            CoAuthors.Reset(CoAuthorResource.Playlist, null, null, isEnabled: false);
             Name = Description = string.Empty;
             Visibility = PlaylistVisibility.Private;
             CoverAsset = null;
@@ -129,7 +130,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void LoadPlaylist(Playlist playlist)
         {
-            CoAuthors.Reset(CoAuthorResource.PlayList, playlist.Id, _library.CurrentAccountId,
+            CoAuthors.Reset(CoAuthorResource.Playlist, playlist.Id, _library.CurrentAccountId,
                 isEnabled: playlist.Role == ResourceRole.Owner);
             Name = playlist.Name;
             Description = playlist.Description ?? string.Empty;
@@ -152,7 +153,7 @@ namespace Musify.Native.Core.Pages.Editors
         {
             if (string.IsNullOrWhiteSpace(Name))
             {
-                ValidationMessage = "Enter a playlist name.";
+                ValidationMessage = UiText.EnterAPlaylistName;
                 return;
             }
 
@@ -174,7 +175,7 @@ namespace Musify.Native.Core.Pages.Editors
                     var request = new ChangePlaylistRequest(name, description, Visibility);
                     if (CoverAsset == null)
                     {
-                        await _library.ChangePlaylistAsync(playlist.Id, request, token: cancellationToken);
+                        await _library.ChangePlaylistAsync(playlist.Id, request, cancellationToken: cancellationToken);
                     }
                     else
                     {
@@ -185,14 +186,14 @@ namespace Musify.Native.Core.Pages.Editors
                             request,
                             picture,
                             content,
-                            token: cancellationToken);
+                            cancellationToken: cancellationToken);
                     }
                 }
                 else if (CoverAsset == null)
                 {
                     await _library.CreatePlaylistAsync(
                         new PlaylistWriteRequest(name, description, Visibility, null),
-                        token: cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
                 else
                 {
@@ -204,7 +205,7 @@ namespace Musify.Native.Core.Pages.Editors
                         Visibility,
                         coverRequest,
                         content,
-                        token: cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
 
                 if (_library.HasError)
@@ -212,7 +213,10 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (Exception exception)
             {
-                ValidationMessage = $"Unable to save the playlist: {exception.Message}";
+                _library.RecordFailure(exception, "Save playlist");
+                ValidationMessage = UiTextFormatter.Format(
+                    UiText.UnableToSavePlaylistFormat,
+                    UserFacingError.Describe(exception));
             }
             finally
             {
@@ -223,7 +227,7 @@ namespace Musify.Native.Core.Pages.Editors
         internal static async Task<(PictureUploadRequest Request, Stream Content)> OpenCoverAsync(UploadAsset asset)
         {
             if (asset.SizeBytes <= 0)
-                throw new InvalidDataException("The selected cover image has no readable content.");
+                throw new UserMessageException(UiText.CoverImageHasNoReadableContent);
 
             var request = new PictureUploadRequest(asset.FileType, asset.ContentType, asset.SizeBytes);
             return (request, await asset.OpenRead());

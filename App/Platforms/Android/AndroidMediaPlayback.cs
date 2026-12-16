@@ -1,6 +1,7 @@
 using Android.Media;
 using Avalonia.Threading;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Playback;
 
 namespace Musify.Native.Platforms.Android
 {
@@ -58,7 +59,7 @@ namespace Musify.Native.Platforms.Android
 
                     _isReady = false;
                     _timer.Stop();
-                    StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, "The audio stream could not be played."));
+                    StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.AudioCouldNotBePlayed));
                 });
             };
 

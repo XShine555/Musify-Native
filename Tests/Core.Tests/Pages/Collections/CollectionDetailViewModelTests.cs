@@ -1,12 +1,10 @@
 using System.Net;
 using System.Text.Json;
-using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Pages.Collections;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.Shared;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 
@@ -42,7 +40,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             await host.InitializeAsync();
             var library = host.ViewModel.Library;
             var token = TestContext.Current.CancellationToken;
-            await library.OpenCollectionAsync(Assert.Single(library.Playlists), token);
+            await library.OpenAsync(Assert.Single(library.Playlists), token);
 
             Assert.True(library.CanManageSelectedCollection);
             Assert.True(library.CanLeaveSelectedPlaylist);
@@ -127,6 +125,19 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             Assert.Equal("0 songs", host.Detail.TrackCountText);
             Assert.Equal("Add a description", host.Detail.DescriptionText);
             Assert.True(host.Detail.ShowDescription);
+        }
+
+        [Fact]
+        public async Task UnknownMetadataFieldIsRejectedInsteadOfEditingTheDescription()
+        {
+            await using var host = await OpenOwnedPlaylistAsync(withTracks: true, description: OriginalDescription);
+
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => host.Detail.BeginMetadataEdit(CollectionMetadataField.Unknown));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.Detail.SaveMetadataAsync(
+                CollectionMetadataField.Unknown,
+                "New text",
+                cancellationToken: TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -269,7 +280,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 mix: null,
                 cover: null,
                 artistName: null);
-            await host.Host.ViewModel.Library.OpenCollectionAsync(foreign, TestContext.Current.CancellationToken);
+            await host.Host.ViewModel.Library.OpenAsync(foreign, TestContext.Current.CancellationToken);
 
             Assert.False(host.Detail.CanEditMetadata);
             Assert.Null(host.Detail.BeginMetadataEdit(CollectionMetadataField.Title));
@@ -350,8 +361,8 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 ];
             var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
             await host.InitializeAsync();
-            await host.ViewModel.Library.OpenCollectionAsync(host.ViewModel.Library.Playlists[0], TestContext.Current.CancellationToken);
-            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.ExploreTracks);
+            await host.ViewModel.Library.OpenAsync(host.ViewModel.Library.Playlists[0], TestContext.Current.CancellationToken);
+            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.Search.Tracks);
             detail.Activate();
             return new OpenDetail(host, detail);
         }

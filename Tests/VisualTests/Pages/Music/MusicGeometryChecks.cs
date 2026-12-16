@@ -2,15 +2,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Music;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Music
 {
@@ -25,7 +23,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                 var window = new Window { Width = width, Height = 844, Content = view };
                 window.Show();
                 VisualHarness.Pump(window);
-                Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
                 var customTracks = Enumerable.Range(1, 12)
                     .Select(index => new TrackViewModel(
                         new Track(
@@ -75,7 +73,7 @@ namespace Musify.Native.VisualTests.Pages.Music
 
                 var edit = row.GetVisualDescendants().OfType<Button>()
                     .Single(button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled &&
-                        Avalonia.Automation.AutomationProperties.GetName(button) == "Edit song");
+                        Avalonia.Automation.AutomationProperties.GetName(button) == UiText.EditSong);
                 PageInteractionChecks.Click(window, edit);
                 var editor = view.GetVisualDescendants().OfType<TrackEditorPage>()
                     .Single(control => control.IsEffectivelyVisible);
@@ -174,7 +172,7 @@ namespace Musify.Native.VisualTests.Pages.Music
             Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id, "Wide song row Enter playback uses keyboard input");
 
             var delete = row.GetVisualDescendants().OfType<Button>()
-                .Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == "Delete song");
+                .Single(button => Avalonia.Automation.AutomationProperties.GetName(button) == UiText.DeleteSong);
             PageInteractionChecks.Click(window, delete);
             Check(viewModel.Player.CurrentTrack?.Id == secondTrack.Id,
                 "Clicking the disabled delete action does not play the song row");

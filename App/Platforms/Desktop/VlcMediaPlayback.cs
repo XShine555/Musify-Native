@@ -5,7 +5,7 @@ using Avalonia.Threading;
 using LibVLCSharp.Shared;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Localization;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 
 namespace Musify.Native.Platforms.Desktop
 {
@@ -185,7 +185,7 @@ namespace Musify.Native.Platforms.Desktop
                     return;
 
                 _timer.Stop();
-                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.NoSePudoReproducirElAudio));
+                StateChanged?.Invoke(new MediaPlaybackState(IsPlaying: false, 0, 0, UiText.AudioCouldNotBePlayed));
             });
 
             return new Engine(library, player);

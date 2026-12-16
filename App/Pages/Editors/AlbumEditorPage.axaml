@@ -9,11 +9,22 @@
              x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
         <Style Selector="Grid.album-editor-desktop"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
-        <Style Selector="components|ResponsiveGrid.album-panel-grid"><Setter Property="LayoutColumns" Value="*,2*" /><Setter Property="ColumnSpacing" Value="24" /></Style>
-        <Style Selector="components|ResponsiveGrid.album-song-panels"><Setter Property="Grid.Column" Value="1" /><Setter Property="LayoutColumns" Value="*,*" /><Setter Property="ColumnSpacing" Value="24" /></Style>
+        <Style Selector="components|ResponsiveGrid.album-panel-grid">
+            <Setter Property="LayoutColumns" Value="*,2*" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Large}" />
+        </Style>
+        <Style Selector="components|ResponsiveGrid.album-song-panels">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="LayoutColumns" Value="*,*" />
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Large}" />
+        </Style>
         <Style Selector="Border.album-panel"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
-        <Style Selector="Border.album-panel TextBox.album-field"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
-        <Style Selector="Border.album-panel Border.album-search-surface"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
+        <Style Selector="Border.album-panel TextBox.album-field">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        </Style>
+        <Style Selector="Border.album-panel Border.album-search-surface">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+        </Style>
         <Style Selector="Border.album-added-panel"><Setter Property="Grid.Column" Value="1" /></Style>
         <Style Selector="Button#DesktopCoverButton"><Setter Property="Width" Value="176" /><Setter Property="Height" Value="176" /></Style>
         <Style Selector="TextBlock.album-field-label">
@@ -47,13 +58,40 @@
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.TableRow}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
         </Style>
-        <Style Selector="Border.album-song-row"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /><Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableRowTrailing}" /></Style>
-        <Style Selector="Border.album-song-row:pointerover, Border.album-song-row:focus-within"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised.Hover}" /></Style>
-        <Style Selector="Button.album-song-button"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="16,0" /><Setter Property="MinHeight" Value="68" /><Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-        <Style Selector="Button.album-song-button:pointerover /template/ ContentPresenter, Button.album-song-button:pressed /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+        <Style Selector="Border.album-song-row">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableRowTrailing}" />
+        </Style>
+        <Style Selector="Border.album-song-row:pointerover, Border.album-song-row:focus-within">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised.Hover}" />
+        </Style>
+        <Style Selector="Button.album-song-button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="MinHeight" Value="68" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.album-song-button:pointerover /template/ ContentPresenter, Button.album-song-button:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
         <Style Selector="components|MusifyIcon.row-action-icon"><Setter Property="Opacity" Value="0" /></Style>
-        <Style Selector="Border.album-song-row:pointerover components|MusifyIcon.row-action-icon, Border.album-song-row:focus-within components|MusifyIcon.row-action-icon"><Setter Property="Opacity" Value="1" /></Style>
-        <Style Selector="TextBox.album-search-input"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="0" /><Setter Property="FontSize" Value="12" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+        <Style Selector="Border.album-song-row:pointerover components|MusifyIcon.row-action-icon,
+                         Border.album-song-row:focus-within components|MusifyIcon.row-action-icon">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="TextBox.album-search-input">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
         <Style Selector="Button.album-song-action">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="28" />
@@ -78,10 +116,23 @@
             <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
             <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
         </Style>
-        <Style Selector="Button.mobile-header-action"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="FontSize" Value="13" /><Setter Property="Height" Value="48" /></Style>
-        <Style Selector="StackPanel#MobileDetails TextBlock.album-field-label"><Setter Property="FontSize" Value="13" /><Setter Property="LineHeight" Value="18" /></Style>
-        <Style Selector="StackPanel#MobileDetails TextBox.album-field"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
-        <Style Selector="StackPanel#MobileDetails Button.album-cover-picker"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" /></Style>
+        <Style Selector="Button.mobile-header-action">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="Height" Value="48" />
+        </Style>
+        <Style Selector="StackPanel#MobileDetails TextBlock.album-field-label">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        </Style>
+        <Style Selector="StackPanel#MobileDetails TextBox.album-field">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
+        <Style Selector="StackPanel#MobileDetails Button.album-cover-picker">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        </Style>
         <Style Selector="Grid.album-editor-desktop.viewport-narrow">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -165,23 +216,31 @@
     </UserControl.Styles>
 
     <Grid x:Name="PageRoot">
-        <Grid x:Name="DesktopEditor" Classes="album-editor-desktop" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}">
+        <Grid x:Name="DesktopEditor" Classes="album-editor-desktop" behaviors:ViewportClasses.IsTracked="True"
+              RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}">
             <components:PageHeader Title="{x:Static uitext:UiText.CreateAlbum}"
                                    Description="{x:Static uitext:UiText.CompleteTheDetailsAndChooseThe}" />
 
-            <ScrollViewer x:Name="AlbumPanelsScroll" Classes="album-panels-scroll" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <components:ResponsiveGrid x:Name="AlbumPanelGrid" Classes="album-panel-grid" Width="{Binding Viewport.Width, ElementName=AlbumPanelsScroll}" MinWidth="0" MinHeight="0">
+            <ScrollViewer x:Name="AlbumPanelsScroll" Classes="album-panels-scroll" Grid.Row="1"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <components:ResponsiveGrid x:Name="AlbumPanelGrid" Classes="album-panel-grid"
+                                       Width="{Binding Viewport.Width, ElementName=AlbumPanelsScroll}" MinWidth="0"
+                                       MinHeight="0">
                 <Border Classes="album-panel" MinWidth="280"
                         CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="24" ClipToBounds="True">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <components:ResponsiveGrid Classes="album-metadata" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                        <components:ResponsiveGrid Classes="album-metadata" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.AlbumDetails}" Classes="section-title album-metadata-heading" />
                             <TextBlock Grid.Row="1" Text="{x:Static uitext:UiText.AddACoverAndTheMain}" Classes="page-subtitle album-metadata-heading" />
 
                             <Button x:Name="DesktopCoverButton" Grid.Row="2" Classes="album-cover-picker" HorizontalAlignment="Center" Margin="0,16"
                                     Click="OnChooseCoverClicked">
-                                <Grid><Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" /><StackPanel x:Name="DesktopCoverHint" IsVisible="{Binding Editor.Album.ShowCoverHint}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                                    <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="16"
+                                <Grid>
+                                    <Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" />
+                                    <StackPanel x:Name="DesktopCoverHint"
+                                                IsVisible="{Binding Editor.Album.ShowCoverHint}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                    <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
                                                FontWeight="Medium" TextWrapping="Wrap"
                                                TextAlignment="Center" />
                                     <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}" Classes="page-subtitle"
@@ -189,13 +248,13 @@
                                 </StackPanel></Grid>
                             </Button>
 
-                            <StackPanel Grid.Row="3" Classes="album-metadata-field album-title-field" Spacing="8">
+                            <StackPanel Grid.Row="3" Classes="album-metadata-field album-title-field" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.ALBUMTITLE}" Classes="album-field-label" />
                                 <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
                                          Classes="album-field" Height="46" />
                             </StackPanel>
-                            <StackPanel Grid.Row="4" Classes="album-metadata-field album-description-field" Spacing="8">
+                            <StackPanel Grid.Row="4" Classes="album-metadata-field album-description-field" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.DESCRIPTION}" Classes="album-field-label" />
                                 <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
@@ -209,7 +268,9 @@
                                         HorizontalAlignment="Right" Spacing="22">
                                 <Button Content="{x:Static uitext:UiText.CreateAlbum}" Command="{Binding Editor.Album.SaveCommand}" Classes="primary-action"
                                         IsEnabled="{Binding !IsLoading}" />
-                                <Button Content="{x:Static uitext:UiText.Cancel}" Command="{Binding Editor.CancelAlbumCommand}" Classes="secondary-action album-cancel"
+                                <Button Content="{x:Static uitext:UiText.Cancel}"
+                                        Command="{Binding Editor.CancelAlbumCommand}"
+                                        Classes="secondary-action album-cancel"
                                         IsEnabled="{Binding !IsLoading}" />
                             </StackPanel>
                             <TextBlock x:Name="ValidationMessage" Grid.Row="7" Classes="album-metadata-field"
@@ -223,31 +284,33 @@
                     <Border Classes="album-panel album-song-panel"
                             CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="24" ClipToBounds="True">
                         <Grid RowDefinitions="Auto,*" MinHeight="0">
-                            <Grid x:Name="SongHeading" ColumnDefinitions="*,Auto" Margin="0,0,0,16" MinHeight="40">
-                                <TextBlock x:Name="AvailableSongsTitle" Text="{x:Static uitext:UiText.AvailableSongs}" Classes="section-title" VerticalAlignment="Center" />
-                                <Border x:Name="SongSearchSurface" Classes="album-search-surface" Grid.Column="1" Width="190" Height="36" CornerRadius="10"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Padding="8,0">
-                                    <Grid ColumnDefinitions="16,*" ColumnSpacing="4">
-                                        <components:MusifyIcon Kind="SearchOutlined" Size="16" VerticalAlignment="Center"
+                            <components:WrapAsidePanel x:Name="SongHeading" Spacing="{StaticResource Musify.Spacing.Medium}"
+                                                       Margin="0,0,0,16" MinHeight="40">
+                                <TextBlock x:Name="AvailableSongsTitle" Text="{x:Static uitext:UiText.AvailableSongs}"
+                                           Classes="section-title" VerticalAlignment="Center" />
+                                <Border x:Name="SongSearchSurface" Classes="album-search-surface" Width="190" Height="36" CornerRadius="10"
+                                        VerticalAlignment="Center" Padding="8,0">
+                                    <Grid ColumnDefinitions="16,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                        <components:MusifyIcon Kind="SearchOutlined" Size="{StaticResource Musify.Size.Icon.Small}" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                         <TextBox x:Name="DesktopSongSearch" Grid.Column="1" Classes="album-search-input"
-                                                 Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.SearchByName}"
+                                                 Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}"
+                                                 PlaceholderText="{x:Static uitext:UiText.SearchByName}"
                                                  AutomationProperties.Name="{x:Static uitext:UiText.SearchAvailableSongs}" />
                                     </Grid>
                                 </Border>
-                            </Grid>
+                            </components:WrapAsidePanel>
                             <components:SkeletonHost Grid.Row="1" IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Top" ClipToBounds="True">
                                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="x:Int32">
                                             <Border Classes="album-song-row available-song-row">
                                                 <Button Classes="album-song-button">
-                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="10">
-                                                        <components:SkeletonBone Width="48" Height="48" />
+                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="{StaticResource Musify.Spacing.Compact}">
+                                                        <components:SkeletonBone Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" />
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                                            <components:SkeletonBone Classes="line title" Height="18" />
-                                                            <components:SkeletonBone Classes="line name" Height="16" />
+                                                            <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+                                                            <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                                         </StackPanel>
                                                         <components:SkeletonBone Grid.Column="2" Classes="circle" Width="32" Height="32" />
                                                     </Grid>
@@ -268,20 +331,20 @@
                                                     Tag="{Binding}">
                                                 <Button Classes="album-song-button" Tag="{Binding}" Click="OnAddSongClicked"
                                                         AutomationProperties.Name="{x:Static uitext:UiText.AddSongToAlbum}">
-                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="10">
-                                                        <Border Classes="album-song-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="{StaticResource Musify.Spacing.Compact}">
+                                                        <Border Classes="album-song-cover" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                                            <components:ArtworkImage Width="48" Height="48"
+                                                            <components:ArtworkImage Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}"
                                                                 Cover="{Binding Cover}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium"
+                                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium"
                                                                        TextTrimming="CharacterEllipsis" />
                                                             <TextBlock Text="{Binding ArtistName}" Classes="page-subtitle"
-                                                                       FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                                       FontSize="{StaticResource Musify.Typography.FontSize.Label}" TextTrimming="CharacterEllipsis" />
                                                         </StackPanel>
-                                                        <components:MusifyIcon Grid.Column="2" Classes="row-action-icon" Kind="Plus" Size="16"
+                                                        <components:MusifyIcon Grid.Column="2" Classes="row-action-icon" Kind="Plus" Size="{StaticResource Musify.Size.Icon.Small}"
                                                             HorizontalAlignment="Center" VerticalAlignment="Center"
                                                             Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                                     </Grid>
@@ -297,7 +360,8 @@
                     <Border Classes="album-panel album-song-panel album-added-panel"
                             CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="24" ClipToBounds="True">
                         <Grid RowDefinitions="Auto,*" MinHeight="0">
-                            <TextBlock Text="{x:Static uitext:UiText.AddedSongs}" Classes="section-title" Margin="0,0,0,16" MinHeight="40" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static uitext:UiText.AddedSongs}" Classes="section-title"
+                                       Margin="0,0,0,16" MinHeight="40" VerticalAlignment="Center" />
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="AddedSongs" ItemsSource="{Binding Editor.Album.AddedSongs}">
                                     <ItemsControl.ItemsPanel>
@@ -308,20 +372,20 @@
                                             <Border Classes="album-song-row">
                                                 <Button Classes="album-song-button" Tag="{Binding}" Click="OnRemoveSongClicked"
                                                         AutomationProperties.Name="{x:Static uitext:UiText.RemoveSongFromAlbum}">
-                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="10">
-                                                        <Border Classes="album-song-cover" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+                                                    <Grid ColumnDefinitions="48,*,32" ColumnSpacing="{StaticResource Musify.Spacing.Compact}">
+                                                        <Border Classes="album-song-cover" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                                            <components:ArtworkImage Width="48" Height="48"
+                                                            <components:ArtworkImage Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}"
                                                                 Cover="{Binding Cover}"
                                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                                         </Border>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium"
+                                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium"
                                                                        TextTrimming="CharacterEllipsis" />
                                                             <TextBlock Text="{Binding ArtistName}" Classes="page-subtitle"
-                                                                       FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                                       FontSize="{StaticResource Musify.Typography.FontSize.Label}" TextTrimming="CharacterEllipsis" />
                                                         </StackPanel>
-                                                        <components:MusifyIcon Grid.Column="2" Classes="row-action-icon" Kind="CloseOutlined" Size="16"
+                                                        <components:MusifyIcon Grid.Column="2" Classes="row-action-icon" Kind="CloseOutlined" Size="{StaticResource Musify.Size.Icon.Small}"
                                                             HorizontalAlignment="Center" VerticalAlignment="Center"
                                                             Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                                     </Grid>
@@ -338,41 +402,47 @@
             </ScrollViewer>
         </Grid>
 
-        <Grid x:Name="MobileEditor" Classes="album-editor-mobile" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="72,*,Auto">
-            <Grid ColumnDefinitions="56,*,56" Height="72" Margin="16,0">
-                <Button x:Name="MobileCancelButton" Content="{x:Static uitext:UiText.Cancel}" Command="{Binding Editor.CancelAlbumCommand}" IsVisible="{Binding Editor.Album.IsDetailsStep}"
+        <Grid x:Name="MobileEditor" Classes="album-editor-mobile" behaviors:ViewportClasses.IsTracked="True" RowDefinitions="72,*,Auto">
+            <Grid ColumnDefinitions="56,*,56" Height="72" Margin="{StaticResource Musify.Thickness.RowInset}">
+                <Button x:Name="MobileCancelButton" Content="{x:Static uitext:UiText.Cancel}"
+                        Command="{Binding Editor.CancelAlbumCommand}" IsVisible="{Binding Editor.Album.IsDetailsStep}"
                         Classes="mobile-header-action" VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-                <Button x:Name="MobileBackButton" Grid.Column="0" Content="{x:Static uitext:UiText.ChevronLeft}" Command="{Binding Editor.Album.MobileBackCommand}"
-                        AutomationProperties.Name="{x:Static uitext:UiText.Back}" IsVisible="{Binding Editor.Album.IsChoosingSongs}" Classes="mobile-header-action" />
+                <Button x:Name="MobileBackButton" Grid.Column="0" Content="{x:Static uitext:UiText.ChevronLeft}"
+                        Command="{Binding Editor.Album.MobileBackCommand}"
+                        AutomationProperties.Name="{x:Static uitext:UiText.Back}"
+                        IsVisible="{Binding Editor.Album.IsChoosingSongs}" Classes="mobile-header-action"/>
                 <TextBlock x:Name="MobileHeaderTitle" Grid.Column="1" Text="{Binding Editor.Album.MobileHeaderTitle}"
-                           FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"
+                           FontSize="{StaticResource Musify.Typography.FontSize.HeadingSmall}" FontWeight="SemiBold" HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Grid>
 
             <ScrollViewer x:Name="MobileBody" Grid.Row="1" VerticalScrollBarVisibility="Auto"><Grid>
-                <StackPanel x:Name="MobileDetails" IsVisible="{Binding Editor.Album.IsDetailsStep}" Margin="16,24" Spacing="24" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Static uitext:UiText.Step1Of2AddAlbum}" Classes="page-subtitle" LineHeight="17" />
+                <StackPanel x:Name="MobileDetails" IsVisible="{Binding Editor.Album.IsDetailsStep}" Margin="16,24" Spacing="{StaticResource Musify.Spacing.Large}" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static uitext:UiText.Step1Of2AddAlbum}" Classes="page-subtitle" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" />
                     <Button Classes="album-cover-picker" Width="144" Height="144"
                             HorizontalAlignment="Center" Click="OnChooseCoverClicked">
-                        <Grid><Image x:Name="MobileCoverPreview" Stretch="UniformToFill" /><StackPanel x:Name="MobileCoverHint" IsVisible="{Binding Editor.Album.ShowCoverHint}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                            <components:MusifyIcon Kind="UploadCloudRounded" Size="24"
+                        <Grid>
+                            <Image x:Name="MobileCoverPreview" Stretch="UniformToFill" />
+                            <StackPanel x:Name="MobileCoverHint" IsVisible="{Binding Editor.Album.ShowCoverHint}"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <components:MusifyIcon Kind="UploadCloudRounded" Size="{StaticResource Musify.Size.Icon.Default}"
                                 Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                            <TextBlock x:Name="MobileCoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="16"
+                            <TextBlock x:Name="MobileCoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
                                        FontWeight="Medium" TextAlignment="Center" />
-                            <TextBlock Text="{x:Static uitext:UiText.JPGPNG10MB}" FontSize="11" Classes="page-subtitle"
+                            <TextBlock Text="{x:Static uitext:UiText.JPGPNG10MB}" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" Classes="page-subtitle"
                                        TextAlignment="Center" />
                         </StackPanel></Grid>
                     </Button>
                     <Border Background="{DynamicResource Musify.Brush.Background.Surface}"
                             CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="16">
-                        <StackPanel Spacing="24">
-                            <StackPanel Spacing="8">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.Large}">
+                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.AlbumTitle}" Classes="album-field-label" />
                                 <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
                                          Classes="album-field" Height="48" />
                             </StackPanel>
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="album-field-label" />
                                 <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
@@ -384,7 +454,7 @@
                     <TextBlock Text="{x:Static uitext:UiText.YouCanEditTheseDetailsLater}" Classes="page-subtitle" />
                 </StackPanel>
 
-                <StackPanel x:Name="MobileSongs" IsVisible="{Binding Editor.Album.IsChoosingSongs}" Margin="16,16,16,24" Spacing="24">
+                <StackPanel x:Name="MobileSongs" IsVisible="{Binding Editor.Album.IsChoosingSongs}" Margin="16,16,16,24" Spacing="{StaticResource Musify.Spacing.Large}">
                     <TextBlock x:Name="MobileSongsCount" Text="{Binding Editor.Album.SelectedSongsText}"
                                Classes="page-subtitle" />
                     <TextBox x:Name="MobileSongSearch" Classes="album-field" Height="48"
@@ -393,10 +463,10 @@
                         <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
-                                    <Grid Classes="mobile-album-track-row" ColumnDefinitions="40,*,24" ColumnSpacing="12" Height="56"
+                                    <Grid Classes="mobile-album-track-row" ColumnDefinitions="40,*,24" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Height="56"
                                           Margin="0,0,0,8" Background="{DynamicResource Musify.Brush.Background.Surface}">
                                         <components:SkeletonBone Width="40" Height="40" />
-                                        <components:SkeletonBone Grid.Column="1" Classes="line title" Height="18" VerticalAlignment="Center" />
+                                        <components:SkeletonBone Grid.Column="1" Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" VerticalAlignment="Center" />
                                         <components:SkeletonBone Grid.Column="2" Width="20" Height="20" CornerRadius="4" />
                                     </Grid>
                                 </DataTemplate>
@@ -410,14 +480,14 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid Classes="mobile-album-track-row" ColumnDefinitions="40,*,24"
-                                      ColumnSpacing="12" Height="56" Margin="0,0,0,8" Tag="{Binding}"
+                                      ColumnSpacing="{StaticResource Musify.Spacing.Small}" Height="56" Margin="0,0,0,8" Tag="{Binding}"
                                       Background="{DynamicResource Musify.Brush.Background.Surface}">
-                                    <Border Width="40" Height="40" CornerRadius="8"
+                                    <Border Width="40" Height="40" CornerRadius="{StaticResource Musify.Radius.Small}"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Width="40" Height="40" Cover="{Binding Cover}"
                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                     </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14"
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}"
                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     <CheckBox Grid.Column="2" IsChecked="{Binding IsAlbumTrackSelected, Mode=TwoWay}"
                                               VerticalAlignment="Center" HorizontalAlignment="Center" />
@@ -430,7 +500,8 @@
 
             <StackPanel Grid.Row="2" Margin="16,8,16,32">
                 <TextBlock x:Name="MobileValidationMessage" Foreground="{DynamicResource Musify.Brush.Status.Error}"
-                           TextWrapping="Wrap" Text="{Binding Editor.Album.ValidationMessage}" IsVisible="{Binding Editor.Album.HasValidationMessage}" Margin="0,0,0,8" />
+                           TextWrapping="Wrap" Text="{Binding Editor.Album.ValidationMessage}"
+                           IsVisible="{Binding Editor.Album.HasValidationMessage}" Margin="0,0,0,8"/>
                 <Button x:Name="MobileSubmitButton" Content="{Binding Editor.Album.MobileSubmitText}" Classes="mobile-album-action"
                         Command="{Binding Editor.Album.MobileSubmitCommand}" />
             </StackPanel>

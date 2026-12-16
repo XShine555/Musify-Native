@@ -2,9 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Library;
@@ -20,9 +19,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
             fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.SelectedCollection != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.SelectedCollection != null);
 
             var page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var title = page.FindControl<TextBlock>("TitleDisplay")!;
@@ -47,7 +46,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Pump(window);
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             VisualHarness.Pump(window);
-            Wait(window, () => fixture.ViewModel.HasError && titleEditor.IsVisible);
+            Wait(window, () => fixture.ViewModel.Shell.HasError && titleEditor.IsVisible);
             Check(titleEditor.Text == "Rejected title", "A failed metadata request keeps its draft in the editor");
 
             fixture.AllowPlaylistWrites();
@@ -57,9 +56,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Pump(window);
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                               && fixture.ViewModel.Library.SelectedCollection?.Title == "Saved audit title");
-            Check(!fixture.ViewModel.HasError, "A successful retry saves and closes the title editor");
+            Check(!fixture.ViewModel.Shell.HasError, "A successful retry saves and closes the title editor");
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var description = page.FindControl<TextBlock>("CollectionDescription")!;
@@ -74,7 +73,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Pump(window);
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                               && fixture.ViewModel.Library.SelectedCollection?.Subtitle == "Saved audit description");
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -93,7 +92,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             var playlistCard = library.GetVisualDescendants().OfType<Button>()
                 .First(button => button.Classes.Contains("library-gallery-card"));
             PageInteractionChecks.Click(window, playlistCard);
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                               && view.FindControl<ContentControl>("PageHost")!.Content is CollectionDetailPage);
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -102,7 +101,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             var confirmation = page.FindControl<ConfirmationPanel>("PlaylistDeletion")!;
             Check(confirmation.IsOpen, "Pointer opens playlist deletion confirmation");
             PageInteractionChecks.Click(window, confirmation.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.Content as string == "Cancel"));
+                .Single(button => button.Content as string == UiText.Cancel));
             Check(!confirmation.IsOpen && fixture.ViewModel.Library.Playlists.Count > 0,
                 "Pointer cancels playlist deletion without changing the library");
 
@@ -112,7 +111,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             var dialog = view.FindControl<ContentControl>("DialogHost")!;
             Check(dialog.IsVisible, "Pointer opens playlist creation dialog");
             PageInteractionChecks.Click(window, dialog.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
+                .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel));
             Check(!dialog.IsVisible, "Pointer cancels playlist creation dialog");
 
             window.Close();

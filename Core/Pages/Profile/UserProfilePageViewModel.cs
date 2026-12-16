@@ -3,12 +3,16 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Profile
 {
+    // The presentation of the profile page: which sections show and the texts that go with them. The data and the
+    // loading belong to ViewedProfileViewModel.
     public sealed class UserProfilePageViewModel : ObservableObject
     {
-        readonly ProfileViewModel _profile;
+        readonly ViewedProfileViewModel _profile;
 
         bool _isActive;
 
@@ -42,11 +46,9 @@ namespace Musify.Native.Core.Pages.Profile
 
         string _followButtonText = string.Empty;
 
-        string _emptyActionLabel = string.Empty;
-
         string _initialsText = string.Empty;
 
-        public UserProfilePageViewModel(ProfileViewModel profile)
+        public UserProfilePageViewModel(ViewedProfileViewModel profile)
         {
             _profile = profile;
             ShowAllSongsCommand = new RelayCommand(() => ShowAllSongs = true);
@@ -59,7 +61,7 @@ namespace Musify.Native.Core.Pages.Profile
 
         public IRelayCommand BackToProfileCommand { get; }
 
-        public ProfileViewModel Profile => _profile;
+        public ViewedProfileViewModel Profile => _profile;
 
         public bool IsPending => _profile.ContentLoad.IsPending && _profile.ProfileUser?.Id != _profile.RequestedUserId;
 
@@ -157,12 +159,6 @@ namespace Musify.Native.Core.Pages.Profile
             private set => SetProperty(ref _followButtonText, value);
         }
 
-        public string EmptyActionLabel
-        {
-            get => _emptyActionLabel;
-            private set => SetProperty(ref _emptyActionLabel, value);
-        }
-
         public string InitialsText
         {
             get => _initialsText;
@@ -199,8 +195,8 @@ namespace Musify.Native.Core.Pages.Profile
 
         void OnProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName == nameof(ProfileViewModel.ProfileUser)
-                || eventArgs.PropertyName == nameof(ProfileViewModel.IsFollowingProfile))
+            if (eventArgs.PropertyName == nameof(ViewedProfileViewModel.ProfileUser)
+                || eventArgs.PropertyName == nameof(ViewedProfileViewModel.IsFollowingProfile))
                 Refresh();
         }
 
@@ -241,21 +237,17 @@ namespace Musify.Native.Core.Pages.Profile
             CreatedSongsHeadingVisible = !ShowAllSongs;
             SeeAllSongsVisible = !ShowAllSongs;
 
-            AllSongsCountText = $"{trackCount} {(trackCount == 1 ? "song" : "songs")}";
-            FollowersText = $"{profile.FollowersCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} followers";
-            FollowingText = $"{profile.FollowingCount.ToString("N0", CultureInfo.GetCultureInfo("en-US"))} following";
-            ProfileCountsText = $"{FollowersText} · {FollowingText}";
-            FollowButtonText = following ? "Unfollow" : "Follow";
+            AllSongsCountText = UiTextFormatter.Count(trackCount, UiText.SongCountSingularFormat, UiText.SongCountFormat);
+            FollowersText = UiTextFormatter.Format(UiText.FollowersCountFormat, FormatCount(profile.FollowersCount));
+            FollowingText = UiTextFormatter.Format(UiText.FollowingCountFormat, FormatCount(profile.FollowingCount));
+            ProfileCountsText = UiTextFormatter.Format(UiText.MetadataPairFormat, FollowersText, FollowingText);
+            FollowButtonText = following ? UiText.Unfollow : UiText.Follow;
             FollowButtonVisible = !_profile.IsOwnProfile;
-            EmptyActionLabel = following ? "Dejar de seguir" : "Seguir";
-            InitialsText = string.Join(
-                string.Empty,
-                profile.Name.Trim()
-                    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-                    .Take(2)
-                    .Select(part => part[..1])).ToUpperInvariant();
+            InitialsText = NameInitials.FromName(profile.Name);
 
             PresentationChanged?.Invoke();
         }
+
+        static string FormatCount(int count) => count.ToString("N0", CultureInfo.GetCultureInfo("en-US"));
     }
 }

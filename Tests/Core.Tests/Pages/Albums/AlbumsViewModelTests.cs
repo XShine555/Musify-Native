@@ -1,7 +1,8 @@
 using System.ComponentModel;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Albums;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Albums
@@ -77,9 +78,9 @@ namespace Musify.Native.Core.Tests.Pages.Albums
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
 
-            var message = host.ViewModel.Library.AlbumActionMessage;
-            Assert.Contains("Night Sessions", message, StringComparison.Ordinal);
-            Assert.Contains("Late", message, StringComparison.Ordinal);
+            Assert.Equal(
+                UiTextFormatter.Format(UiText.AlbumAddedToPlaylistFormat, "Night Sessions", "Late"),
+                host.ViewModel.Library.AlbumActionMessage);
             Assert.Contains(server.Requests,
                 request => request.Method == HttpMethod.Get && request.Path == $"/api/albums/{album.Id:D}/tracks");
             Assert.Single(server.Requests,
@@ -107,8 +108,10 @@ namespace Musify.Native.Core.Tests.Pages.Albums
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
 
-            Assert.Contains("ya estaba", host.ViewModel.Library.AlbumActionMessage, StringComparison.Ordinal);
-            Assert.False(host.ViewModel.HasError);
+            Assert.Equal(
+                UiTextFormatter.Format(UiText.AlbumAlreadyInPlaylistFormat, "Night Sessions", "Late"),
+                host.ViewModel.Library.AlbumActionMessage);
+            Assert.False(host.ViewModel.Shell.HasError);
         }
 
         [Fact]
@@ -127,8 +130,8 @@ namespace Musify.Native.Core.Tests.Pages.Albums
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id, TestContext.Current.CancellationToken);
 
-            Assert.True(host.ViewModel.HasError);
-            Assert.Contains("no longer in your library", host.ViewModel.ErrorMessage, StringComparison.Ordinal);
+            Assert.True(host.ViewModel.Shell.HasError);
+            Assert.Contains("no longer in your library", host.ViewModel.Shell.ErrorMessage, StringComparison.Ordinal);
             Assert.DoesNotContain(
                 host.Server.Requests,
                 request => request.Method == HttpMethod.Post);

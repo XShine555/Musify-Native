@@ -1,5 +1,5 @@
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Tests.Support
 {

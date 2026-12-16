@@ -7,9 +7,9 @@
              x:Class="Musify.Native.Pages.Admin.AdminDeleteConfirmation"
              x:DataType="admin:IAdminDeletionHost">
     <!-- The design system's Modal/Error layout with the reason field the API records for every deletion. -->
-    <Grid Classes="admin-alert-scrim" behaviors:ViewPortClasses.IsTracked="True">
+    <Grid Classes="admin-alert-scrim" behaviors:ViewportClasses.IsTracked="True">
         <Border Classes="admin-alert modal-entry">
-            <StackPanel Spacing="12" KeyboardNavigation.TabNavigation="Cycle">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" KeyboardNavigation.TabNavigation="Cycle">
                 <Border Classes="admin-alert-mark">
                     <TextBlock Text="!" />
                 </Border>
@@ -19,7 +19,7 @@
                                         Reason="{Binding Deletion.Reason, Mode=TwoWay, FallbackValue=''}"
                                         Placeholder="{Binding Deletion.ReasonPlaceholder, FallbackValue=''}"
                                         IsEnabled="{Binding !Action.IsBusy}" />
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Small}" HorizontalAlignment="Center">
                     <Button x:Name="CancelButton" Classes="secondary-action" Content="{x:Static uitext:UiText.Cancel}"
                             Command="{Binding CancelDeleteCommand}" IsEnabled="{Binding !Action.IsBusy}" />
                     <Button Classes="primary-action" Content="{Binding Action.DeleteLabel}"

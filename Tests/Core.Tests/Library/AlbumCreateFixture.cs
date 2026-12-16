@@ -1,11 +1,12 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.Support.TestApi;
@@ -55,8 +56,8 @@ namespace Musify.Native.Core.Tests.Library
                     retryStream,
                     []);
             }
-            catch (InvalidOperationException exception)
-                when (exception.Message.Contains("already created", StringComparison.Ordinal))
+            catch (UserMessageException exception)
+                when (exception.UserMessage.Contains("already created", StringComparison.Ordinal))
             {
                 retryRejected = true;
             }
@@ -136,15 +137,15 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             var http = new HttpClient(handler);
-            var session = new SessionState(authentication);
+            var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using (var loadLease = session.Capture(
-                       requireSignedIn: true,
+                       AuthRequirement.Required,
                        cancellationToken: TestContext.Current.CancellationToken))
                 await store.RefreshAsync(loadLease);
 
             var service = new AlbumLibraryService(CreateApi(http, authentication), session, store);
-            var lease = session.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken);
+            var lease = session.Capture(AuthRequirement.Required, cancellationToken: TestContext.Current.CancellationToken);
             var content = new MemoryStream([1, 2, 3]);
             AlbumCreateResult? result = null;
             var isKnownFailure = false;

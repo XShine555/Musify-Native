@@ -9,9 +9,9 @@
                 MaxWidth="560"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Spacing="12">
+                Spacing="{StaticResource Musify.Spacing.Small}">
         <TextBlock Text="{x:Static uitext:UiText.SetupTitle}"
-                   FontSize="24"
+                   FontSize="{StaticResource Musify.Typography.FontSize.Metric}"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource Musify.Brush.Text.Primary}"
                    TextWrapping="Wrap" />

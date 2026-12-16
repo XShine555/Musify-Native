@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.Models.PlayBack;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Localization;
+using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -17,25 +18,33 @@ namespace Musify.Native.Core.Pages.Queue
             _playback = playback;
 
             RemoveQueueEntryCommand = new AsyncRelayCommand<TrackViewModel>(
-                track => track != null ? _playback.RemoveQueueEntryAsync(track) : Task.CompletedTask,
+                (track, cancellationToken) => track != null
+                    ? _playback.RemoveQueueEntryAsync(track, cancellationToken)
+                    : Task.CompletedTask,
                 track => track != null && track.QueueEntryId != null && _playback.CanControlPlayback);
             MoveQueueEntryCommand = new AsyncRelayCommand<QueueEntryMoveRequest>(
-                request => request != null ? _playback.MoveQueueEntryAsync(request) : Task.CompletedTask,
+                (request, cancellationToken) => request != null
+                    ? _playback.MoveQueueEntryAsync(request, cancellationToken)
+                    : Task.CompletedTask,
                 request => request != null && _playback.CanControlPlayback);
             PlayNextCommand = new AsyncRelayCommand<TrackViewModel>(
-                track => track != null ? PlayNextAsync(track) : Task.CompletedTask,
+                (track, cancellationToken) => track != null
+                    ? PlayNextAsync(track, cancellationToken)
+                    : Task.CompletedTask,
                 CanQueueTrack);
             AddToQueueCommand = new AsyncRelayCommand<TrackViewModel>(
-                track => track != null ? AddToQueueAsync(track) : Task.CompletedTask,
+                (track, cancellationToken) => track != null
+                    ? AddToQueueAsync(track, cancellationToken)
+                    : Task.CompletedTask,
                 CanQueueTrack);
             PlayCollectionNextCommand = new AsyncRelayCommand<CollectionViewModel>(
-                collection => collection != null
-                    ? _playback.InsertCollectionAsync(collection, PlaybackQueuePlacement.Next)
+                (collection, cancellationToken) => collection != null
+                    ? _playback.InsertCollectionAsync(collection, PlaybackQueuePlacement.Next, cancellationToken)
                     : Task.CompletedTask,
                 CanQueueCollection);
             AddCollectionToQueueCommand = new AsyncRelayCommand<CollectionViewModel>(
-                collection => collection != null
-                    ? _playback.InsertCollectionAsync(collection, PlaybackQueuePlacement.End)
+                (collection, cancellationToken) => collection != null
+                    ? _playback.InsertCollectionAsync(collection, PlaybackQueuePlacement.End, cancellationToken)
                     : Task.CompletedTask,
                 CanQueueCollection);
             ClearUpcomingCommand = new AsyncRelayCommand(
@@ -61,7 +70,7 @@ namespace Musify.Native.Core.Pages.Queue
         public bool HasUpcoming => Upcoming.Count > 0;
 
         public string UpcomingSummary =>
-            $"{Upcoming.Count} {(Upcoming.Count == 1 ? "song" : "songs")} up next";
+            UiTextFormatter.Count(Upcoming.Count, UiText.UpcomingSongSingularFormat, UiText.UpcomingSongsFormat);
 
         public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
 
@@ -83,13 +92,13 @@ namespace Musify.Native.Core.Pages.Queue
 
         public AsyncRelayCommand ClearUpcomingCommand { get; }
 
-        Task PlayNextAsync(TrackViewModel track) => track.QueueEntryId != null
-            ? _playback.MoveQueueEntryNextAsync(track)
-            : _playback.InsertTracksAsync([track], PlaybackQueuePlacement.Next);
+        Task PlayNextAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
+            ? _playback.MoveQueueEntryNextAsync(track, cancellationToken)
+            : _playback.InsertTracksAsync([track], PlaybackQueuePlacement.Next, cancellationToken);
 
-        Task AddToQueueAsync(TrackViewModel track) => track.QueueEntryId != null
-            ? _playback.MoveQueueEntryToEndAsync(track)
-            : _playback.InsertTracksAsync([track], PlaybackQueuePlacement.End);
+        Task AddToQueueAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
+            ? _playback.MoveQueueEntryToEndAsync(track, cancellationToken)
+            : _playback.InsertTracksAsync([track], PlaybackQueuePlacement.End, cancellationToken);
 
         // A queued row is reordered, which needs control of playback. Any other row is inserted.
         bool CanQueueTrack(TrackViewModel? track) => track != null

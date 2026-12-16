@@ -1,6 +1,7 @@
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Profile
@@ -29,8 +30,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Assert.Equal("1,234 followers · 2 following", page.ProfileCountsText);
             Assert.Equal("1,234 followers", page.FollowersText);
             Assert.Equal("2 following", page.FollowingText);
-            Assert.Equal("Follow", page.FollowButtonText);
-            Assert.Equal("Seguir", page.EmptyActionLabel);
+            Assert.Equal(UiText.Follow, page.FollowButtonText);
             Assert.True(page.FollowButtonVisible);
             Assert.Equal("VN", page.InitialsText);
         }
@@ -90,8 +90,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
 
             await host.ViewModel.Profile.ToggleFollowCommand.ExecuteAsync(null);
 
-            Assert.Equal("Unfollow", page.FollowButtonText);
-            Assert.Equal("Dejar de seguir", page.EmptyActionLabel);
+            Assert.Equal(UiText.Unfollow, page.FollowButtonText);
             Assert.Equal("1,235 followers · 2 following", page.ProfileCountsText);
         }
 
@@ -105,7 +104,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
 
             await host.ViewModel.Profile.ToggleFollowCommand.ExecuteAsync(null);
 
-            Assert.Equal("Follow", page.FollowButtonText);
+            Assert.Equal(UiText.Follow, page.FollowButtonText);
         }
 
         [Fact]

@@ -7,7 +7,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin
@@ -91,7 +91,8 @@ namespace Musify.Native.Core.Pages.Admin
 
         public void Open()
         {
-            using var lease = _session.Capture(requireSignedIn: false, CancellationToken.None);
+            // The lease only reads the current account to pick the search scope; nothing runs under it.
+            using var lease = _session.Capture(AuthRequirement.Optional, CancellationToken.None);
             _viewerId = lease.User?.Id;
             _isActive = true;
             Options = BuildOptions();
@@ -160,7 +161,7 @@ namespace Musify.Native.Core.Pages.Admin
         async Task SearchAsync(bool debounce, CancellationToken cancellationToken)
         {
             _request?.Cancel();
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 

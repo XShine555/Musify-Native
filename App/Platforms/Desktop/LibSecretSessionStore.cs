@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 #if !ANDROID
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Platforms.Desktop
 {

@@ -3,13 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Microsoft.Extensions.Configuration;
+using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Services.Appearance;
-using Musify.Native.Core.Services.Authentication;
 using Musify.Native.Services;
 using Musify.Native.Shared.Behaviors;
-using Musify.Native.Shell;
 using Musify.Native.Styles;
 
 namespace Musify.Native.App
@@ -54,15 +54,15 @@ namespace Musify.Native.App
         {
             var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
 
-            if (result is StartUpResult.Started started)
+            if (result is StartupResult.Started started)
             {
                 ApplyTheme(started.Theme);
-                using var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Musify.ico"));
+                using var icon = AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Musify.ico"));
                 return new MainWindow(started.Composition) { Icon = new WindowIcon(icon) };
             }
 
-            if (result is StartUpResult.Misconfigured misconfigured)
-                return new SetupWindow(SetUpComposition.Create(misconfigured));
+            if (result is StartupResult.Misconfigured misconfigured)
+                return new SetupWindow(SetupComposition.Create(misconfigured));
 
             throw new InvalidOperationException("Unknown startup result.");
         }
@@ -71,14 +71,14 @@ namespace Musify.Native.App
         {
             var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
 
-            if (result is StartUpResult.Started started)
+            if (result is StartupResult.Started started)
             {
                 ApplyTheme(started.Theme);
                 return new MainView(started.Composition);
             }
 
-            if (result is StartUpResult.Misconfigured misconfigured)
-                return new SetupView(SetUpComposition.Create(misconfigured).ViewModel);
+            if (result is StartupResult.Misconfigured misconfigured)
+                return new SetupView(SetupComposition.Create(misconfigured).ViewModel);
 
             throw new InvalidOperationException("Unknown startup result.");
         }

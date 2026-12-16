@@ -24,9 +24,9 @@ namespace Musify.Native.Core.Pages.Admin
             var usedBytes = Math.Max(usage.AudioBytes, 0) + Math.Max(usage.ImageBytes, 0) + Math.Max(usage.MetadataBytes, 0);
             var freeBytes = Math.Max(usage.CapacityBytes - usedBytes, 0);
 
-            UsedLabel = AdminFormat.StorageSize(usedBytes);
-            CapacityLabel = AdminFormat.StorageSize(usage.CapacityBytes);
-            FreeLabel = AdminFormat.StorageSize(freeBytes);
+            UsedLabel = AdminDisplayFormat.StorageSize(usedBytes);
+            CapacityLabel = AdminDisplayFormat.StorageSize(usage.CapacityBytes);
+            FreeLabel = AdminDisplayFormat.StorageSize(freeBytes);
             Segments = segments;
         }
 
@@ -53,7 +53,7 @@ namespace Musify.Native.Core.Pages.Admin
             var percent = usage.CapacityBytes > 0
                 ? Math.Min((double)Math.Max(bytes, 0) / usage.CapacityBytes * PercentScale, PercentScale)
                 : 0;
-            return new AdminStorageSegment(category, label, compactLabel, AdminFormat.StorageSize(bytes), percent);
+            return new AdminStorageSegment(category, label, compactLabel, AdminDisplayFormat.StorageSize(bytes), percent);
         }
     }
 }

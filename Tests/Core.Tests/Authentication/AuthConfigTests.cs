@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
-using Musify.Native.Core.Auth;
-using Musify.Native.Core.Services.Authentication;
+using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Core.Tests.Authentication
 {

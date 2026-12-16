@@ -1,15 +1,17 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -73,11 +75,11 @@ namespace Musify.Native.Core.Tests.Library
             }
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             var service = new TrackLibraryService(CreateApi(http, authentication), session, store);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             using var content = new MemoryStream([1, 2, 3]);
 
@@ -123,11 +125,11 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             var service = new PlaylistLibraryService(CreateApi(http, authentication), session, store);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             using var content = new MemoryStream([1, 2, 3]);
 
@@ -197,16 +199,17 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             var api = CreateApi(http, authentication);
             using var store = new LibraryStore(api, session, NullLogger<LibraryStore>.Instance);
             using var loadLease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             await store.RefreshAsync(loadLease);
 
             var navigation = new NavigationService();
-            var shell = new LibraryShellDouble();
+            var errors = new RecordingErrorReporter();
+            var rows = new TrackRowRegistry();
             using var library = new LibraryViewModel(
                 api,
                 session,
@@ -217,7 +220,12 @@ namespace Musify.Native.Core.Tests.Library
                 new ImmediateUiDispatcher(),
                 navigation,
                 new InertLibraryPlayback(),
-                shell,
+                errors,
+                new DirectLoadingScope(),
+                new ArtistNameDirectory(session),
+                rows,
+                new TrackLikes(session, store, new DirectLoadingScope(), rows),
+                new PlaybackSources(),
                 TimeProvider.System);
 
             library.Editor.BeginPlaylistCreation();
@@ -226,7 +234,7 @@ namespace Musify.Native.Core.Tests.Library
 
             await library.CreatePlaylistAsync(
                 new PlaylistWriteRequest(created.Name, null, PlaylistVisibility.Private, null),
-                token: TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
 
             Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.Playlist.Name.Length == 0
                   && createCount == 1 && library.HasError
@@ -239,7 +247,7 @@ namespace Musify.Native.Core.Tests.Library
             await library.ChangePlaylistAsync(
                 original.Id,
                 new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility),
-                token: TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
 
             Check(updateCount == 1 && library.SelectedCollection?.Playlist?.Name == updated.Name
                   && library.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name
@@ -271,11 +279,11 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             var service = new PlaylistLibraryService(CreateApi(http, authentication), session, store);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
 
             await service.ChangeAsync(
@@ -315,21 +323,5 @@ namespace Musify.Native.Core.Tests.Library
                   patchJson!.RootElement.GetProperty("imageIntentId").GetGuid() == intentId,
                 "A playlist cover change sends the full PUT and then one image PATCH with the intent");
         }
-    }
-
-    sealed class LibraryShellDouble : ILibraryShell
-    {
-        public bool IsLoading => false;
-
-        public string ErrorMessage { get; private set; } = string.Empty;
-
-        public Task RunLoadingAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
-            action(cancellationToken);
-
-        public void SetError(Exception exception) => ErrorMessage = exception.Message;
-
-        public void ClearError() => ErrorMessage = string.Empty;
-
-        public string? ArtistForOwner(string ownerId) => null;
     }
 }

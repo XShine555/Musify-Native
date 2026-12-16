@@ -5,15 +5,15 @@
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Pages.Admin.AdminFailureModal"
              x:DataType="admin:AdminActionState">
-    <Grid Classes="admin-alert-scrim" behaviors:ViewPortClasses.IsTracked="True">
+    <Grid Classes="admin-alert-scrim" behaviors:ViewportClasses.IsTracked="True">
         <Border Classes="admin-alert modal-entry">
-            <StackPanel Spacing="12" KeyboardNavigation.TabNavigation="Cycle">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" KeyboardNavigation.TabNavigation="Cycle">
                 <Border Classes="admin-alert-mark">
                     <TextBlock Text="!" />
                 </Border>
                 <TextBlock Classes="admin-alert-title" Text="{x:Static uitext:UiText.SomethingWentWrong}" />
                 <TextBlock Classes="admin-alert-description" Text="{x:Static uitext:UiText.CouldNotCompleteAction}" />
-                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Small}" HorizontalAlignment="Center">
                     <Button x:Name="DismissButton" Classes="secondary-action" Content="{x:Static uitext:UiText.Dismiss}"
                             Command="{Binding DismissFailureCommand}" />
                     <Button Classes="primary-action" Content="{x:Static uitext:UiText.TryAgain}"

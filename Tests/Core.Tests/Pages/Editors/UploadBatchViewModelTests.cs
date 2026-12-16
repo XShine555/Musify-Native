@@ -1,6 +1,8 @@
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Tests.Support;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Pages.Editors
 {
@@ -9,7 +11,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         [Fact]
         public void NewFileBecomesADraftNamedAfterItAndNeedsFixing()
         {
-            var batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
 
             var draft = batch.Add(TestUploads.Audio("Song One.mp3", size: 3));
 
@@ -24,7 +26,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         [Fact]
         public void DraftBecomesReadyOnceTitleCoverAndGenresArePresent()
         {
-            var batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
             MakeReady(draft);
@@ -40,7 +42,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         [Fact]
         public void StatusNamesTheFirstMissingPart()
         {
-            var batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
             draft.Title = "   ";
@@ -57,11 +59,11 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task PublishingSendsOnlyReadyDraftsInOrderAndMarksThemUploaded()
         {
             var sent = new List<string>();
-            var batch = new UploadBatchViewModel((request, _) =>
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((request, _) =>
             {
                 sent.Add(request.Title);
                 return Task.FromResult<string?>(null);
-            });
+            }), new RecordingErrorReporter());
 
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
@@ -82,11 +84,11 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task RejectedUploadStopsTheBatchAndLeavesLaterDraftsReady()
         {
             var attempts = 0;
-            var batch = new UploadBatchViewModel((_, _) =>
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) =>
             {
                 attempts++;
                 return Task.FromResult<string?>("The server rejected the file.");
-            });
+            }), new RecordingErrorReporter());
 
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
@@ -107,11 +109,11 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task ThrownUploadIsRecordedAndNeverResubmittedAutomatically()
         {
             var attempts = 0;
-            var batch = new UploadBatchViewModel((_, _) =>
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) =>
             {
                 attempts++;
-                throw new InvalidOperationException("Network lost.");
-            });
+                throw new HttpRequestException("Network lost.");
+            }), new RecordingErrorReporter());
 
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
             MakeReady(draft);
@@ -121,7 +123,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
 
             Assert.Equal(1, attempts);
             Assert.Equal(UploadStage.Error, draft.Stage);
-            Assert.Equal("Network lost.", draft.Error);
+            Assert.Equal(UiText.ServiceUnreachable, draft.Error);
             Assert.False(draft.IsReady);
             Assert.False(batch.CanUpload);
         }
@@ -129,7 +131,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         [Fact]
         public async Task DraftReportsAFailureOnlyAfterItsUploadFailed()
         {
-            var batch = new UploadBatchViewModel((_, _) => throw new InvalidOperationException("Network lost."));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => throw new HttpRequestException("Network lost.")), new RecordingErrorReporter());
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
             MakeReady(draft);
             var changed = new List<string?>();
@@ -148,12 +150,12 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             UploadBatchViewModel? batch = null;
-            batch = new UploadBatchViewModel(async (_, _) =>
+            batch = new UploadBatchViewModel(new DelegateTrackUploader(async (_, _) =>
             {
                 Assert.True(batch!.IsBusy);
                 await gate.Task.WaitAsync(TestContext.Current.CancellationToken);
                 return null;
-            });
+            }), new RecordingErrorReporter());
 
             var first = batch.Add(TestUploads.Audio("a.mp3", size: 3));
             MakeReady(first);
@@ -163,7 +165,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
 
             Assert.True(batch.IsBusy);
             Assert.False(batch.CanAddFiles);
-            Assert.Throws<InvalidOperationException>(() => batch.Add(TestUploads.Audio("c.mp3", size: 3)));
+            Assert.Throws<UserMessageException>(() => batch.Add(TestUploads.Audio("c.mp3", size: 3)));
             batch.Remove(first);
             batch.Remove(second);
             Assert.Equal(2, batch.Drafts.Count);
@@ -179,11 +181,11 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task UploadedRequestCarriesTrimmedTitleGenresExplicitFlagAndSizes()
         {
             TrackUploadRequest? captured = null;
-            var batch = new UploadBatchViewModel((request, _) =>
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((request, _) =>
             {
                 captured = request;
                 return Task.FromResult<string?>(null);
-            });
+            }), new RecordingErrorReporter());
 
             var draft = batch.Add(TestUploads.Audio(size: 5, name: "song.mp3"));
             MakeReady(draft);
@@ -205,7 +207,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         [Fact]
         public void RemovingAnIdleDraftUpdatesTheSummary()
         {
-            var batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
             batch.Remove(draft);
@@ -219,7 +221,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Skip = "Known gap: a title longer than 200 characters shows Ready but is excluded from uploads. Reported in the phase 8B notes.")]
         public void OverlongTitleIsNotReportedAsReady()
         {
-            var batch = new UploadBatchViewModel((_, _) => Task.FromResult<string?>(null));
+            var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
             var draft = batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
             MakeReady(draft);
 

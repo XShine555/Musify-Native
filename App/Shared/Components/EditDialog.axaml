@@ -12,7 +12,7 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style Selector="TextBlock.edit-dialog-title">
-            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" />
         </Style>
         <Style Selector="ContentControl.edit-dialog-actions">
             <Setter Property="Grid.Column" Value="2" />
@@ -56,7 +56,7 @@
             <Setter Property="behaviors:GridDefinitions.Columns" Value="64,*,64" />
         </Style>
         <Style Selector="Grid.viewport-compact TextBlock.edit-dialog-title">
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="Grid.viewport-compact Button.edit-dialog-close, Grid.viewport-compact Button.edit-dialog-cancel">
@@ -86,7 +86,7 @@
             <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
     </UserControl.Styles>
-    <Grid behaviors:ViewPortClasses.IsTracked="True">
+    <Grid behaviors:ViewportClasses.IsTracked="True">
         <Border Background="{DynamicResource Musify.Brush.Modal.Backdrop}" PointerPressed="OnBackdropPressed" />
         <Border Classes="edit-dialog-card modal-entry">
             <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}"
@@ -96,11 +96,11 @@
                             Content="{x:Static uitext:UiText.Cancel}" Click="OnCloseClicked"
                             IsEnabled="{Binding !IsBusy, ElementName=Dialog}" />
                     <TextBlock Grid.Column="1" Classes="edit-dialog-title" Text="{Binding Title, ElementName=Dialog}"
-                               LineHeight="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                               LineHeight="{StaticResource Musify.Typography.LineHeight.Size28}" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <Button x:Name="CloseButton" Grid.Column="2" Classes="table-action edit-dialog-close"
                             Click="OnCloseClicked" IsEnabled="{Binding !IsBusy, ElementName=Dialog}"
                             AutomationProperties.Name="{x:Static uitext:UiText.Close}">
-                        <components:MusifyIcon Kind="ClosePlain" Size="24" />
+                        <components:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Default}" />
                     </Button>
                 </Grid>
                 <!-- As in the WebApp dialog, the buttons scroll with the fields; compact dialogs keep them at the bottom. -->

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Api
 {
@@ -7,13 +7,20 @@ namespace Musify.Native.Core.Api
     {
         readonly MusifyApiHttp _http;
 
+        // MusifyApiHttp is internal, so its logger cannot appear in this public constructor: it comes from the factory.
         public MusifyApiClient(
             HttpClient httpClient,
+            StorageHttpClient storage,
             MusifyApiOptions options,
-            IAccessTokenProvider? tokenProvider,
-            ILogger<MusifyApiClient> logger)
+            IAccessTokenProvider tokenProvider,
+            ILoggerFactory loggerFactory)
         {
-            _http = new MusifyApiHttp(httpClient, options, tokenProvider, logger);
+            _http = new MusifyApiHttp(
+                httpClient,
+                storage,
+                options,
+                tokenProvider,
+                loggerFactory.CreateLogger<MusifyApiHttp>());
 
             Tracks = new TracksApi(_http);
             Albums = new AlbumsApi(_http);

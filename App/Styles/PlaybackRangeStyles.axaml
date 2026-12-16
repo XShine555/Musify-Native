@@ -1,14 +1,14 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components">
-    <Style Selector="components|PlayBackRange.musify-range">
+    <Style Selector="components|PlaybackRange.musify-range">
         <Setter Property="Height" Value="14" />
         <Setter Property="MinHeight" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
         <Setter Property="TrackBackground" Value="{DynamicResource Musify.Brush.Border.Subtle}" />
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
         <Setter Property="Template">
-            <ControlTemplate TargetType="components:PlayBackRange">
+            <ControlTemplate TargetType="components:PlaybackRange">
                 <Border Background="Transparent" />
             </ControlTemplate>
         </Setter>

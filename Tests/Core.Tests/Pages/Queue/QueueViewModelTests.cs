@@ -1,4 +1,4 @@
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 
@@ -21,17 +21,17 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             Assert.True(queue.IsEmpty);
 
             await host.ViewModel.Playback.PlayTracksAsync([
-                host.ViewModel.ExploreTracks[0],
-                host.ViewModel.ExploreTracks[1]
-            ]);
+                host.ViewModel.Search.Tracks[0],
+                host.ViewModel.Search.Tracks[1]
+            ], TestContext.Current.CancellationToken);
 
             Assert.Equal(2, queue.Items.Count);
             Assert.False(queue.IsEmpty);
             Assert.True(queue.HasCurrentTrack);
-            Assert.Same(host.ViewModel.ExploreTracks[0], queue.CurrentTrack);
+            Assert.Same(host.ViewModel.Search.Tracks[0], queue.CurrentTrack);
             Assert.True(emptyChanges >= 1);
 
-            await host.ViewModel.Playback.ResetPrivateStateAsync();
+            await host.ViewModel.Playback.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(queue.Items);
             Assert.True(queue.IsEmpty);
@@ -47,15 +47,15 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             Assert.False(queue.HasUpcoming);
 
             await host.ViewModel.Playback.PlayTracksAsync([
-                host.ViewModel.ExploreTracks[0],
-                host.ViewModel.ExploreTracks[1]
-            ]);
+                host.ViewModel.Search.Tracks[0],
+                host.ViewModel.Search.Tracks[1]
+            ], TestContext.Current.CancellationToken);
 
-            Assert.Equal(new[] { host.ViewModel.ExploreTracks[1] }, queue.Upcoming.ToArray());
+            Assert.Equal(new[] { host.ViewModel.Search.Tracks[1] }, queue.Upcoming.ToArray());
             Assert.True(queue.HasUpcoming);
             Assert.Equal("1 song up next", queue.UpcomingSummary);
 
-            await host.ViewModel.Playback.PlayNextAsync();
+            await host.ViewModel.Playback.PlayNextAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(queue.Upcoming);
             Assert.False(queue.HasUpcoming);
@@ -67,13 +67,13 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             await using var host = await CreateSignedInHostAsync();
             await host.ViewModel.Playback.PlayTracksAsync([
-                host.ViewModel.ExploreTracks[0],
-                host.ViewModel.ExploreTracks[1]
-            ]);
+                host.ViewModel.Search.Tracks[0],
+                host.ViewModel.Search.Tracks[1]
+            ], TestContext.Current.CancellationToken);
             var queue = host.ViewModel.Queue;
 
-            Assert.False(queue.PlayNextCommand.CanExecute(host.ViewModel.ExploreTracks[1]));
-            Assert.False(queue.AddToQueueCommand.CanExecute(host.ViewModel.ExploreTracks[1]));
+            Assert.False(queue.PlayNextCommand.CanExecute(host.ViewModel.Search.Tracks[1]));
+            Assert.False(queue.AddToQueueCommand.CanExecute(host.ViewModel.Search.Tracks[1]));
             Assert.False(queue.ClearUpcomingCommand.CanExecute(null));
         }
 
@@ -81,8 +81,8 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         public async Task RemoveCommandRequiresATrackWithAQueueEntry()
         {
             await using var host = await CreateSignedInHostAsync();
-            await host.ViewModel.Playback.PlayTracksAsync([host.ViewModel.ExploreTracks[0]]);
-            var localRow = host.ViewModel.ExploreTracks[0];
+            await host.ViewModel.Playback.PlayTracksAsync([host.ViewModel.Search.Tracks[0]], TestContext.Current.CancellationToken);
+            var localRow = host.ViewModel.Search.Tracks[0];
 
             Assert.False(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(null));
             Assert.False(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(localRow));
@@ -93,9 +93,9 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             await using var host = await CreateSignedInHostAsync();
             await host.ViewModel.Playback.PlayTracksAsync([
-                host.ViewModel.ExploreTracks[0],
-                host.ViewModel.ExploreTracks[1]
-            ]);
+                host.ViewModel.Search.Tracks[0],
+                host.ViewModel.Search.Tracks[1]
+            ], TestContext.Current.CancellationToken);
             var request = new QueueEntryMoveRequest(Guid.NewGuid(), Guid.NewGuid());
 
             Assert.False(host.ViewModel.Queue.MoveQueueEntryCommand.CanExecute(null));
@@ -110,7 +110,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecuteChanged += (_, _) => notified++;
             host.ViewModel.Queue.MoveQueueEntryCommand.CanExecuteChanged += (_, _) => notified++;
 
-            await host.ViewModel.Playback.PlayTracksAsync([host.ViewModel.ExploreTracks[0]]);
+            await host.ViewModel.Playback.PlayTracksAsync([host.ViewModel.Search.Tracks[0]], TestContext.Current.CancellationToken);
 
             Assert.True(notified > 0);
         }

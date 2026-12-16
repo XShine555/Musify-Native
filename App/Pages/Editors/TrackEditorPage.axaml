@@ -6,7 +6,7 @@
                            CloseCommand="{Binding Editor.CancelEditorCommand}">
         <components:EditDialog.Fields>
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
-                <StackPanel HorizontalAlignment="Center" Spacing="8">
+                <StackPanel HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Cover}" Classes="edit-field-label" HorizontalAlignment="Center" />
                     <Button Classes="edit-cover" Click="OnChooseCoverClicked"
                             AutomationProperties.Name="{x:Static uitext:UiText.ChooseCoverArtwork}">
@@ -21,7 +21,7 @@
                         </Border>
                     </Button>
                 </StackPanel>
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
                     <TextBox x:Name="SongTitleInput" Classes="edit-text-field" MaxLength="200"
                              Text="{Binding Editor.Track.Title, Mode=TwoWay}"
@@ -29,17 +29,17 @@
                              AutomationProperties.Name="{x:Static uitext:UiText.SongTitle}" />
                 </StackPanel>
                 <components:CoAuthorField DataContext="{Binding Editor.Track.CoAuthors}" />
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                     <Border Classes="edit-genre-surface">
                         <components:GenrePicker x:Name="SongGenres" IsEditField="True" IconOnly="True"
                                                 SelectionChanged="OnGenresChanged" />
                     </Border>
                 </StackPanel>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                     <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.Track.IsExplicit, Mode=OneWay}"
                                   IsEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
-                    <StackPanel Grid.Column="1" Spacing="4">
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                         <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.ExplicitContent}" />
                         <TextBlock Text="{x:Static uitext:UiText.ExplicitContentReadOnly}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>

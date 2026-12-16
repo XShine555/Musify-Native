@@ -1,8 +1,9 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -15,16 +16,17 @@ namespace Musify.Native.Core.Pages.Admin
             BackgroundWork background,
             TimeProvider time,
             INavigationService navigation,
+            IErrorReporter errors,
             LibraryViewModel library)
         {
             var actions = new AdminCatalogActions(library, api);
-            var parts = new AdminEditorParts(api, session, background, time);
-            Overview = new AdminOverviewViewModel(api, session, background, navigation);
-            Songs = new AdminSongsViewModel(api, session, background, time, actions);
-            Playlists = new AdminPlaylistsViewModel(api, session, background, time, actions, parts);
-            Albums = new AdminAlbumsViewModel(api, session, background, time, actions, parts);
-            Users = new AdminUsersViewModel(api, session, background, time);
-            Activity = new AdminActivityViewModel(api, session, background, time);
+            var editors = new AdminEditorFactory(api, session, background, time);
+            Overview = new AdminOverviewViewModel(api, session, background, navigation, errors);
+            Songs = new AdminSongsViewModel(api, session, background, time, errors, actions);
+            Playlists = new AdminPlaylistsViewModel(api, session, background, time, errors, actions, editors);
+            Albums = new AdminAlbumsViewModel(api, session, background, time, errors, actions, editors);
+            Users = new AdminUsersViewModel(api, session, background, time, errors);
+            Activity = new AdminActivityViewModel(api, session, background, time, errors);
         }
 
         public AdminOverviewViewModel Overview { get; }

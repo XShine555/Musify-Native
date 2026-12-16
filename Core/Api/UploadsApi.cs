@@ -13,17 +13,29 @@ namespace Musify.Native.Core.Api
         public Task<UploadReservation> ReservePlaylistPictureAsync(
             PictureUploadRequest request,
             CancellationToken cancellationToken) =>
-            _http.PostAsync<UploadReservation>("playlists/upload-picture", request, authenticated: true, cancellationToken);
+            _http.PostAsync<UploadReservation, PictureUploadRequest>(
+                "playlists/upload-picture",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task<UploadReservation> ReserveTrackPictureAsync(
             PictureUploadRequest request,
             CancellationToken cancellationToken) =>
-            _http.PostAsync<UploadReservation>("tracks/upload-picture", request, authenticated: true, cancellationToken);
+            _http.PostAsync<UploadReservation, PictureUploadRequest>(
+                "tracks/upload-picture",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task<UploadReservation> ReserveAlbumPictureAsync(
             PictureUploadRequest request,
             CancellationToken cancellationToken) =>
-            _http.PostAsync<UploadReservation>("albums/upload-picture", request, authenticated: true, cancellationToken);
+            _http.PostAsync<UploadReservation, PictureUploadRequest>(
+                "albums/upload-picture",
+                request,
+                AuthRequirement.Required,
+                cancellationToken);
 
         public Task UploadPictureAsync(
             UploadReservation reservation,
@@ -33,7 +45,7 @@ namespace Musify.Native.Core.Api
 
         public async Task<Track> UploadTrackAsync(TrackUploadRequest request, CancellationToken cancellationToken)
         {
-            var reservation = await _http.PostAsync<TrackUploadUrls>(
+            var reservation = await _http.PostAsync<TrackUploadUrls, TrackUploadUrlsRequest>(
                 "tracks/upload-urls",
                 new TrackUploadUrlsRequest(
                     request.PictureFileType,
@@ -42,7 +54,7 @@ namespace Musify.Native.Core.Api
                     request.AudioContentType,
                     request.PictureSizeBytes,
                     request.AudioSizeBytes),
-                authenticated: true,
+                AuthRequirement.Required,
                 cancellationToken);
 
             await _http.PutStorageObjectAsync(
@@ -56,7 +68,7 @@ namespace Musify.Native.Core.Api
                 request.AudioContent,
                 cancellationToken);
 
-            return await _http.PostAsync<Track>(
+            return await _http.PostAsync<Track, CreateTrackRequest>(
                 "tracks",
                 new CreateTrackRequest(
                     request.Title,
@@ -64,7 +76,7 @@ namespace Musify.Native.Core.Api
                     reservation.AudioIntentId,
                     request.Tags,
                     request.IsExplicit),
-                authenticated: true,
+                AuthRequirement.Required,
                 cancellationToken);
         }
     }

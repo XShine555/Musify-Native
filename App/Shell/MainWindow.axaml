@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:components="using:Musify.Native.Shared.Components"
+        xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Musify.Native.Shell.MainWindow"
         Title="{x:Static uitext:UiText.Musify}"
@@ -14,9 +15,37 @@
         MinHeight="500"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="32"
+        behaviors:ViewportClasses.IsSource="True"
+        behaviors:ViewportClasses.IsTracked="True"
         Background="{DynamicResource Musify.Brush.Background.Base}">
     <Window.Styles>
+        <!-- Above 1024 px the caption buttons sit in the top bar, and the whole 94 px application row is the title bar;
+             otherwise they have a 32 px bar of their own above the application. -->
+        <Style Selector="Window">
+            <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{StaticResource Musify.Size.Window.CaptionHeight}" />
+        </Style>
+        <Style Selector="Window.viewport-wide">
+            <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{StaticResource Musify.Size.Shell.TopBarHeight}" />
+        </Style>
+        <Style Selector="Grid#TitleBar">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Window.CaptionHeight}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Grid#WindowLayout.viewport-wide > Grid#TitleBar">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.TopBarHeight}" />
+            <Setter Property="Width" Value="{StaticResource Musify.Size.Window.CaptionControlsWidth}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.WindowCaptionEdge}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Grid#WindowLayout.viewport-wide StackPanel#CompactBrand"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Border#CaptionRowSpacer">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Window.CaptionHeight}" />
+        </Style>
+        <Style Selector="Grid#WindowLayout.viewport-wide > Border#CaptionRowSpacer,
+                         Grid#WindowLayout.fullscreen > Border#CaptionRowSpacer,
+                         Grid#WindowLayout.fullscreen > Grid#TitleBar">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="Button.window-caption">
             <Setter Property="Width" Value="46" />
             <Setter Property="Height" Value="32" />
@@ -27,7 +56,14 @@
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Template"><ControlTemplate><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" /></ControlTemplate></Setter>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      Background="{TemplateBinding Background}"
+                                      Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center"
+                                      VerticalContentAlignment="Center" />
+                </ControlTemplate>
+            </Setter>
         </Style>
         <Style Selector="Button.window-caption:pointerover, Button.window-caption:pressed">
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -43,27 +79,44 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
-        <Style Selector="Button.window-close:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Button.window-close:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                         Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Status.Error}" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Style>
     </Window.Styles>
-    <Grid x:Name="WindowLayout" RowDefinitions="32,*" Background="{DynamicResource Musify.Brush.Background.Base}">
+    <Grid x:Name="WindowLayout" RowDefinitions="Auto,*" Background="{DynamicResource Musify.Brush.Background.Base}"
+          behaviors:ViewportClasses.IsTracked="True">
+        <Border x:Name="CaptionRowSpacer" />
         <ContentControl x:Name="ApplicationHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-        <Grid x:Name="TitleBar" Grid.RowSpan="2" Height="32" VerticalAlignment="Top" ColumnDefinitions="*,Auto" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
-            <StackPanel x:Name="CompactBrand" Orientation="Horizontal" Spacing="8" Margin="16,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                <components:MusifyIcon Kind="Brand" Width="20" Height="16" Size="16" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
-                <TextBlock Text="{x:Static uitext:UiText.Musify}" FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="12" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
+        <Grid x:Name="TitleBar" Grid.RowSpan="2" VerticalAlignment="Top" ColumnDefinitions="*,Auto"
+              Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
+            <StackPanel x:Name="CompactBrand" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" IsHitTestVisible="False">
+                <components:MusifyIcon Kind="Brand" Width="20" Height="16" Size="{StaticResource Musify.Size.Icon.Small}" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
+                <TextBlock Text="{x:Static uitext:UiText.Musify}"
+                           FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}"
+                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked" chrome:WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}" ToolTip.Tip="{x:Static uitext:UiText.Minimize}">
+                <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked"
+                        chrome:WindowDecorationProperties.ElementRole="MinimizeButton"
+                        AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}"
+                        ToolTip.Tip="{x:Static uitext:UiText.Minimize}">
                     <Path Data="M2,8 L12,8" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
-                <Button x:Name="MaximizeButton" Classes="window-caption" Click="OnMaximizeClicked" chrome:WindowDecorationProperties.ElementRole="MaximizeButton" AutomationProperties.Name="{x:Static uitext:UiText.MaximizeWindow}" ToolTip.Tip="{x:Static uitext:UiText.Maximize}">
-                    <Path x:Name="MaximizeGlyph" Data="M2.5,2.5 L11.5,2.5 L11.5,11.5 L2.5,11.5 Z" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
+                <Button x:Name="MaximizeButton" Classes="window-caption" Click="OnMaximizeClicked"
+                        chrome:WindowDecorationProperties.ElementRole="MaximizeButton"
+                        AutomationProperties.Name="{x:Static uitext:UiText.MaximizeWindow}"
+                        ToolTip.Tip="{x:Static uitext:UiText.Maximize}">
+                    <Path x:Name="MaximizeGlyph" Data="M2.5,2.5 L11.5,2.5 L11.5,11.5 L2.5,11.5 Z" Width="14" Height="14"
+                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
-                <Button x:Name="CloseButton" Classes="window-caption window-close" Click="OnCloseClicked" chrome:WindowDecorationProperties.ElementRole="CloseButton" AutomationProperties.Name="{x:Static uitext:UiText.CloseWindow}" ToolTip.Tip="{x:Static uitext:UiText.Close}">
-                    <Path Data="M2.5,2.5 L11.5,11.5 M11.5,2.5 L2.5,11.5" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
+                <Button x:Name="CloseButton" Classes="window-caption window-close" Click="OnCloseClicked"
+                        chrome:WindowDecorationProperties.ElementRole="CloseButton"
+                        AutomationProperties.Name="{x:Static uitext:UiText.CloseWindow}"
+                        ToolTip.Tip="{x:Static uitext:UiText.Close}">
+                    <Path Data="M2.5,2.5 L11.5,11.5 M11.5,2.5 L2.5,11.5" Width="14" Height="14"
+                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
             </StackPanel>
         </Grid>

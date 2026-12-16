@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="using:Musify.Native.Shared.Components">
+    <Style Selector="FlyoutPresenter.profile-menu">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Dropdown}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Medium}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.FlyoutPadding}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="{DynamicResource Musify.Size.ProfileMenu.Width}" />
+    </Style>
+    <Style Selector="FlyoutPresenter.notifications-menu">
+        <Setter Property="Width" Value="360" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="FlyoutPresenter.notifications-menu /template/ Border">
+        <Setter Property="BoxShadow" Value="none" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.notification-row">
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="Border.notification-row.unread">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+    </Style>
+    <Style Selector="Button.notification-message">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.notification-message:pointerover /template/ ContentPresenter, Button.notification-message:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+    <Style Selector="FlyoutPresenter.device-menu">
+        <Setter Property="Width" Value="{DynamicResource Musify.Size.DeviceMenu.Width}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="FlyoutPresenter.device-menu /template/ Border">
+        <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Button.device-menu-item">
+        <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="Button.profile-menu-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.MenuItemHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.InlineHorizontal}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.profile-menu-item:pointerover /template/ ContentPresenter, Button.profile-menu-item:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+    </Style>
+</Styles>

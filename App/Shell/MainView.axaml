@@ -4,63 +4,145 @@
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Shell.MainView"
-             behaviors:ViewPortClasses.IsSource="True"
+             behaviors:ViewportClasses.IsSource="True"
              Foreground="{DynamicResource Musify.Brush.Text.Primary}"
              FontFamily="{DynamicResource Musify.Typography.FontFamily}"
              FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
-        <Style Selector="Border.workspace">
+        <!-- The shell follows three kinds of state. The viewport classes (wide above 1024 px, compact up to it, narrow
+             up to 600 px) come from ViewportClasses. Page state (has-player, signed-in, album-editor, upload-staging)
+             is bound to the view models. Panel state (queue-docked, queue-page, now-playing, dialog-open) is set by
+             the shell as panels open and close. -->
+
+        <!-- Desktop placement: panels keep a gap to the window edge, the player sits in the row under the workspace. -->
+        <Style Selector="Grid.shell > Border.workspace-slot"><Setter Property="Grid.Row" Value="1" /></Style>
+        <Style Selector="Border.workspace-slot > Border.workspace">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
             <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Large}" />
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.ShellPanel}" />
         </Style>
-        <Style Selector="Border.workspace.mobile">
+        <Style Selector="Grid.shell > components|PlayerBar">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.PlayerHeightDesktop}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.ShellPanel}" />
+        </Style>
+        <Style Selector="Grid.shell > components|QueuePanel#DesktopQueue">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Width" Value="{StaticResource Musify.Size.Shell.QueueWidth}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.ShellPanel}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="RenderTransform" Value="{StaticResource Musify.Transform.ShellQueueClosed}" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+        </Style>
+        <Style Selector="Grid.shell > components|BottomNavigation"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.shell > components|SideBar"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.shell > components|QueuePanel#FullscreenQueue"><Setter Property="IsVisible" Value="False" /></Style>
+
+        <Style Selector="Grid.shell.viewport-wide > components|SideBar"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.shell.has-player > components|PlayerBar"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Grid.shell.viewport-wide.has-player.signed-in > components|QueuePanel#DesktopQueue">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- Compact placement: the workspace fills the window, the player and the bottom navigation stack under it. -->
+        <Style Selector="Grid.shell.viewport-compact Border.workspace-slot > Border.workspace">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="Border.workspace.queue-open"><Setter Property="Margin" Value="0,0,301,0" /></Style>
-        <Style Selector="Border.workspace.fullscreen-editor">
+        <Style Selector="Grid.shell.viewport-compact > components|PlayerBar">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.ShellPlayerCompact}" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-narrow > components|PlayerBar">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.PlayerHeightCompact}" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-compact > components|BottomNavigation">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.BottomBarHeightTablet}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.ShellBottomNavigation}" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-narrow > components|BottomNavigation">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.BottomBarHeightCompact}" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-narrow:not(.has-player) > components|BottomNavigation">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-compact.queue-page > components|QueuePanel#FullscreenQueue">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- The queue is docked beside the workspace on wide windows, whether it was opened with the player button or
+             by navigating to it on a compact window and growing the window afterwards. -->
+        <Style Selector="Grid.shell.viewport-wide.has-player.signed-in.queue-docked:not(.now-playing) > Border.workspace-slot,
+                         Grid.shell.viewport-wide.has-player.signed-in.queue-page:not(.now-playing) > Border.workspace-slot">
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.ShellQueueInset}" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-wide.has-player.signed-in.queue-docked:not(.now-playing) > components|QueuePanel#DesktopQueue,
+                         Grid.shell.viewport-wide.has-player.signed-in.queue-page:not(.now-playing) > components|QueuePanel#DesktopQueue">
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="{StaticResource Musify.Transform.ShellQueueOpen}" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Content" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-wide.has-player.signed-in.queue-docked:not(.now-playing) components|PlayerBar,
+                         Grid.shell.viewport-wide.has-player.signed-in.queue-page:not(.now-playing) components|PlayerBar">
+            <Setter Property="IsQueueActive" Value="True" />
+        </Style>
+
+        <!-- A full-screen player or queue replaces the whole shell. -->
+        <Style Selector="Grid.shell.now-playing > :is(Control).shell-surface,
+                         Grid.shell.viewport-compact.queue-page > :is(Control).shell-surface">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- A staged upload or an album editor takes the whole window on compact windows. -->
+        <Style Selector="Grid.shell.now-playing > :is(Control).shell-chrome,
+                         Grid.shell.viewport-compact.queue-page > :is(Control).shell-chrome,
+                         Grid.shell.viewport-compact.upload-staging > :is(Control).shell-chrome,
+                         Grid.shell.viewport-narrow.album-editor > :is(Control).shell-chrome">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.shell.viewport-compact.upload-staging > Border.workspace-slot,
+                         Grid.shell.viewport-narrow.album-editor > Border.workspace-slot">
             <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.RowSpan" Value="5" />
-        </Style>
-        <Style Selector="components|PlayerBar">
-            <Setter Property="Grid.Row" Value="3" />
-            <Setter Property="Margin" Value="0,0,8,0" />
-        </Style>
-        <Style Selector="components|PlayerBar.mobile">
-            <Setter Property="Grid.Row" Value="2" />
-            <Setter Property="Margin" Value="8,0,8,0" />
+            <Setter Property="Grid.RowSpan" Value="4" />
         </Style>
     </UserControl.Styles>
-    <Grid x:Name="RootGrid"
+    <Grid x:Name="RootGrid" Classes="shell"
           Background="{DynamicResource Musify.Brush.Background.Base}"
           ColumnDefinitions="Auto,*"
-          RowDefinitions="94,*,8,112,8">
-        <components:SideBar x:Name="DesktopNavigation" Grid.Row="1" Grid.RowSpan="4" />
-        <components:TopBar x:Name="TopBar" Grid.Row="0" Grid.ColumnSpan="2" />
-        <Border x:Name="Workspace" Classes="workspace" Grid.Column="1"
-                ClipToBounds="True">
-            <Grid>
-                <ContentControl x:Name="PageHost" ClipToBounds="True" />
-            </Grid>
+          RowDefinitions="Auto,*,Auto,Auto"
+          behaviors:ViewportClasses.IsTracked="True"
+          Classes.has-player="{Binding Player.HasCurrentTrack}"
+          Classes.signed-in="{Binding Account.IsSignedIn}"
+          Classes.album-editor="{Binding Layout.IsAlbumEditorOpen}"
+          Classes.upload-staging="{Binding Layout.HasUploadDrafts}">
+        <components:SideBar x:Name="DesktopNavigation" Classes="shell-surface" Grid.Row="1" Grid.RowSpan="3" />
+        <components:TopBar x:Name="TopBar" Classes="shell-chrome" Grid.Row="0" Grid.ColumnSpan="2" />
+        <Border x:Name="WorkspaceSlot" Classes="workspace-slot shell-surface" Grid.Column="1">
+            <Border x:Name="Workspace" Classes="workspace" ClipToBounds="True">
+                <Grid>
+                    <ContentControl x:Name="PageHost" ClipToBounds="True" />
+                </Grid>
+            </Border>
         </Border>
         <components:QueuePanel x:Name="DesktopQueue" Grid.Column="1" Grid.Row="1"
-                               Width="285" HorizontalAlignment="Right" Margin="0,0,8,0"
-                               behaviors:ViewPortClasses.ForceWide="True" IsVisible="False" />
-        <components:PlayerBar x:Name="PlayerBar" Grid.Column="1" />
-        <components:BottomNavigation x:Name="NavigationBar" Grid.Column="1" Grid.Row="4"
-                                     IsVisible="False" />
-        <components:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="5" Grid.ColumnSpan="2"
-                               IsVisible="False" />
-        <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
-        <ContentControl x:Name="DialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2" IsVisible="False" />
-        <ContentControl x:Name="UploadDialogHost" Grid.RowSpan="5" Grid.ColumnSpan="2"
+                               behaviors:ViewportClasses.ForceWide="True" />
+        <components:PlayerBar x:Name="PlayerBar" Classes="shell-chrome" Grid.Column="1" Grid.Row="2" />
+        <components:BottomNavigation x:Name="NavigationBar" Classes="shell-chrome" Grid.Column="1" Grid.Row="3" />
+        <components:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="4" Grid.ColumnSpan="2" />
+        <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="4" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="DialogHost" Grid.RowSpan="4" Grid.ColumnSpan="2" IsVisible="False" />
+        <ContentControl x:Name="UploadDialogHost" Grid.RowSpan="4" Grid.ColumnSpan="2"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-        <ContentControl x:Name="TrackEditorHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
-        <ContentControl x:Name="AdminEditorHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
-        <ContentControl x:Name="AdminModalHost" Grid.RowSpan="5" Grid.ColumnSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
+        <ContentControl x:Name="TrackEditorHost" Grid.RowSpan="4" Grid.ColumnSpan="2"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
+        <ContentControl x:Name="AdminEditorHost" Grid.RowSpan="4" Grid.ColumnSpan="2"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
+        <ContentControl x:Name="AdminModalHost" Grid.RowSpan="4" Grid.ColumnSpan="2"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsVisible="False" />
     </Grid>
 </UserControl>

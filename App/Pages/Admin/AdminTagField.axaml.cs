@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Shared.Components;
@@ -108,8 +109,8 @@ namespace Musify.Native.Pages.Admin
 
         Border CreatePill(AdminTag tag)
         {
-            var content = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 4 };
-            content.Children.Add(new TextBlock { Text = tag.Label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            content.Children.Add(new TextBlock { Text = tag.Label, VerticalAlignment = VerticalAlignment.Center });
             if (tag.IsRemovable)
             {
                 var remove = new Button

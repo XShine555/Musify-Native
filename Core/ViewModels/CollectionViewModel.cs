@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Playlists;
@@ -52,7 +53,9 @@ namespace Musify.Native.Core.ViewModels
 
         public int? TrackCount { get; }
 
-        public string TrackCountText => TrackCount.HasValue ? $"{TrackCount.Value} songs" : string.Empty;
+        public string TrackCountText => TrackCount.HasValue
+            ? UiTextFormatter.Count(TrackCount.Value, UiText.SongCountSingularFormat, UiText.SongCountFormat)
+            : string.Empty;
 
         public Playlist? Playlist { get; }
 

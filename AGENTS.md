@@ -20,7 +20,7 @@ Solution `Native.slnx`:
 
 Dependencies point to Core. The app and the tests reference Core. Core references neither the app nor Avalonia.
 
-- `Core` is organized by area: `Api`, `Auth`, `PlayBack`, `State`, `Pages/<Page>` (view models, one folder per page), `ViewModels` (shared, with `MusifyViewModel` as the composition root), `Models`, `Services`, `Localization`.
+- `Core` is organized by area: `Api`, `Authentication` (OIDC sign-in), `Session` (signed-in state, leases, token and secure storage), `Playback`, `State/Library`, `Pages/<Page>` (view models, one folder per page), `ViewModels` (shared track and collection view models, with `MusifyViewModel` as the root view model; `App/AppComposition` is the composition root), `Shared` (helpers), `Models`, `Services`, `Localization`.
 - `App` mirrors the features with views, and adds `App/` (composition), `Shell/`, `Shared/` (components and behaviors), `Platforms/Desktop`, `Platforms/Android`, `Styles/` (one file per control family), `Resources/` (design tokens) and `Assets/`.
 
 ## Code rules

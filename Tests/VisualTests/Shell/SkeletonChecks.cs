@@ -89,7 +89,7 @@ namespace Musify.Native.VisualTests.Shell
             fixture.PrepareSearch();
             fixture.HoldRequests("/api/tracks");
             fixture.Composition.NavigationService.Navigate(NativeRoute.Search, recordHistory: true);
-            fixture.ViewModel.SearchText = "midnight";
+            fixture.ViewModel.Search.Query = "midnight";
             var searched = fixture.ViewModel.Search.SearchCommand.ExecuteAsync(null);
             Capture(window, outputDirectory, $"search-{width}");
 

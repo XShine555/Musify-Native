@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Musify.Native.Core.Models.CoAuthors
 {
     public enum CoAuthorResource
     {
         Unknown = 0,
         Track = 1,
-        PlayList = 2
+        [JsonStringEnumMemberName("PlayList")]
+        Playlist = 2
     }
 }

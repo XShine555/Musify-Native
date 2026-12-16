@@ -50,7 +50,7 @@ namespace Musify.Native.VisualTests.Support
             [
                 AdminActivityOf(31, AdminResourceKind.Track, "Midnight Echo", AdminChange.Updated, "Fixed the title spelling.", 0),
                 AdminActivityOf(32, AdminResourceKind.Track, "Luz de la Ciudad", AdminChange.CoAuthorRemoved, "Requested by the owner.", 203),
-                AdminActivityOf(33, AdminResourceKind.PlayList, "Noches Indie", AdminChange.Updated, "Removed a duplicated song.", 1307),
+                AdminActivityOf(33, AdminResourceKind.Playlist, "Noches Indie", AdminChange.Updated, "Removed a duplicated song.", 1307),
                 AdminActivityOf(34, AdminResourceKind.Album, "City Lights", AdminChange.OwnerTransferred, "Moved to the label account.", 2880)
             ];
 

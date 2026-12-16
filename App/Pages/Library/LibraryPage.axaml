@@ -4,8 +4,7 @@
              xmlns:routes="using:Musify.Native.Core.Services.Navigation"
              xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library"
              xmlns:components="using:Musify.Native.Shared.Components"
-             xmlns:controls="using:Avalonia.Controls.Primitives"
-             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Pages.Library.LibraryPage"
              x:Name="LibraryRoot"
              x:DataType="lib:LibraryViewModel">
@@ -14,22 +13,22 @@
             <VirtualizingStackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="PlaylistPhonePanel">
-            <WrapPanel Orientation="Horizontal" />
+            <components:UniformWrapPanel />
         </ItemsPanelTemplate>
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.library-gallery-card">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-            <Setter Property="Margin" Value="0,0,16,16" />
         </Style>
-        <Style Selector="Button.library-gallery-card.compact">
-            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        <Style Selector="StackPanel.library-content">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
-        <Style Selector="Button.library-shortcut"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
-        <Style Selector="StackPanel.library-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
-        <Style Selector="StackPanel.library-content.viewport-compact"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" /></Style>
-        <Style Selector="UniformGrid.library-shortcuts"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="UniformGrid.library-shortcuts.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="StackPanel.library-content.viewport-compact">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
+        </Style>
+        <Style Selector="components|UniformWrapPanel.library-shortcuts"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="components|UniformWrapPanel.library-shortcuts.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Button.library-mobile-create">
             <Setter Property="IsVisible" Value="False" />
             <Setter Property="Margin" Value="0,0,16,16" />
@@ -53,7 +52,7 @@
     </UserControl.Styles>
     <Grid>
     <ScrollViewer x:Name="LibraryScroll" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="PageContent" Classes="library-content" behaviors:ViewPortClasses.IsTracked="True">
+        <StackPanel x:Name="PageContent" Classes="library-content" behaviors:ViewportClasses.IsTracked="True">
             <components:PageHeader Title="{x:Static uitext:UiText.YourLibrary}"
                                    Description="{x:Static uitext:UiText.LibraryPageSubtitle}">
                 <components:PageHeader.Actions>
@@ -62,27 +61,31 @@
                             IsVisible="{Binding HasPlaylists}" />
                 </components:PageHeader.Actions>
             </components:PageHeader>
-            <controls:UniformGrid x:Name="MobileShortcuts" Classes="library-shortcuts" behaviors:ViewPortClasses.IsTracked="True"
-                                  Columns="2" Margin="-4">
-                <Button Content="{x:Static uitext:UiText.MySongs}" Tag="{x:Static routes:NativeRoute.Music}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="{x:Static uitext:UiText.Albums}" Tag="{x:Static routes:NativeRoute.Albums}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="{x:Static uitext:UiText.Favorites}" Tag="{x:Static routes:NativeRoute.Favorites}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-                <Button Content="{x:Static uitext:UiText.UploadMusic}" Tag="{x:Static routes:NativeRoute.Upload}" Click="OnShortcutClicked" Classes="library-shortcut" Margin="4" />
-            </controls:UniformGrid>
-            <ScrollViewer x:Name="PlaylistGalleryScroll" Classes="library-gallery-scroll" behaviors:ViewPortClasses.IsTracked="True"
+            <components:UniformWrapPanel x:Name="MobileShortcuts" Classes="library-shortcuts" behaviors:ViewportClasses.IsTracked="True">
+                <Button Content="{x:Static uitext:UiText.MySongs}" Tag="{x:Static routes:NativeRoute.Music}"
+                        Click="OnShortcutClicked" Classes="library-shortcut" />
+                <Button Content="{x:Static uitext:UiText.Albums}" Tag="{x:Static routes:NativeRoute.Albums}"
+                        Click="OnShortcutClicked" Classes="library-shortcut" />
+                <Button Content="{x:Static uitext:UiText.Favorites}" Tag="{x:Static routes:NativeRoute.Favorites}"
+                        Click="OnShortcutClicked" Classes="library-shortcut" />
+                <Button Content="{x:Static uitext:UiText.UploadMusic}" Tag="{x:Static routes:NativeRoute.Upload}"
+                        Click="OnShortcutClicked" Classes="library-shortcut" />
+            </components:UniformWrapPanel>
+            <ScrollViewer x:Name="PlaylistGalleryScroll" Classes="library-gallery-scroll" behaviors:ViewportClasses.IsTracked="True"
                           IsVisible="{Binding HasPlaylists}" VerticalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="PlaylistGallery" Classes="library-playlists" behaviors:ViewPortClasses.IsTracked="True"
+            <ItemsControl x:Name="PlaylistGallery" Classes="library-playlists" behaviors:ViewportClasses.IsTracked="True"
                           ItemsSource="{Binding Playlists}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionViewModel">
                         <Button Classes="library-gallery-card" Command="{Binding OpenCommand}">
-                            <StackPanel Spacing="8">
-                                <Border Classes="library-gallery-cover" Width="185" Height="185"
-                                        CornerRadius="13" ClipToBounds="True"
-                                        Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                    <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" Width="185" Height="185" />
-                                </Border>
-                                <StackPanel Spacing="2">
+                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                <components:AspectRatioBox>
+                                    <Border Classes="library-gallery-cover"
+                                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                        <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
+                                    </Border>
+                                </components:AspectRatioBox>
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.Minimal}">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding TrackCountText}" Classes="collection-card-subtitle" />
                                 </StackPanel>
@@ -93,14 +96,16 @@
             </ItemsControl>
             </ScrollViewer>
             <components:SkeletonHost IsActive="{Binding ContentLoad.IsPending}">
-                <ItemsControl Classes="library-playlists skeleton-rows" behaviors:ViewPortClasses.IsTracked="True"
+                <ItemsControl Classes="library-playlists skeleton-rows" behaviors:ViewportClasses.IsTracked="True"
                               ItemsSource="{x:Static components:SkeletonRows.Six}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:Int32">
                             <Button Classes="library-gallery-card">
-                                <StackPanel Spacing="8">
-                                    <components:SkeletonBone Width="185" Height="185" CornerRadius="13" />
-                                    <StackPanel Spacing="2">
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                    <components:AspectRatioBox>
+                                        <components:SkeletonBone CornerRadius="{StaticResource Musify.RadiusValue.CollectionShelfCover}" />
+                                    </components:AspectRatioBox>
+                                    <StackPanel Spacing="{StaticResource Musify.Spacing.Minimal}">
                                         <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
                                         <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                     </StackPanel>
@@ -125,12 +130,12 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
-        <Button x:Name="MobileCreate" Classes="library-mobile-create" behaviors:ViewPortClasses.IsTracked="True"
+        <Button x:Name="MobileCreate" Classes="library-mobile-create" behaviors:ViewportClasses.IsTracked="True"
                 Classes.has-playlists="{Binding HasPlaylists}"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Command="{Binding Editor.CreatePlaylistCommand}"
                 AutomationProperties.Name="{x:Static uitext:UiText.CreatePlaylist}">
-            <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+            <components:MusifyIcon Kind="PlusOutlined" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Button>
     </Grid>
 </UserControl>

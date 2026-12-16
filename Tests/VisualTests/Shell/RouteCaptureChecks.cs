@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Components;
 
@@ -109,7 +110,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-upload-editor-{width}");
             view.GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => button.Content as string == "Save changes")
+                .Single(button => button.Content as string == UiText.SaveChanges)
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (uploadPage.IsEditorOpen)
                 throw new InvalidOperationException("The upload editor did not close.");
@@ -144,14 +145,14 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-search-songs-{width}");
 
             fixture.PrepareProfile();
-            fixture.ViewModel.SearchText = "";
+            fixture.ViewModel.Search.Query = "";
             fixture.Profile
                 .LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
                 .CompleteSynchronously();
             VisualHarness.Capture(window, outputDirectory, $"native-profile-{width}");
 
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
-            fixture.ViewModel.SearchText = "";
+            fixture.ViewModel.Search.Query = "";
             VisualHarness.Navigate(view, width, "Home");
             VisualHarness.Capture(window, outputDirectory, $"native-home-light-{width}");
             if (width > 1024)

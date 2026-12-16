@@ -9,11 +9,9 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
 using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Shared.Components;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Albums
 {
@@ -37,7 +35,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
             var albumViewModel = fixture.ViewModel.Library.Albums[0];
             var album = albumViewModel.Album
@@ -65,9 +63,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 new JsonSerializerOptions { WriteIndented = true }));
             CaptureTopLevel(TopLevel.GetTopLevel(contextMenu) ?? window, directory, "album-context-popup");
 
-            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AlbumPlayNext && !item.IsEnabled),
+            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.PlayNext && !item.IsEnabled),
                 "Play next remains visibly disabled like the WebApp action");
-            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AlbumAddToQueue && !item.IsEnabled),
+            Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AddToQueue && !item.IsEnabled),
                 "Add to queue remains visibly disabled like the WebApp action");
             Check(menuItems.Any(item => MenuHeaderText(item) == UiText.AddAlbumToPlaylist && item.IsEnabled),
                 "Adding an album to a playlist is the supported menu action");
@@ -77,24 +75,24 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 fontSize: null, height: null);
             CheckMenuStyle(menuSamples, "MenuItem", UiText.AddAlbumToPlaylist, foreground: "#B8BDC1", fontSize: 12,
                 height: 36, background: null, opacity: null);
-            CheckMenuStyle(menuSamples, "MenuItem", UiText.AlbumPlayNext, foreground: "#B8BDC1", opacity: 0.48,
+            CheckMenuStyle(menuSamples, "MenuItem", UiText.PlayNext, foreground: "#B8BDC1", opacity: 0.48,
                 fontSize: 12, height: 36, background: null);
-            CheckMenuStyle(menuSamples, "MenuItem", UiText.AlbumAddToQueue, foreground: "#B8BDC1", opacity: 0.48,
+            CheckMenuStyle(menuSamples, "MenuItem", UiText.AddToQueue, foreground: "#B8BDC1", opacity: 0.48,
                 fontSize: 12, height: 36, background: null);
             Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddAlbumToPlaylist &&
                                             sample.TextTrimming == "CharacterEllipsis"),
                 "Long playlist action labels use Web-style end ellipsis instead of hard clipping");
             Check(menuSamples.Any(sample => sample.Element == "ContextMenu" && Math.Abs(sample.Width - 240) < 1),
                 "Album context menu width matches the WebApp 240 px menu");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AlbumPlayNext &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
                                             sample.IconKind == "QueuePlayNext"),
                 "Disabled Play next action uses the matching packaged icon");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AlbumAddToQueue &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddToQueue &&
                                             sample.IconKind == "QueueAdd"),
                 "Disabled Add to queue action uses the matching packaged icon");
-            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AlbumPlayNext &&
+            Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
                                             sample.IconSize == 18) &&
-                  menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AlbumAddToQueue &&
+                  menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddToQueue &&
                                             sample.IconSize == 18),
                 "Unavailable actions use 18 px menu icons");
 
@@ -175,7 +173,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Click(window, addToPlaylist);
             Wait(window, () => addToPlaylist.IsSubMenuOpen && playlistItem.IsEffectivelyVisible);
             Click(window, playlistItem);
-            Wait(window, () => fixture.AlbumPlaylistWrites.Count == 1 && !fixture.ViewModel.IsLoading);
+            Wait(window, () => fixture.AlbumPlaylistWrites.Count == 1 && !fixture.ViewModel.Shell.IsLoading);
             Check(fixture.AlbumPlaylistWrites.Single() == new AlbumPlaylistWrite(playlist.Id, VisualFixture.AlbumFixtureTrack.Id),
                 "Adding an album posts its track to the selected playlist");
             Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,

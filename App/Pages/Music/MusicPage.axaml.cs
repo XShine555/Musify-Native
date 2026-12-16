@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -8,7 +9,6 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Music;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
-using Musify.Native.Shared.Components;
 
 namespace Musify.Native.Pages.Music
 {
@@ -165,7 +165,7 @@ namespace Musify.Native.Pages.Music
         static bool IsDisabledDeleteTarget(Grid summary, Point position)
         {
             var delete = summary.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(button => Avalonia.Automation.AutomationProperties.GetName(button) == UiText.DeleteSong);
+                .FirstOrDefault(button => AutomationProperties.GetName(button) == UiText.DeleteSong);
 
             if (delete == null || !delete.IsVisible)
                 return false;

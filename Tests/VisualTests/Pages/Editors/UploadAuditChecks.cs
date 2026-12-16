@@ -5,11 +5,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.ViewModels;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Shared.Components;
 
@@ -29,7 +28,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
                 Wait(window,
                     () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
-                          && !fixture.ViewModel.IsBusy,
+                          && !fixture.ViewModel.Shell.IsLoading,
                     "Upload review opens");
 
                 var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -112,7 +111,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 VisualHarness.Pump(window);
                 Check(editorTitle.Text == "Final row editable", "Final draft title accepts keyboard input");
                 Click(window, view.GetVisualDescendants().OfType<Button>()
-                    .Single(button => button.Content as string == "Save changes"));
+                    .Single(button => button.Content as string == UiText.SaveChanges));
                 Check(!page.IsEditorOpen, "Saving the edited draft closes its editor");
 
                 File.WriteAllText(
@@ -151,7 +150,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
         static void VerifyGenreSelection(Window window, GenrePicker picker)
         {
             var add = picker.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Add genre");
+                .Single(button => AutomationProperties.GetName(button) == UiText.AddGenre);
             Click(window, add);
             window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
@@ -161,14 +160,14 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             var selected = picker.SelectedGenres.Single();
             var nextAdd = picker.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Add genre");
+                .Single(button => AutomationProperties.GetName(button) == UiText.AddGenre);
             var menu = (MenuFlyout)nextAdd.Flyout!;
             Check(menu.Items.OfType<MenuItem>()
                       .Any(item => item.Header as string == GenrePicker.DisplayName(selected) && !item.IsEnabled),
                 "Selected genres stay visible and disabled in the menu like the Web reference");
 
             var remove = picker.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Remove " + GenrePicker.DisplayName(selected));
+                .Single(button => AutomationProperties.GetName(button) == UiTextFormatter.Format(UiText.RemoveTagFormat, GenrePicker.DisplayName(selected)));
             Click(window, remove);
             Check(picker.SelectedGenres.Count == 0, "Pointer removal updates the genre selection");
         }
@@ -182,7 +181,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
             fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
             Wait(window, () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
-                               && !fixture.ViewModel.IsBusy,
+                               && !fixture.ViewModel.Shell.IsLoading,
                 "Upload review opens for failed-draft removal");
 
             var uploadPage = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -212,12 +211,12 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(uploadPage.FindControl<Musify.Native.Shared.Components.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
                 "Removing a failed draft requests confirmation");
             Click(window, view.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Keep file"));
+                .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.KeepFile));
             Check(uploadPage.Batch.Drafts.Contains(draft), "Cancel preserves the failed draft");
 
             Click(window, RemoveButton());
             Click(window, view.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Remove file"));
+                .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.RemoveFile));
             Check(!uploadPage.Batch.Drafts.Contains(draft), "Confirm removes the failed draft locally");
 
             window.Close();

@@ -3,38 +3,106 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              x:Class="Musify.Native.Shared.Components.SongTableRow"
              x:Name="RowRoot"
              x:DataType="vm:TrackViewModel">
-    <Grid x:Name="RowGrid" Classes="song-table-row collection-row" ColumnDefinitions="4*,36*,38*,11.5*,10.5*"
-          Height="{StaticResource Musify.Size.TableRow}" Margin="{StaticResource Musify.Thickness.TableRowTrailing}" Background="Transparent">
+    <UserControl.Styles>
+        <Style Selector="Grid#RowGrid">
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="4*,36*,38*,11.5*,10.5*" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.TableRow}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableRowTrailing}" />
+        </Style>
+        <Style Selector="Grid#RowGrid TextBlock.song-table-number, Grid#RowGrid TextBlock.song-table-duration">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+        </Style>
+        <Style Selector="Grid#RowGrid TextBlock.song-table-duration">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableCellInset}" />
+        </Style>
+        <Style Selector="Button#TitleButton"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableCellInset}" /></Style>
+        <Style Selector="Grid#IdentityGrid">
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+        </Style>
+        <Style Selector="Border#CoverFrame">
+            <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CoverSize}" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CoverSize}" />
+        </Style>
+        <Style Selector="TextBlock#ArtistText">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size17}" />
+        </Style>
+
+        <!-- Up to 1024 px the web lists each song as a 64 px raised item: number, 32 px cover, title and artist, and
+             duration, without the album column. The remove action keeps its zero-width column. The number column is
+             28 px plus the 12 px row padding and the 12 px gap that follows it. -->
+        <Style Selector="components|SongTableRow.viewport-compact Grid#RowGrid">
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="Auto,*,0,Auto,0" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CompactRowHeight}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact Border.song-table-number-cell">
+            <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CompactNumberColumn}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact TextBlock.song-table-number,
+                         components|SongTableRow.viewport-compact TextBlock.song-table-duration">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact TextBlock.song-table-duration">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableCellInsetCompact}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact TextBlock#AlbumText"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="components|SongTableRow.viewport-compact Button#TitleButton"><Setter Property="Margin" Value="0" /></Style>
+        <Style Selector="components|SongTableRow.viewport-compact Grid#IdentityGrid">
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact Border#CoverFrame">
+            <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CoverSizeCompact}" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CoverSizeCompact}" />
+        </Style>
+        <Style Selector="components|SongTableRow.viewport-compact TextBlock#ArtistText">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="RowGrid" Classes="song-table-row collection-row" Background="Transparent">
         <Border Classes="row-hover" Grid.ColumnSpan="5" IsHitTestVisible="False" />
-        <TextBlock x:Name="NumberText" Text="{Binding RowNumber}" FontSize="13"
-                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <Border Classes="song-table-number-cell">
+            <TextBlock x:Name="NumberText" Classes="song-table-number" Text="{Binding RowNumber}"
+                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+        </Border>
         <Button x:Name="TitleButton" Grid.Column="1" Command="{Binding PlayCommand}" Classes="track-table-row in-row"
-                Padding="0" Margin="16,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-            <Grid x:Name="IdentityGrid" ColumnDefinitions="48,*" ColumnSpacing="16">
-                <Border x:Name="CoverFrame" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+                Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Grid x:Name="IdentityGrid" ColumnDefinitions="Auto,*">
+                <Border x:Name="CoverFrame" CornerRadius="{DynamicResource Musify.Radius.Small}" ClipToBounds="True"
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                    <components:ArtworkImage x:Name="CoverArt" Cover="{Binding Cover}" Width="48" Height="48" />
+                    <components:ArtworkImage x:Name="CoverArt" Cover="{Binding Cover}" />
                 </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" LineHeight="20" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="ArtistText" Text="{Binding ArtistName}" FontSize="12" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
+                    <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                               FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ArtistText" Text="{Binding ArtistName}"
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
         </Button>
-        <TextBlock x:Name="AlbumText" Grid.Column="2" FontSize="13" Text="{x:Static uitext:UiText.Dash}" Classes="page-subtitle" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
-        <TextBlock x:Name="DurationText" Grid.Column="3" FontSize="13" Text="{Binding DurationText}" Classes="page-subtitle"
-                   VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{StaticResource Musify.Thickness.TableCellInset}" />
-        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock x:Name="AlbumText" Grid.Column="2" Text="{x:Static uitext:UiText.Dash}"
+                   FontSize="{StaticResource Musify.Typography.FontSize.Label}"
+                   Classes="page-subtitle" VerticalAlignment="Center" HorizontalAlignment="Left"
+                   Margin="{StaticResource Musify.Thickness.TableCellInset}" />
+        <TextBlock x:Name="DurationText" Grid.Column="3" Classes="song-table-duration" Text="{Binding DurationText}"
+                   LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
+                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
             <components:TrackMenuButton VerticalAlignment="Center" />
             <Button x:Name="RemoveButton" Classes="table-action song-table-remove"
-                                    Command="{Binding #RowRoot.RemoveCommand}" CommandParameter="{Binding #RowRoot.RemoveCommandParameter}"
+                    Command="{Binding #RowRoot.RemoveCommand}" CommandParameter="{Binding #RowRoot.RemoveCommandParameter}"
                     IsVisible="{Binding #RowRoot.IsRemoveVisible}"
                     AutomationProperties.Name="{Binding #RowRoot.RemoveLabel}">
-                <components:MusifyIcon x:Name="RemoveIconControl" Kind="Close" Size="16" />
+                <components:MusifyIcon x:Name="RemoveIconControl" Kind="Close" Size="{StaticResource Musify.Size.Icon.Small}" />
             </Button>
         </StackPanel>
     </Grid>

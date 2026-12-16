@@ -1,6 +1,8 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -22,21 +24,21 @@ namespace Musify.Native.Core.Pages.Admin
         public bool IsPublished => Track.AudioStatus == TrackAudioStatus.Completed
             && Track.LifeCycleStatus == LifeCycleStatus.Active;
 
-        public string StatusText => AdminFormat.PublicationStatus(IsPublished);
+        public string StatusText => AdminDisplayFormat.PublicationStatus(IsPublished);
 
-        public string AddedText { get; } = AdminFormat.AddedDate(track.CreatedAt);
+        public string AddedText { get; } = AdminDisplayFormat.AddedDate(track.CreatedAt);
 
-        public string DurationText { get; } = AdminFormat.Duration(track.Duration);
+        public string DurationText { get; } = DurationFormatter.TotalMinutesClock(track.Duration);
 
-        public string OwnerMetaText => $"{Owner},";
+        public string OwnerMetaText => UiTextFormatter.Format(UiText.TrailingCommaFormat, Owner);
 
-        public string StatusMetaText => $"{StatusText},";
+        public string StatusMetaText => UiTextFormatter.Format(UiText.TrailingCommaFormat, StatusText);
 
-        public string EditLabel { get; } = AdminFormat.EditLabel(track.Title);
+        public string EditLabel { get; } = AdminDisplayFormat.EditLabel(track.Title);
 
-        public string DeleteLabel { get; } = AdminFormat.DeleteLabel(track.Title);
+        public string DeleteLabel { get; } = AdminDisplayFormat.DeleteLabel(track.Title);
 
-        public string ActionLabel { get; } = AdminFormat.PlayLabel(track.Title);
+        public string ActionLabel { get; } = AdminDisplayFormat.PlayLabel(track.Title);
 
         public CoverSource Cover { get; } = cover;
     }

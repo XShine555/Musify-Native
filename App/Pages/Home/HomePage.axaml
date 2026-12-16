@@ -20,7 +20,7 @@
             <Setter Property="MinHeight" Value="0" />
         </Style>
         <Style Selector="TextBlock.home-hero-title">
-            <Setter Property="LineHeight" Value="44" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size44}" />
             <Setter Property="LetterSpacing" Value="-0.8" />
         </Style>
         <Style Selector="Border.home-hero-stats">
@@ -76,8 +76,24 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.home-empty"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" /></Style>
-        <Style Selector="Border.home-empty.responsive"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" /></Style>
+        <Style Selector="Border.home-empty">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.HomeEmpty}" />
+        </Style>
+        <Style Selector="Border.home-empty > components|EmptyState">
+            <Setter Property="ContentSized" Value="True" />
+            <Setter Property="Centered" Value="True" />
+        </Style>
+        <Style Selector="Border.home-empty.viewport-compact">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.CardPadding}" />
+        </Style>
+        <Style Selector="Border.home-empty.viewport-compact > components|EmptyState">
+            <Setter Property="Centered" Value="False" />
+            <Setter Property="TitleFontSize" Value="{StaticResource Musify.Typography.FontSize.Large}" />
+            <Setter Property="Gap" Value="{StaticResource Musify.Spacing.Medium}" />
+            <Setter Property="ActionHeight" Value="{StaticResource Musify.Size.Button.HeightTouch}" />
+        </Style>
         <Style Selector="StackPanel.home-content">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
@@ -156,11 +172,11 @@
         <Style Selector="StackPanel.home-content.viewport-phone Button.collection-shelf-card.playlist">
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.CollectionShelfCard.PlaylistHeightCompact}" />
         </Style>
-        <Style Selector="TextBlock.collection-card-subtitle"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="16" /></Style>
+        <Style Selector="TextBlock.collection-card-subtitle"><Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Caption}" /><Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Medium}" /></Style>
     </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Hidden">
-        <StackPanel x:Name="PageContent" Classes="home-content" behaviors:ViewPortClasses.IsTracked="True">
-            <Border x:Name="HeroSection" Classes="home-hero" behaviors:ViewPortClasses.IsTracked="True"
+        <StackPanel x:Name="PageContent" Classes="home-content" behaviors:ViewportClasses.IsTracked="True">
+            <Border x:Name="HeroSection" Classes="home-hero" behaviors:ViewportClasses.IsTracked="True"
                     Classes.anonymous="{Binding IsAnonymousHome}" Classes.has-content="{Binding ShowsHeroContent}"
                     ClipToBounds="True"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}">
@@ -170,20 +186,25 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" MaxWidth="{StaticResource Musify.Size.HomeHero.StatsMaxWidth}" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel x:Name="HeroIntroduction" Classes="home-hero-intro" Spacing="16">
+                    <StackPanel x:Name="HeroIntroduction" Classes="home-hero-intro" Spacing="{StaticResource Musify.Spacing.Medium}">
                         <TextBlock Text="{x:Static uitext:UiText.YourDayYourRhythm}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding !IsAnonymousHome}" />
-                        <TextBlock Text="{x:Static uitext:UiText.DescubreTuProximaCancion}" Classes="home-hero-title"
+                        <TextBlock Text="{x:Static uitext:UiText.DiscoverYourNextSong}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding IsAnonymousHome}" />
                         <!-- The web drops the description line break up to 600 px. -->
                         <Panel IsVisible="{Binding !IsAnonymousHome}">
                             <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFrom}"
-                                       Classes="page-subtitle home-hero-description-wide" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap" />
+                                       Classes="page-subtitle home-hero-description-wide" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
+                                       FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Size21}" HorizontalAlignment="Left" MaxWidth="455"
+                                       TextWrapping="Wrap"/>
                             <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFromSingleLine}"
-                                       Classes="page-subtitle home-hero-description-narrow" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap" />
+                                       Classes="page-subtitle home-hero-description-narrow" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
+                                       FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Size21}" HorizontalAlignment="Left" MaxWidth="455"
+                                       TextWrapping="Wrap"/>
                         </Panel>
-                        <TextBlock Text="{x:Static uitext:UiText.ExploraMusicaNuevaYEncuentraAlgo}"
-                                   Classes="page-subtitle" FontSize="16" FontWeight="Medium" LineHeight="21" HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
+                        <TextBlock Text="{x:Static uitext:UiText.ExploreNewMusicAndFindSomethingYouLove}"
+                                   Classes="page-subtitle" FontSize="{StaticResource Musify.Typography.FontSize.Medium}" FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Size21}"
+                                   HorizontalAlignment="Left" MaxWidth="455" TextWrapping="Wrap"
                                    IsVisible="{Binding IsAnonymousHome}" />
                     </StackPanel>
                     <Border x:Name="ListeningStats" Classes="home-hero-stats" VerticalAlignment="Center"
@@ -191,21 +212,24 @@
                         <StackPanel>
                             <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
                                 <TextBlock Text="{x:Static uitext:UiText.NewSongsThisWeek}" Classes="page-subtitle" />
-                                <TextBlock Grid.Column="1" Text="{Binding HomeNewSongsText}" Classes="metric-value" IsVisible="{Binding !ContentLoad.IsPending}" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeNewSongsText}" Classes="metric-value"
+                                           IsVisible="{Binding !ContentLoad.IsPending}" />
                                 <components:SkeletonHost Grid.Column="1" IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Center">
                                     <components:SkeletonBone Classes="line end" Width="12" Height="{StaticResource Musify.Typography.LineHeight.Metric}" />
                                 </components:SkeletonHost>
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
                                 <TextBlock Text="{x:Static uitext:UiText.ListeningTimeThisWeek}" Classes="page-subtitle" />
-                                <TextBlock Grid.Column="1" Text="{Binding HomeListeningTimeText}" Classes="metric-value" IsVisible="{Binding !ContentLoad.IsPending}" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeListeningTimeText}" Classes="metric-value"
+                                           IsVisible="{Binding !ContentLoad.IsPending}" />
                                 <components:SkeletonHost Grid.Column="1" IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Center">
                                     <components:SkeletonBone Classes="line end" Width="68" Height="{StaticResource Musify.Typography.LineHeight.Metric}" />
                                 </components:SkeletonHost>
                             </Grid>
                             <Grid ColumnDefinitions="*,Auto" Classes="home-stat">
                                 <TextBlock Text="{x:Static uitext:UiText.ListeningStreak}" Classes="page-subtitle" />
-                                <TextBlock Grid.Column="1" Text="{Binding HomeStreakText}" Classes="metric-value" IsVisible="{Binding !ContentLoad.IsPending}" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeStreakText}" Classes="metric-value"
+                                           IsVisible="{Binding !ContentLoad.IsPending}" />
                                 <components:SkeletonHost Grid.Column="1" IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Center">
                                     <components:SkeletonBone Classes="line end" Width="68" Height="{StaticResource Musify.Typography.LineHeight.Metric}" />
                                 </components:SkeletonHost>
@@ -215,10 +239,10 @@
                 </Grid>
             </Border>
 
-            <StackPanel Spacing="12" IsVisible="{Binding ShowsRecentTracks}">
-                <StackPanel Spacing="8">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" IsVisible="{Binding ShowsRecentTracks}">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.ListenAgain}" Classes="section-title" />
-                    <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle" FontSize="13" Height="21.343612670898438" />
+                    <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Height="21.343612670898438" />
                 </StackPanel>
                 <ItemsControl x:Name="RecentItems" ItemsSource="{Binding RecentTracks}">
                     <ItemsControl.ItemsPanel>
@@ -231,14 +255,16 @@
                             <Grid Classes="track-menu-host">
                             <Button Classes="recent-track" Command="{Binding PlayCommand}"
                                     AutomationProperties.Name="{x:Static uitext:UiText.PlayTrack}">
-                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,36,0">
-                                    <Border Classes="recent-cover" CornerRadius="8" ClipToBounds="True"
+                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,0,36,0">
+                                    <Border Classes="recent-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Cover="{Binding Cover}" />
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Medium" LineHeight="21" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding ArtistName}" FontSize="13" FontWeight="Normal" LineHeight="17" Classes="page-subtitle" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}" FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Size21}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ArtistName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Normal"
+                                                   LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" Classes="page-subtitle"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Grid>
                             </Button>
@@ -249,10 +275,10 @@
                 </ItemsControl>
             </StackPanel>
 
-            <StackPanel x:Name="MixShelf" IsVisible="{Binding ShowsMixes}" Spacing="12">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
-                    <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
+            <StackPanel x:Name="MixShelf" IsVisible="{Binding ShowsMixes}" Spacing="{StaticResource Musify.Spacing.Small}">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}" LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" LetterSpacing="-0.4" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="MixItems" ItemsSource="{Binding Mixes}">
                     <ItemsControl.ItemsPanel>
@@ -261,9 +287,11 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card mix" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                     <components:SquareBox>
-                                        <Border Classes="collection-shelf-cover" CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}" ClipToBounds="True"
+                                        <Border Classes="collection-shelf-cover"
+                                                CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}"
+                                                ClipToBounds="True"
                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                             <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
                                         </Border>
@@ -277,10 +305,10 @@
                 </ItemsControl>
             </StackPanel>
 
-            <StackPanel x:Name="PlaylistShelf" Spacing="16" IsVisible="{Binding ShowsHomePlaylists}">
-                <StackPanel Spacing="8">
+            <StackPanel x:Name="PlaylistShelf" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding ShowsHomePlaylists}">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.ReturnToYourPlaylists}" Classes="section-title" />
-                    <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
+                    <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" Classes="page-subtitle" />
                 </StackPanel>
                 <ItemsControl x:Name="PlaylistItems" ItemsSource="{Binding HomePlaylists}">
                     <ItemsControl.ItemsPanel>
@@ -289,9 +317,11 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
                             <Button Classes="collection-shelf-card playlist" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                     <components:SquareBox>
-                                        <Border Classes="collection-shelf-cover" CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}" ClipToBounds="True"
+                                        <Border Classes="collection-shelf-cover"
+                                                CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}"
+                                                ClipToBounds="True"
                                                 Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                             <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
                                         </Border>
@@ -307,10 +337,11 @@
 
             <components:SkeletonHost IsActive="{Binding ContentLoad.IsPending}">
                 <StackPanel Classes="home-sections">
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="8">
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Small}">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.ListenAgain}" Classes="section-title" />
-                            <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle" FontSize="13" Height="21.343612670898438" />
+                            <TextBlock Text="{x:Static uitext:UiText.PickUpWhereYouLeftOff}" Classes="page-subtitle"
+                                       FontSize="{StaticResource Musify.Typography.FontSize.Label}" Height="21.343612670898438" />
                         </StackPanel>
                         <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
                             <ItemsControl.ItemsPanel>
@@ -319,13 +350,13 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="recent-track">
-                                        <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                             <Border Classes="recent-cover">
                                                 <components:SkeletonBone />
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                                <components:SkeletonBone Classes="line title" Height="21" />
-                                                <components:SkeletonBone Classes="line name" Height="17" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Size17}" />
                                             </StackPanel>
                                         </Grid>
                                     </Button>
@@ -333,10 +364,10 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="26" LineHeight="32" LetterSpacing="-0.4" FontWeight="SemiBold" />
-                            <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Small}">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <TextBlock Text="{x:Static uitext:UiText.MadeForYou}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}" LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" LetterSpacing="-0.4" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Static uitext:UiText.ADifferentMixEveryDay}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" Classes="page-subtitle" />
                         </StackPanel>
                         <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
                             <ItemsControl.ItemsPanel>
@@ -345,7 +376,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="collection-shelf-card mix">
-                                        <StackPanel Spacing="8">
+                                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                             <components:SquareBox>
                                                 <components:SkeletonBone CornerRadius="13" />
                                             </components:SquareBox>
@@ -357,10 +388,10 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Spacing="16">
-                        <StackPanel Spacing="8">
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.ReturnToYourPlaylists}" Classes="section-title" />
-                            <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="13" LineHeight="17" Classes="page-subtitle" />
+                            <TextBlock Text="{x:Static uitext:UiText.RediscoverYourFavoritePlaylists}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" Classes="page-subtitle" />
                         </StackPanel>
                         <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
                             <ItemsControl.ItemsPanel>
@@ -369,7 +400,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="collection-shelf-card playlist">
-                                        <StackPanel Spacing="8">
+                                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                             <components:SquareBox>
                                                 <components:SkeletonBone CornerRadius="13" />
                                             </components:SquareBox>
@@ -385,7 +416,8 @@
             </components:SkeletonHost>
 
             <Border x:Name="HomeEmpty" Classes="home-empty" IsVisible="{Binding ShowsEmptyState}"
-                    CornerRadius="{DynamicResource Musify.Radius.Large}" MinHeight="320" Padding="48">
+                    behaviors:ViewportClasses.IsTracked="True"
+                    CornerRadius="{DynamicResource Musify.Radius.Large}" MinHeight="320">
                 <components:EmptyState x:Name="HomeEmptyContent" Title="{Binding EmptyStateTitle}"
                                        Description="{Binding EmptyStateDescription}"
                                        IconKind="SearchOutlined" ActionLabel="{Binding EmptyStateActionLabel}"

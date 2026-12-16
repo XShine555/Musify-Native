@@ -111,7 +111,7 @@ namespace Musify.Native.Shared.Components
                     SelectionChanged?.Invoke(this, EventArgs.Empty);
                 };
 
-                AutomationProperties.SetName(pill, "Remove " + DisplayName(genre));
+                AutomationProperties.SetName(pill, UiTextFormatter.Format(UiText.RemoveTagFormat, DisplayName(genre)));
                 _panel.Children.Add(pill);
             }
 
@@ -163,7 +163,7 @@ namespace Musify.Native.Shared.Components
                 Dispatcher.UIThread.Post(() => search.Input.Focus(NavigationMethod.Tab), DispatcherPriority.Input);
             menu.Closed += (_, _) => search.Input.Text = string.Empty;
 
-            object addContent = IsEditField ? UiText.AddGenres : IconOnly ? new MusifyIcon { Kind = "Plus" } : "+ Add";
+            object addContent = IsEditField ? UiText.AddGenres : IconOnly ? new MusifyIcon { Kind = "Plus" } : UiText.PlusAdd;
             if (addContent is MusifyIcon plusIcon)
             {
                 plusIcon.Bind(ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
@@ -221,7 +221,7 @@ namespace Musify.Native.Shared.Components
         {
             var input = new TextBox
             {
-                PlaceholderText = UiText.SearchGenresPlaceholder,
+                PlaceholderText = UiText.SearchGenres,
                 Padding = new Thickness(0),
                 Background = Brushes.Transparent,
                 VerticalContentAlignment = VerticalAlignment.Center

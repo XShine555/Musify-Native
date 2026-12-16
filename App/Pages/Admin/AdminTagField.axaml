@@ -35,7 +35,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.admin-tag-add:disabled /template/ ContentPresenter">
@@ -47,20 +47,20 @@
         </Style>
         <Style Selector="components|SearchableDropdown.inline-add TextBlock.searchable-dropdown-value">
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
         </Style>
         <Style Selector="Border.admin-tag TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
     </UserControl.Styles>
     <!-- The WebApp AdminTagField: pills, removable co-authors and an unavailable add button inside a 44 px field. -->
-    <StackPanel Spacing="8">
+    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <TextBlock x:Name="LabelText" Classes="edit-field-label" />
         <Border MinHeight="44" Padding="16,7" CornerRadius="{StaticResource Musify.Radius.Small}"
                 Background="{DynamicResource Musify.Brush.Background.Raised}">
-            <WrapPanel x:Name="TagsPanel" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+            <WrapPanel x:Name="TagsPanel" ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
                 <Button x:Name="AddButton" Classes="admin-tag-add" IsEnabled="False" ToolTip.ShowOnDisabled="True" />
             </WrapPanel>
         </Border>

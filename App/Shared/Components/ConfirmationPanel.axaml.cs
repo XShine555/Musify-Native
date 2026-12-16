@@ -2,6 +2,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Musify.Native.Core.Localization;
 
@@ -81,7 +82,7 @@ namespace Musify.Native.Shared.Components
 
         public event EventHandler? Cancelled;
 
-        void OnConfirmClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnConfirmClicked(object? sender, RoutedEventArgs eventArgs)
         {
             IsOpen = false;
             Confirmed?.Invoke(this, EventArgs.Empty);
@@ -90,7 +91,7 @@ namespace Musify.Native.Shared.Components
                 ConfirmCommand.Execute(null);
         }
 
-        void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnCancelClicked(object? sender, RoutedEventArgs eventArgs)
         {
             IsOpen = false;
             Cancelled?.Invoke(this, EventArgs.Empty);

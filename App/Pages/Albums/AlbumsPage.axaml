@@ -24,7 +24,7 @@
         <Style Selector="Button.library-mobile-create.viewport-narrow.has-albums"><Setter Property="IsVisible" Value="True" /></Style>
     </UserControl.Styles>
     <Grid>
-        <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewPortClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="16">
+        <Grid x:Name="PageContent" Classes="albums-content" behaviors:ViewportClasses.IsTracked="True" RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}">
             <components:PageHeader x:Name="AlbumsHeader" Title="{x:Static uitext:UiText.Albums}"
                                    Description="{x:Static uitext:UiText.AlbumsPageDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AlbumsPageCompactDescription}" />
@@ -33,22 +33,22 @@
                        HorizontalAlignment="Left" VerticalAlignment="Top"
                        AutomationProperties.LiveSetting="Polite" />
             <ScrollViewer x:Name="AlbumScroll" Classes="albums-scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                          behaviors:ViewPortClasses.IsTracked="True" Classes.no-albums="{Binding Albums.IsEmpty}">
+                          behaviors:ViewportClasses.IsTracked="True" Classes.no-albums="{Binding Albums.IsEmpty}">
             <Grid>
-            <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewPortClasses.IsTracked="True"
-                        Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
+            <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewportClasses.IsTracked="True"
+                        Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" VerticalAlignment="Top">
             <Button x:Name="DesktopCreateCard" Classes="library-gallery-card"
                     Background="{DynamicResource Musify.Brush.Background.Raised}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}" Width="205"
                     AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <Border Classes="library-gallery-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                         <components:MusifyIcon Kind="PlusOutlined" Size="36"
                             Foreground="{DynamicResource Musify.Brush.Icon.Secondary}"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <StackPanel Spacing="2">
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Minimal}">
                         <TextBlock Text="{x:Static uitext:UiText.CreateAlbum}" Classes="collection-card-title" />
                         <TextBlock Text="{x:Static uitext:UiText.AddANewAlbum}" Classes="collection-card-subtitle" />
                     </StackPanel>
@@ -65,13 +65,13 @@
                         <Button Classes="library-gallery-card" Width="205" Margin="0,0,16,0" Click="OnAlbumCardClicked"
                                 KeyDown="OnAlbumCardKeyDown" ContextRequested="OnAlbumCardContextRequested"
                                 Background="{DynamicResource Musify.Brush.Background.Raised}">
-                            <StackPanel Spacing="8">
+                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <Border Classes="library-gallery-cover" Width="185" Height="185"
                                         CornerRadius="13" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                     <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Album" Width="185" Height="185" />
                                 </Border>
-                                <StackPanel Spacing="2">
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.Minimal}">
                                     <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding ArtistName}" Classes="collection-card-subtitle" />
                                 </StackPanel>
@@ -83,15 +83,15 @@
             <components:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:Int32">
                             <Button Classes="library-gallery-card" Width="205"
                                     Background="{DynamicResource Musify.Brush.Background.Raised}">
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                     <components:SkeletonBone Width="185" Height="185" CornerRadius="13" />
-                                    <StackPanel Spacing="2">
+                                    <StackPanel Spacing="{StaticResource Musify.Spacing.Minimal}">
                                         <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
                                         <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                     </StackPanel>
@@ -102,16 +102,16 @@
                 </ItemsControl>
             </components:SkeletonHost>
             </StackPanel>
-            <Panel x:Name="MobileAlbumSkeleton" Classes="albums-mobile-skeleton" behaviors:ViewPortClasses.IsTracked="True">
+            <Panel x:Name="MobileAlbumSkeleton" Classes="albums-mobile-skeleton" behaviors:ViewportClasses.IsTracked="True">
                 <components:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
                     <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:Int32">
                                 <Button Classes="library-gallery-card mobile-album-card" HorizontalAlignment="Stretch" Padding="8"
                                         MinHeight="88" Margin="0,0,0,8" CornerRadius="{DynamicResource Musify.Radius.Medium}">
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                         <components:SkeletonBone Width="64" Height="64" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
                                             <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
                                             <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                         </StackPanel>
@@ -122,7 +122,7 @@
                     </ItemsControl>
                 </components:SkeletonHost>
             </Panel>
-            <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewPortClasses.IsTracked="True"
+            <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewportClasses.IsTracked="True"
                           Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}" Margin="0,0,0,-8">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
@@ -132,13 +132,13 @@
                         <Button Classes="library-gallery-card mobile-album-card" Command="{Binding OpenCommand}"
                                 HorizontalAlignment="Stretch" Padding="8" MinHeight="88" Margin="0,0,0,8"
                                 CornerRadius="{DynamicResource Musify.Radius.Medium}">
-                            <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
-                        <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="8" ClipToBounds="True"
+                            <Grid ColumnDefinitions="64,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                        <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                     <components:ArtworkImage Cover="{Binding Cover}" CoverKind="Album" Width="64" Height="64" />
                                 </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock Text="{Binding Title}" Classes="collection-card-title" FontSize="16"
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
+                                    <TextBlock Text="{Binding Title}" Classes="collection-card-title" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
                                                FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding TrackCountText}" Classes="collection-card-subtitle" />
                                 </StackPanel>
@@ -149,7 +149,7 @@
             </ItemsControl>
             </Grid>
             </ScrollViewer>
-            <Border x:Name="EmptyArea" Classes="albums-empty" Grid.Row="1" behaviors:ViewPortClasses.IsTracked="True"
+            <Border x:Name="EmptyArea" Classes="albums-empty" Grid.Row="1" behaviors:ViewportClasses.IsTracked="True"
                     Classes.no-albums="{Binding Albums.IsEmpty}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
@@ -164,10 +164,10 @@
                 </ScrollViewer>
             </Border>
             <Button x:Name="MobileCreate" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="library-mobile-create"
-                    behaviors:ViewPortClasses.IsTracked="True" Classes.has-albums="{Binding Albums.HasAlbums}"
+                    behaviors:ViewportClasses.IsTracked="True" Classes.has-albums="{Binding Albums.HasAlbums}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}"
                     AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
-                <components:MusifyIcon Kind="PlusOutlined" Size="24" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                <components:MusifyIcon Kind="PlusOutlined" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
             </Button>
         </Grid>
     </Grid>

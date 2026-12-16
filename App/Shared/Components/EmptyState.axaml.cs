@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 
 namespace Musify.Native.Shared.Components
 {
@@ -18,10 +19,10 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<double> ActionHeightProperty =
             AvaloniaProperty.Register<EmptyState, double>(nameof(ActionHeight), 40);
 
-        public static readonly StyledProperty<Avalonia.Layout.HorizontalAlignment> ActionAlignmentProperty =
-            AvaloniaProperty.Register<EmptyState, Avalonia.Layout.HorizontalAlignment>(
+        public static readonly StyledProperty<HorizontalAlignment> ActionAlignmentProperty =
+            AvaloniaProperty.Register<EmptyState, HorizontalAlignment>(
                 nameof(ActionAlignment),
-                Avalonia.Layout.HorizontalAlignment.Center);
+                HorizontalAlignment.Center);
 
         public static readonly StyledProperty<string> DescriptionProperty =
             AvaloniaProperty.Register<EmptyState, string>(nameof(Description), string.Empty);
@@ -77,7 +78,7 @@ namespace Musify.Native.Shared.Components
             set => SetValue(ActionHeightProperty, value);
         }
 
-        public Avalonia.Layout.HorizontalAlignment ActionAlignment
+        public HorizontalAlignment ActionAlignment
         {
             get => GetValue(ActionAlignmentProperty);
             set => SetValue(ActionAlignmentProperty, value);

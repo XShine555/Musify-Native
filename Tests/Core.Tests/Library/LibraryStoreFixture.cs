@@ -1,11 +1,13 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.Support.TestApi;
@@ -26,11 +28,11 @@ namespace Musify.Native.Core.Tests.Library
         async Task CheckSignedOutFallbackAsync()
         {
             var authentication = new TestAuthentication(null);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(UnreachableMusifyApi.Create(), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
-                cancellationToken: TestContext.Current.CancellationToken,
-                requireSignedIn: false);
+                AuthRequirement.Optional,
+                cancellationToken: TestContext.Current.CancellationToken);
             var error = await store.RefreshAsync(lease);
 
             Check(error == null && store.Snapshot.IsLoaded && store.Snapshot.AccountId == null &&
@@ -43,8 +45,7 @@ namespace Musify.Native.Core.Tests.Library
             {
                 await tracks.DeleteAsync(lease, Guid.Empty);
             }
-            catch (InvalidOperationException exception)
-                when (exception.Message.Contains("Sign in to use this feature.", StringComparison.Ordinal))
+            catch (SignInRequiredException)
             {
                 rejected = true;
             }
@@ -99,10 +100,10 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
 
             var error = await store.RefreshAsync(lease);
@@ -205,10 +206,10 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             var refresh = store.RefreshAsync(lease);
             await favoritesRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
@@ -254,10 +255,10 @@ namespace Musify.Native.Core.Tests.Library
             });
 
             using var http = new HttpClient(handler);
-            using var session = new SessionState(authentication);
+            using var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
             using var store = new LibraryStore(CreateApi(http, authentication), session, NullLogger<LibraryStore>.Instance);
             using var lease = session.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             var refresh = store.RefreshAsync(lease);
             await tracksRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));

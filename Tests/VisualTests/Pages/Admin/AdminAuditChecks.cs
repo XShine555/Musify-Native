@@ -8,12 +8,10 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Pages.Admin;
 using Musify.Native.Shared.Components;
-using Musify.Native.VisualTests.Controls;
 using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Admin
@@ -36,7 +34,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
             using var fixture = new VisualFixture(VisualState.Filled, isAdministrator: false);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1360, 900);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
 
             var sideBar = view.FindControl<SideBar>("DesktopNavigation")!;
             Require(!AdminButtons(sideBar).Any(button => button.IsEffectivelyVisible),
@@ -51,7 +49,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
             using var fixture = new VisualFixture(VisualState.Filled, isAdministrator: true);
             var view = new MainView(fixture.Composition);
             var window = Show(view, width, height);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
             var compact = width <= 1024;
 
             if (compact)

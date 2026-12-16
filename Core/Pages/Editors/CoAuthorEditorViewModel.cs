@@ -2,15 +2,16 @@ using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class CoAuthorEditorViewModel(
-        IMusifyApi api, SessionState session, TimeProvider time) : ObservableObject
+        IMusifyApi api, SessionState session, TimeProvider time, IErrorReporter errors) : ObservableObject
     {
         IReadOnlyList<CoAuthorChoice> _saved = [];
 
@@ -79,7 +80,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
 
             var revision = _revision;
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.Generation != _generation || lease.UserId == null)
                 return;
 
@@ -103,7 +104,10 @@ namespace Musify.Native.Core.Pages.Editors
             catch (Exception exception)
             {
                 if (_revision == revision && lease.IsCurrent)
-                    LoadError = UiText.CoAuthorsLoadError + exception.Message;
+                {
+                    errors.Record(exception, "Load co-authors");
+                    LoadError = UiTextFormatter.Format(UiText.CoAuthorsLoadErrorFormat, UserFacingError.Describe(exception));
+                }
             }
             finally
             {
@@ -127,7 +131,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
 
             var revision = _revision;
-            using var lease = session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.Generation != _generation || lease.UserId == null)
                 return;
 
@@ -151,7 +155,12 @@ namespace Musify.Native.Core.Pages.Editors
             catch (Exception exception)
             {
                 if (lease.IsCurrent && _revision == revision && Query.Trim() == query)
-                    SearchMessage = UiText.CoAuthorsSearchError + exception.Message;
+                {
+                    errors.Record(exception, "Search co-authors");
+                    SearchMessage = UiTextFormatter.Format(
+                        UiText.CoAuthorsSearchErrorFormat,
+                        UserFacingError.Describe(exception));
+                }
             }
         }
 
@@ -181,12 +190,12 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
 
             if (!_id.HasValue || !IsReady)
-                throw new InvalidOperationException(UiText.CoAuthorsMustLoad);
+                throw new UserMessageException(UiText.CoAuthorsMustLoad);
 
             var id = _id.Value;
             var resource = _resource;
             var desired = Members;
-            using var lease = session.Capture(requireSignedIn: true, cancellationToken);
+            using var lease = session.Capture(AuthRequirement.Required, cancellationToken);
             if (lease.Generation != _generation)
                 throw new OperationCanceledException(lease.Token);
 

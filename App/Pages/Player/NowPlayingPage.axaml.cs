@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -12,8 +11,6 @@ namespace Musify.Native.Pages.Player
 {
     public partial class NowPlayingPage : View<MusifyViewModel>
     {
-        const double CompactBreakpoint = 1024;
-
         MusifyViewModel? _observedViewModel;
 
         public event Action? CloseRequested;
@@ -21,7 +18,6 @@ namespace Musify.Native.Pages.Player
         public NowPlayingPage()
         {
             InitializeComponent();
-            SizeChanged += (_, eventArgs) => ApplyResponsiveLayout(eventArgs.NewSize);
             DataContextChanged += (_, _) => ObserveViewModel();
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();
@@ -43,38 +39,6 @@ namespace Musify.Native.Pages.Player
             eventArgs.Handled = true;
         }
 
-        void ApplyResponsiveLayout(Size size)
-        {
-            var isCompact = size.Width <= CompactBreakpoint;
-            ControlsPanel.IsVisible = isCompact && (ViewModel?.Player.HasCurrentTrack ?? false);
-            QueueSection.IsVisible = isCompact && (ViewModel?.Player.HasCurrentTrack ?? false);
-
-            ScreenPanel.Margin = isCompact ? new Thickness(24) : new Thickness(24, 24, 24, 24);
-            StagePanel.Spacing = isCompact ? 16 : 20;
-            StagePanel.Margin = new Thickness(0, isCompact ? 24 : 0, 0, isCompact ? 0 : 24);
-
-            var artworkSize = isCompact
-                ? Math.Max(180, Math.Min(300, size.Width - 48))
-                : Math.Max(240, Math.Min(480, Math.Min(size.Width - 64, size.Height - 360)));
-            Artwork.Width = Artwork.Height = artworkSize;
-
-            TitleText.MaxWidth = isCompact ? Math.Max(0, size.Width - 48) : Math.Min(600, size.Width * 0.7);
-            ArtistText.MaxWidth = TitleText.MaxWidth;
-            TitleText.FontSize = isCompact ? 22 : 38;
-            TitleText.LineHeight = isCompact ? 28 : 44;
-            TitleText.LetterSpacing = isCompact ? -0.2 : -0.8;
-            ArtistText.FontSize = isCompact ? 14 : 16;
-            ArtistText.LineHeight = isCompact ? 20 : 24;
-
-            TransportPanel.Spacing = Math.Clamp(size.Width * 0.07, 16, 28);
-
-            BackRow.Margin = isCompact ? new Thickness(0) : new Thickness(0);
-            if (!isCompact)
-            {
-                StagePanel.Margin = new Thickness(0, Math.Max(0, (size.Height - artworkSize - 220) / 2), 0, 24);
-            }
-        }
-
         void ObserveViewModel()
         {
             StopObserving();
@@ -83,9 +47,8 @@ namespace Musify.Native.Pages.Player
             if (_observedViewModel == null)
                 return;
 
-            _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _observedViewModel.Player.PropertyChanged += OnPlayerPropertyChanged;
             UpdateState();
-            ApplyResponsiveLayout(Bounds.Size);
         }
 
         void StopObserving()
@@ -93,11 +56,11 @@ namespace Musify.Native.Pages.Player
             if (_observedViewModel == null)
                 return;
 
-            _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _observedViewModel.Player.PropertyChanged -= OnPlayerPropertyChanged;
             _observedViewModel = null;
         }
 
-        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             var propertyName = eventArgs.PropertyName;
             if (propertyName == nameof(PlayerViewModel.IsPlaying)
@@ -108,8 +71,6 @@ namespace Musify.Native.Pages.Player
             }
             else if (propertyName == nameof(PlayerViewModel.HasCurrentTrack))
             {
-                ApplyResponsiveLayout(Bounds.Size);
-
                 if (ViewModel?.Player.HasCurrentTrack == false)
                     CloseRequested?.Invoke();
             }

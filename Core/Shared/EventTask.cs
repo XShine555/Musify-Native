@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Musify.Native.Core.Shared
 {
@@ -12,9 +12,9 @@ namespace Musify.Native.Core.Shared
             _ = ObserveAsync(work, reportError);
         }
 
-        public static void RunTraced(string operation, Func<Task> work)
+        public static void Run(Func<Task> work, ILogger logger, string operation)
         {
-            Run(work, exception => Trace.WriteLine($"{operation} failed: {exception}"));
+            Run(work, exception => logger.LogError(exception, "{Operation} failed.", operation));
         }
 
         static async Task ObserveAsync(Func<Task> work, Action<Exception> reportError)

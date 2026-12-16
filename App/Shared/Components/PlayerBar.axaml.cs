@@ -15,6 +15,9 @@ namespace Musify.Native.Shared.Components
 {
     public partial class PlayerBar : View<MusifyViewModel>
     {
+        public static readonly StyledProperty<bool> IsQueueActiveProperty =
+            AvaloniaProperty.Register<PlayerBar, bool>(nameof(IsQueueActive));
+
         // Flex bases of the web player footer groups, and the footer gap between them.
         const double TrackBasisWidth = 275;
 
@@ -55,7 +58,6 @@ namespace Musify.Native.Shared.Components
             DetachedFromVisualTree += (_, _) => StopObserving();
 
             // Tunnel so the trace sees the release before the button handles it and raises the command.
-            PlayButton.AddHandler(PointerReleasedEvent, OnPlayButtonPointerReleased, RoutingStrategies.Tunnel);
 
             ProgressSlider.AttachPointerInput(() => ViewModel?.Player.SeekCommand.Execute(null));
             VolumeSlider.AttachPointerInput(null);
@@ -65,17 +67,10 @@ namespace Musify.Native.Shared.Components
             ApplyGridDefinitions();
         }
 
-        // Input timestamps are OS tick counts, so the comparison uses the same clock. Wraps every 49 days, hence uint.
-        void OnPlayButtonPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
-        {
-            var queuedMilliseconds = unchecked((uint)Environment.TickCount64 - (uint)eventArgs.Timestamp);
-            ViewModel?.Player.TracePlayPauseInput(TimeSpan.FromMilliseconds(queuedMilliseconds));
-        }
-
         void ApplyGridDefinitions()
         {
-            var isCompact = PlayerSurface.Classes.Contains(ViewPortClasses.NarrowClass);
-            var isSignedIn = ViewModel != null && ViewModel.IsSignedIn;
+            var isCompact = PlayerSurface.Classes.Contains(ViewportClasses.NarrowClass);
+            var isSignedIn = ViewModel != null && ViewModel.Account.IsSignedIn;
 
             if (isCompact)
             {
@@ -98,14 +93,6 @@ namespace Musify.Native.Shared.Components
                 RootGrid.ColumnDefinitions[LeadingGapColumn].MinWidth = GroupGapWidth;
                 RootGrid.ColumnDefinitions[TrailingGapColumn].MinWidth = GroupGapWidth;
             }
-
-            CurrentTrackPanel.ColumnDefinitions[0].Width = new GridLength(isCompact ? 48 : 56);
-            CurrentTrackPanel.ColumnDefinitions[1].Width = isCompact
-                ? new GridLength(1, GridUnitType.Star)
-                : GridLength.Auto;
-
-            PlaybackPanel.RowDefinitions[0].Height = new GridLength(isCompact ? 48 : 40);
-            PlaybackPanel.RowDefinitions[1].Height = new GridLength(isCompact ? 0 : 14);
         }
 
         void SetColumn(int column, GridLength width, double maximumWidth)
@@ -115,7 +102,20 @@ namespace Musify.Native.Shared.Components
             definition.MaxWidth = maximumWidth;
         }
 
-        public void SetQueueActive(bool isActive) => QueueActionIcon.SetTone(ToTone(isActive));
+        // Set by the shell while the queue is docked beside the page.
+        public bool IsQueueActive
+        {
+            get => GetValue(IsQueueActiveProperty);
+            set => SetValue(IsQueueActiveProperty, value);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == IsQueueActiveProperty)
+                QueueActionIcon.SetTone(ToTone(IsQueueActive));
+        }
 
         void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs)
         {
@@ -179,7 +179,7 @@ namespace Musify.Native.Shared.Components
             if (_observedViewModel == null)
                 return;
 
-            _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _observedViewModel.Player.PropertyChanged += OnPlayerPropertyChanged;
             UpdateIconStates();
             ApplyGridDefinitions();
         }
@@ -187,14 +187,14 @@ namespace Musify.Native.Shared.Components
         void StopObserving()
         {
             if (_observedViewModel != null)
-                _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+                _observedViewModel.Player.PropertyChanged -= OnPlayerPropertyChanged;
             _observedViewModel = null;
         }
 
-        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             var propertyName = eventArgs.PropertyName;
-            if (propertyName == nameof(MusifyViewModel.IsSignedIn))
+            if (propertyName == nameof(PlayerViewModel.IsSignedIn))
                 ApplyGridDefinitions();
 
             if (propertyName == nameof(PlayerViewModel.CurrentTrack)

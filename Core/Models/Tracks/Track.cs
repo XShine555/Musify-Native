@@ -8,9 +8,9 @@ namespace Musify.Native.Core.Models.Tracks
         string? Artist,
         TrackAudioStatus AudioStatus,
         double Duration,
-        int ListensCount,
-        DateTime CreatedAt,
-        DateTime UpdatedAt,
+        int? ListensCount,
+        DateTime? CreatedAt,
+        DateTime? UpdatedAt,
         string OwnerUserId,
         IReadOnlyList<string> Tags,
         bool IsExplicit)

@@ -1,24 +1,38 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
+using Musify.Native.Core.Shared;
+using Musify.Native.Core.State.Library;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Support
 {
     public sealed class CoordinatorHarness : IAsyncDisposable
     {
+        readonly LibraryStore _store;
+
         public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayback playback, SessionState session,
             IRemoteQueue remoteQueue, IUiDispatcher? dispatcher)
+            : this(api, playback, session, remoteQueue, dispatcher, new ScriptedRandomSource())
+        {
+        }
+
+        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayback playback, SessionState session,
+            IRemoteQueue remoteQueue, IUiDispatcher? dispatcher, IRandomSource random)
         {
             Playback = playback;
             Session = session;
             Dispatcher = dispatcher as QueuedDispatcher;
             Background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
+            Time = TestClock.Create();
+            _store = new LibraryStore(api, session, NullLogger<LibraryStore>.Instance);
+            var loading = new DirectLoadingScope();
+            var rows = new TrackRowRegistry();
 
             Coordinator = new PlaybackCoordinator(
                 api,
@@ -27,17 +41,20 @@ namespace Musify.Native.Core.Tests.Support
                 remoteQueue,
                 dispatcher ?? new ImmediateUiDispatcher(),
                 Background,
-                (action, token) => action(token),
-                Errors.Add,
-                () => ClearErrorCount++,
-                ErrorMessages.Add,
-                () => Sources,
-                CreateQueueTrack,
-                () => RemoteSessionResets++,
-                TestClock.Create(), NullLogger<PlaybackCoordinator>.Instance);
+                Reporter,
+                loading,
+                PlaybackSources,
+                new QueueTrackFactory(api, _store, rows),
+                new TrackLikes(session, _store, loading, rows),
+                random,
+                Time,
+                NullLogger<PlaybackCoordinator>.Instance);
+            Coordinator.RemoteSessionReset += () => RemoteSessionResets++;
         }
 
         public PlaybackCoordinator Coordinator { get; }
+
+        public FakeTimeProvider Time { get; }
 
         public RecordingMediaPlayback Playback { get; }
 
@@ -45,15 +62,19 @@ namespace Musify.Native.Core.Tests.Support
 
         public QueuedDispatcher? Dispatcher { get; }
 
-        public List<Exception> Errors { get; } = [];
+        public RecordingErrorReporter Reporter { get; } = new RecordingErrorReporter();
 
-        public List<string> ErrorMessages { get; } = [];
+        public ListPlaybackSources PlaybackSources { get; } = new ListPlaybackSources();
 
-        public int ClearErrorCount { get; private set; }
+        public List<Exception> Errors => Reporter.Reported;
+
+        public List<string> ErrorMessages => Reporter.Messages;
+
+        public int ClearErrorCount => Reporter.ClearCount;
 
         public int RemoteSessionResets { get; private set; }
 
-        public List<IEnumerable<TrackViewModel>> Sources { get; } = [];
+        public List<IEnumerable<TrackViewModel>> Sources => PlaybackSources.Lists;
 
         public static TrackViewModel Row(int id, TrackAudioStatus status, double duration) =>
             new TrackViewModel(
@@ -67,12 +88,7 @@ namespace Musify.Native.Core.Tests.Support
         {
             await Coordinator.DisposeAsync();
             await Background.DisposeAsync();
+            _store.Dispose();
         }
-
-        static TrackViewModel CreateQueueTrack(PlaybackQueueEntry entry, PlaybackTrack track) =>
-            new TrackViewModel(new Track(track.Id, track.Title, track.Artist, TrackAudioStatus.Completed, track.DurationSeconds, 0, DateTime.UnixEpoch,
-                    DateTime.UnixEpoch, track.ArtistUserId, [], IsExplicit: false),
-                new InertViewModelActions(),
-                new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: entry.Id));
     }
 }

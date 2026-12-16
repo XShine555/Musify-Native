@@ -1,9 +1,10 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Services;
@@ -13,19 +14,25 @@ namespace Musify.Native.Pages.Editors
 {
     public partial class AlbumEditorPage : View<LibraryViewModel>
     {
+        readonly IFilePickerService _filePicker;
+
+        readonly BackgroundWork _background;
+
+        readonly IErrorReporter _errors;
+
         Bitmap? _preview;
 
         CancellationTokenSource? _filePickerCancellation;
 
         CancellationTokenSource? _tracksRequest;
 
-        public IFilePickerService? FilePickerService { get; set; }
-
-        public AlbumEditorPage()
+        public AlbumEditorPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
+            _filePicker = filePicker;
+            _background = background;
+            _errors = errors;
             InitializeComponent();
-            SongHeading.SizeChanged += (_, _) => UpdateSongHeading();
-            AttachedToVisualTree += (_, _) => BackgroundTasks.Run(LoadTracksAsync, "Load album editor tracks");
+            AttachedToVisualTree += (_, _) => _background.Run(LoadTracksAsync, "Load album editor tracks");
 
             DetachedFromVisualTree += (_, _) =>
             {
@@ -56,29 +63,6 @@ namespace Musify.Native.Pages.Editors
             }
         }
 
-        void UpdateSongHeading()
-        {
-            const double searchWidth = 190, gap = 16;
-            var titleWidth = AvailableSongsTitle.DesiredSize.Width;
-            var fitsOnOneLine = SongHeading.Bounds.Width >= titleWidth + gap + searchWidth;
-
-            SongHeading.ColumnDefinitions[1].Width = fitsOnOneLine ? GridLength.Auto : new GridLength(0);
-            SongHeading.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-
-            if (SongHeading.RowDefinitions.Count == 0)
-            {
-                SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                SongHeading.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            }
-
-            Grid.SetColumn(SongSearchSurface, fitsOnOneLine ? 1 : 0);
-            Grid.SetRow(SongSearchSurface, fitsOnOneLine ? 0 : 1);
-            SongSearchSurface.HorizontalAlignment = fitsOnOneLine
-                ? Avalonia.Layout.HorizontalAlignment.Right
-                : Avalonia.Layout.HorizontalAlignment.Left;
-            SongSearchSurface.Margin = new Thickness(0, fitsOnOneLine ? 0 : gap, 0, 0);
-        }
-
         void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button button && button.Tag is TrackViewModel track && ViewModel != null)
@@ -91,17 +75,13 @@ namespace Musify.Native.Pages.Editors
                 ViewModel.Editor.Album.RemoveSong(track);
         }
 
-        void OnChooseCoverClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            BackgroundTasks.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
+            _background.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
         }
 
         async Task ChooseCoverAsync()
         {
-            var filePicker = FilePickerService;
-            if (filePicker == null)
-                return;
-
             var viewModel = ViewModel;
             if (viewModel == null)
                 return;
@@ -111,7 +91,7 @@ namespace Musify.Native.Pages.Editors
             _filePickerCancellation = pickerCancellation;
             try
             {
-                var selectedAsset = await filePicker.PickImageAsync(
+                var selectedAsset = await _filePicker.PickImageAsync(
                     ImagePickerPurpose.AlbumCover,
                     pickerCancellation.Token);
                 if (selectedAsset != null
@@ -134,10 +114,13 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
+                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
-                viewModel.Editor.Album.ShowValidation(UiText.UnableToOpenSelectedCoverImagePrefix + exception.Message);
+                _errors.Record(exception, "Open album cover image");
+                viewModel.Editor.Album.ShowValidation(
+                    UiTextFormatter.Format(UiText.UnableToOpenCoverImageFormat, UserFacingError.Describe(exception)));
             }
             finally
             {

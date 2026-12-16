@@ -3,9 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Pages.Albums;
@@ -30,13 +29,13 @@ namespace Musify.Native.VisualTests.Controls
                 var height = width == 1025 ? 560 : 844;
                 var window = new Window { Width = width, Height = height, Content = view };
                 window.Show();
-                Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
                 Navigate(window, view, width, "Music");
                 Require(Page(view) is MusicPage, "Music route");
                 Wait(window, () => !fixture.ViewModel.Music.IsLoading && fixture.ViewModel.Music.HasTracks);
                 var edit = width > 1024
-                    ? Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Edit song")
+                    ? Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == UiText.EditSong)
                     : Buttons(Page(view)).First(button => button.Classes.Contains("music-track"));
                 Click(window, edit);
                 Require(
@@ -58,7 +57,7 @@ namespace Musify.Native.VisualTests.Controls
                 Navigate(window, view, width, "Library");
                 var playlistCard = Buttons(Page(view)).First(button => button.Classes.Contains("library-gallery-card"));
                 Click(window, playlistCard);
-                Wait(window, () => !fixture.ViewModel.IsBusy);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
                 Require(Page(view) is CollectionDetailPage, "Pointer opens a playlist");
 
                 Navigate(window, view, width, "Library");
@@ -73,32 +72,32 @@ namespace Musify.Native.VisualTests.Controls
                 window.KeyTextInput("Unsaved playlist");
                 VisualHarness.Pump(window);
                 Require(name.Text == "Unsaved playlist", "Playlist dialog accepts typed input");
-                Click(window, Buttons(dialog).First(button => button.Content as string == "Cancel"));
+                Click(window, Buttons(dialog).First(button => button.Content as string == UiText.Cancel));
                 Require(!dialog.IsVisible && Page(view) is LibraryPage, "Cancel returns to the library");
 
                 Navigate(window, view, width, "Albums");
                 Click(window, Buttons(Page(view)).Single(button => width > 1024
                     ? button.Name == "DesktopCreateCard"
-                    : button.Name == "MobileCreate" || button.Content as string == "Create album"));
+                    : button.Name == "MobileCreate" || button.Content as string == UiText.CreateAlbum));
                 Require(Page(view) is AlbumEditorPage, "Pointer opens the album editor");
                 if (width > 1024)
                 {
                     Click(
                         window,
-                        Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == "Add song to album"));
+                        Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == UiText.AddSongToAlbum));
                     Require(
                         fixture.ViewModel.Library.MyTracks.Any(track => track.IsAlbumTrackSelected),
                         "Album song selection is reachable");
                     Click(
                         window,
                         Buttons(Page(view))
-                            .First(button => AutomationProperties.GetName(button) == "Remove song from album"));
+                            .First(button => AutomationProperties.GetName(button) == UiText.RemoveSongFromAlbum));
                     Require(
                         fixture.ViewModel.Library.MyTracks.All(track => !track.IsAlbumTrackSelected),
                         "Album song removal is reachable");
                 }
 
-                Click(window, Buttons(Page(view)).First(button => button.Content as string == "Cancel"));
+                Click(window, Buttons(Page(view)).First(button => button.Content as string == UiText.Cancel));
                 Require(Page(view) is AlbumsPage, "Album cancel returns to albums");
 
                 Navigate(window, view, width, "Music");
@@ -106,8 +105,8 @@ namespace Musify.Native.VisualTests.Controls
                 Click(
                     window,
                     Buttons(Page(view)).First(button => width > 1024
-                        ? button.Content as string == "Upload songs"
-                        : AutomationProperties.GetName(button) == "Upload songs"));
+                        ? button.Content as string == UiText.UploadSongs
+                        : AutomationProperties.GetName(button) == UiText.UploadSongs));
                 Require(Page(view) is UploadPage, "Pointer opens upload");
 
                 Navigate(window, view, width, "Favorites");
@@ -117,7 +116,7 @@ namespace Musify.Native.VisualTests.Controls
                 var search = view.FindControl<TopBar>("TopBar")!.FindControl<TextBox>("SearchInput")!;
                 Click(window, search);
                 window.KeyTextInput("midnight");
-                Wait(window, () => Page(view) is SearchPage && !fixture.ViewModel.IsBusy);
+                Wait(window, () => Page(view) is SearchPage && !fixture.ViewModel.Shell.IsLoading);
                 Click(window, Buttons(Page(view)).First(button => button.Name == "SongsCategory"));
                 Require(
                     Page(view) is SearchPage && fixture.ViewModel.Search.Tracks.Count > 0,

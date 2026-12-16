@@ -19,11 +19,13 @@ namespace Musify.Native.Shell
             if (TopLevel.GetTopLevel(this) is not Window window)
                 return;
 
-            var query = _viewModel.SearchText.Trim();
+            var query = _viewModel.Search.Query.Trim();
             var page = _navigation.CurrentRoute switch
             {
                 NativeRoute.Home => null,
-                NativeRoute.Search => query.Length == 0 ? UiText.Search : $"“{query}” - {UiText.Search}",
+                NativeRoute.Search => query.Length == 0
+                    ? UiText.Search
+                    : UiTextFormatter.Format(UiText.QueryWindowTitleFormat, query, UiText.Search),
                 NativeRoute.Albums => UiText.Albums,
                 NativeRoute.Library => UiText.YourLibrary,
                 NativeRoute.Favorites => UiText.Favorites,
@@ -34,7 +36,7 @@ namespace Musify.Native.Shell
                 NativeRoute.TrackEditor => UiText.EditSong,
                 NativeRoute.Collection => _viewModel.Library.SelectedCollection?.Title,
                 NativeRoute.Queue => UiText.Queue,
-                NativeRoute.Account => UiText.SignInTitle,
+                NativeRoute.Account => UiText.SignInRegister,
                 NativeRoute.UserProfile => _viewModel.Profile.ProfileUser?.Name,
                 _ => null
             };
@@ -44,10 +46,14 @@ namespace Musify.Native.Shell
                 var track = _viewModel.Player.CurrentTrack;
                 page = track == null
                     ? UiText.NowPlaying
-                    : string.IsNullOrWhiteSpace(track.ArtistName) ? track.Title : $"{track.Title} · {track.ArtistName}";
+                    : string.IsNullOrWhiteSpace(track.ArtistName)
+                        ? track.Title
+                        : UiTextFormatter.Format(UiText.MetadataPairFormat, track.Title, track.ArtistName);
             }
 
-            window.Title = string.IsNullOrWhiteSpace(page) ? UiText.Musify : $"{page} - {UiText.Musify}";
+            window.Title = string.IsNullOrWhiteSpace(page)
+                ? UiText.Musify
+                : UiTextFormatter.Format(UiText.WindowTitleFormat, page, UiText.Musify);
         }
     }
 }

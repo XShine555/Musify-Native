@@ -1,6 +1,6 @@
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Music;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Music
@@ -94,6 +94,17 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.Equal("Uploaded songs", host.ViewModel.Music.HeadingText);
             Assert.Equal("Manage, edit, and track your songs in one place.", host.ViewModel.Music.SubtitleText);
             Assert.Equal("Manage, edit, and track your songs in one place.", host.ViewModel.Music.DescriptionText);
+        }
+
+        [Fact]
+        public async Task UnknownStatusFilterIsRejectedAndTheSelectionStays()
+        {
+            await using var host = await CreateHostAsync();
+            var music = host.ViewModel.Music;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => music.SelectedStatus = MusicStatusFilter.Unknown);
+
+            Assert.Equal(MusicStatusFilter.All, music.SelectedStatus);
         }
 
         [Fact]

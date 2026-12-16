@@ -49,13 +49,16 @@ namespace Musify.Native.Shell
         void ShowAdminEditor()
         {
             var admin = _viewModel.Admin;
+            var filePicker = _shellServices.FilePickerService;
+            var background = _viewModel.Background;
+            var errors = _viewModel.Shell;
             Control? dialog = null;
             if (admin.Songs.Editor != null)
-                dialog = new AdminSongEditorDialog(_shellServices.FilePickerService, _viewModel.Background) { DataContext = admin.Songs };
+                dialog = new AdminSongEditorDialog(filePicker, background, errors) { DataContext = admin.Songs };
             else if (admin.Playlists.Editor != null)
-                dialog = new AdminPlaylistEditorDialog(_shellServices.FilePickerService, _viewModel.Background) { DataContext = admin.Playlists };
+                dialog = new AdminPlaylistEditorDialog(filePicker, background, errors) { DataContext = admin.Playlists };
             else if (admin.Albums.Editor != null)
-                dialog = new AdminAlbumEditorDialog(_shellServices.FilePickerService, _viewModel.Background) { DataContext = admin.Albums };
+                dialog = new AdminAlbumEditorDialog(filePicker, background, errors) { DataContext = admin.Albums };
 
             if (dialog == null && AdminEditorHost.Content == null)
                 return;

@@ -3,17 +3,18 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Music
 {
-    public sealed class MusicLibraryViewModel : ObservableObject, IDisposable
+    public sealed class MusicLibraryViewModel : ObservableObject, IDisposable, IPartialTrackList
     {
         readonly LibraryViewModel _library;
 
@@ -23,7 +24,7 @@ namespace Musify.Native.Core.Pages.Music
 
         readonly BackgroundWork _background;
 
-        readonly ILibraryShell _shell;
+        readonly IErrorReporter _errors;
 
         readonly TimeProvider _time;
 
@@ -76,20 +77,23 @@ namespace Musify.Native.Core.Pages.Music
 
         public MusicLibraryViewModel(
             LibraryViewModel library,
-            ITracksApi tracks,
+            IMusifyApi api,
             SessionState session,
             BackgroundWork background,
-            ILibraryShell shell,
+            IErrorReporter errors,
+            PlaybackSources sources,
             TimeProvider time)
         {
             _library = library;
-            _tracks = tracks;
+            _tracks = api.Tracks;
             _session = session;
             _background = background;
-            _shell = shell;
+            _errors = errors;
             _time = time;
             _library.AvailableGenres.CollectionChanged += OnGenresChanged;
             _library.TrackChanged += OnTrackChanged;
+            _library.RegisterPartialList(this);
+            sources.Register(DisplayedTracks);
             GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
             ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync);
@@ -98,6 +102,8 @@ namespace Musify.Native.Core.Pages.Music
         }
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
+
+        public bool Contains(TrackViewModel track) => DisplayedTracks.Contains(track);
 
         // The searchable genre menu; SelectedGenre stays the filter the list reads.
         public GenreFilterViewModel GenreFilter { get; } = new GenreFilterViewModel();
@@ -150,7 +156,7 @@ namespace Musify.Native.Core.Pages.Music
 
         public bool ShowEmptyState => !HasTracks && !IsLoading && !HasLoadError;
 
-        internal bool RequiresFullPlaybackSource =>
+        public bool IsPartial =>
             _hasMore || !string.IsNullOrWhiteSpace(SearchText) || SelectedGenre != null
             || SelectedStatus != MusicStatusFilter.All;
 
@@ -179,6 +185,8 @@ namespace Musify.Native.Core.Pages.Music
             get => _selectedStatus;
             set
             {
+                ArgumentOutOfRangeException.ThrowIfEqual(value, MusicStatusFilter.Unknown);
+
                 if (!SetProperty(ref _selectedStatus, value))
                     return;
 
@@ -290,7 +298,7 @@ namespace Musify.Native.Core.Pages.Music
                 return;
 
             _pendingDeleteTrack = track;
-            DeleteConfirmationMessage = $"Delete ‘{track.Title}’ permanently?";
+            DeleteConfirmationMessage = UiTextFormatter.Format(UiText.DeleteSongConfirmationFormat, track.Title);
             IsDeleteConfirmationOpen = true;
         }
 
@@ -366,7 +374,7 @@ namespace Musify.Native.Core.Pages.Music
                     continue;
 
                 var previous = DisplayedTracks[index];
-                var replacement = _library.CreateTrackViewModel(track);
+                var replacement = _library.CreateTrack(track);
                 replacement.RowNumber = previous.RowNumber;
                 replacement.ListTrackCount = previous.ListTrackCount;
                 DisplayedTracks[index] = replacement;
@@ -409,7 +417,7 @@ namespace Musify.Native.Core.Pages.Music
 
         async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             var userId = lease.UserId;
             var pageNumber = _nextPage;
             var filters = GetFilters();
@@ -432,7 +440,7 @@ namespace Musify.Native.Core.Pages.Music
                 IsPending = pageNumber == 1 && (_isQueryChanged || DisplayedTracks.Count == 0);
                 IsLoadingMore = pageNumber > 1;
                 var page = await _tracks.GetUserTracksAsync(
-                    userId, pageNumber, LibraryPageLoader.PageSize, filters, request.Token);
+                    userId, pageNumber, MusifyApiHttp.DefaultPageSize, filters, request.Token);
                 request.Token.ThrowIfCancellationRequested();
                 lease.ThrowIfStale();
                 if (page.PageNumber != pageNumber || (page.HasNextPage && page.Items.Count == 0))
@@ -446,7 +454,7 @@ namespace Musify.Native.Core.Pages.Music
                 {
                     if (track.OwnerUserId == userId && _displayedIds.Add(track.Id))
                     {
-                        var row = _library.CreateTrackViewModel(track);
+                        var row = _library.CreateTrack(track);
                         row.RowNumber = DisplayedTracks.Count + 1;
                         row.ListTrackCount = page.TotalItemCount;
                         DisplayedTracks.Add(row);
@@ -468,7 +476,7 @@ namespace Musify.Native.Core.Pages.Music
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                 {
                     HasLoadError = true;
-                    _shell.SetError(exception);
+                    _errors.Report(exception);
                 }
             }
             finally
@@ -503,11 +511,12 @@ namespace Musify.Native.Core.Pages.Music
         {
             TrackAudioStatus? status = _selectedStatus switch
             {
+                MusicStatusFilter.All => null,
                 MusicStatusFilter.Processed => TrackAudioStatus.Completed,
                 MusicStatusFilter.Queued => TrackAudioStatus.Pending,
                 MusicStatusFilter.Processing => TrackAudioStatus.Processing,
                 MusicStatusFilter.Errors => TrackAudioStatus.Failed,
-                _ => null
+                _ => throw new InvalidOperationException("The music status filter is not set.")
             };
 
             var search = SearchText.Trim();

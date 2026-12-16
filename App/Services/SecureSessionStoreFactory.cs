@@ -4,7 +4,7 @@ using Musify.Native.Platforms.Android;
 using Musify.Native.Platforms.Desktop;
 #endif
 using Microsoft.Extensions.Logging;
-using Musify.Native.Core.Services.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Services
 {

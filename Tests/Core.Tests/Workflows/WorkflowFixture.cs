@@ -3,7 +3,7 @@ using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
@@ -21,7 +21,12 @@ namespace Musify.Native.Core.Tests.Workflows
             using var http = new HttpClient(handler);
             var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
             var audio = new TestPlayback();
-            var api = new MusifyApiClient(http, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, auth, NullLogger<MusifyApiClient>.Instance);
+            var api = new MusifyApiClient(
+                http,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                auth,
+                NullLoggerFactory.Instance);
             var navigation = new NavigationService();
             await using var host = new MusifyTestComposition(
                 api,
@@ -31,9 +36,9 @@ namespace Musify.Native.Core.Tests.Workflows
                 remoteQueue: new LocalOnlyQueue(),
                 dispatcher: new ImmediateUiDispatcher());
             var viewModel = host.ViewModel;
-            await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(!viewModel.HasError, "Signed-in initialization completes");
+            Check(!viewModel.Shell.HasError, "Signed-in initialization completes");
             Check(viewModel.Library.Playlists.Single().TrackCount == 1,
                 "Playlist summaries use the API's authoritative song count");
             Check(viewModel.Home.HomePlaylists.Single().TrackCount == 1,
@@ -59,26 +64,26 @@ namespace Musify.Native.Core.Tests.Workflows
                 "Track processing labels preserve every API status enum");
 
             handler.FailAlbumLibrary = true;
-            await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(viewModel.HasError && viewModel.Library.MyTracks.Count == 1 && viewModel.Library.Playlists.Count == 1 &&
+            Check(viewModel.Shell.HasError && viewModel.Library.MyTracks.Count == 1 && viewModel.Library.Playlists.Count == 1 &&
                   viewModel.Library.FavoriteTracks.Count == 1,
                 "One failed library endpoint does not block other signed-in collections");
 
             handler.FailAlbumLibrary = false;
-            await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(!viewModel.HasError, "A successful library retry clears partial-load failures");
+            Check(!viewModel.Shell.HasError, "A successful library retry clears partial-load failures");
 
             var ownedTrack = viewModel.Library.MyTracks[0];
             ownedTrack.IsAlbumTrackSelected = true;
             var ownedTrackCollectionChanges = 0;
             viewModel.Library.MyTracks.CollectionChanged += (_, _) => ownedTrackCollectionChanges++;
-            await viewModel.ExploreTracks[0].ToggleLikeCommand.ExecuteAsync(null);
+            await viewModel.Search.Tracks[0].ToggleLikeCommand.ExecuteAsync(null);
 
             Check(ownedTrackCollectionChanges == 0 && viewModel.Library.MyTracks[0].IsAlbumTrackSelected,
                 "Like-only library snapshots preserve owned-track row identity and album selection without collection resets");
-            Check(viewModel.ExploreTracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked
+            Check(viewModel.Search.Tracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked
                   && viewModel.Library.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
                 "Favorite state stays consistent across independent rows");
             Check(viewModel.Library.FavoriteTracks.Count == 1, "Favorite result uses backend state");
@@ -86,11 +91,11 @@ namespace Musify.Native.Core.Tests.Workflows
             handler.RejectNextSearch = true;
             await viewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
-            Check(viewModel.HasError, "A rejected search surfaces its failure");
+            Check(viewModel.Shell.HasError, "A rejected search surfaces its failure");
 
             await viewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
 
-            Check(!viewModel.HasError, "A successful retry clears the previous search failure");
+            Check(!viewModel.Shell.HasError, "A successful retry clears the previous search failure");
 
             using var uploadAudio = new MemoryStream([1, 2, 3]);
             using var uploadCover = new MemoryStream([4, 5, 6]);
@@ -107,21 +112,20 @@ namespace Musify.Native.Core.Tests.Workflows
                     "audio/mpeg",
                     3,
                     uploadAudio),
-                navigateToMusic: false,
-                token: TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
             await handler.UploadRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
-            await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             await uploading.WaitAsync(TimeSpan.FromSeconds(3));
 
             Check(handler.UploadWasCancelled && viewModel.Library.MyTracks.Count == 0,
                 "Sign-out cancels a pending upload before it can create a track");
 
             auth.SetUser(new AuthenticatedUser("owner", "Owner"));
-            await viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             var delayedStream = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.StreamDelay = delayedStream.Task;
-            var playTask = viewModel.ExploreTracks[0].PlayCommand.ExecuteAsync(null);
+            var playTask = viewModel.Search.Tracks[0].PlayCommand.ExecuteAsync(null);
             await handler.StreamRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
 
             // The session change is handled on its own loop, so sign-out can return before the private playback
@@ -134,7 +138,7 @@ namespace Musify.Native.Core.Tests.Workflows
             }
 
             viewModel.Playback.CommandsChanged += OnCommandsChanged;
-            await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedStream.SetResult();
             await playTask;
             await playbackReset.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -148,9 +152,9 @@ namespace Musify.Native.Core.Tests.Workflows
             auth.SetUser(new AuthenticatedUser("owner", "Owner"));
             var delayedLibrary = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             handler.LibraryDelay = delayedLibrary.Task;
-            var refreshTask = viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var refreshTask = viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
             await handler.LibraryRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
-            await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedLibrary.SetResult();
             await refreshTask;
 
@@ -159,17 +163,15 @@ namespace Musify.Native.Core.Tests.Workflows
 
             handler.PlaylistDetailDelay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             auth.SetUser(new AuthenticatedUser("owner", "Owner"));
-            var playlistRefreshTask = viewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var playlistRefreshTask = viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
             await handler.PlaylistDetailRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await viewModel.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             handler.PlaylistDetailDelay.SetResult();
             await playlistRefreshTask;
 
             Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.Playlists.Count == 0
                   && viewModel.Library.Albums.Count == 0,
                 "A delayed playlist detail response cannot repopulate private data after sign-out");
-
-            await viewModel.DisposeAsync();
 
             await RunAccountChangeCheckAsync();
         }
@@ -180,7 +182,12 @@ namespace Musify.Native.Core.Tests.Workflows
             var delayedHistory = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var accountHandler = new WorkflowRoutingHandler { ListeningHistoryDelay = delayedHistory.Task };
             using var accountHttp = new HttpClient(accountHandler);
-            var accountApi = new MusifyApiClient(accountHttp, new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") }, accountAuth, NullLogger<MusifyApiClient>.Instance);
+            var accountApi = new MusifyApiClient(
+                accountHttp,
+                TestApi.StorageClient,
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                accountAuth,
+                NullLoggerFactory.Instance);
             var queuedDispatcher = new QueuedDispatcher();
             await using var accountHost = new MusifyTestComposition(
                 accountApi,
@@ -191,7 +198,7 @@ namespace Musify.Native.Core.Tests.Workflows
                 navigation: new NavigationService());
             var accountViewModel = accountHost.ViewModel;
 
-            var accountLoad = accountViewModel.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var accountLoad = accountViewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
             await accountHandler.ListeningHistoryRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
             accountAuth.SetUser(new AuthenticatedUser("next-owner", "Next Owner"));
             delayedHistory.SetResult();

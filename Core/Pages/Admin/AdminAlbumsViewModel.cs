@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -13,9 +14,10 @@ namespace Musify.Native.Core.Pages.Admin
         SessionState session,
         BackgroundWork background,
         TimeProvider time,
+        IErrorReporter errors,
         IAdminCatalogActions actions,
-        AdminEditorParts parts)
-        : AdminListViewModel<AdminAlbumRow>(session, background, time, "Load administration albums"),
+        AdminEditorFactory editors)
+        : AdminListViewModel<AdminAlbumRow>(session, background, time, errors, "Load administration albums"),
             IAdminDeletionHost
     {
         AdminAlbumRow? _deletedRow;
@@ -23,7 +25,7 @@ namespace Musify.Native.Core.Pages.Admin
         [ObservableProperty]
         public partial AdminAlbumEditorViewModel? Editor { get; private set; }
 
-        public AdminActionState Action { get; } = new AdminActionState(session);
+        public AdminActionState Action { get; } = new AdminActionState(session, errors);
 
         [ObservableProperty]
         public partial AdminDeletionViewModel? Deletion { get; private set; }
@@ -37,8 +39,8 @@ namespace Musify.Native.Core.Pages.Admin
             CloseEditor();
             var editor = new AdminAlbumEditorViewModel(
                 row,
-                parts.CreateOwnerPicker(AdminUserSelection.One),
-                parts.CreateCollectionSongs(AdminCollectionKind.Album, row.Album.Id));
+                editors.CreateOwnerPicker(AdminUserSelection.One),
+                editors.CreateCollectionSongs(AdminCollectionKind.Album, row.Album.Id));
             Editor = editor;
             editor.Open();
         }
@@ -128,6 +130,6 @@ namespace Musify.Native.Core.Pages.Admin
         AdminAlbumRow CreateRow(AdminAlbum album) =>
             new AdminAlbumRow(
                 album,
-                AdminCovers.Create(size => api.Albums.GetAlbumCoverUri(album.Id, size), album.UpdatedAt));
+                AdminCoverSources.Create(size => api.Albums.GetAlbumCoverUri(album.Id, size), album.UpdatedAt));
     }
 }

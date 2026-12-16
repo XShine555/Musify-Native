@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Shared.Components;
@@ -35,7 +36,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 cancellationToken: CancellationToken.None);
             VisualHarness.Pump(window);
             var panel = (ConfirmationPanel)host.Content!;
-            Click(panel, "Cancel");
+            Click(panel, UiText.Cancel);
             Check(!cancelled.CompleteSynchronously(), "Cancel resolves the confirmation as false");
             var workspace = view.FindControl<Border>("Workspace")!;
             Check(host.Content == null && workspace.Effect == null && workspace.IsHitTestVisible,
@@ -46,7 +47,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 cancellationToken: CancellationToken.None);
             VisualHarness.Pump(window);
             panel = (ConfirmationPanel)host.Content!;
-            Click(panel, "Delete");
+            Click(panel, UiText.Delete);
             Check(confirmed.CompleteSynchronously(), "Confirm resolves the dialog as true");
 
             using var cancellation = new CancellationTokenSource();
@@ -60,7 +61,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
             var fullscreenQueue = view.FindControl<QueuePanel>("FullscreenQueue")!;
             var back = fullscreenQueue.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == "Back to previous page");
+                .Single(button => AutomationProperties.GetName(button) == UiText.BackToPreviousPage);
             back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.Pump(window);
             Check(fixture.Composition.NavigationService.CurrentRoute == NativeRoute.Albums &&

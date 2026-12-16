@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -91,7 +91,7 @@ namespace Musify.Native.Core.Pages.Editors
             IsExplicit = draft.IsExplicit;
             Tags = draft.Tags;
             CoverAsset = null;
-            FileCountText = $"File {position} of {count} · {draft.Audio.Name}";
+            FileCountText = UiTextFormatter.Format(UiText.UploadFilePositionFormat, position, count, draft.Audio.Name);
             ValidationMessage = string.Empty;
         }
 
@@ -107,14 +107,14 @@ namespace Musify.Native.Core.Pages.Editors
                 return false;
             if (string.IsNullOrWhiteSpace(Title))
             {
-                ValidationMessage = "Enter a song title.";
+                ValidationMessage = UiText.EnterASongTitle;
                 return false;
             }
 
             var title = Title.Trim();
             if (title.Length > 200)
             {
-                ValidationMessage = "The song title must have 200 characters or fewer.";
+                ValidationMessage = UiText.SongTitleLengthValidation;
                 return false;
             }
 

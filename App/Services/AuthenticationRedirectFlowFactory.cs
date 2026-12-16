@@ -3,7 +3,7 @@ using Musify.Native.Platforms.Android;
 #else
 using Musify.Native.Platforms.Desktop;
 #endif
-using Musify.Native.Core.Services.Authentication;
+using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Services
 {

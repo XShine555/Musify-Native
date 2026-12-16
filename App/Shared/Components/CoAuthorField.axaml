@@ -3,21 +3,21 @@
              xmlns:users="using:Musify.Native.Core.Models.Users" xmlns:components="using:Musify.Native.Shared.Components"
              x:Class="Musify.Native.Shared.Components.CoAuthorField" x:Name="Field"
              x:DataType="editors:CoAuthorEditorViewModel">
-    <StackPanel Spacing="8">
-        <TextBlock Text="{x:Static uitext:UiText.CoAuthors}" FontSize="13" FontWeight="Medium" />
-        <Border Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="8" Padding="16,7">
-            <WrapPanel ItemSpacing="8" LineSpacing="8">
+    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+        <TextBlock Text="{x:Static uitext:UiText.CoAuthors}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" />
+        <Border Background="{DynamicResource Musify.Brush.Background.Raised}" CornerRadius="{StaticResource Musify.Radius.Small}" Padding="16,7">
+            <WrapPanel ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
                 <ItemsControl ItemsSource="{Binding Members}" IsVisible="{Binding !!Members.Count}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="editors:CoAuthorChoice">
                             <Button Command="{Binding #Field.DataContext.RemoveCommand}" CommandParameter="{Binding}"
                                     Classes="coauthor-pill" Height="30" Padding="12,0,4,0" VerticalContentAlignment="Center"
                                     AutomationProperties.Name="{Binding RemoveLabel}">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsPending}" VerticalAlignment="Center"
-                                               FontSize="11" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                               FontSize="{StaticResource Musify.Typography.FontSize.Caption}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                     <Border Width="22" Height="22">
                                         <components:MusifyIcon Kind="ClosePlain" Size="14" />
                                     </Border>
@@ -44,6 +44,6 @@
                    Foreground="{DynamicResource Musify.Brush.Status.Error}" />
         <Button Content="{x:Static uitext:UiText.RetryCoAuthors}" Command="{Binding LoadCommand}"
                 IsVisible="{Binding HasLoadError}" Classes="text-action" />
-        <TextBlock Text="{x:Static uitext:UiText.CoAuthorsHint}" Classes="page-subtitle" FontSize="13" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Static uitext:UiText.CoAuthorsHint}" Classes="page-subtitle" FontSize="{StaticResource Musify.Typography.FontSize.Label}" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

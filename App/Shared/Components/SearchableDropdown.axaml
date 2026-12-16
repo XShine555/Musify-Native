@@ -8,7 +8,7 @@
          and a multi-select menu stays open while options are toggled. -->
     <Button x:Name="Trigger" Classes="searchable-dropdown-trigger" HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
             <TextBlock x:Name="TriggerText" Classes="searchable-dropdown-value" Text="{Binding #Root.DisplayText}"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <PathIcon x:Name="Chevron" Grid.Column="1" Classes="searchable-dropdown-chevron"
@@ -16,11 +16,11 @@
         </Grid>
         <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="searchable-dropdown-menu">
-                <StackPanel x:Name="MenuContent" Spacing="4">
+                <StackPanel x:Name="MenuContent" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                     <Border x:Name="SearchBox" Classes="searchable-dropdown-search"
                             IsVisible="{Binding #Root.SearchPlaceholder, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
-                            <components:MusifyIcon Kind="Search" Size="16" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                        <Grid ColumnDefinitions="16,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <components:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Small}" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                             <TextBox x:Name="SearchInput" Grid.Column="1" Classes="search-field searchable-dropdown-input"
                                      Padding="0" Background="Transparent" VerticalContentAlignment="Center"
                                      PlaceholderText="{Binding #Root.SearchPlaceholder}"
@@ -33,7 +33,7 @@
                         <ItemsControl x:Name="OptionList" ItemsSource="{Binding #Root.Options}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <StackPanel Spacing="4" />
+                                    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>

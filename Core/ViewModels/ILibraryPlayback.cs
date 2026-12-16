@@ -1,15 +1,23 @@
+using Musify.Native.Core.Models.Playback.Contexts;
+using Musify.Native.Core.Models.Playback.Starts;
+
 namespace Musify.Native.Core.ViewModels
 {
+    // The playback commands the library pages start from their rows.
     public interface ILibraryPlayback
     {
         bool CanControlPlayback { get; }
 
-        Task PlayTrackAsync(TrackViewModel track);
+        bool HasRemoteQueue { get; }
 
-        Task PlayCollectionAsync(CollectionViewModel collection, CancellationToken cancellationToken);
+        bool UsesRemoteQueue { get; }
 
-        Task PlayFavoritesAsync();
+        Task PlayTrackAsync(TrackViewModel track, CancellationToken cancellationToken);
 
-        Task SelectQueueEntryAsync(Guid queueEntryId);
+        Task PlayTracksAsync(IReadOnlyList<TrackViewModel> tracks, CancellationToken cancellationToken);
+
+        Task StartRemotePlaybackAsync(PlaybackContext context, PlaybackStart start, CancellationToken cancellationToken);
+
+        Task SelectRemoteQueueEntryAsync(Guid queueEntryId, CancellationToken cancellationToken);
     }
 }

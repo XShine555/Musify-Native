@@ -3,8 +3,14 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:converters="using:Musify.Native.Shared.Converters"
              x:Class="Musify.Native.Pages.Player.NowPlayingPage"
              x:DataType="vm:MusifyViewModel">
+    <UserControl.Resources>
+        <!-- Same gap as the WebApp now playing transport: clamp(16px, 7vw, 28px). -->
+        <converters:ClampedProportionConverter x:Key="TransportSpacing" Scale="0.07" Minimum="16" Maximum="28" />
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.now-playing-transport">
             <Setter Property="Width" Value="48" />
@@ -26,50 +32,102 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <!-- Up to 1024 px the page scrolls: a 300 px artwork, the controls and the queue under it. Above, the page is
+             as tall as the window and centers a larger artwork, sized from the free height (ArtworkStagePanel). -->
+        <Style Selector="Border.now-playing-screen">
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.NowPlayingScreen}" />
+        </Style>
+        <Style Selector="Grid.now-playing-layout">
+            <Setter Property="behaviors:GridDefinitions.Rows" Value="Auto,Auto,Auto" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide Grid.now-playing-layout">
+            <Setter Property="behaviors:GridDefinitions.Rows" Value="Auto,*,Auto" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide">
+            <Setter Property="Height" Value="{Binding $parent[ScrollViewer].Viewport.Height}" />
+        </Style>
+        <Style Selector="components|ArtworkStagePanel">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.NowPlayingStageCompact}" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+            <Setter Property="MinSide" Value="{StaticResource Musify.Size.NowPlayingArtwork.MinCompact}" />
+            <Setter Property="MaxSide" Value="{StaticResource Musify.Size.NowPlayingArtwork.MaxCompact}" />
+        </Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide components|ArtworkStagePanel">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.NowPlayingStage}" />
+            <Setter Property="MinSide" Value="{StaticResource Musify.Size.NowPlayingArtwork.Min}" />
+            <Setter Property="MaxSide" Value="{StaticResource Musify.Size.NowPlayingArtwork.Max}" />
+            <Setter Property="WidthInset" Value="{StaticResource Musify.Size.NowPlayingArtwork.WidthInset}" />
+            <Setter Property="HeightInset" Value="{StaticResource Musify.Size.NowPlayingArtwork.HeightInset}" />
+            <Setter Property="FitsHeight" Value="True" />
+            <Setter Property="CenterChrome" Value="{StaticResource Musify.Size.NowPlayingArtwork.CenterChrome}" />
+        </Style>
+        <Style Selector="StackPanel.now-playing-compact-only"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide StackPanel.now-playing-compact-only">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="TextBlock.now-playing-title">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size28}" />
+            <Setter Property="LetterSpacing" Value="{StaticResource Musify.Typography.LetterSpacing.Tight02}" />
+        </Style>
+        <Style Selector="TextBlock.now-playing-artist">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Large}" />
+        </Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide TextBlock.now-playing-title">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Hero}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size44}" />
+            <Setter Property="LetterSpacing" Value="{StaticResource Musify.Typography.LetterSpacing.Tight08}" />
+            <Setter Property="MaxWidth" Value="{StaticResource Musify.Size.NowPlayingMetadata.MaxWidth}" />
+        </Style>
+        <Style Selector="Border.now-playing-screen.viewport-wide TextBlock.now-playing-artist">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size24}" />
+            <Setter Property="MaxWidth" Value="{StaticResource Musify.Size.NowPlayingMetadata.MaxWidth}" />
+        </Style>
     </UserControl.Styles>
     <Border Background="{DynamicResource Musify.Brush.Background.Base}">
         <ScrollViewer VerticalScrollBarVisibility="Hidden">
-            <StackPanel x:Name="ScreenPanel" Margin="24,24,24,24">
-                <Grid x:Name="BackRow" Height="48" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,0">
+            <Border x:Name="ScreenPanel" Classes="now-playing-screen" behaviors:ViewportClasses.IsTracked="True">
+            <Grid Classes="now-playing-layout">
+                <Grid x:Name="BackRow" Height="48" ColumnDefinitions="Auto,*,Auto">
                     <Button x:Name="BackButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
                             Click="OnBackClicked" AutomationProperties.Name="{x:Static uitext:UiText.GoBack}" ToolTip.Tip="{x:Static uitext:UiText.GoBack}">
-                        <components:MusifyIcon Kind="ChevronRight" Size="24" RenderTransformOrigin="50%,50%"
+                        <components:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
                                                RenderTransform="rotate(180deg)"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
                     <components:PlaybackDeviceButton Grid.Column="2" />
                 </Grid>
 
-                <StackPanel x:Name="StagePanel" HorizontalAlignment="Center" Spacing="16" Margin="0,24,0,0"
-                            IsVisible="{Binding Player.HasCurrentTrack}">
-                    <Border x:Name="Artwork" Width="300" Height="300" CornerRadius="13" ClipToBounds="True"
-                            HorizontalAlignment="Center"
+                <components:ArtworkStagePanel x:Name="StagePanel" Grid.Row="1" HorizontalAlignment="Stretch"
+                                              IsVisible="{Binding Player.HasCurrentTrack}">
+                    <Border x:Name="Artwork" CornerRadius="13" ClipToBounds="True"
                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                         <components:ArtworkImage Cover="{Binding Player.CurrentTrack.Cover}" />
                     </Border>
-                    <StackPanel x:Name="Metadata" Spacing="4" HorizontalAlignment="Center">
-                        <TextBlock x:Name="TitleText" Text="{Binding Player.CurrentTrack.Title}" TextAlignment="Center"
-                                   FontSize="{DynamicResource Musify.Typography.FontSize.HeadingMedium}"
-                                   LineHeight="{DynamicResource Musify.Typography.LineHeight.Size28}"
-                                   LetterSpacing="{DynamicResource Musify.Typography.LetterSpacing.Tight02}"
+                    <StackPanel x:Name="Metadata" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" HorizontalAlignment="Center">
+                        <TextBlock x:Name="TitleText" Classes="now-playing-title" Text="{Binding Player.CurrentTrack.Title}" TextAlignment="Center"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Padding="0,0,0,4" />
-                        <TextBlock x:Name="ArtistText" Text="{Binding Player.CurrentTrack.ArtistName}" TextAlignment="Center"
-                                   FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
-                                   LineHeight="{DynamicResource Musify.Typography.LineHeight.Large}"
+                        <TextBlock x:Name="ArtistText" Classes="now-playing-artist" Text="{Binding Player.CurrentTrack.ArtistName}" TextAlignment="Center"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                </StackPanel>
+                </components:ArtworkStagePanel>
 
+                <StackPanel Grid.Row="2" Classes="now-playing-compact-only">
                 <StackPanel x:Name="ControlsPanel" Spacing="20" Margin="0,24,0,0"
                             IsVisible="{Binding Player.HasCurrentTrack}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Height="24">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Height="24">
                         <TextBlock Text="{Binding Player.PositionText}" VerticalAlignment="Center"
                                    FontSize="{DynamicResource Musify.Typography.FontSize.Caption}"
                                    FontWeight="Medium"
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                        <components:PlayBackRange x:Name="ProgressSlider" IsValueAnimated="True" Classes="musify-range" Grid.Column="1"
+                        <components:PlaybackRange x:Name="ProgressSlider" IsValueAnimated="True" Classes="musify-range" Grid.Column="1"
                                                   Minimum="0" Maximum="{Binding Player.DurationSeconds}"
                                                   Value="{Binding Player.SeekPositionSeconds, Mode=TwoWay}"
                                                   IsEnabled="{Binding Player.CanSeek}" SmallChange="0.1" LargeChange="10"
@@ -81,24 +139,24 @@
                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                     </Grid>
                     <StackPanel x:Name="TransportPanel" Orientation="Horizontal" HorizontalAlignment="Center"
-                                Spacing="24" Height="48">
+                                Spacing="{Binding #ScreenPanel.Bounds.Width, Converter={StaticResource TransportSpacing}}" Height="48">
                         <ToggleButton x:Name="ShuffleButton" Classes="now-playing-transport"
                                       IsChecked="{Binding Player.IsShuffle, Mode=OneWay}"
                                       Command="{Binding Player.ToggleShuffleCommand}"
                                       AutomationProperties.Name="{x:Static uitext:UiText.Shuffle}" ToolTip.Tip="{x:Static uitext:UiText.Shuffle}">
-                            <components:MusifyIcon x:Name="ShuffleIcon" Kind="Shuffle" Size="24"
+                            <components:MusifyIcon x:Name="ShuffleIcon" Kind="Shuffle" Size="{StaticResource Musify.Size.Icon.Default}"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </ToggleButton>
                         <Button Classes="now-playing-transport" Command="{Binding Player.PreviousCommand}"
                                 AutomationProperties.Name="{x:Static uitext:UiText.PreviousTrack}" ToolTip.Tip="{x:Static uitext:UiText.PreviousTrack}">
-                            <components:MusifyIcon Kind="Previous" Size="24"
+                            <components:MusifyIcon Kind="Previous" Size="{StaticResource Musify.Size.Icon.Default}"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </Button>
                         <Button Classes="now-playing-transport" Command="{Binding Player.PlayPauseCommand}"
                                 AutomationProperties.Name="{x:Static uitext:UiText.PlayOrPause}" ToolTip.Tip="{x:Static uitext:UiText.PlayOrPause}">
                             <Button.Template>
                                 <ControlTemplate>
-                                    <Border Width="48" Height="48" CornerRadius="24"
+                                    <Border Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="24"
                                             Background="{DynamicResource Musify.Brush.Accent.Primary}">
                                         <ContentPresenter Background="Transparent" CornerRadius="24" Content="{TemplateBinding Content}"
                                                           HorizontalContentAlignment="Center"
@@ -106,19 +164,19 @@
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
-                            <components:MusifyIcon x:Name="PlayIcon" Kind="Play" Size="24"
+                            <components:MusifyIcon x:Name="PlayIcon" Kind="Play" Size="{StaticResource Musify.Size.Icon.Default}"
                                                    Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                         </Button>
                         <Button Classes="now-playing-transport" Command="{Binding Player.NextCommand}"
                                 AutomationProperties.Name="{x:Static uitext:UiText.NextTrack}" ToolTip.Tip="{x:Static uitext:UiText.NextTrack}">
-                            <components:MusifyIcon Kind="Next" Size="24"
+                            <components:MusifyIcon Kind="Next" Size="{StaticResource Musify.Size.Icon.Default}"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </Button>
                         <ToggleButton x:Name="RepeatButton" Classes="now-playing-transport"
                                       IsChecked="{Binding Player.IsRepeat, Mode=OneWay}"
                                       Command="{Binding Player.ToggleRepeatCommand}"
                                       AutomationProperties.Name="{x:Static uitext:UiText.Repeat}" ToolTip.Tip="{x:Static uitext:UiText.Repeat}">
-                            <components:MusifyIcon x:Name="RepeatIcon" Kind="Repeat" Size="24"
+                            <components:MusifyIcon x:Name="RepeatIcon" Kind="Repeat" Size="{StaticResource Musify.Size.Icon.Default}"
                                                    Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         </ToggleButton>
                     </StackPanel>
@@ -129,7 +187,8 @@
                                FontSize="{DynamicResource Musify.Typography.FontSize.HeadingSmall}"
                                LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingMedium}"
                                Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
-                    <TextBlock x:Name="EmptyQueueText" Text="{x:Static uitext:UiText.YourQueueIsEmpty}" Margin="0,4,0,0" IsVisible="{Binding !Queue.HasUpcoming}"
+                    <TextBlock x:Name="EmptyQueueText" Text="{x:Static uitext:UiText.YourQueueIsEmpty}" Margin="0,4,0,0"
+                               IsVisible="{Binding !Queue.HasUpcoming}"
                                FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                     <ItemsControl ItemsSource="{Binding Queue.Upcoming}">
@@ -138,13 +197,13 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
-                                <Grid Classes="track-menu-host" Height="72" ColumnDefinitions="48,*,Auto" ColumnSpacing="8" Margin="0">
-                                    <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" ClipToBounds="True"
+                                <Grid Classes="track-menu-host" Height="72" ColumnDefinitions="48,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0">
+                                    <Border Grid.Column="0" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Margin="8,0,0,0"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <components:ArtworkImage Cover="{Binding Cover}" />
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="8,0,8,0">
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}" Margin="8,0,8,0">
                                         <TextBlock Text="{Binding Title}"
                                                    FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
                                                    LineHeight="{DynamicResource Musify.Typography.LineHeight.Size21}"
@@ -160,7 +219,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </StackPanel>
+                </StackPanel>
+            </Grid>
+            </Border>
         </ScrollViewer>
     </Border>
 </UserControl>

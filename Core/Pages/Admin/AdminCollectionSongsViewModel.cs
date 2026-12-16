@@ -7,7 +7,7 @@ using Musify.Native.Core.Api;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
@@ -173,7 +173,7 @@ namespace Musify.Native.Core.Pages.Admin
 
         async Task LoadSongsAsync(CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 
@@ -216,7 +216,7 @@ namespace Musify.Native.Core.Pages.Admin
         async Task SearchCandidatesAsync(bool debounce, CancellationToken cancellationToken)
         {
             _candidatesRequest?.Cancel();
-            using var lease = _session.Capture(requireSignedIn: false, cancellationToken);
+            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             if (lease.User?.IsAdministrator != true)
                 return;
 

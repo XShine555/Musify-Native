@@ -1,4 +1,5 @@
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 
 namespace Musify.Native.Core.Pages.Admin
@@ -11,18 +12,22 @@ namespace Musify.Native.Core.Pages.Admin
 
         public string Owner => Playlist.OwnerName;
 
-        public string SongCountText { get; } = AdminFormat.Count(playlist.TrackCount);
+        public string SongCountText { get; } = AdminDisplayFormat.Count(playlist.TrackCount);
 
-        public string VisibilityText { get; } = AdminFormat.Visibility(playlist.Visibility);
+        public string VisibilityText { get; } = AdminDisplayFormat.Visibility(playlist.Visibility);
 
         public string CompactMetaText { get; } =
-            $"{playlist.OwnerName}, {AdminFormat.SongCount(playlist.TrackCount)}, {AdminFormat.Visibility(playlist.Visibility)}";
+            UiTextFormatter.Format(
+                UiText.CommaSeparatedTripleFormat,
+                playlist.OwnerName,
+                AdminDisplayFormat.SongCount(playlist.TrackCount),
+                AdminDisplayFormat.Visibility(playlist.Visibility));
 
-        public string EditLabel { get; } = AdminFormat.EditLabel(playlist.Name);
+        public string EditLabel { get; } = AdminDisplayFormat.EditLabel(playlist.Name);
 
-        public string DeleteLabel { get; } = AdminFormat.DeleteLabel(playlist.Name);
+        public string DeleteLabel { get; } = AdminDisplayFormat.DeleteLabel(playlist.Name);
 
-        public string ActionLabel { get; } = AdminFormat.OpenLabel(playlist.Name);
+        public string ActionLabel { get; } = AdminDisplayFormat.OpenLabel(playlist.Name);
 
         public CoverSource Cover { get; } = cover;
     }

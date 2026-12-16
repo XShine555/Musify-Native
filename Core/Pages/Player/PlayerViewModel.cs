@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -16,37 +16,36 @@ namespace Musify.Native.Core.Pages.Player
             _playback = playback;
 
             PlayPauseCommand = new AsyncRelayCommand(
-                () => _playback.TogglePlaybackAsync(),
+                _playback.TogglePlaybackAsync,
                 () => _playback.CurrentTrack != null && _playback.CanControlPlayback);
             PreviousCommand = new AsyncRelayCommand(
-                () => _playback.PlayPreviousAsync(),
-                () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+                _playback.PlayPreviousAsync,
+                () => _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
             NextCommand = new AsyncRelayCommand(
-                () => _playback.PlayNextAsync(),
-                () => _playback.IsSignedIn && _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+                _playback.PlayNextAsync,
+                () => _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
             ToggleShuffleCommand = new AsyncRelayCommand(
-                () => _playback.ToggleShuffleAsync(),
+                _playback.ToggleShuffleAsync,
                 () => _playback.IsSignedIn && _playback.CanControlPlayback);
             ToggleRepeatCommand = new AsyncRelayCommand(
-                () => _playback.ToggleRepeatAsync(),
+                _playback.ToggleRepeatAsync,
                 () => _playback.IsSignedIn && _playback.CanControlPlayback);
             SeekCommand = new AsyncRelayCommand(
                 cancellationToken => SeekAsync(SeekPositionSeconds, cancellationToken),
                 () => _playback.CanSeek);
             TakeOverPlaybackCommand = new AsyncRelayCommand(
-                () => _playback.TakeOverPlaybackAsync(),
+                _playback.TakeOverPlaybackAsync,
                 () => _playback.CanTakeOver);
             RefreshDevicesCommand = new RelayCommand(_playback.RequestDevicesRefresh);
             ToggleMuteCommand = new RelayCommand(_playback.ToggleMute);
             TransferPlaybackCommand = new AsyncRelayCommand<PlaybackDeviceViewModel>(
-                device => device == null ? Task.CompletedTask : _playback.TransferPlaybackAsync(device.Id));
+                (device, cancellationToken) => device == null
+                    ? Task.CompletedTask
+                    : _playback.TransferPlaybackAsync(device.Id, cancellationToken));
 
             _playback.CommandsChanged += NotifyCommands;
             _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         }
-
-        // Diagnostics: the view reports when the play button input was handled and how long it waited in the OS queue.
-        public void TracePlayPauseInput(TimeSpan inputQueueDelay) => _playback.TraceButtonInput("Play/pause button", inputQueueDelay);
 
         public AsyncRelayCommand PlayPauseCommand { get; }
 

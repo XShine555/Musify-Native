@@ -1,7 +1,6 @@
+using Musify.Native.Core.Session;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.Tests.Support;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Library
 {

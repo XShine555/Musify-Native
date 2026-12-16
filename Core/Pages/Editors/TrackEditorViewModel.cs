@@ -1,9 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
@@ -12,7 +15,7 @@ namespace Musify.Native.Core.Pages.Editors
     {
         readonly LibraryViewModel _library;
 
-        readonly Action _closeEditor;
+        readonly INavigationService _navigation;
 
         string _title = string.Empty;
 
@@ -24,10 +27,13 @@ namespace Musify.Native.Core.Pages.Editors
 
         string _validationMessage = string.Empty;
 
-        public TrackEditorViewModel(LibraryViewModel library, Action closeEditor, CoAuthorEditorViewModel coAuthors)
+        public TrackEditorViewModel(
+            LibraryViewModel library,
+            INavigationService navigation,
+            CoAuthorEditorViewModel coAuthors)
         {
             _library = library;
-            _closeEditor = closeEditor;
+            _navigation = navigation;
             CoAuthors = coAuthors;
             CoAuthors.PropertyChanged += (_, eventArgs) =>
             {
@@ -77,7 +83,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsExplicit => Track?.Track.IsExplicit == true;
 
-        public string SaveLabel => IsSaving ? "Saving..." : "Save changes";
+        public string SaveLabel => IsSaving ? UiText.Saving : UiText.SaveChanges;
 
         public bool IsSaving
         {
@@ -160,20 +166,20 @@ namespace Musify.Native.Core.Pages.Editors
 
             if (track == null)
             {
-                ValidationMessage = "Choose one of your uploaded songs to edit.";
+                ValidationMessage = UiText.ChooseUploadedSongToEdit;
                 return;
             }
 
             var title = Title.Trim();
             if (string.IsNullOrWhiteSpace(title))
             {
-                ValidationMessage = "Enter a song title.";
+                ValidationMessage = UiText.EnterASongTitle;
                 return;
             }
 
             if (Tags.Count == 0)
             {
-                ValidationMessage = "Select at least one genre.";
+                ValidationMessage = UiText.SelectAtLeastOneGenre;
                 return;
             }
 
@@ -190,13 +196,13 @@ namespace Musify.Native.Core.Pages.Editors
                     await _library.ChangeTrackAsync(
                         track.Id,
                         new ChangeTrackRequest(title, Tags),
-                        token: cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
                 else
                 {
                     if (coverAsset.SizeBytes <= 0)
                     {
-                        ValidationMessage = "The selected cover image has no readable content.";
+                        ValidationMessage = UiText.CoverImageHasNoReadableContent;
                         return;
                     }
 
@@ -206,7 +212,7 @@ namespace Musify.Native.Core.Pages.Editors
                         new ChangeTrackRequest(title, Tags),
                         new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
                         content,
-                        token: cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
 
                 if (!ReferenceEquals(Track, track))
@@ -222,12 +228,15 @@ namespace Musify.Native.Core.Pages.Editors
                 if (ReferenceEquals(Track, track))
                 {
                     IsSaving = false;
-                    _closeEditor();
+                    _navigation.Navigate(NativeRoute.Music, recordHistory: false);
                 }
             }
             catch (Exception exception)
             {
-                ValidationMessage = $"Unable to save changes: {exception.Message}";
+                _library.RecordFailure(exception, "Save track");
+                ValidationMessage = UiTextFormatter.Format(
+                    UiText.UnableToSaveChangesFormat,
+                    UserFacingError.Describe(exception));
             }
             finally
             {

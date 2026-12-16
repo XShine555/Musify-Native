@@ -1,50 +1,104 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Pages.Admin;
+using Musify.Native.Core.Pages.Albums;
+using Musify.Native.Core.Pages.Favorites;
+using Musify.Native.Core.Pages.Home;
+using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Music;
+using Musify.Native.Core.Pages.Notifications;
+using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Queue;
+using Musify.Native.Core.Pages.Search;
+using Musify.Native.Core.Pages.Shell;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Core.Services.Session;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
+using Musify.Native.Core.Shared;
 using Musify.Native.Core.State.Library;
-using Musify.Native.Core.State.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Support
 {
+    // The same graph the app builds, with the services a test replaces passed in.
     public sealed class MusifyTestComposition : IAsyncDisposable
     {
-        readonly SessionState _session;
-
-        readonly LibraryStore _library;
-
-        readonly BackgroundWork _background;
+        readonly ServiceProvider _provider;
 
         public MusifyTestComposition(IMusifyApi api, IMediaPlayback playback, IAuthenticationSession authentication,
             IRemoteQueue remoteQueue, IUiDispatcher dispatcher, INavigationService navigation)
         {
             Time = TestClock.Create();
-            _session = new SessionState(authentication);
-            _library = new LibraryStore(api, _session, NullLogger<LibraryStore>.Instance);
-            _background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
-            ViewModel = new MusifyViewModel(api, playback, _session, _library,
-                new TrackLibraryService(api, _session, _library),
-                new PlaylistLibraryService(api, _session, _library),
-                new AlbumLibraryService(api, _session, _library), remoteQueue, dispatcher, navigation,
-                _background,
-                Time, NullLogger<MusifyViewModel>.Instance, NullLogger<PlaybackCoordinator>.Instance);
+
+            var services = new ServiceCollection();
+            services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+            services.AddSingleton<TimeProvider>(Time);
+            services.AddSingleton(api);
+            services.AddSingleton(playback);
+            services.AddSingleton(authentication);
+            services.AddSingleton(remoteQueue);
+            services.AddSingleton(dispatcher);
+            services.AddSingleton(navigation);
+            services.AddSingleton<BackgroundWork>();
+            services.AddSingleton<SessionState>();
+            services.AddSingleton<LibraryStore>();
+            services.AddSingleton<TrackLibraryService>();
+            services.AddSingleton<PlaylistLibraryService>();
+            services.AddSingleton<AlbumLibraryService>();
+            services.AddSingleton<TrackRowRegistry>();
+            services.AddSingleton<ArtistNameDirectory>();
+            services.AddSingleton<IArtistNames>(provider => provider.GetRequiredService<ArtistNameDirectory>());
+            services.AddSingleton<ShellViewModel>();
+            services.AddSingleton<IErrorReporter>(provider => provider.GetRequiredService<ShellViewModel>());
+            services.AddSingleton<ILoadingScope>(provider => provider.GetRequiredService<ShellViewModel>());
+            services.AddSingleton<TrackLikes>();
+            services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
+            services.AddSingleton<IRandomSource, SystemRandomSource>();
+            services.AddSingleton<PlaybackSources>();
+            services.AddSingleton<IPlaybackSourceProvider>(provider => provider.GetRequiredService<PlaybackSources>());
+            services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
+            services.AddSingleton<PlaybackCoordinator>();
+            services.AddSingleton<ILibraryPlayback>(provider => provider.GetRequiredService<PlaybackCoordinator>());
+            services.AddSingleton<PlayerViewModel>();
+            services.AddSingleton<QueueViewModel>();
+            services.AddSingleton<LibraryViewModel>();
+            services.AddSingleton<ITrackViewModelFactory>(provider => provider.GetRequiredService<LibraryViewModel>());
+            services.AddSingleton<ICollectionViewModelFactory>(
+                provider => provider.GetRequiredService<LibraryViewModel>());
+            services.AddSingleton<SearchViewModel>();
+            services.AddSingleton<IFollowStateSink>(provider => provider.GetRequiredService<SearchViewModel>());
+            services.AddSingleton<SearchResultsViewModel>();
+            services.AddSingleton<HomeViewModel>();
+            services.AddSingleton<ViewedProfileViewModel>();
+            services.AddSingleton<NotificationsViewModel>();
+            services.AddSingleton<FavoritesViewModel>();
+            services.AddSingleton<MusicLibraryViewModel>();
+            services.AddSingleton<AlbumsViewModel>();
+            services.AddSingleton<AdminViewModel>();
+            services.AddSingleton<SessionCoordinator>();
+            services.AddSingleton<AccountViewModel>();
+            services.AddSingleton<MusifyViewModel>();
+            services.AddSingleton<ShellLayoutViewModel>();
+            services.AddSingleton<PageViewModelFactory>();
+
+            _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+            ViewModel = _provider.GetRequiredService<MusifyViewModel>();
+            PageViewModels = _provider.GetRequiredService<PageViewModelFactory>();
         }
 
         public FakeTimeProvider Time { get; }
 
         public MusifyViewModel ViewModel { get; }
 
-        public async ValueTask DisposeAsync()
-        {
-            await ViewModel.DisposeAsync();
-            _library.Dispose();
-            await _background.DisposeAsync();
-            _session.Dispose();
-        }
+        public PageViewModelFactory PageViewModels { get; }
+
+        public ValueTask DisposeAsync() => _provider.DisposeAsync();
     }
 }

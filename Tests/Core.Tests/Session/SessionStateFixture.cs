@@ -1,5 +1,8 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.State.Session;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Scenarios;
 
 namespace Musify.Native.Core.Tests.Session
@@ -17,12 +20,12 @@ namespace Musify.Native.Core.Tests.Session
         {
             var user = new AuthenticatedUser("account-1", "First Name");
             var authentication = new FakeAuthenticationSession(user);
-            using var state = new SessionState(authentication);
+            using var state = new SessionState(authentication, NullLogger<SessionState>.Instance);
             Check(state.IsConfigured && state.CurrentUser == user && state.AccountId == user.Id && state.Generation == 0,
                 "Initial session snapshot");
 
             using var firstLease = state.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             SessionChange? observedChange = null;
             var oldLeaseInvalidatedBeforeNotification = false;
@@ -43,7 +46,7 @@ namespace Musify.Native.Core.Tests.Session
                 "Changed observes the previous lease already invalidated and canceled");
 
             using var secondLease = state.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
 
@@ -68,9 +71,9 @@ namespace Musify.Native.Core.Tests.Session
             var rejected = false;
             try
             {
-                state.Capture(requireSignedIn: true, cancellationToken: TestContext.Current.CancellationToken).Dispose();
+                state.Capture(AuthRequirement.Required, cancellationToken: TestContext.Current.CancellationToken).Dispose();
             }
-            catch (InvalidOperationException)
+            catch (SignInRequiredException)
             {
                 rejected = true;
             }
@@ -81,10 +84,10 @@ namespace Musify.Native.Core.Tests.Session
         async Task CheckLeaseCancellationAndStaleResponsesAsync()
         {
             var authentication = new FakeAuthenticationSession(new AuthenticatedUser("account-1", "First User"));
-            using var state = new SessionState(authentication);
+            using var state = new SessionState(authentication, NullLogger<SessionState>.Instance);
 
             using var callerCancellation = new CancellationTokenSource();
-            using var callerLease = state.Capture(requireSignedIn: true, callerCancellation.Token);
+            using var callerLease = state.Capture(AuthRequirement.Required, callerCancellation.Token);
             await callerCancellation.CancelAsync();
 
             Check(callerLease.Token.IsCancellationRequested && !callerLease.IsCurrent,
@@ -92,7 +95,7 @@ namespace Musify.Native.Core.Tests.Session
             Check(ThrowsStale(callerLease), "Caller-canceled lease rejects commit");
 
             using var successfulLease = state.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             authentication.SetCurrentUser(new AuthenticatedUser("account-2", "Second User"));
             var successWasCommitted = false;
@@ -109,7 +112,7 @@ namespace Musify.Native.Core.Tests.Session
             Check(!successWasCommitted, "Ignored cancellation cannot commit a late successful response");
 
             using var failedLease = state.Capture(
-                requireSignedIn: true,
+                AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
             authentication.SetCurrentUser(new AuthenticatedUser("account-3", "Third User"));
             var staleFailureWasSuppressed = false;
@@ -135,7 +138,7 @@ namespace Musify.Native.Core.Tests.Session
         async Task CheckAuthenticationTransitionsAndDisposalAsync()
         {
             var authentication = new FakeAuthenticationSession(null);
-            var state = new SessionState(authentication);
+            var state = new SessionState(authentication, NullLogger<SessionState>.Instance);
             var user = new AuthenticatedUser("account-1", "First User");
 
             var signInRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

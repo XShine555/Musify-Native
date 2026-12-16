@@ -1,6 +1,5 @@
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.Pages.Favorites;
-using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Support;
 
@@ -114,6 +113,16 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
             await host.InitializeAsync();
 
             Assert.Equal(3, favorites.DisplayedTracks.Count);
+        }
+
+        [Fact]
+        public async Task HeaderTextsDescribeTheLikedSongs()
+        {
+            await using var host = await CreateHostAsync();
+            var library = host.ViewModel.Library;
+
+            Assert.Equal("6 min 00 s", library.FavoriteDurationText);
+            Assert.Equal("3 songs · 6 min 0 s · Public", library.FavoritesMetadataText);
         }
 
         static async Task<ViewModelHost> CreateHostAsync()

@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
@@ -17,17 +16,22 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly ICollectionActions _collectionActions;
 
-        readonly ILibraryShell _shell;
+        readonly IArtistNames _artistNames;
 
-        readonly List<WeakReference<TrackViewModel>> _trackRows = [];
+        readonly TrackRowRegistry _rows;
 
-        public LibraryProjection(IMusifyApi api, ITrackActions trackActions, ICollectionActions collectionActions,
-            ILibraryShell shell)
+        public LibraryProjection(
+            IMusifyApi api,
+            ITrackActions trackActions,
+            ICollectionActions collectionActions,
+            IArtistNames artistNames,
+            TrackRowRegistry rows)
         {
             _api = api;
             _trackActions = trackActions;
             _collectionActions = collectionActions;
-            _shell = shell;
+            _artistNames = artistNames;
+            _rows = rows;
         }
 
         public TrackViewModel CreateTrack(LibrarySnapshot snapshot, Track track, Guid? queueEntryId)
@@ -37,12 +41,12 @@ namespace Musify.Native.Core.Pages.Library
                 _trackActions,
                 new TrackRowOptions(
                     IsLiked: snapshot.IsLiked(track.Id),
-                    Cover: CreateCover(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt, imageKey: null),
+                    Cover: CoverSource.Versioned(
+                        size => _api.Tracks.GetTrackCoverUri(track.Id, size),
+                        track.UpdatedAt,
+                        imageKey: null),
                     QueueEntryId: queueEntryId));
-            _trackRows.Add(new WeakReference<TrackViewModel>(row));
-
-            if (_trackRows.Count > 600)
-                _trackRows.RemoveAll(reference => !reference.TryGetTarget(out _));
+            _rows.Add(row);
 
             return row;
         }
@@ -53,11 +57,11 @@ namespace Musify.Native.Core.Pages.Library
             album.TrackCount,
             _collectionActions,
             album: album,
-            cover: CreateCover(
+            cover: CoverSource.Versioned(
                 size => _api.Albums.GetAlbumCoverUri(album.Id, size),
                 album.UpdatedAt,
                 album.LargeImageKeyName),
-            artistName: _shell.ArtistForOwner(album.OwnerUserId),
+            artistName: _artistNames.ArtistNameFor(album.OwnerUserId),
             playlist: null,
             mix: null);
 
@@ -67,54 +71,13 @@ namespace Musify.Native.Core.Pages.Library
             count,
             _collectionActions,
             playlist: playlist,
-            cover: CreateCover(
+            cover: CoverSource.Versioned(
                 size => _api.Playlists.GetPlaylistCoverUri(playlist.Id, size),
                 playlist.UpdatedAt,
                 playlist.LargeImageKeyName),
             album: null,
             mix: null,
             artistName: null);
-
-        // Cover URLs do not change when the picture does, and decoded covers are cached by URL, so the version of the
-        // entity is appended. The API ignores the extra query value.
-        static CoverSource CreateCover(Func<CoverSize, Uri> coverUri, DateTime updatedAt, string? imageKey)
-        {
-            var version = Uri.EscapeDataString(
-                imageKey == null
-                    ? updatedAt.Ticks.ToString(CultureInfo.InvariantCulture)
-                    : $"{updatedAt.Ticks.ToString(CultureInfo.InvariantCulture)}-{imageKey}");
-
-            return new CoverSource(
-                Small: $"{coverUri(CoverSize.Small)}&v={version}",
-                Medium: $"{coverUri(CoverSize.Medium)}&v={version}",
-                Large: $"{coverUri(CoverSize.Large)}&v={version}");
-        }
-
-        public void ApplyLikeState(LibrarySnapshot snapshot)
-        {
-            foreach (var reference in _trackRows.ToArray())
-            {
-                if (reference.TryGetTarget(out var row))
-                    row.IsLiked = snapshot.IsLiked(row.Id);
-                else
-                    _trackRows.Remove(reference);
-            }
-        }
-
-        public void SetLikeState(Guid trackId, bool isLiked)
-        {
-            foreach (var reference in _trackRows.ToArray())
-            {
-                if (!reference.TryGetTarget(out var row))
-                {
-                    _trackRows.Remove(reference);
-                    continue;
-                }
-
-                if (row.Id == trackId)
-                    row.IsLiked = isLiked;
-            }
-        }
 
         public IReadOnlyList<TrackViewModel> ProjectTracks(ObservableCollection<TrackViewModel> current,
             IEnumerable<Track> tracks, LibrarySnapshot snapshot)
@@ -165,7 +128,7 @@ namespace Musify.Native.Core.Pages.Library
 
             return albums.Select(album =>
             {
-                var artistName = _shell.ArtistForOwner(album.OwnerUserId) ?? string.Empty;
+                var artistName = _artistNames.ArtistNameFor(album.OwnerUserId) ?? string.Empty;
 
                 return existingById.TryGetValue(album.Id, out var existing)
                     && existing.Album != null

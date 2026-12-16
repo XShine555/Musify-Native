@@ -1,4 +1,3 @@
-using System.Globalization;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Users;
 
@@ -16,17 +15,20 @@ namespace Musify.Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users?{MusifyApiHttp.BuildQuery(("usernameSearch", usernameSearch), ("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
-                authenticated: false,
+                $"users?{MusifyApiHttp.BuildQuery(
+                    new QueryParameter("usernameSearch", usernameSearch),
+                    new QueryParameter("pageNumber", pageNumber),
+                    new QueryParameter("pageSize", pageSize))}",
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<User> GetUserAsync(string userId, CancellationToken cancellationToken) =>
-            _http.GetAsync<User>($"users/{Uri.EscapeDataString(userId)}", authenticated: false, cancellationToken);
+            _http.GetAsync<User>($"users/{Uri.EscapeDataString(userId)}", AuthRequirement.Optional, cancellationToken);
 
         public Task<UserProfile> GetUserProfileAsync(string userId, CancellationToken cancellationToken) =>
             _http.GetAsync<UserProfile>(
                 $"users/{Uri.EscapeDataString(userId)}/profile",
-                authenticated: false,
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<Page<UserSummary>> GetFollowersAsync(
@@ -35,8 +37,10 @@ namespace Musify.Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users/{Uri.EscapeDataString(userId)}/followers?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
-                authenticated: false,
+                $"users/{Uri.EscapeDataString(userId)}/followers?{MusifyApiHttp.BuildQuery(
+                    new QueryParameter("pageNumber", pageNumber),
+                    new QueryParameter("pageSize", pageSize))}",
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<Page<UserSummary>> GetFollowingAsync(
@@ -45,24 +49,29 @@ namespace Musify.Native.Core.Api
             int pageSize,
             CancellationToken cancellationToken) =>
             _http.GetAsync<Page<UserSummary>>(
-                $"users/{Uri.EscapeDataString(userId)}/following?{MusifyApiHttp.BuildQuery(("pageNumber", pageNumber.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)))}",
-                authenticated: false,
+                $"users/{Uri.EscapeDataString(userId)}/following?{MusifyApiHttp.BuildQuery(
+                    new QueryParameter("pageNumber", pageNumber),
+                    new QueryParameter("pageSize", pageSize))}",
+                AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<bool> IsFollowingAsync(string userId, CancellationToken cancellationToken) =>
             _http.GetAsync<bool>(
                 $"users/{Uri.EscapeDataString(userId)}/is-following",
-                authenticated: true,
+                AuthRequirement.Required,
                 cancellationToken);
 
         public Task FollowUserAsync(string userId, CancellationToken cancellationToken) =>
             _http.SendNoContentAsync(
                 HttpMethod.Post,
                 $"users/{Uri.EscapeDataString(userId)}/follow",
-                authenticated: true,
+                AuthRequirement.Required,
                 cancellationToken);
 
         public Task UnfollowUserAsync(string userId, CancellationToken cancellationToken) =>
-            _http.DeleteAsync($"users/{Uri.EscapeDataString(userId)}/follow", authenticated: true, cancellationToken);
+            _http.DeleteAsync(
+                $"users/{Uri.EscapeDataString(userId)}/follow",
+                AuthRequirement.Required,
+                cancellationToken);
     }
 }

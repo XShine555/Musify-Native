@@ -6,15 +6,12 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
-using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Profile;
 using Musify.Native.Shared.Components;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Library
 {
@@ -35,7 +32,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1360, 844);
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.ViewModel.Library.Playlists, 20, "Desktop parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 1360, "Library");
@@ -72,23 +69,24 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1024, 700);
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Tablet parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 1024, "Library");
             VisualHarness.Pump(window);
 
             var page = Page<LibraryPage>(view);
-            var shortcuts = page.FindControl<UniformGrid>("MobileShortcuts")!;
+            var shortcuts = page.FindControl<UniformWrapPanel>("MobileShortcuts")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
             var cards = gallery.GetVisualDescendants().OfType<Button>()
                 .Where(button => button.DataContext is CollectionViewModel).ToArray();
 
-            Require(shortcuts.IsVisible && shortcuts.Columns >= 3,
+            var shortcutColumns = shortcuts.Children.Select(child => child.Bounds.X).Distinct().Count();
+            Require(shortcuts.IsVisible && shortcutColumns >= 3,
                 "Tablet Library shortcuts expand to fit at least three columns");
             var contentWidth = page.FindControl<StackPanel>("PageContent")!.Bounds.Width;
             var expectedColumns = Math.Max(1, (int)Math.Floor((contentWidth + 16) / 216));
-            Require(gallery.ItemsPanelRoot is WrapPanel,
+            Require(gallery.ItemsPanelRoot is UniformWrapPanel,
                 "Tablet playlist cards flow into responsive rows");
             var firstCardY = cards[0].TranslatePoint(default, gallery).GetValueOrDefault().Y;
             var firstRowCount = cards.Count(card =>
@@ -117,10 +115,10 @@ namespace Musify.Native.VisualTests.Pages.Library
             fixture.PrepareProfile();
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1024, 844);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
                 .CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Tablet profile playlist", longTitles: true);
             AddAlbums(fixture.Profile.ProfileAlbums, 8, "Tablet profile album");
@@ -167,10 +165,10 @@ namespace Musify.Native.VisualTests.Pages.Library
             fixture.PrepareProfile();
             var view = new MainView(fixture.Composition);
             var window = Show(view, 390, 520);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
                 .CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.Profile.ProfilePlaylists, 8, "Phone profile playlist", longTitles: true);
             AddAlbums(fixture.Profile.ProfileAlbums, 8, "Phone profile album");
@@ -198,7 +196,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 390, 520);
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Phone parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 390, "Library");

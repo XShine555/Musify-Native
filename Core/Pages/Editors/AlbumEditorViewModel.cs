@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Shared;
@@ -98,12 +100,14 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsDetailsStep => !IsChoosingSongs;
 
-        public string MobileHeaderTitle => IsChoosingSongs ? "Choose songs" : "Create album";
+        public string MobileHeaderTitle => IsChoosingSongs ? UiText.ChooseSongs : UiText.CreateAlbum;
 
-        public string MobileSubmitText => IsChoosingSongs ? "Create album" : "Choose songs";
+        public string MobileSubmitText => IsChoosingSongs ? UiText.CreateAlbum : UiText.ChooseSongs;
 
         public string SelectedSongsText =>
-            $"Step 2 of 2 · {_library.MyTracks.Count(track => track.IsAlbumTrackSelected)} songs selected.";
+            UiTextFormatter.Format(
+                UiText.AlbumSongSelectionStepFormat,
+                _library.MyTracks.Count(track => track.IsAlbumTrackSelected));
 
         public UploadAsset? CoverAsset
         {
@@ -257,7 +261,7 @@ namespace Musify.Native.Core.Pages.Editors
         {
             if (string.IsNullOrWhiteSpace(Title))
             {
-                ValidationMessage = "Enter an album title.";
+                ValidationMessage = UiText.EnterAnAlbumTitle;
                 return;
             }
 
@@ -267,7 +271,7 @@ namespace Musify.Native.Core.Pages.Editors
             var coverAsset = CoverAsset;
             if (coverAsset == null)
             {
-                ValidationMessage = "Choose a cover image to create an album.";
+                ValidationMessage = UiText.ChooseCoverImageToCreateAlbum;
                 return;
             }
 
@@ -276,7 +280,7 @@ namespace Musify.Native.Core.Pages.Editors
             {
                 if (!int.TryParse(ReleaseYearText, out var year) || year < 1900 || year > 2100)
                 {
-                    ValidationMessage = "Enter a release year between 1900 and 2100.";
+                    ValidationMessage = UiText.ReleaseYearRangeValidation;
                     return;
                 }
 
@@ -289,7 +293,7 @@ namespace Musify.Native.Core.Pages.Editors
             {
                 if (coverAsset.SizeBytes <= 0)
                 {
-                    ValidationMessage = "The selected cover image has no readable content.";
+                    ValidationMessage = UiText.CoverImageHasNoReadableContent;
                     return;
                 }
 
@@ -299,14 +303,18 @@ namespace Musify.Native.Core.Pages.Editors
                     string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
                     releaseYear,
                     new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
-                    content, selected: null, token: cancellationToken);
+                    content,
+                    cancellationToken);
 
                 if (_library.HasError)
                     ValidationMessage = _library.ErrorMessage;
             }
             catch (Exception exception)
             {
-                ValidationMessage = $"Unable to create the album: {exception.Message}";
+                _library.RecordFailure(exception, "Create album");
+                ValidationMessage = UiTextFormatter.Format(
+                    UiText.UnableToCreateAlbumFormat,
+                    UserFacingError.Describe(exception));
             }
             finally
             {

@@ -227,7 +227,6 @@ namespace Musify.Native.VisualTests.Controls
         {
             using var fixture = new VisualFixture(VisualState.Filled);
             var topBar = new TopBar { DataContext = fixture.ViewModel };
-            topBar.AttachBackgroundTasks(fixture.ViewModel.Background);
             var count = 0;
             topBar.SearchRequested += () => count++;
             var window = new Window { Width = 1360, Height = 120, Content = topBar };

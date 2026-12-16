@@ -5,11 +5,10 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Profile;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Profile
 {
@@ -35,10 +34,10 @@ namespace Musify.Native.VisualTests.Pages.Profile
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
             Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
             fixture.Profile.LoadUserProfileAsync("profile-visitor", cancellationToken: CancellationToken.None)
                 .CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
 
             var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var followButton = page.FindControl<Button>("FollowButton")!;
@@ -53,8 +52,8 @@ namespace Musify.Native.VisualTests.Pages.Profile
             {
                 var emptyAction = page.FindControl<Musify.Native.Shared.Components.EmptyState>("EmptyStateContent")!
                     .FindControl<Button>("ActionButton")!;
-                Require(emptyAction.IsVisible && (string?)emptyAction.Content == "Seguir",
-                    "Desktop empty state exposes its localized follow action");
+                Require(emptyAction.IsVisible && (string?)emptyAction.Content == UiText.Follow,
+                    "Desktop empty state exposes its follow action");
                 Click(window, emptyAction);
             }
             else
@@ -62,16 +61,16 @@ namespace Musify.Native.VisualTests.Pages.Profile
                 Click(window, followButton);
             }
 
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                               && page.FindControl<TextBlock>("ProfileCounts")!.Text?.StartsWith("5 followers",
                                   StringComparison.Ordinal) == true);
-            Require((string?)followButton.Content == "Unfollow", "Following updates the header action label");
+            Require((string?)followButton.Content == UiText.Unfollow, "Following updates the header action label");
 
             Click(window, followButton);
-            Wait(window, () => !fixture.ViewModel.IsBusy
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                               && page.FindControl<TextBlock>("ProfileCounts")!.Text?.StartsWith("4 followers",
                                   StringComparison.Ordinal) == true);
-            Require((string?)followButton.Content == "Follow", "Unfollowing restores the header action label");
+            Require((string?)followButton.Content == UiText.Follow, "Unfollowing restores the header action label");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
@@ -87,10 +86,10 @@ namespace Musify.Native.VisualTests.Pages.Profile
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
             Pump(window);
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
             fixture.Profile.LoadUserProfileAsync("layout-sample", cancellationToken: CancellationToken.None)
                 .CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.Profile.ProfileUser != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
 
             var playableTrack = fixture.ViewModel.Library.MyTracks.FirstOrDefault(track => track.CanPlay)
                 ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");

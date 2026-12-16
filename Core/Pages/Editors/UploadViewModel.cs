@@ -1,7 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -17,24 +18,11 @@ namespace Musify.Native.Core.Pages.Editors
 
         string _removalMessage = string.Empty;
 
-        public UploadViewModel(LibraryViewModel library)
+        public UploadViewModel(LibraryViewModel library, IErrorReporter errors)
         {
             Library = library;
-            var ownerId = library.CurrentAccountId;
 
-            Batch = new UploadBatchViewModel(async (request, cancellationToken) =>
-            {
-                if (ownerId == null || ownerId != library.CurrentAccountId)
-                    return "Sign in to the account that selected these files.";
-
-                await library.UploadTrackAsync(request, navigateToMusic: false, token: cancellationToken);
-
-                return library.HasError
-                    ? library.ErrorMessage
-                    : ownerId != library.CurrentAccountId
-                        ? "The account changed during upload."
-                        : null;
-            });
+            Batch = new UploadBatchViewModel(new LibraryTrackUploader(library, library.CurrentAccountId), errors);
 
             Editor = new UploadDraftEditorViewModel();
             Editor.PropertyChanged += (_, eventArgs) =>
@@ -117,7 +105,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
 
             _pendingRemoval = draft;
-            RemovalMessage = $"Remove ‘{draft.Title}’ from this upload?";
+            RemovalMessage = UiTextFormatter.Format(UiText.RemoveDraftFromUploadFormat, draft.Title);
             IsRemovalOpen = true;
         }
 

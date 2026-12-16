@@ -1,13 +1,13 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Logging;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
-
 using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components
@@ -121,7 +121,7 @@ namespace Musify.Native.Shared.Components
                 this.GetResourceObservable(liked ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary"));
         }
 
-        void OnTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs eventArgs)
+        void OnTrackChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.PropertyName != nameof(TrackViewModel.IsLiked))
                 return;
@@ -143,8 +143,11 @@ namespace Musify.Native.Shared.Components
         void Animate(bool liked)
         {
             if (MotionSettings.IsEnabled && _animation == null)
-                EventTask.RunTraced(nameof(Animate), () => AnimateAsync(liked));
+                EventTask.Run(() => AnimateAsync(liked), ReportAnimationFailure);
         }
+
+        void ReportAnimationFailure(Exception exception) =>
+            Logger.TryGet(LogEventLevel.Error, LogArea.Control)?.Log(this, "The like animation failed: {Exception}", exception);
 
         async Task AnimateAsync(bool liked)
         {
@@ -177,6 +180,7 @@ namespace Musify.Native.Shared.Components
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+                // A newer animation or the detached control cancelled this one.
             }
             finally
             {

@@ -1,9 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native;
+using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Favorites;
@@ -40,7 +39,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 390, Height = 520, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Any(track => track.CanPlay));
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Any(track => track.CanPlay));
             fixture.ViewModel.Library.MyTracks
                 .First(track => track.CanPlay)
                 .PlayCommand
@@ -63,7 +62,7 @@ namespace Musify.Native.VisualTests.Shell
                 "Empty Albums create action receives clicks in a low phone window with the player");
             var cancel = ((Control)view.FindControl<ContentControl>("PageHost")!.Content!).GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => button.IsEffectivelyVisible && button.Content as string == "Cancel");
+                .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel);
             PageInteractionChecks.Click(window, cancel);
             Require(
                 view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
@@ -79,7 +78,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, width, "Favorites");
             var page = (FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -87,10 +86,10 @@ namespace Musify.Native.VisualTests.Shell
             var remove = page.GetVisualDescendants()
                 .OfType<Button>()
                 .First(button => button.IsEffectivelyVisible
-                    && Avalonia.Automation.AutomationProperties.GetName(button) == "Remove from favorites");
+                    && Avalonia.Automation.AutomationProperties.GetName(button) == UiText.RemoveFromFavorites);
             PageInteractionChecks.Click(window, remove);
             Wait(window, () => fixture.ViewModel.Library.FavoriteTracks.Count == initialCount - 1);
-            Require(!fixture.ViewModel.HasError, "Removing a fixture favorite succeeds through pointer input");
+            Require(!fixture.ViewModel.Shell.HasError, "Removing a fixture favorite succeeds through pointer input");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
@@ -102,14 +101,14 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading);
 
             foreach (var route in new[] { "Music", "Favorites", "Library", "Albums" })
             {
                 PageInteractionChecks.Navigate(window, view, width, route);
                 var host = view.FindControl<ContentControl>("PageHost")!;
                 Require(host.Bounds.Height > 100 && host.IsEffectivelyVisible, $"{route} retains a usable empty viewport");
-                Require(!fixture.ViewModel.HasError, $"{route} empty fixture does not report an API error");
+                Require(!fixture.ViewModel.Shell.HasError, $"{route} empty fixture does not report an API error");
 
                 var routePage = (Control)host.Content!;
                 var action = routePage.GetVisualDescendants()
@@ -139,7 +138,7 @@ namespace Musify.Native.VisualTests.Shell
                             window,
                             dialog.GetVisualDescendants()
                                 .OfType<Button>()
-                                .First(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
+                                .First(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel));
                     }
 
                     if (route == "Albums")
@@ -149,7 +148,7 @@ namespace Musify.Native.VisualTests.Shell
                             window,
                             ((Control)host.Content!).GetVisualDescendants()
                                 .OfType<Button>()
-                                .First(button => button.IsEffectivelyVisible && button.Content as string == "Cancel"));
+                                .First(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel));
                     }
                 }
             }
@@ -174,7 +173,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.IsBusy && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
 
             fixture.ViewModel.Library.MyTracks
                 .First(track => track.CanPlay)
@@ -197,7 +196,7 @@ namespace Musify.Native.VisualTests.Shell
 
             fixture.FailCatalogRequests(fail: true);
             fixture.ReleaseCatalogRequests();
-            Wait(window, () => !fixture.ViewModel.Search.IsLoading && fixture.ViewModel.HasError);
+            Wait(window, () => !fixture.ViewModel.Search.IsLoading && fixture.ViewModel.Shell.HasError);
             Require(
                 !page.FindControl<EmptyState>("NoResults")!.IsVisible,
                 "API error does not present a successful empty result");
@@ -206,7 +205,7 @@ namespace Musify.Native.VisualTests.Shell
             Type(window, search, "Midnight City");
             Wait(window, () => fixture.ViewModel.Search.IsSearchContextCurrent && !fixture.ViewModel.Search.IsLoading);
             Require(
-                !fixture.ViewModel.HasError && fixture.ViewModel.Search.Tracks.Count == 1,
+                !fixture.ViewModel.Shell.HasError && fixture.ViewModel.Search.Tracks.Count == 1,
                 "Typing a new query recovers from a failed request");
             VisualHarness.Capture(window, directory, $"search-recovered-player-{width}x{height}");
 

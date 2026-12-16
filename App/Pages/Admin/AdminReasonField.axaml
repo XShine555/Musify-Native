@@ -4,13 +4,13 @@
              x:Class="Musify.Native.Pages.Admin.AdminReasonField"
              x:Name="ReasonField">
     <!-- Every administration change records its reason in the activity log. -->
-    <StackPanel Spacing="8">
+    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <TextBlock Text="{Binding Label, ElementName=ReasonField}" Classes="edit-field-label" />
         <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                  Text="{Binding Reason, ElementName=ReasonField, Mode=TwoWay}"
                  PlaceholderText="{Binding Placeholder, ElementName=ReasonField}"
                  AutomationProperties.Name="{Binding Label, ElementName=ReasonField}" />
-        <TextBlock Classes="page-subtitle" FontSize="13" LineHeight="18" TextWrapping="Wrap"
+        <TextBlock Classes="page-subtitle" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" TextWrapping="Wrap"
                    Text="{x:Static uitext:UiText.ReasonIsRequiredAndRecorded}" />
     </StackPanel>
 </UserControl>
