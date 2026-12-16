@@ -18,27 +18,6 @@ namespace Musify.Native.Shared.Components
         public static readonly StyledProperty<bool> IsQueueActiveProperty =
             AvaloniaProperty.Register<PlayerBar, bool>(nameof(IsQueueActive));
 
-        // Flex bases of the web player footer groups, and the footer gap between them.
-        const double TrackBasisWidth = 275;
-
-        const double PlaybackBasisWidth = 396;
-
-        const double DeviceBasisWidth = 235;
-
-        const double SignedOutDeviceBasisWidth = 152;
-
-        const double GroupGapWidth = 24;
-
-        const int TrackColumn = 0;
-
-        const int LeadingGapColumn = 1;
-
-        const int PlaybackColumn = 2;
-
-        const int TrailingGapColumn = 3;
-
-        const int DeviceColumn = 4;
-
         MusifyViewModel? _observedViewModel;
 
         bool _isDeviceFlyoutOpen;
@@ -57,49 +36,9 @@ namespace Musify.Native.Shared.Components
             AttachedToVisualTree += (_, _) => ObserveViewModel();
             DetachedFromVisualTree += (_, _) => StopObserving();
 
-            // Tunnel so the trace sees the release before the button handles it and raises the command.
-
             ProgressSlider.AttachPointerInput(() => ViewModel?.Player.SeekCommand.Execute(null));
             VolumeSlider.AttachPointerInput(null);
             ProgressSlider.KeyUp += (_, _) => ViewModel?.Player.SeekCommand.Execute(null);
-
-            PlayerSurface.Classes.CollectionChanged += (_, _) => ApplyGridDefinitions();
-            ApplyGridDefinitions();
-        }
-
-        void ApplyGridDefinitions()
-        {
-            var isCompact = PlayerSurface.Classes.Contains(ViewportClasses.NarrowClass);
-            var isSignedIn = ViewModel != null && ViewModel.Account.IsSignedIn;
-
-            if (isCompact)
-            {
-                SetColumn(TrackColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
-                SetColumn(LeadingGapColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
-                SetColumn(PlaybackColumn, GridLength.Auto, maximumWidth: double.PositiveInfinity);
-                SetColumn(TrailingGapColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
-                SetColumn(DeviceColumn, new GridLength(0), maximumWidth: double.PositiveInfinity);
-                RootGrid.ColumnDefinitions[LeadingGapColumn].MinWidth = 0;
-                RootGrid.ColumnDefinitions[TrailingGapColumn].MinWidth = 0;
-            }
-            else
-            {
-                var deviceWidth = isSignedIn ? DeviceBasisWidth : SignedOutDeviceBasisWidth;
-                SetColumn(TrackColumn, new GridLength(TrackBasisWidth, GridUnitType.Star), TrackBasisWidth);
-                SetColumn(LeadingGapColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
-                SetColumn(PlaybackColumn, new GridLength(PlaybackBasisWidth, GridUnitType.Star), PlaybackBasisWidth);
-                SetColumn(TrailingGapColumn, new GridLength(1, GridUnitType.Star), maximumWidth: double.PositiveInfinity);
-                SetColumn(DeviceColumn, new GridLength(deviceWidth, GridUnitType.Star), deviceWidth);
-                RootGrid.ColumnDefinitions[LeadingGapColumn].MinWidth = GroupGapWidth;
-                RootGrid.ColumnDefinitions[TrailingGapColumn].MinWidth = GroupGapWidth;
-            }
-        }
-
-        void SetColumn(int column, GridLength width, double maximumWidth)
-        {
-            var definition = RootGrid.ColumnDefinitions[column];
-            definition.Width = width;
-            definition.MaxWidth = maximumWidth;
         }
 
         // Set by the shell while the queue is docked beside the page.
@@ -181,7 +120,6 @@ namespace Musify.Native.Shared.Components
 
             _observedViewModel.Player.PropertyChanged += OnPlayerPropertyChanged;
             UpdateIconStates();
-            ApplyGridDefinitions();
         }
 
         void StopObserving()
@@ -194,9 +132,6 @@ namespace Musify.Native.Shared.Components
         void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             var propertyName = eventArgs.PropertyName;
-            if (propertyName == nameof(PlayerViewModel.IsSignedIn))
-                ApplyGridDefinitions();
-
             if (propertyName == nameof(PlayerViewModel.CurrentTrack)
                 || propertyName == nameof(PlayerViewModel.IsPlaying)
                 || propertyName == nameof(PlayerViewModel.Volume)

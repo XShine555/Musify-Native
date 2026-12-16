@@ -40,8 +40,23 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Border.player-surface"><Setter Property="Padding" Value="24" /></Style>
-                <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
-        <Style Selector="Grid.player-root"><Setter Property="ColumnSpacing" Value="0" /></Style>
+        <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
+        <!-- WebApp footer: space-between flex row with a 24 px gap; each group is flex: 0 1 <basis>. On phones the track
+             takes the space the playback buttons leave. -->
+        <Style Selector="components|FlexRowPanel.player-root"><Setter Property="Gap" Value="{StaticResource Musify.Spacing.Large}" /></Style>
+        <Style Selector="components|FlexRowPanel.player-root.viewport-narrow"><Setter Property="Gap" Value="0" /></Style>
+        <Style Selector="Grid.player-track"><Setter Property="components:FlexRowPanel.Basis" Value="275" /></Style>
+        <Style Selector="Grid.player-track.viewport-narrow">
+            <Setter Property="components:FlexRowPanel.Basis" Value="0" />
+            <Setter Property="components:FlexRowPanel.Grow" Value="1" />
+        </Style>
+        <Style Selector="Grid.player-playback"><Setter Property="components:FlexRowPanel.Basis" Value="396" /></Style>
+        <Style Selector="Grid.player-playback.viewport-narrow">
+            <Setter Property="components:FlexRowPanel.Basis" Value="NaN" />
+            <Setter Property="components:FlexRowPanel.Shrink" Value="0" />
+        </Style>
+        <Style Selector="StackPanel.player-device"><Setter Property="components:FlexRowPanel.Basis" Value="152" /></Style>
+        <Style Selector="StackPanel.player-device.signed-in"><Setter Property="components:FlexRowPanel.Basis" Value="235" /></Style>
         <Style Selector="Grid.player-track"><Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" /><Setter Property="HorizontalAlignment" Value="Left" /></Style>
         <Style Selector="Grid.player-track.viewport-narrow">
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
@@ -108,7 +123,7 @@
             ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
         <!-- Mirrors the web footer: each group keeps its flex basis as a maximum and shrinks in proportion to it, and the
              spacer columns share what is left, like justify-content: space-between. -->
-        <Grid x:Name="RootGrid" Classes="player-root" ColumnDefinitions="275*,*,396*,*,235*" behaviors:ViewportClasses.IsTracked="True">
+        <components:FlexRowPanel Classes="player-root" behaviors:ViewportClasses.IsTracked="True">
             <Grid x:Name="CurrentTrackPanel" Classes="player-track"
                   VerticalAlignment="Center" MinWidth="0" behaviors:ViewportClasses.IsTracked="True">
                 <Border x:Name="CurrentCover" Classes="player-cover" CornerRadius="{DynamicResource Musify.Radius.PlayerCover}" ClipToBounds="True"
@@ -135,7 +150,7 @@
                     <components:LikeIcon Track="{Binding Player.CurrentTrack}" Size="24" ArtworkScale="1.1,1.1" />
                 </Button>
             </Grid>
-            <Grid x:Name="PlaybackPanel" Classes="player-playback" Grid.Column="2"
+            <Grid x:Name="PlaybackPanel" Classes="player-playback"
                   VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
                 <StackPanel x:Name="PlaybackButtons" Classes="player-buttons" Orientation="Horizontal"
                             HorizontalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
@@ -201,7 +216,7 @@
                                TextAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
             </Grid>
-            <StackPanel x:Name="DevicePanel" Classes="player-device" Grid.Column="4" Spacing="{StaticResource Musify.Spacing.Minimal}"
+            <StackPanel x:Name="DevicePanel" Classes="player-device" Classes.signed-in="{Binding Player.IsSignedIn}" Spacing="{StaticResource Musify.Spacing.Minimal}"
                         VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
             <!-- A dock keeps hidden buttons from leaving gaps, like the web flex gap. -->
             <DockPanel x:Name="DeviceRow" Margin="0,0,4,0">
@@ -285,6 +300,6 @@
                 </TextBlock>
             </Panel>
             </StackPanel>
-        </Grid>
+        </components:FlexRowPanel>
     </Border>
 </UserControl>
