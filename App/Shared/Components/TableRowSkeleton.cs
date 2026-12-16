@@ -1,55 +1,87 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 
 namespace Musify.Native.Shared.Components
 {
     // The skeleton of one desktop table row: the row surface of the loaded table, a tile with its name and a short
-    // bar in every other data column. Built in code because every table has its own columns.
+    // bar in every other data column. The cells are built in code because every table has its own columns; their
+    // sizes come from the table-skeleton styles in SkeletonStyles.axaml.
     public sealed class TableRowSkeleton : Border
     {
-        const double TileSize = 48;
+        public static readonly StyledProperty<string> ColumnsProperty =
+            AvaloniaProperty.Register<TableRowSkeleton, string>(nameof(Columns), "*");
 
-        const double CellInset = 16;
+        public static readonly StyledProperty<int> TileColumnProperty =
+            AvaloniaProperty.Register<TableRowSkeleton, int>(nameof(TileColumn));
 
-        const double TextHeight = 18;
+        public static readonly StyledProperty<int> EmptyColumnCountProperty =
+            AvaloniaProperty.Register<TableRowSkeleton, int>(nameof(EmptyColumnCount));
 
-        static readonly double[] _cellWidths = [64, 48, 56, 40];
+        public static readonly StyledProperty<bool> AlignsEndProperty =
+            AvaloniaProperty.Register<TableRowSkeleton, bool>(nameof(AlignsEnd));
 
-        // Column widths as in the loaded table, for example "22*,16*,17*".
-        public string Columns { get; set; } = "*";
-
-        public int TileColumn { get; set; }
-
-        // Trailing columns that hold actions, which the loaded row only shows on hover.
-        public int EmptyColumnCount { get; set; }
-
-        public bool AlignsEnd { get; set; }
-
-        public bool IsRound { get; set; }
-
-        protected override Type StyleKeyOverride => typeof(Border);
+        public static readonly StyledProperty<bool> IsRoundProperty =
+            AvaloniaProperty.Register<TableRowSkeleton, bool>(nameof(IsRound));
 
         public TableRowSkeleton()
         {
             Classes.Add("admin-row");
+            Child = CreateCells();
         }
 
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+        // Column widths as in the loaded table, for example "22*,16*,17*".
+        public string Columns
         {
-            if (Child == null)
-                Child = CreateCells();
+            get => GetValue(ColumnsProperty);
+            set => SetValue(ColumnsProperty, value);
+        }
 
-            base.OnAttachedToVisualTree(eventArgs);
+        public int TileColumn
+        {
+            get => GetValue(TileColumnProperty);
+            set => SetValue(TileColumnProperty, value);
+        }
+
+        // Trailing columns that hold actions, which the loaded row only shows on hover.
+        public int EmptyColumnCount
+        {
+            get => GetValue(EmptyColumnCountProperty);
+            set => SetValue(EmptyColumnCountProperty, value);
+        }
+
+        public bool AlignsEnd
+        {
+            get => GetValue(AlignsEndProperty);
+            set => SetValue(AlignsEndProperty, value);
+        }
+
+        public bool IsRound
+        {
+            get => GetValue(IsRoundProperty);
+            set => SetValue(IsRoundProperty, value);
+        }
+
+        protected override Type StyleKeyOverride => typeof(Border);
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == ColumnsProperty
+                || change.Property == TileColumnProperty
+                || change.Property == EmptyColumnCountProperty
+                || change.Property == AlignsEndProperty
+                || change.Property == IsRoundProperty)
+                Child = CreateCells();
         }
 
         Grid CreateCells()
         {
-            var cells = new Grid { ColumnDefinitions = new ColumnDefinitions(Columns) };
+            var cells = new Grid { ColumnDefinitions = new ColumnDefinitions(Columns), Classes = { "table-skeleton-cells" } };
             var dataColumnCount = cells.ColumnDefinitions.Count - EmptyColumnCount;
             for (var column = 0; column < dataColumnCount; column++)
             {
-                var cell = column == TileColumn ? CreateTileCell() : CreateTextCell(column);
+                var cell = column == TileColumn ? CreateTileCell() : CreateTextCell();
                 Grid.SetColumn(cell, column);
                 cells.Children.Add(cell);
             }
@@ -59,38 +91,26 @@ namespace Musify.Native.Shared.Components
 
         Control CreateTileCell()
         {
-            var tile = new SkeletonBone { Width = TileSize, Height = TileSize };
+            var tile = new SkeletonBone { Classes = { "table-skeleton-tile" } };
             tile.Classes.Set("circle", IsRound);
-            var name = CreateLine();
-            name.Classes.Add("title");
+
+            var name = new SkeletonBone { Classes = { "line", "title", "table-skeleton-text" } };
             Grid.SetColumn(name, 1);
 
             return new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-                ColumnSpacing = 12,
-                Margin = new Thickness(CellInset, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                ClipToBounds = true,
+                Classes = { "table-skeleton-tile-cell" },
                 Children = { tile, name }
             };
         }
 
-        Control CreateTextCell(int column)
+        Control CreateTextCell()
         {
-            var text = CreateLine();
-            text.Width = _cellWidths[column % _cellWidths.Length];
-            text.Margin = new Thickness(CellInset, 0);
+            var text = new SkeletonBone { Classes = { "line", "table-skeleton-text", "table-skeleton-cell" } };
             text.Classes.Set("end", AlignsEnd);
 
             return text;
         }
-
-        static SkeletonBone CreateLine() => new SkeletonBone
-        {
-            Height = TextHeight,
-            VerticalAlignment = VerticalAlignment.Center,
-            Classes = { "line" }
-        };
     }
 }

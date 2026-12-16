@@ -44,6 +44,37 @@
         <Setter Property="Width" Value="36" />
     </Style>
 
+    <!-- TableRowSkeleton: a 48 px tile with its name, and short bars whose lengths repeat every four columns. -->
+    <Style Selector="Grid.table-skeleton-tile-cell">
+        <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
+        <Setter Property="Margin" Value="{StaticResource Musify.Thickness.RowInset}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="components|SkeletonBone.table-skeleton-tile">
+        <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CoverSize}" />
+        <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CoverSize}" />
+    </Style>
+    <Style Selector="components|SkeletonBone.table-skeleton-text">
+        <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="components|SkeletonBone.table-skeleton-cell">
+        <Setter Property="Margin" Value="{StaticResource Musify.Thickness.RowInset}" />
+    </Style>
+    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+1)">
+        <Setter Property="Width" Value="64" />
+    </Style>
+    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+2)">
+        <Setter Property="Width" Value="48" />
+    </Style>
+    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+3)">
+        <Setter Property="Width" Value="56" />
+    </Style>
+    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+4)">
+        <Setter Property="Width" Value="40" />
+    </Style>
+
     <Style Selector="components|SkeletonHost Button">
         <Setter Property="Focusable" Value="False" />
     </Style>
