@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
@@ -8,7 +7,7 @@ using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Shell.Services
 {
-    public sealed class AvaloniaFilePickerService(Func<TopLevel?> getTopLevel) : IFilePickerService
+    public sealed class AvaloniaFilePickerService(ITopLevelProvider topLevelProvider) : IFilePickerService
     {
         const long MaximumImageSizeBytes = 10 * 1024 * 1024;
 
@@ -23,7 +22,7 @@ namespace Musify.Native.Shell.Services
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var storageProvider = getTopLevel()?.StorageProvider;
+            var storageProvider = topLevelProvider.GetTopLevel()?.StorageProvider;
             if (storageProvider == null)
                 yield break;
 
@@ -44,7 +43,7 @@ namespace Musify.Native.Shell.Services
         public async Task<UploadAsset?> PickImageAsync(ImagePickerPurpose purpose, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var storageProvider = getTopLevel()?.StorageProvider;
+            var storageProvider = topLevelProvider.GetTopLevel()?.StorageProvider;
             if (storageProvider == null)
                 return null;
 

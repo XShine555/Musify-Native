@@ -12,17 +12,17 @@ namespace Musify.Native.Shell.Services
 
         readonly IUiDispatcher _dispatcher;
 
-        readonly Action<bool> _setBackgroundState;
+        readonly IDialogBackdrop _backdrop;
 
         ConfirmationRequest? _active;
 
         bool _disposed;
 
-        public AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, Action<bool> setBackgroundState)
+        public AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, IDialogBackdrop backdrop)
         {
             _host = host;
             _dispatcher = dispatcher;
-            _setBackgroundState = setBackgroundState;
+            _backdrop = backdrop;
         }
 
         public async Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
@@ -55,7 +55,7 @@ namespace Musify.Native.Shell.Services
                             _host.IsVisible = false;
                         }
 
-                        _setBackgroundState(false);
+                        _backdrop.SetDialogBackgroundState(false);
                     }
                 };
 
@@ -64,7 +64,7 @@ namespace Musify.Native.Shell.Services
                 panel.Cancelled += request.CancelledHandler;
                 _host.Content = panel;
                 _host.IsVisible = true;
-                _setBackgroundState(true);
+                _backdrop.SetDialogBackgroundState(true);
                 panel.IsOpen = true;
             }
 

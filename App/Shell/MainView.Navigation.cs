@@ -153,7 +153,7 @@ namespace Musify.Native.Shell
             SetDialogBackgroundState(uploadPage.HasDialog);
         }
 
-        internal void SetDialogBackgroundState(bool isOpen)
+        public void SetDialogBackgroundState(bool isOpen)
         {
             foreach (var control in new Control[] { Workspace, DesktopNavigation, NavigationBar, TopBar, PlayerBar })
             {

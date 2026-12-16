@@ -24,7 +24,7 @@ using Musify.Native.Shell.Services;
 
 namespace Musify.Native.Shell
 {
-    public partial class MainView : UserControl, IAsyncDisposable
+    public partial class MainView : UserControl, IAsyncDisposable, IDialogBackdrop, ITopLevelProvider
     {
         // Panel state the shell styles select on, next to the viewport classes of ViewportClasses.
         const string QueueDockedClass = "queue-docked";
@@ -103,6 +103,8 @@ namespace Musify.Native.Shell
         public void SetCaptionInset(double captionInset) => TopBar.SetCaptionInset(captionInset);
 
         public ValueTask DisposeAsync() => new ValueTask(_disposeTask ??= DisposeServicesAsync());
+
+        TopLevel? ITopLevelProvider.GetTopLevel() => TopLevel.GetTopLevel(this);
 
         void OnLoaded(object? sender, RoutedEventArgs eventArgs)
         {
