@@ -245,7 +245,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                         <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                         <Border Classes="edit-genre-surface">
-                            <components:GenrePicker x:Name="EditorGenres" IsEditField="True" IconOnly="True" />
+                            <components:GenrePicker x:Name="EditorGenres" />
                         </Border>
                     </StackPanel>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">

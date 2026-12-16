@@ -32,7 +32,7 @@
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                     <Border Classes="edit-genre-surface">
-                        <components:GenrePicker x:Name="SongGenres" IsEditField="True" IconOnly="True"
+                        <components:GenrePicker x:Name="SongGenres"
                                                 SelectionChanged="OnGenresChanged" />
                     </Border>
                 </StackPanel>

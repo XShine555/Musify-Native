@@ -74,9 +74,6 @@
     <x:Double x:Key="Musify.Spacing.NavigationRowPaddingBlock">6</x:Double>
     <x:Double x:Key="Musify.Size.MenuItemHeight">40</x:Double>
     <x:Double x:Key="Musify.Size.MusicDropdown.MenuMaxHeight">416</x:Double>
-    <x:Double x:Key="Musify.Size.MusicDropdown.GenreMenuWidth">220</x:Double>
-    <x:Double x:Key="Musify.Size.MusicDropdown.GenreTrigger">20</x:Double>
-    <x:Double x:Key="Musify.Size.MusicDropdown.GenreIcon">14</x:Double>
 
     <x:Double x:Key="Musify.Size.IconButton.Inline">24</x:Double>
     <x:Double x:Key="Musify.Size.IconButton.Notification">42</x:Double>
@@ -105,6 +102,12 @@
     <x:Double x:Key="Musify.Size.Icon.PlayerTransport">16</x:Double>
     <x:Double x:Key="Musify.Size.Icon.PlayerPlay">20</x:Double>
     <x:Double x:Key="Musify.Size.Icon.SelectChevron">14</x:Double>
+    <!-- Genre picker of the song editors: 30 px pills with a 22 px remove target. -->
+    <x:Double x:Key="Musify.Size.GenrePill.Height">30</x:Double>
+    <x:Double x:Key="Musify.Size.GenrePill.RemoveTarget">22</x:Double>
+    <x:Double x:Key="Musify.Size.Icon.GenreRemove">14</x:Double>
+    <Thickness x:Key="Musify.Thickness.GenrePill">12,0,4,0</Thickness>
+    <Thickness x:Key="Musify.Thickness.GenreAdd">4,0</Thickness>
     <x:Double x:Key="Musify.Size.Icon.Navigation">24</x:Double>
     <x:Double x:Key="Musify.Size.Icon.ProfileMenu">18</x:Double>
 
