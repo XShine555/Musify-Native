@@ -50,10 +50,16 @@
             <Setter Property="layout:FlexRowPanel.Basis" Value="0" />
             <Setter Property="layout:FlexRowPanel.Grow" Value="1" />
         </Style>
-        <Style Selector="Grid.player-playback"><Setter Property="layout:FlexRowPanel.Basis" Value="396" /></Style>
+        <Style Selector="Grid.player-playback">
+            <Setter Property="layout:FlexRowPanel.Basis" Value="396" />
+            <Setter Property="layout:FlexRowPanel.Grow" Value="1" />
+            <Setter Property="MaxWidth" Value="544" />
+        </Style>
         <Style Selector="Grid.player-playback.viewport-narrow">
             <Setter Property="layout:FlexRowPanel.Basis" Value="NaN" />
+            <Setter Property="layout:FlexRowPanel.Grow" Value="0" />
             <Setter Property="layout:FlexRowPanel.Shrink" Value="0" />
+            <Setter Property="MaxWidth" Value="Infinity" />
         </Style>
         <Style Selector="StackPanel.player-device"><Setter Property="layout:FlexRowPanel.Basis" Value="152" /></Style>
         <Style Selector="StackPanel.player-device.signed-in"><Setter Property="layout:FlexRowPanel.Basis" Value="235" /></Style>
