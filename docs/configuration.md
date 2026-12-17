@@ -36,6 +36,7 @@ Each section binds to an options class (`MusifyApiOptions`, `NativeAuthOptions`)
 
 - Copy `App/Properties/launchSettings.example.json` to the ignored `App/Properties/launchSettings.json` and fill in the public Native client id and the API project id from the local ZITADEL registration. Run `dotnet run -f net10.0 --launch-profile Run`. No client secret is needed. Keep WSL running.
 - `MUSIFY_Auth__AllowInsecureHttp=true` permits the local HTTP issuer. It is off by default, does not bypass certificate validation or callback checks, and must not be used in deployed environments.
+- The Deploy repository starts the backend stack for this: `musify up` (this computer) or `musify up lan` (a phone on the same network, with the API at `http://<LAN address>:5111` and the issuer at `http://<LAN address>:8080`). See its `docs/quick-start.md`.
 - A Windows user environment variable applies only to newly launched processes; the launch profile also works from an existing terminal. Device builds need their own reachable HTTPS configuration.
 
 ## Playback
