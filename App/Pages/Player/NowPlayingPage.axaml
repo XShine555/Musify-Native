@@ -11,7 +11,6 @@
              x:Class="Musify.Native.Pages.Player.NowPlayingPage"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Resources>
-        <!-- Same gap as the WebApp now playing transport: clamp(16px, 7vw, 28px). -->
         <converters:ClampedProportionConverter x:Key="TransportSpacing" Scale="0.07" Minimum="16" Maximum="28" />
     </UserControl.Resources>
     <UserControl.Styles>
@@ -35,8 +34,6 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <!-- Up to 1024 px the page scrolls: a 300 px artwork, the controls and the queue under it. Above, the page is
-             as tall as the window and centers a larger artwork, sized from the free height (ArtworkStagePanel). -->
         <Style Selector="Border.now-playing-screen">
             <Setter Property="Padding" Value="{StaticResource Musify.Thickness.NowPlayingScreen}" />
         </Style>
@@ -71,7 +68,6 @@
         <Style Selector="Border.now-playing-screen.viewport-wide StackPanel.now-playing-compact-only">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <!-- WebApp mobile now playing heading (h1): 26/32 SemiBold, -0.4px; its subtitle is 14/17. -->
         <Style Selector="TextBlock.now-playing-title">
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingLarge}" />
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.PageTitle}" />

@@ -29,7 +29,6 @@ namespace Musify.Native.Core.Pages.Admin.Activity
 
         public string ActorAndDateText => UiTextFormatter.Format(UiText.CommaSeparatedPairFormat, Actor, DateText);
 
-        // The placeholder artwork drawn in the resource tile.
         public string CoverKind => ResourceKind switch
         {
             AdminResourceKind.Playlist => "Playlist",
@@ -37,7 +36,6 @@ namespace Musify.Native.Core.Pages.Admin.Activity
             _ => "Song"
         };
 
-        // Entries about resources this client does not show are dropped.
         public static AdminActivityItem? Create(AdminActivity activity)
         {
             var change = AdminDisplayFormat.Change(activity.ResourceKind, activity.Change);

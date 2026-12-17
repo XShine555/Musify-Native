@@ -14,8 +14,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin.Editing
 {
-    // The songs of one playlist or album in its administration editor. They load only when the editor opens, and the
-    // edits stay local because saving is not available yet, as in the WebApp.
     public sealed partial class AdminCollectionSongsViewModel : ObservableObject
     {
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
@@ -99,7 +97,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         public bool HasSongs => SongsState == AdminLoadState.Ready && Songs.Count > 0;
 
-        // The songs in their order, or null while they load or after they failed, so a change never drops them.
         public IReadOnlyList<Guid>? TrackIds => SongsState == AdminLoadState.Ready
             ? Songs.Select(song => song.Id).ToArray()
             : null;
@@ -136,7 +133,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             }
         }
 
-        // A chosen song is added right away, and the dropdown returns to its prompt.
         public AdminCollectionSongOption? SelectedAddOption
         {
             get => null;
@@ -144,7 +140,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             {
                 if (value?.Song != null && !Songs.Any(song => song.Id == value.Song.Id))
                 {
-                    // The new song goes last, so a filter must not hide it.
                     SongFilter = string.Empty;
                     Songs.Add(value.Song);
                 }
@@ -200,11 +195,9 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // The editor was closed.
             }
             catch (Exception)
             {
-                // The editor reports the failure in place of the list, as in the WebApp.
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                     SongsState = AdminLoadState.Failed;
             }
@@ -215,7 +208,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             }
         }
 
-        // Offers the first page of matching catalog songs; searching narrows it down.
         async Task SearchCandidatesAsync(bool debounce, CancellationToken cancellationToken)
         {
             _candidatesRequest?.Cancel();
@@ -251,11 +243,9 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // A newer search replaced this one.
             }
             catch (Exception)
             {
-                // The dropdown prompt reports the failure, as in the WebApp.
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                     SetCandidatesState(AdminLoadState.Failed);
             }

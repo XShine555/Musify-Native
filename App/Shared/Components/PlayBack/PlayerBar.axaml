@@ -43,8 +43,6 @@
         </Style>
         <Style Selector="Border.player-surface"><Setter Property="Padding" Value="24" /></Style>
         <Style Selector="Border.player-surface.viewport-narrow"><Setter Property="Padding" Value="12" /></Style>
-        <!-- WebApp footer: space-between flex row with a 24 px gap; each group is flex: 0 1 <basis>. On phones the track
-             takes the space the playback buttons leave. -->
         <Style Selector="layout|FlexRowPanel.player-root"><Setter Property="Gap" Value="{StaticResource Musify.Spacing.Large}" /></Style>
         <Style Selector="layout|FlexRowPanel.player-root.viewport-narrow"><Setter Property="Gap" Value="0" /></Style>
         <Style Selector="Grid.player-track"><Setter Property="layout:FlexRowPanel.Basis" Value="275" /></Style>
@@ -72,7 +70,6 @@
         <Style Selector="Border.player-cover.viewport-narrow"><Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" /></Style>
         <Style Selector="StackPanel.player-details"><Setter Property="MinWidth" Value="98" /></Style>
         <Style Selector="StackPanel.player-details.viewport-narrow"><Setter Property="MinWidth" Value="0" /></Style>
-        <!-- WebApp player text: 16/14/14 px, and 14/11 px on phones. -->
         <Style Selector="TextBlock.player-title"><Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" /></Style>
         <Style Selector="StackPanel.player-details.viewport-narrow TextBlock.player-title">
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
@@ -123,8 +120,6 @@
     <Border x:Name="PlayerSurface" Classes="player-surface" Background="{DynamicResource Musify.Brush.Background.Surface}"
             CornerRadius="{DynamicResource Musify.Radius.Large}"
             ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
-        <!-- Mirrors the web footer: each group keeps its flex basis as a maximum and shrinks in proportion to it, and the
-             spacer columns share what is left, like justify-content: space-between. -->
         <layout:FlexRowPanel Classes="player-root" behaviors:ViewportClasses.IsTracked="True">
             <Grid x:Name="CurrentTrackPanel" Classes="player-track"
                   VerticalAlignment="Center" MinWidth="0" behaviors:ViewportClasses.IsTracked="True">
@@ -220,7 +215,6 @@
             </Grid>
             <StackPanel x:Name="DevicePanel" Classes="player-device" Classes.signed-in="{Binding Player.IsSignedIn}" Spacing="{StaticResource Musify.Spacing.Minimal}"
                         VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
-            <!-- A dock keeps hidden buttons from leaving gaps, like the web flex gap. -->
             <DockPanel x:Name="DeviceRow" Margin="0,0,4,0">
                 <Button x:Name="DeviceButton" DockPanel.Dock="Left" Margin="0,0,16,0" Width="24" Classes="player-icon-button"
                         IsVisible="{Binding Player.CanChoosePlayBackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
@@ -296,7 +290,6 @@
                         ToolTip.Tip="{x:Static uitext:UiText.Volume}" AutomationProperties.Name="{x:Static uitext:UiText.Volume}"
                         VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
             </DockPanel>
-            <!-- Shown only while another known device plays, as on the web player. -->
             <Panel IsVisible="{Binding Player.IsPlayingOnAnotherDevice}">
                 <TextBlock x:Name="RemoteDeviceText" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" LineHeight="{StaticResource Musify.Typography.LineHeight.Medium}" TextAlignment="Right" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource Musify.Brush.Icon.Accent}"

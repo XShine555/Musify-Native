@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.SignalR.Client;
 
 namespace Musify.Native.Core.PlayBack.Hub
 {
-    // Keeps reconnecting for as long as the app runs, so a long outage does not end the presence.
     public sealed class PlayBackHubRetryPolicy : IRetryPolicy
     {
         static readonly TimeSpan[] _delays =

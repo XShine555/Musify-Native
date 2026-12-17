@@ -202,7 +202,6 @@
                 <Setter Property="VerticalAlignment" Value="Top" />
                 <Setter Property="Margin" Value="0,8,0,0" />
             </Style>
-            <!-- As in the web, the note and the actions share the last row of the details card. -->
             <Style Selector="^ layout|ResponsiveGrid.album-metadata > StackPanel.album-title-field">
                 <Setter Property="Margin" Value="0,8,0,0" />
             </Style>

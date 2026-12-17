@@ -11,9 +11,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    // Owns the view models of the pages and, because it knows the page that is open, decides whether the user may
-    // leave it: an upload in progress or a track being saved keeps its page, and the administration area needs an
-    // administrator.
     public sealed class PageViewModelFactory : IPageViewModels, INavigationGuard
     {
         readonly INavigationService _navigation;
@@ -66,7 +63,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         public object Create(NativeRoute route)
         {
-            // Only the upload page that is shown can have an upload in progress.
             _upload = null;
             _layout.ObserveUploadBatch(null);
 
@@ -104,7 +100,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         public bool CanNavigate(NativeRoute route)
         {
-            // The administration area is only shown to administrators; the API authorizes every request on its own.
             if (route.IsAdministration() && !_account.IsAdministrator)
                 return false;
 

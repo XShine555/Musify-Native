@@ -3,9 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Skeletons
 {
-    // The skeleton of one desktop table row: the row surface of the loaded table, a tile with its name and a short
-    // bar in every other data column. The cells are built in code because every table has its own columns; their
-    // sizes come from the table-skeleton styles in SkeletonStyles.axaml.
     public sealed class TableRowSkeleton : Border
     {
         public static readonly StyledProperty<string> ColumnsProperty =
@@ -29,7 +26,6 @@ namespace Musify.Native.Shared.Components.Skeletons
             Child = CreateCells();
         }
 
-        // Column widths as in the loaded table, for example "22*,16*,17*".
         public string Columns
         {
             get => GetValue(ColumnsProperty);
@@ -42,7 +38,6 @@ namespace Musify.Native.Shared.Components.Skeletons
             set => SetValue(TileColumnProperty, value);
         }
 
-        // Trailing columns that hold actions, which the loaded row only shows on hover.
         public int EmptyColumnCount
         {
             get => GetValue(EmptyColumnCountProperty);

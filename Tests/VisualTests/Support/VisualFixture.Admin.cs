@@ -12,7 +12,6 @@ namespace Musify.Native.VisualTests.Support
         {
             static readonly DateTime _adminDate = new DateTime(2026, 10, 21, 14, 32, 0, DateTimeKind.Utc);
 
-            // Declared first: the other fixtures read their owner ids from it.
             static readonly AdminUser[] _adminUsers =
             [
                 new AdminUser("312345678901234567", "ZITADEL Admin", null, null, null, UserRole.Administrator, _adminDate, _adminDate),
@@ -90,7 +89,6 @@ namespace Musify.Native.VisualTests.Support
             static bool MatchesOwners(IReadOnlyList<string> ownerUserIds, AdminTrack track) =>
                 ownerUserIds.Count == 0 || ownerUserIds.Contains(track.OwnerUserId);
 
-            // The API publishes a track once its audio is processed and it is not being removed.
             static bool MatchesStatus(string? status, AdminTrack track)
             {
                 if (status == null)

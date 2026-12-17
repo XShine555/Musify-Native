@@ -3,7 +3,6 @@ using Avalonia.Data.Converters;
 
 namespace Musify.Native.Pages.Admin.Common
 {
-    // WebApp compact administration filters share one row: a third of the bar each, minus the two gaps.
     public sealed class AdminFilterWidthConverter : IValueConverter
     {
         const int Columns = 3;

@@ -6,7 +6,6 @@ using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components.Skeletons
 {
-    // The skeleton of one loading view: shows its shapes while active, animates them and tells screen readers.
     public sealed class SkeletonHost : Decorator
     {
         const string AnimatedClass = "animated";

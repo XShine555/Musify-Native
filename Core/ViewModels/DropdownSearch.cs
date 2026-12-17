@@ -1,6 +1,5 @@
 namespace Musify.Native.Core.ViewModels
 {
-    // Mirrors the WebApp searchOptions helper: options are matched on their visible label.
     public static class DropdownSearch
     {
         public static IReadOnlyList<DropdownOption> Filter(

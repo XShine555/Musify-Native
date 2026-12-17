@@ -43,7 +43,6 @@ namespace Musify.Native.VisualTests.Support
         {
         }
 
-        // An administrator sees the administration area, served by the fixture's administration responses.
         public VisualFixture(VisualState state, bool isAdministrator)
             : this(state, new LocalOnlyQueue(), isAdministrator)
         {
@@ -97,7 +96,6 @@ namespace Musify.Native.VisualTests.Support
             _handler.CatalogGate = null;
         }
 
-        // Requests whose path starts with the prefix wait until ReleaseHeldRequests, so a loading view stays on screen.
         public void HoldRequests(string pathPrefix)
         {
             _handler.HeldPathPrefix = pathPrefix;

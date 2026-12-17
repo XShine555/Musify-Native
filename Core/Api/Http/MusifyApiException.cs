@@ -15,7 +15,6 @@ namespace Musify.Native.Core.Api.Http
             Problem = problem;
         }
 
-        // Present only when the response carried a problem document. For diagnostics, not for display.
         public ProblemDetails? Problem { get; }
     }
 }

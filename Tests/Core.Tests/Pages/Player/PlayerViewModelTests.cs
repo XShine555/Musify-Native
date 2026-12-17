@@ -26,7 +26,6 @@ namespace Musify.Native.Core.Tests.Pages.Player
             await host.ViewModel.Search.Tracks[0].PlayCommand.ExecuteAsync(null);
 
             Assert.True(player.PlayPauseCommand.CanExecute(null));
-            // Previous and Next follow the queue, not the sign-in: the anonymous queue holds the one track.
             Assert.True(player.PreviousCommand.CanExecute(null));
             Assert.True(player.NextCommand.CanExecute(null));
             Assert.False(player.ToggleShuffleCommand.CanExecute(null));

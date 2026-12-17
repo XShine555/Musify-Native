@@ -2,7 +2,6 @@ using Avalonia.Media.Imaging;
 
 namespace Musify.Native.Services.Artwork
 {
-    // Keeps a cached bitmap alive while a control shows it. UI thread only.
     public sealed class ArtworkLease : IDisposable
     {
         Action? _release;

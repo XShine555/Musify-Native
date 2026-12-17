@@ -34,9 +34,6 @@
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size17}" />
         </Style>
 
-        <!-- Up to 1024 px the web lists each song as a 64 px raised item: number, 32 px cover, title and artist, and
-             duration, without the album column. The remove action keeps its zero-width column. The number column is
-             28 px plus the 12 px row padding and the 12 px gap that follows it. -->
         <Style Selector="tracks|SongTableRow.viewport-compact Grid#RowGrid">
             <Setter Property="behaviors:GridDefinitions.Columns" Value="Auto,*,0,Auto,0" />
             <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CompactRowHeight}" />

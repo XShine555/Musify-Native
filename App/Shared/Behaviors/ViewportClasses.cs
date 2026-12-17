@@ -5,11 +5,8 @@ using Avalonia.VisualTree;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    // The one place that knows the width breakpoints. A control that opts in with IsTracked receives these classes
-    // from the width of its IsSource ancestor, and styles select on them; code never compares widths itself.
     public sealed class ViewportClasses
     {
-        // Wider than CompactMaxWidth: the desktop layout.
         public const string WideClass = "viewport-wide";
 
         public const string CompactClass = "viewport-compact";
@@ -18,7 +15,6 @@ namespace Musify.Native.Shared.Behaviors
 
         public const string NarrowClass = "viewport-narrow";
 
-        // Up to LaptopMaxWidth, which includes every compact width: the web tightens the desktop spacing there.
         public const string LaptopClass = "viewport-laptop";
 
         public const string ShortClass = "viewport-short";

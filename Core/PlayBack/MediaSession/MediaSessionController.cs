@@ -4,9 +4,6 @@ using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Core.PlayBack.MediaSession
 {
-    // Publishes this device's playback to the system media controls and routes their commands to the coordinator,
-    // which applies the same rules as the player buttons (remote ownership, queue and seek limits).
-    // Nothing is shown while another device owns playback or when nothing is loaded.
     public sealed class MediaSessionController : IDisposable
     {
         const double PositionDriftToleranceSeconds = 2;
@@ -107,7 +104,6 @@ namespace Musify.Native.Core.PlayBack.MediaSession
             _presenter.Hide();
         }
 
-        // The system extrapolates the position while playing, so only a jump or another change needs a new state.
         bool NeedsUpdate(MediaSessionState published, MediaSessionState current)
         {
             if (published with { PositionSeconds = 0 } != current with { PositionSeconds = 0 })
@@ -136,8 +132,6 @@ namespace Musify.Native.Core.PlayBack.MediaSession
 
         bool CanSkip => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0;
 
-        // Commands arrive on a system thread. The state is checked on the UI thread, where the player runs, and the
-        // command then runs as observed background work.
         void Route(Func<bool> isAllowed, Func<CancellationToken, Task> command, string description)
         {
             _uiDispatcher.Post(() =>

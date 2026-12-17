@@ -15,8 +15,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin.Editing
 {
-    // The co-authors of the administration song editor, as in the WebApp: any administrator can take one off, and only
-    // the song owner can invite new ones. Choices stay local until the song is saved.
     public sealed partial class AdminContributorPickerViewModel : ObservableObject
     {
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(250);
@@ -94,7 +92,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         public void Open()
         {
-            // The lease only reads the current account to pick the search scope; nothing runs under it.
             using var lease = _session.Capture(AuthRequirement.Optional, CancellationToken.None);
             _viewerId = lease.User?.Id;
             _isActive = true;
@@ -109,7 +106,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             _request = null;
         }
 
-        // Taking off an invitation that was not saved yet just drops it.
         [RelayCommand]
         void Remove(string? userId)
         {
@@ -178,7 +174,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
                     await Task.Delay(_searchDelay, _time, request.Token);
 
                 SetLoadState(AdminLoadState.Loading);
-                // Accounts already invited to the song, pending or not, cannot be invited again.
                 if (_memberIds == null)
                 {
                     var members = await _api.CoAuthors.GetMembersAsync(CoAuthorResource.Track, _track.Id, request.Token);
@@ -199,11 +194,9 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // A newer search replaced this one.
             }
             catch (Exception)
             {
-                // The dropdown reports the failure in its status entry, as in the WebApp.
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                     SetLoadState(AdminLoadState.Failed);
             }

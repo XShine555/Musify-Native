@@ -14,8 +14,6 @@ using SkiaSharp;
 
 namespace Musify.Native.VisualTests.Shell
 {
-    // Measures the WebApp layout port: page header cap spacing, home grids, Search filters and the top
-    // bar insets. Every number is printed so it can be compared with the WebApp values.
     static class LayoutPortChecks
     {
         const double Tolerance = 1.01;
@@ -59,7 +57,6 @@ namespace Musify.Native.VisualTests.Shell
             Console.WriteLine("Layout port checks passed.");
         }
 
-        // The collapsed sidebar is stored on disk and applied again by the next start.
         static void CheckSidebarPreference(string outputDirectory)
         {
             var path = Path.Combine(outputDirectory, "preferences", "sidebar-collapsed");
@@ -136,7 +133,6 @@ namespace Musify.Native.VisualTests.Shell
             var expectedColumns = width switch
             {
                 1600 => 3,
-                // 868 px of content: three 280 px columns and two 16 px gaps need 872 px.
                 900 => 2,
                 390 => 1,
                 _ => recentColumns
@@ -176,8 +172,6 @@ namespace Musify.Native.VisualTests.Shell
             Report(width, page + " title ink left from content panel left", ink.Left - workspaceLeft);
             Check(Near(capFromHeader, width > 1024 ? 12 : 0, 1.5), $"{width}px {page} title cap top sits at the header padding");
 
-            // WebApp desktop: 10 px panel padding plus the 12 px header inset puts the cap top 22 px down, twice the
-            // 10 px side padding before each glyph's own side bearing.
             if (width > 1024)
             {
                 Check(Near(ink.Top - workspaceTop, 22, 1.5), $"{width}px {page} title cap top sits 22 px below the panel");
@@ -263,7 +257,6 @@ namespace Musify.Native.VisualTests.Shell
             return (inkTop, inkLeft);
         }
 
-        // The cap top is the first row whose glyph coverage is clearly visible, as a browser ruler would read it.
         static bool IsInk(SKColor pixel, SKColor background) =>
             Math.Abs(pixel.Red - background.Red) + Math.Abs(pixel.Green - background.Green)
                 + Math.Abs(pixel.Blue - background.Blue) > 180;

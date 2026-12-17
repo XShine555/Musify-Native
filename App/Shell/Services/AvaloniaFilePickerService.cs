@@ -89,8 +89,6 @@ namespace Musify.Native.Shell.Services
 
         static void ObserveAbandonedOperation(Task operation)
         {
-            // The caller has stopped waiting, but the abandoned result must still be observed so its exception is not left unobserved.
-            // The observer takes no token: a cancelled observer would leave the exception unobserved, and it does no I/O.
             _ = operation.ContinueWith(
                 static abandoned => _ = abandoned.Exception,
                 CancellationToken.None,

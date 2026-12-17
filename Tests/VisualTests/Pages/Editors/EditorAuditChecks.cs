@@ -223,7 +223,6 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.KeyTextInput("Long revised song title");
             VisualHarness.Pump(window);
             Check(title.Text == "Long revised song title", "The upload editor accepts typed title changes");
-            // As in the WebApp, the dialog buttons scroll with the fields on a short screen.
             var save = view.GetVisualDescendants().OfType<Button>()
                 .First(button => button.Content as string == UiText.SaveChanges);
             save.BringIntoView();

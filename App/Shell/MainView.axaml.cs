@@ -29,7 +29,6 @@ namespace Musify.Native.Shell
 {
     public partial class MainView : UserControl, IAsyncDisposable, IDialogBackdrop, ITopLevelProvider
     {
-        // Panel state the shell styles select on, next to the viewport classes of ViewportClasses.
         const string QueueDockedClass = "queue-docked";
 
         const string QueuePageClass = "queue-page";
@@ -189,7 +188,6 @@ namespace Musify.Native.Shell
             _viewModel.Search.SearchCommand.Execute(null);
         }
 
-        // Wide windows dock the queue beside the page; otherwise the queue is a page of its own.
         void ToggleQueue()
         {
             if (ViewportClasses.IsWide(RootGrid) && _viewModel.Player.HasCurrentTrack && _viewModel.Account.IsSignedIn)

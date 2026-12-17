@@ -11,7 +11,6 @@
         <dialogs:EditDialog.Fields>
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                 <fields:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Playlist.Cover}" CoverKind="Playlist" />
-                <!-- The owner picker searches accounts on the server, as in the WebApp. -->
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Owner}" Classes="edit-field-label" />
                     <inputs:SearchableDropdown x:Name="OwnerPicker" Classes="edit-owner"
@@ -23,7 +22,6 @@
                                                    SearchLabel="{x:Static uitext:UiText.SearchUsers}"
                                                    ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
                 </StackPanel>
-                <!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
                 <fields:AdminTagField Label="{x:Static uitext:UiText.CoAuthors}" Tags="{Binding Editor.CoAuthorTags}"
                                      IsVisible="{Binding Editor.HasCoAuthors, FallbackValue=False}"
                                      RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"

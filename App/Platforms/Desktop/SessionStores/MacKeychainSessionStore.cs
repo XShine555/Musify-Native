@@ -31,7 +31,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(Read, cancellationToken);
             }
             finally
@@ -45,7 +44,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(() => Write(value), cancellationToken);
             }
             finally
@@ -59,7 +57,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 await Task.Run(Delete, cancellationToken);
             }
             finally

@@ -7,7 +7,6 @@ using Musify.Native.Core.Services.Background;
 
 namespace Musify.Native.Services.Artwork
 {
-    // Load and the cache run on the UI thread. Downloads and decoding run in the background, bounded by load slots.
     public sealed class ArtworkLoader(
         ArtworkDownloader downloader,
         BackgroundWork background,
@@ -23,8 +22,6 @@ namespace Musify.Native.Services.Artwork
 
         readonly Dictionary<ArtworkKey, PendingArtworkLoad> _pending = [];
 
-        // The receiver owns the lease and disposes it. The callback may run before Load returns when the image is
-        // cached. Unexpected failures are reported through BackgroundWork.
         public void Load(ArtworkKey key, Action<ArtworkLease> onLoaded, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -59,7 +56,6 @@ namespace Musify.Native.Services.Artwork
                 Dispatcher.UIThread.Post(() => Unsubscribe(pending, subscriber));
         }
 
-        // The shared load is cancelled only when no control waits for it any more.
         void Unsubscribe(PendingArtworkLoad pending, ArtworkSubscriber subscriber)
         {
             if (!pending.Subscribers.Remove(subscriber))
@@ -88,7 +84,6 @@ namespace Musify.Native.Services.Artwork
                 await _loadSlots.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
-                    // Downloads can complete synchronously, and bitmap decoding always does.
                     await Task.Run(() => DownloadAndShowAsync(pending, cancellationToken), cancellationToken)
                         .ConfigureAwait(false);
                 }

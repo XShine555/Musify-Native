@@ -22,7 +22,6 @@
     <CornerRadius x:Key="Musify.Radius.Large">16</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.ExtraLarge">22</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.FullyRounded">1000</CornerRadius>
-    <!-- The same radii as numbers, for controls that draw their own corners (SkeletonBone). -->
     <x:Double x:Key="Musify.RadiusValue.Small">8</x:Double>
     <x:Double x:Key="Musify.RadiusValue.Medium">12</x:Double>
     <x:Double x:Key="Musify.RadiusValue.CollectionShelfCover">13</x:Double>
@@ -34,10 +33,8 @@
     <x:Double x:Key="Musify.Size.Table.ComfortableRowHeight">80</x:Double>
     <x:Double x:Key="Musify.Size.Table.CompactRowHeight">64</x:Double>
     <x:Double x:Key="Musify.Size.Table.CoverSize">48</x:Double>
-    <!-- The 16 px side inset of a table row cell and of the identity grid inside it. -->
     <Thickness x:Key="Musify.Thickness.RowInset">16,0</Thickness>
     <x:Double x:Key="Musify.Size.Table.CoverSizeCompact">32</x:Double>
-    <!-- The web compact number column is 28 px plus the 12 px row padding and the 12 px gap that follows it. -->
     <x:Double x:Key="Musify.Size.Table.CompactNumberColumn">52</x:Double>
 
     <x:Double x:Key="Musify.Size.Button.HeightDefault">40</x:Double>
@@ -102,7 +99,6 @@
     <x:Double x:Key="Musify.Size.Icon.PlayerTransport">16</x:Double>
     <x:Double x:Key="Musify.Size.Icon.PlayerPlay">20</x:Double>
     <x:Double x:Key="Musify.Size.Icon.SelectChevron">14</x:Double>
-    <!-- Genre picker of the song editors: 30 px pills with a 22 px remove target. -->
     <x:Double x:Key="Musify.Size.GenrePill.Height">30</x:Double>
     <x:Double x:Key="Musify.Size.GenrePill.RemoveTarget">22</x:Double>
     <x:Double x:Key="Musify.Size.Icon.GenreRemove">14</x:Double>
@@ -123,16 +119,12 @@
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightTablet">80</x:Double>
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightCompact">72</x:Double>
     <x:Double x:Key="Musify.Size.Shell.QueueWidth">285</x:Double>
-    <!-- The docked queue slides by its width plus its 8 px gap to the window edge, 293 px, to leave the window. -->
     <TransformOperations x:Key="Musify.Transform.ShellQueueClosed">translateX(293px)</TransformOperations>
     <TransformOperations x:Key="Musify.Transform.ShellQueueOpen">translateX(0px)</TransformOperations>
-    <!-- Desktop shell panels keep an 8 px gap to the window edge and to the panel below. -->
     <Thickness x:Key="Musify.Thickness.ShellPanel">0,0,8,8</Thickness>
-    <!-- With the queue docked the workspace leaves the queue width, 285 px, and its 8 px gap free on the right. -->
     <Thickness x:Key="Musify.Thickness.ShellQueueInset">0,0,293,0</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellPlayerCompact">8,0,8,0</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellBottomNavigation">0,8,0,0</Thickness>
-    <!-- WebApp top bar: 24 px inline padding on desktop, 16 px up to 1024 px. -->
     <Thickness x:Key="Musify.Thickness.TopBar">24,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarCompact">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarIntegrated">24,0,0,0</Thickness>
@@ -143,7 +135,6 @@
     <Thickness x:Key="Musify.Thickness.BottomNavigation">0,12,0,16</Thickness>
     <Thickness x:Key="Musify.Thickness.BottomNavigationCompact">0,12,0,12</Thickness>
     <CornerRadius x:Key="Musify.Radius.ShellQueue">19</CornerRadius>
-    <!-- WebApp player cover radius: spacing-compact. -->
     <CornerRadius x:Key="Musify.Radius.PlayerCover">10</CornerRadius>
 
     <x:Double x:Key="Musify.Size.FocusRing.Width">2</x:Double>
@@ -151,11 +142,8 @@
     <x:Double x:Key="Musify.Size.FocusRing.ArtworkOffset">3</x:Double>
 
     <Thickness x:Key="Musify.Thickness.Footer">16,20,16,28</Thickness>
-    <!-- WebApp desktop pages: 10 px padding inside the content panel. -->
     <Thickness x:Key="Musify.Thickness.PageContent">10</Thickness>
-    <!-- Collection pages (favorites, playlists, mixes) end flush with the panel, as in the WebApp. -->
     <Thickness x:Key="Musify.Thickness.PageContentCollection">10,10,10,0</Thickness>
-    <!-- WebApp compact page padding: spacing-medium, then the 16 px page gutter, then spacing-large. -->
     <Thickness x:Key="Musify.Thickness.PageContentCompact">16,16,16,24</Thickness>
     <Thickness x:Key="Musify.Thickness.EmptyStateCompact">10</Thickness>
     <Thickness x:Key="Musify.Thickness.PageHeader">0,12,0,8</Thickness>
@@ -175,7 +163,6 @@
     <Thickness x:Key="Musify.Thickness.TextActionPadding">8,4</Thickness>
     <Thickness x:Key="Musify.Thickness.IconButtonPadding">0</Thickness>
     <Thickness x:Key="Musify.Thickness.InlineHorizontal">8,0</Thickness>
-    <!-- WebApp TextField: 16 px at the sides, 12 px above and below a text area. -->
     <Thickness x:Key="Musify.Thickness.TextFieldPadding">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TextAreaPadding">16,12</Thickness>
     <Thickness x:Key="Musify.Thickness.FlyoutPadding">4</Thickness>
@@ -189,8 +176,6 @@
     <Thickness x:Key="Musify.Thickness.TableCellInset">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TableCellInsetCompact">12,0</Thickness>
     <x:Double x:Key="Musify.Size.SearchChip">32</x:Double>
-    <!-- Now playing: the page padding, the artwork clamp (compact 180..300 across the width; wide 240..480 from the width
-         less 64 and the height less 360) and the 124 px the wide stage keeps free below the back row when centering. -->
     <Thickness x:Key="Musify.Thickness.NowPlayingScreen">24</Thickness>
     <Thickness x:Key="Musify.Thickness.NowPlayingStageCompact">0,24,0,0</Thickness>
     <x:Double x:Key="Musify.Spacing.NowPlayingStage">20</x:Double>
@@ -219,19 +204,15 @@
     <x:Double x:Key="Musify.Size.SearchTop.TitleBoneCompact">130</x:Double>
     <Thickness x:Key="Musify.Thickness.SearchTop">16,16,32,16</Thickness>
     <x:Double x:Key="Musify.Spacing.SearchTopGapCompact">9</x:Double>
-    <!-- WebApp song cards: 88 px rows with a 64 px cover, 72 px and 48 px in the compact overview. A column is at
-         least 389 px wide, which with the 16 px gap is the 405 px that fits one more column. -->
     <x:Double x:Key="Musify.Size.SearchSong.Height">88</x:Double>
     <x:Double x:Key="Musify.Size.SearchSong.HeightCompact">72</x:Double>
     <x:Double x:Key="Musify.Size.SearchSong.Cover">64</x:Double>
     <x:Double x:Key="Musify.Size.SearchSong.CoverCompact">48</x:Double>
     <x:Double x:Key="Musify.Size.SearchSong.MinWidth">389</x:Double>
     <Thickness x:Key="Musify.Thickness.SearchSongPadding">12</Thickness>
-    <!-- The song card leaves room for the track menu button that overlaps its right edge. -->
     <Thickness x:Key="Musify.Thickness.SearchSongMenuInset">0,0,36,0</Thickness>
     <Thickness x:Key="Musify.Thickness.SearchSongMenuButton">0,0,12,0</Thickness>
     <Thickness x:Key="Musify.Thickness.SearchAlbumPadding">10,10,10,24</Thickness>
-    <!-- Below the cover: 282 px card height minus 10 px and 24 px padding, the 185 px cover and the 8 px gap. -->
     <x:Double x:Key="Musify.Size.SearchAlbum.TextMinHeight">55</x:Double>
     <x:Double x:Key="Musify.Size.SearchChipSongsCompact">38</x:Double>
     <x:Double x:Key="Musify.Size.SearchFiltersSongsCompact">84</x:Double>

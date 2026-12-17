@@ -1,6 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Mirrors WebApp PageHeader: title and description on the left, actions bottom-aligned on the right. -->
     <Style Selector="Grid.page-header">
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageHeader}" />
     </Style>

@@ -41,7 +41,6 @@ namespace Musify.Native.Shared.Components.PlayBack
         public static readonly StyledProperty<double> DisplayValueProperty =
             AvaloniaProperty.Register<PlayBackRange, double>(nameof(DisplayValue));
 
-        // Mirrors the web progress bar: value changes glide over 250ms, while dragging follows the pointer.
         public bool IsValueAnimated
         {
             get => GetValue(IsValueAnimatedProperty);
@@ -87,8 +86,6 @@ namespace Musify.Native.Shared.Components.PlayBack
             }
         }
 
-        // A drag, and the release that ends it, must not glide from the pre-drag value: the thumb would snap back
-        // and then move forward again.
         void SetDisplayValueWithoutTransition(double value)
         {
             if (!IsValueAnimated)

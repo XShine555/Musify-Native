@@ -10,7 +10,6 @@ namespace Musify.Native.Core.Services.Artwork
 
         static readonly TimeSpan _downloadTimeout = TimeSpan.FromSeconds(20);
 
-        // Cancellation by the caller propagates; it is not reported as a missing image.
         public async Task<byte[]?> DownloadAsync(string? address, CancellationToken cancellationToken)
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)

@@ -42,7 +42,6 @@ namespace Musify.Native.Shared.Components.PlayBack
             ProgressSlider.KeyUp += (_, _) => ViewModel?.Player.SeekCommand.Execute(null);
         }
 
-        // Set by the shell while the queue is docked beside the page.
         public bool IsQueueActive
         {
             get => GetValue(IsQueueActiveProperty);

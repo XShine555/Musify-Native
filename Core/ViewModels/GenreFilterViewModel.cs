@@ -4,7 +4,6 @@ using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Core.ViewModels
 {
-    // A single-genre filter whose menu can be searched, as the WebApp genre filters.
     public sealed partial class GenreFilterViewModel : ObservableObject
     {
         IReadOnlyList<string> _genres = [];
@@ -20,7 +19,6 @@ namespace Musify.Native.Core.ViewModels
         [ObservableProperty]
         public partial IReadOnlyList<DropdownOption> Options { get; private set; }
 
-        // The trigger keeps the chosen genre even while the search hides its option.
         public string DisplayText => _selected == null ? UiText.AllGenres : GenreNames.DisplayName(_selected);
 
         public string? Selected

@@ -1,6 +1,5 @@
 namespace Musify.Native.Shared.Components.Skeletons
 {
-    // Item sources that repeat a skeleton row or card as many times as the web does.
     public static class SkeletonRows
     {
         public static IReadOnlyList<int> Two { get; } = [0, 1];

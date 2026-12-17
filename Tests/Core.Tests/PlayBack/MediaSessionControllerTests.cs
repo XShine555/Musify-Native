@@ -198,8 +198,6 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(1, presenter.HideCount);
         }
 
-        // The commands run as background work and finish on their own schedule, so the test polls the outcome with a
-        // bounded wait. A condition that never becomes true checks that nothing happened.
         static async Task SettleAsync(Func<bool> isDone)
         {
             for (var attempt = 0; attempt < 100 && !isDone(); attempt++)

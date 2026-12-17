@@ -1,6 +1,4 @@
-// The harness drives Avalonia from a single UI thread and must block it until a task finishes; the waits below pump the
-// dispatcher so that the task's own continuations can run on that thread.
-#pragma warning disable VSTHRD002 // reason: the visual harness is the one place that blocks the UI thread on purpose
+#pragma warning disable VSTHRD002
 using Avalonia.Threading;
 
 namespace Musify.Native.VisualTests.Support
@@ -26,7 +24,6 @@ namespace Musify.Native.VisualTests.Support
             return task.GetAwaiter().GetResult();
         }
 
-        // Continuations of the waited task may need the UI thread, so the wait runs its queued jobs instead of blocking.
         static void PumpUntilComplete(Task task)
         {
             if (!Dispatcher.UIThread.CheckAccess())

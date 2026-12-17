@@ -75,10 +75,8 @@ namespace Musify.Native.Core.Pages.Home
 
         public PendingLoad ContentLoad { get; } = new PendingLoad();
 
-        // While loading, the hero keeps the layout it has once the content arrives.
         public bool ShowsHeroContent => HasHomeContent || ContentLoad.IsPending;
 
-        // Sections arrive one by one, and they appear together once the whole load ends.
         public bool ShowsRecentTracks => HasRecentTracks && !ContentLoad.IsPending;
 
         public bool ShowsMixes => HasMixes && !ContentLoad.IsPending;

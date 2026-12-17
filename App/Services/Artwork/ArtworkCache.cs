@@ -2,8 +2,6 @@ using Avalonia.Media.Imaging;
 
 namespace Musify.Native.Services.Artwork
 {
-    // Not thread-safe: every member runs on the UI thread. A bitmap is disposed only when it is evicted
-    // with no lease, so a bitmap that is still shown is never disposed.
     public sealed class ArtworkCache(long maximumBytes)
     {
         const int BytesPerPixel = 4;
@@ -30,8 +28,6 @@ namespace Musify.Native.Services.Artwork
             return new ArtworkLease(entry.Bitmap, () => Release(entry));
         }
 
-        // The cache owns the bitmap from here on, and disposes it when the key is already cached.
-        // Call Trim after the callers took their leases.
         public void Add(ArtworkKey key, Bitmap bitmap)
         {
             if (_entries.ContainsKey(key))

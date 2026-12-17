@@ -45,13 +45,10 @@ namespace Musify.Native.Core.Pages.Editors
             RefreshSongLists();
         }
 
-        // Owned songs that are not added and match the search.
         public ObservableCollection<TrackViewModel> AvailableSongs { get; } = [];
 
-        // Owned songs that are added to the album.
         public ObservableCollection<TrackViewModel> AddedSongs { get; } = [];
 
-        // Owned songs that match the search, added or not.
         public ObservableCollection<TrackViewModel> MatchingSongs { get; } = [];
 
         public IAsyncRelayCommand SaveCommand { get; }
@@ -166,7 +163,6 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void ClearSongSelection()
         {
-            // The lists are rebuilt once for the whole clear instead of once per song.
             _isChangingSelection = true;
             try
             {

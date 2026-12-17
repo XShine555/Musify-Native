@@ -12,7 +12,6 @@ namespace Musify.Native.Core.Tests.Shared
             var logger = new RecordingLogger<EventTaskTests>();
             var failure = new InvalidOperationException("cleanup failed");
 
-            // The work is already faulted, so it is observed before Run returns.
             EventTask.Run(() => Task.FromException(failure), logger, "Window cleanup");
 
             var entry = Assert.Single(logger.Entries);

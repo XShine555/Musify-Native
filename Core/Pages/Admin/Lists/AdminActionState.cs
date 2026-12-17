@@ -7,8 +7,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
-    // One administrator action at a time, such as saving a change or deleting an item. A failure shows the
-    // web's error modal, which can run the same action again.
     public sealed partial class AdminActionState(SessionState session, IErrorReporter errors) : ObservableObject
     {
         Func<CancellationToken, Task>? _lastAction;
@@ -24,7 +22,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         [ObservableProperty]
         public partial bool HasFailed { get; private set; }
 
-        // Kept for diagnostics; the modal shows the web's generic message.
         [ObservableProperty]
         public partial string FailureDetail { get; private set; } = string.Empty;
 
@@ -44,7 +41,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // The page closed or another account signed in, so nobody waits for the result.
             }
             catch (Exception exception)
             {

@@ -22,7 +22,6 @@ namespace Musify.Native.Pages.Admin.Songs
             DetachedFromVisualTree += (_, _) => ObserveSongs(null);
         }
 
-        // The genre picker is a control without bindings, so it follows the editor's genres and options by hand.
         void ObserveSongs(AdminSongsViewModel? songs)
         {
             if (_songs != null)

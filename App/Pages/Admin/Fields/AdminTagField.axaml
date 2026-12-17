@@ -27,7 +27,6 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
-        <!-- The add entry reads as plain text inside the field, as in the WebApp. -->
         <Style Selector="Button.admin-tag-add, inputs|SearchableDropdown.inline-add Button.searchable-dropdown-trigger">
             <Setter Property="Height" Value="30" />
             <Setter Property="MinHeight" Value="0" />
@@ -55,7 +54,6 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
     </UserControl.Styles>
-    <!-- The WebApp AdminTagField: pills, removable co-authors and an unavailable add button inside a 44 px field. -->
     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <TextBlock x:Name="LabelText" Classes="edit-field-label" />
         <Border MinHeight="44" Padding="16,7" CornerRadius="{StaticResource Musify.Radius.Small}"

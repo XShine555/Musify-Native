@@ -2,7 +2,6 @@ using Musify.Native.Core.Models.Shared;
 
 namespace Musify.Native.Core.Api.Http
 {
-    // Reads every page of a paged resource. The checks stop a misbehaving API from looping the client forever.
     public static class PageCollector
     {
         public const int MaximumPageCount = 1000;

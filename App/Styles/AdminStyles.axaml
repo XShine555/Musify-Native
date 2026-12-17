@@ -3,7 +3,6 @@
         xmlns:icons="using:Musify.Native.Shared.Components.Icons"
         xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
         xmlns:common="using:Musify.Native.Pages.Admin.Common">
-    <!-- Administration pages mirror the WebApp admin components and its shared data-table tokens. -->
     <Style Selector="StackPanel.admin-page">
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
         <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
@@ -12,7 +11,6 @@
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
     </Style>
 
-    <!-- Content that only one layout shows, such as the web's full and compact descriptions. -->
     <Style Selector=":is(Control).compact-only">
         <Setter Property="IsVisible" Value="False" />
     </Style>
@@ -36,7 +34,6 @@
         <Setter Property="LetterSpacing" Value="0" />
     </Style>
 
-    <!-- Desktop tables: a 40 px header row, then 72 px raised rows 12 px apart. -->
     <Style Selector="TextBlock.admin-heading">
         <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
         <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
@@ -101,7 +98,6 @@
         <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
     </Style>
 
-    <!-- Compact lists: raised rows of at least 64 px with a 32 px tile. -->
     <Style Selector="Border.admin-compact-row">
         <Setter Property="MinHeight" Value="64" />
         <Setter Property="Padding" Value="12" />
@@ -225,18 +221,15 @@
     <Style Selector="inputs|SearchableDropdown.admin-filter">
         <Setter Property="Width" Value="200" />
     </Style>
-    <!-- In edit dialogs the chosen owner reads as a value, in primary text. -->
     <Style Selector="inputs|SearchableDropdown.edit-owner TextBlock.searchable-dropdown-value">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
-    <!-- On compact screens the search takes a full row and the filters share the next one. -->
     <Style Selector="WrapPanel.admin-filters.viewport-compact > :is(Control)">
         <Setter Property="Width" Value="{Binding $parent[WrapPanel].Bounds.Width}" />
     </Style>
     <Style Selector="WrapPanel.admin-filters.viewport-compact > inputs|SearchableDropdown.admin-filter">
         <Setter Property="Width" Value="{Binding $parent[WrapPanel].Bounds.Width, Converter={x:Static common:AdminFilterWidthConverter.Instance}}" />
     </Style>
-    <!-- The design system's Modal/Error: a centered card with an error mark, used for deletion and failures. -->
     <Style Selector="Grid.admin-alert-scrim">
         <Setter Property="Background" Value="{StaticResource Musify.Brush.Modal.Scrim}" />
     </Style>

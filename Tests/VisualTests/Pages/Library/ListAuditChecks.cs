@@ -104,7 +104,6 @@ namespace Musify.Native.VisualTests.Pages.Library
                     $"Music did not materialize the long row at offset {scroll.Offset.Y}. Visible rows: "
                     + string.Join(", ", rows.Select(row => ((TrackViewModel)row.DataContext!).Title)));
             Require(expandedRow.Bounds.Height == 72, "Long genre lists keep the desktop music row at 72 pixels");
-            // The page scrolls as a whole, so the row starts below the page header and the filters.
             var expandedTop = expandedRow.TranslatePoint(default, scroll)!.Value.Y + scroll.Offset.Y;
             scroll.Offset = new Vector(
                 0,
@@ -112,7 +111,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             Pump(window);
             rows = RealizedRows();
 
-            // Scrolling can recycle the row's container, so the expanded row is found again by its track.
             expandedRow = rows.Single(row => ((TrackViewModel)row.DataContext!).Title == longTrack.Title);
             var nextRow = rows.First(row =>
                 row.TranslatePoint(default, window)!.Value.Y > expandedRow.TranslatePoint(default, window)!.Value.Y);
@@ -172,7 +170,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Navigate(view, 390, "Favorites");
             Pump(window);
 
-            // The favorites view refreshes once per library snapshot, so the stress rows go straight to the view.
             AddTracks(fixture.ViewModel.Favorites.DisplayedTracks, 80, "Compact favorite stress");
             Pump(window);
 
@@ -180,7 +177,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
             var tracks = page.FindControl<ItemsControl>("MobileTracks")!;
             var lastTrack = fixture.ViewModel.Favorites.DisplayedTracks[^1];
-            // The row and its inner layout share the track as data context; the first match is the outer row.
             VerifyLastRowReachable(window, scroll, () => tracks.GetVisualDescendants().OfType<Grid>()
                 .First(grid => grid.IsEffectivelyVisible && ReferenceEquals(grid.DataContext, lastTrack)));
             Close(window, view);
@@ -203,7 +199,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             var trackList = page.FindControl<ItemsControl>("TrackList")!;
             var detail = (CollectionDetailViewModel)page.DataContext!;
 
-            // The detail view refreshes once per collection load, so the stress rows go straight to the view.
             AddTracks(detail.DisplayedTracks, 100, "Collection stress");
             Pump(window);
             Require(scroll.Viewport.Height > 0,
@@ -234,8 +229,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             Pump(window);
             var library = Page<LibraryPage>(view);
             var libraryScroll = library.FindControl<ScrollViewer>("LibraryScroll")!;
-            // The desktop gallery virtualizes its cards, so the item count proves the fixture and the last card is
-            // looked up once it has been scrolled into view.
             Require(library.FindControl<ItemsControl>("PlaylistGallery")!.ItemCount >= 20,
                 $"Library displays the full 20-card fixture at {width}px");
             if (width > 1024)
@@ -426,7 +419,6 @@ namespace Musify.Native.VisualTests.Pages.Library
         static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Control lastRow) =>
             VerifyLastRowReachable(window, scroll, () => lastRow);
 
-        // A virtualized list only realizes its last row after scrolling, so the row is looked up afterwards.
         static void VerifyLastRowReachable(Window window, ScrollViewer scroll, Func<Control> findLastRow)
         {
             ScrollToEnd(window, scroll);
@@ -456,7 +448,6 @@ namespace Musify.Native.VisualTests.Pages.Library
 
             Require(scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 1,
                 $"Pointer wheel reaches the end of {scroll.Name}");
-
         }
 
         static void VerifyControlInsideViewport(ScrollViewer scroll, Control control)

@@ -89,10 +89,7 @@ namespace Musify.Native.Shell.Services
                 request.SetRegistration(registration);
             }
 
-            // Cancellation and disposal resolve the request to false through the same Result task, so no exception escapes.
-            // The analyzer cannot see that Result is completed by the dialog's own UI handlers; RunContinuationsAsynchronously
-            // keeps the awaiting continuation from running inline on the thread that resolves the dialog.
-#pragma warning disable VSTHRD003 // reason: awaits a TaskCompletionSource resolved by this dialog's UI handlers, not by foreign work
+#pragma warning disable VSTHRD003
             return await request.Result.Task;
 #pragma warning restore VSTHRD003
         }

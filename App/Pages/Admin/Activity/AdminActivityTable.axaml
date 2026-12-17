@@ -5,7 +5,6 @@
              xmlns:activity="using:Musify.Native.Core.Pages.Admin.Activity"
              x:Class="Musify.Native.Pages.Admin.Activity.AdminActivityTable">
     <UserControl.Resources>
-        <!-- The overview leaves the reason out: change 28%, resource 25%, actor 22%, date 25%. -->
         <DataTemplate x:Key="OverviewRow" x:DataType="activity:AdminActivityItem">
             <Border Classes="admin-row">
                 <Grid ColumnDefinitions="28*,25*,22*,25*">
@@ -22,7 +21,6 @@
                 </Grid>
             </Border>
         </DataTemplate>
-        <!-- The log adds the reason: change 17.5%, resource 17.5%, actor 15%, reason 25%, date 25%. -->
         <DataTemplate x:Key="LogRow" x:DataType="activity:AdminActivityItem">
             <Border Classes="admin-row">
                 <Grid ColumnDefinitions="17.5*,17.5*,15*,25*,25*">

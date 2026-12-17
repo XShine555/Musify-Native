@@ -18,7 +18,6 @@ namespace Musify.Native.Core.Api.Endpoints
 
         public Task<Page<AdminTrack>> GetTracksAsync(AdminTrackQuery query, CancellationToken cancellationToken)
         {
-            // ownerUserId repeats once per owner, as the API binds it to a list.
             QueryParameter[] parameters =
             [
                 new QueryParameter("search", query.Search),
@@ -139,7 +138,6 @@ namespace Musify.Native.Core.Api.Endpoints
         public Task DeleteAlbumAsync(Guid albumId, AdminDeletionRequest request, CancellationToken cancellationToken) =>
             DeleteAsync($"admin/albums/{albumId}/deletion", request, cancellationToken);
 
-        // Administration deletions are POSTs because they carry the reason recorded in the activity log.
         Task DeleteAsync(string path, AdminDeletionRequest request, CancellationToken cancellationToken) =>
             _http.SendJsonNoContentAsync(HttpMethod.Post, path, request, AuthRequirement.Required, cancellationToken);
 

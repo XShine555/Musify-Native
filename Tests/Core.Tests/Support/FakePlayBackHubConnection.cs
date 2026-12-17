@@ -4,7 +4,6 @@ using Musify.Native.Core.PlayBack.Hub;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    // Stands in for the SignalR connection: records calls in order and lets a test raise hub events.
     public sealed class FakePlayBackHubConnection : IPlayBackHubConnection
     {
         readonly Channel<string> _calls = Channel.CreateUnbounded<string>();

@@ -3,8 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Mirrors a CSS grid of repeat(auto-fill, minmax(MinItemWidth, 1fr)): the largest column count that keeps every
-    // item at least MinItemWidth wide, with the columns sharing the leftover width. No XAML panel can express it.
     public sealed class AdaptiveGridPanel : Panel
     {
         public static readonly StyledProperty<double> MinItemWidthProperty =
@@ -19,8 +17,6 @@ namespace Musify.Native.Shared.Components.Layout
         public static readonly StyledProperty<int> MaxColumnCountProperty =
             AvaloniaProperty.Register<AdaptiveGridPanel, int>(nameof(MaxColumnCount), int.MaxValue);
 
-        // CSS auto-fit instead of auto-fill: columns without an item collapse, so a short list stretches to the full
-        // width instead of leaving the end of the row empty.
         public static readonly StyledProperty<bool> CollapsesEmptyColumnsProperty =
             AvaloniaProperty.Register<AdaptiveGridPanel, bool>(nameof(CollapsesEmptyColumns));
 

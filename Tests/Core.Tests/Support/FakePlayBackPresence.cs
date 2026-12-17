@@ -3,7 +3,6 @@ using Musify.Native.Core.PlayBack.Hub;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    // A presence the test drives by hand; RunAsync only waits for cancellation.
     public sealed class FakePlayBackPresence : IPlayBackPresence
     {
         public bool IsConnected { get; private set; }

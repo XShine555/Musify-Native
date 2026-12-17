@@ -101,7 +101,6 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
-                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
@@ -135,6 +134,5 @@ namespace Musify.Native.Pages.Editors
             if (sender is GenrePicker picker && ViewModel != null)
                 ViewModel.Editor.Track.Tags = picker.SelectedGenres;
         }
-
     }
 }

@@ -3,9 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Lays its children out in rows of equal-width columns that fill the available width. The column count is fixed
-    // with Columns, or derived from MinItemWidth (as many columns as fit, within MinColumns and MaxColumns). Items
-    // never grow wider than MaxItemWidth, so a wide panel leaves the space on the right free instead of stretching.
     public sealed class UniformWrapPanel : Panel
     {
         public static readonly StyledProperty<int> ColumnsProperty =
@@ -41,7 +38,6 @@ namespace Musify.Native.Shared.Components.Layout
                 RowSpacingProperty);
         }
 
-        // Zero: derive the count from MinItemWidth.
         public int Columns
         {
             get => GetValue(ColumnsProperty);
@@ -133,7 +129,6 @@ namespace Musify.Native.Shared.Components.Layout
 
         ColumnLayout ResolveColumns(double availableWidth)
         {
-            // Without a width to share, every item keeps the smallest width it asks for in one column.
             if (double.IsInfinity(availableWidth))
                 return new ColumnLayout(Math.Max(1, Columns), Math.Min(MinItemWidth, MaxItemWidth));
 

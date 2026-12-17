@@ -124,7 +124,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // The editor belongs to another account now.
             }
         }
 
@@ -145,10 +144,8 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             return Action.RunAsync(
                 async token =>
                 {
-                    // A retry after a failed invitation must not save the song twice.
                     if (!isSaved)
                     {
-                        // Co-authors go first, so the saved song comes back without them.
                         foreach (var userId in removedIds)
                         {
                             await _api.Admin.RemoveTrackCoAuthorAsync(
@@ -259,7 +256,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
                 track,
                 AdminCoverSources.Create(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt));
 
-        // The genre menu lists every genre the API accepts, so it can filter songs of any account.
         async Task LoadGenresAsync(CancellationToken cancellationToken)
         {
             using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);

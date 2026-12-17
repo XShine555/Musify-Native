@@ -9,7 +9,6 @@ namespace Musify.Native.Core.Api
     {
         readonly MusifyApiHttp _http;
 
-        // MusifyApiHttp is internal, so its logger cannot appear in this public constructor: it comes from the factory.
         public MusifyApiClient(
             HttpClient httpClient,
             StorageHttpClient storage,

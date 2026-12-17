@@ -3,10 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // A single CSS flex row with justify-content: space-between. Each child starts at its Basis (its desired width when
-    // Basis is NaN), then grows by its Grow share while there is free space, or shrinks in proportion to Shrink times
-    // its basis when the row is too narrow, never below its MinWidth. Space left over after growing goes between the
-    // children, never less than Gap.
     public sealed class FlexRowPanel : Panel
     {
         public static readonly StyledProperty<double> GapProperty =
@@ -110,8 +106,6 @@ namespace Musify.Native.Shared.Components.Layout
             var widths = (double[])bases.Clone();
             var frozen = new bool[items.Count];
 
-            // Resolve flexible lengths the way CSS does: distribute the free space from the bases, freeze the items a
-            // limit stopped, and distribute again among the rest until no limit is hit.
             while (true)
             {
                 var used = 0.0;

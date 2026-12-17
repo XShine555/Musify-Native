@@ -6,7 +6,6 @@
              x:Class="Musify.Native.Shared.Components.Inputs.GenrePicker"
              MinHeight="{StaticResource Musify.Size.GenrePill.Height}">
     <UserControl.Resources>
-        <!-- One selected genre: its name and a remove mark, the whole pill removes it. -->
         <DataTemplate x:Key="PillTemplate" x:DataType="x:String">
             <Button Classes="genre-pill" Click="OnRemoveClicked"
                     Height="{StaticResource Musify.Size.GenrePill.Height}" Padding="{StaticResource Musify.Thickness.GenrePill}"
@@ -34,7 +33,6 @@
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"
                 AutomationProperties.Name="{x:Static uitext:UiText.AddGenre}">
             <Button.Flyout>
-                <!-- The WebApp genre menu starts with a search field the height of an option; the genres follow it. -->
                 <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="{StaticResource Musify.Spacing.ExtraSmall}"
                             FlyoutPresenterClasses="edit-genre-menu"
                             FlyoutPresenterTheme="{StaticResource Musify.GenreMenuPresenterTheme}"

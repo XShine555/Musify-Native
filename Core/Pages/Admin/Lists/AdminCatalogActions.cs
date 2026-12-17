@@ -9,7 +9,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
     {
         public Task PlaySongAsync(AdminTrack track, CancellationToken cancellationToken)
         {
-            // The API has no explicit-content flag on administration songs yet, as in the WebApp.
             var playable = new Track(
                 track.Id,
                 track.Title,

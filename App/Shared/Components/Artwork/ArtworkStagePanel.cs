@@ -3,10 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Artwork
 {
-    // Lays out a square artwork above its metadata, both centered horizontally. The artwork side follows the offered
-    // width (less WidthInset) and, when FitsHeight is set, the offered height (less HeightInset), kept between
-    // MinSide and MaxSide. With CenterChrome set, the stage is also centered vertically: the free height left after
-    // the artwork and CenterChrome moves it down by half.
     public sealed class ArtworkStagePanel : Panel
     {
         public static readonly StyledProperty<double> MinSideProperty =

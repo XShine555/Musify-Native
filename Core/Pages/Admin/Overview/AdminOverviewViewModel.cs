@@ -48,7 +48,6 @@ namespace Musify.Native.Core.Pages.Admin.Overview
         [NotifyPropertyChangedFor(nameof(HasNoActivity), nameof(IsReady))]
         public partial bool HasLoadError { get; private set; }
 
-        // Kept for diagnostics; the page shows the generic retry message.
         [ObservableProperty]
         public partial string LoadError { get; private set; } = string.Empty;
 
@@ -100,7 +99,6 @@ namespace Musify.Native.Core.Pages.Admin.Overview
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // The overview was left or belongs to another account.
             }
             catch (Exception exception)
             {

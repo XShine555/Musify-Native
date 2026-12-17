@@ -59,7 +59,6 @@ namespace Musify.Native.Shared.Components.Icons
             set => SetValue(ArtworkScaleProperty, value);
         }
 
-        // Colors come from theme resources; the tone is typed so no resource key is stored in Tag.
         public void SetTone(IconTone tone)
         {
             if (tone == IconTone.Unknown)
@@ -73,7 +72,6 @@ namespace Musify.Native.Shared.Components.Icons
             this.Bind(ForegroundProperty, this.GetResourceObservable(resource));
         }
 
-        // The Size property of this control hides the Avalonia Size type, so the type is used through an alias.
         protected override AvaloniaSize MeasureOverride(AvaloniaSize availableSize) => new AvaloniaSize(Size, Size);
 
         public override void Render(DrawingContext context)

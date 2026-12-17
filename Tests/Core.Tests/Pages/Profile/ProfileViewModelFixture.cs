@@ -93,7 +93,6 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Check(viewModel.Profile.ProfileUser?.Id == "target",
                 "Stale account failure leaves the prior profile state untouched");
             Check(!viewModel.Shell.HasError, "Account change suppresses stale profile errors before UI dispatch");
-
         }
     }
 }

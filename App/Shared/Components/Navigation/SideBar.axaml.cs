@@ -64,7 +64,6 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void SetActiveButton(Button button)
         {
-            // The open playlist is not highlighted, and the way out of administration is never the current page.
             var isActive = button != BackToAppLink
                 && button.Tag is NativeRoute route
                 && route == ActiveLink(_activePage);

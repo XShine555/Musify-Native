@@ -10,7 +10,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    // A library view model with inert collaborators, for tests that need one as a dependency.
     public static class TestLibrary
     {
         public static LibraryViewModel Create(IMusifyApi api, SessionState session, LibraryStore store)

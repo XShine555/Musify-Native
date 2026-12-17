@@ -38,13 +38,11 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style Selector="Grid.music-mobile"><Setter Property="IsVisible" Value="False" /></Style>
-        <!-- WebApp compact Music: 24 px below and between header and library while empty, flush bottom with songs. -->
         <Style Selector="Grid.music-mobile"><Setter Property="Margin" Value="16,16,16,24" /><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Large}" /></Style>
         <Style Selector="Grid.music-mobile.has-tracks"><Setter Property="Margin" Value="16,16,16,0" /><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
         <Style Selector="Grid.music-wide-row:pointerover > Border.row-hover, Grid.music-wide-row:focus-within > Border.row-hover">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         </Style>
-        <!-- As in the web, the row actions appear on hover or keyboard focus. -->
         <Style Selector="Grid.music-wide-row StackPanel.music-wide-actions"><Setter Property="Opacity" Value="0" /></Style>
         <Style Selector="Grid.music-wide-row:pointerover StackPanel.music-wide-actions, Grid.music-wide-row:focus-within StackPanel.music-wide-actions">
             <Setter Property="Opacity" Value="1" />
@@ -53,13 +51,10 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="TextBlock.music-table-heading"><Setter Property="Margin" Value="16,0" /></Style>
         <Style Selector="Grid.music-page.viewport-compact ScrollViewer.music-desktop"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.music-page.viewport-compact Grid.music-mobile"><Setter Property="IsVisible" Value="True" /></Style>
-        <!-- WebApp: the header's 8 px bottom inset plus a 16 px gap (24 px while the library is empty). -->
         <Style Selector="Grid.music-desktop-content"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Large}" /></Style>
         <Style Selector="Grid.music-desktop-content.has-tracks"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
     </UserControl.Styles>
     <Grid Classes="music-page" behaviors:ViewportClasses.IsTracked="True">
-        <!-- The whole page scrolls, as in WebApp, so a short window never squeezes the table into a sliver. The minimum
-             height keeps the library card filling the window while the list is short. -->
         <ScrollViewer x:Name="DesktopMusicScroll" Classes="music-desktop" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Panel MinHeight="{Binding Viewport.Height, ElementName=DesktopMusicScroll}">
         <Grid x:Name="DesktopMusic" Classes="music-desktop-content" Classes.has-tracks="{Binding Music.HasTracks}"
@@ -79,7 +74,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     Background="{DynamicResource Musify.Brush.Background.Surface}" CornerRadius="{StaticResource Musify.Radius.Large}" Padding="0,0,0,12"
                     ClipToBounds="True">
                 <Grid RowDefinitions="Auto,28,Auto,*,Auto">
-                    <!-- The web puts the song search first, then the two filters, and wraps what does not fit. -->
                     <WrapPanel x:Name="MusicFilters" ItemSpacing="{StaticResource Musify.Spacing.Small}" LineSpacing="{StaticResource Musify.Spacing.Small}">
                             <Border x:Name="SongFilterSurface" Width="350" Height="44" CornerRadius="{StaticResource Musify.Radius.Small}"
                                     Background="{DynamicResource Musify.Brush.Background.Raised}" Padding="16,0">
@@ -248,7 +242,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
-                        <!-- Mirrors the web compact data-table row: 32 px cover, title, artist and duration. -->
                         <Border MinHeight="64" Margin="0,0,0,12" CornerRadius="{StaticResource Musify.Radius.Medium}" Background="{DynamicResource Musify.Brush.Background.Raised}">
                             <Grid Classes="track-menu-host">
                             <Button Classes="music-track" Padding="12" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"

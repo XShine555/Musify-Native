@@ -8,7 +8,6 @@ using Avalonia.VisualTree;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    /// <summary>Eases mouse wheel and touchpad scrolling of every vertical ScrollViewer instead of jumping.</summary>
     public static class SmoothWheelScroll
     {
         const double PixelsPerWheelNotch = 100;
@@ -36,7 +35,6 @@ namespace Musify.Native.Shared.Behaviors
                 || viewer.Extent.Height <= viewer.Viewport.Height)
                 return;
 
-            // The tunnel reaches the outer viewer first, so only the viewer closest to the pointer acts.
             if (e.Source is not Visual source || !ReferenceEquals(source.FindAncestorOfType<ScrollViewer>(includeSelf: true), viewer))
                 return;
 

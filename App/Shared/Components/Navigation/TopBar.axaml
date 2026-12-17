@@ -19,8 +19,6 @@
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
-        <!-- WebApp top bar: 24 px inline padding on desktop, 16 px up to 1024 px, and 8 px between its items on wide
-             desktops, 12 px up to 1280 px. An integrated window header leaves the right edge to the caption buttons. -->
         <Style Selector="Grid.topbar-grid">
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
             <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.TopBarHeight}" />
@@ -29,8 +27,6 @@
         <Style Selector="Grid.topbar-grid.viewport-laptop">
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
         </Style>
-        <!-- A window that draws its own caption buttons hands the top bar its title bar role: the bar drags the window and
-             keeps the right edge, which the spacer fills, for the buttons. -->
         <Style Selector="Grid.topbar-grid.caption-host.viewport-wide">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarIntegrated}" />
             <Setter Property="chrome:WindowDecorationProperties.ElementRole" Value="TitleBar" />
@@ -48,8 +44,6 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.TopBarHeightResponsive}" />
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarCompact}" />
         </Style>
-        <!-- WebApp brand column: no leading padding, 10 px trailing padding (2 px here plus the 8 px column spacing,
-             -2 px plus 12 px on laptops), and the brand shifted 4 px left to balance the symbol and the wordmark. -->
         <Style Selector="StackPanel.topbar-brand">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarBrand}" />
             <Setter Property="RenderTransform" Value="translate(-4px,0px)" />
@@ -57,8 +51,6 @@
         <Style Selector="Grid.topbar-grid.viewport-laptop StackPanel.topbar-brand">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarBrandLaptop}" />
         </Style>
-        <!-- The greeting keeps its natural width up to 350 px; the search field takes what is left, between 140 and
-             350 px, and fills the bar up to 1024 px. -->
         <Style Selector="layout|LeadingPriorityPanel.topbar-center">
             <Setter Property="LeadingMaxWidth" Value="{StaticResource Musify.Size.TopBar.SearchMaxWidth}" />
             <Setter Property="TrailingMinWidth" Value="{StaticResource Musify.Size.TopBar.SearchMinWidth}" />
@@ -79,14 +71,12 @@
         <Style Selector="StackPanel.topbar-actions.viewport-laptop">
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Small}" />
         </Style>
-        <!-- Up to 1024 px the web top bar keeps the search field, the notifications and the avatar. -->
         <Style Selector="StackPanel.topbar-actions.viewport-compact">
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
             <Setter Property="Margin" Value="16,0,0,0" />
         </Style>
         <Style Selector="StackPanel.topbar-actions.viewport-compact TextBlock.account-name"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="StackPanel.topbar-actions.viewport-compact.admin"><Setter Property="IsVisible" Value="False" /></Style>
-        <!-- Administration pages show no search or notifications, and replace both with their title when compact. -->
         <Style Selector="Button.notification-button"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Button.notification-button.signed-in:not(.admin)"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Border.search-field.admin"><Setter Property="IsVisible" Value="False" /></Style>
@@ -138,7 +128,6 @@
             </Grid>
         </Border>
         </layout:LeadingPriorityPanel>
-        <!-- Up to 1024 px the administration pages replace the search with their title and the account avatar. -->
         <Grid x:Name="AdminCompactPanel" Classes="topbar-admin" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto"
               behaviors:ViewportClasses.IsTracked="True">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
@@ -293,7 +282,6 @@
                 <TextBlock Text="{x:Static uitext:UiText.SignIn}" Foreground="{Binding $parent[Button].Foreground}" />
             </Button>
         </StackPanel>
-        <!-- An integrated window header leaves this much room on the right for the caption buttons. -->
         <Border x:Name="CaptionInsetSpacer" />
         </StackPanel>
     </Grid>

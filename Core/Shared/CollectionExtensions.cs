@@ -4,8 +4,6 @@ namespace Musify.Native.Core.Shared
 {
     public static class CollectionExtensions
     {
-        // Applies the minimal moves, replaces and adds that turn target into next. The counts of the items still
-        // ahead of the cursor tell whether an item can be moved up, so no index scans for items that are not there.
         public static void Reconcile<T>(this ObservableCollection<T> target, IReadOnlyList<T> next)
             where T : notnull
         {

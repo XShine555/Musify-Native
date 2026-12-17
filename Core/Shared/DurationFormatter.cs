@@ -4,7 +4,6 @@ using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Core.Shared
 {
-    // Every method truncates to whole seconds and shows a negative or non-finite duration as zero.
     public static class DurationFormatter
     {
         const int SecondsPerMinute = 60;
@@ -18,7 +17,6 @@ namespace Musify.Native.Core.Shared
 
         static readonly CompositeFormat _hoursMinutes = CompositeFormat.Parse(UiText.DurationHoursMinutesFormat);
 
-        // Player clock: 3:05, or 1:02:03 from one hour on.
         public static string Clock(double seconds)
         {
             var total = ToWholeSeconds(seconds);
@@ -32,7 +30,6 @@ namespace Musify.Native.Core.Shared
             return FormattableString.Invariant($"{minutes}:{remainder:00}");
         }
 
-        // Counts all minutes, so an hour and two minutes reads 62:03 instead of switching to hours.
         public static string TotalMinutesClock(double seconds)
         {
             var total = ToWholeSeconds(seconds);
@@ -40,7 +37,6 @@ namespace Musify.Native.Core.Shared
             return FormattableString.Invariant($"{total / SecondsPerMinute}:{total % SecondsPerMinute:00}");
         }
 
-        // Collection header: 12 min 05 s.
         public static string MinutesAndSeconds(double seconds)
         {
             var total = ToWholeSeconds(seconds);
@@ -52,7 +48,6 @@ namespace Musify.Native.Core.Shared
                 total % SecondsPerMinute);
         }
 
-        // Compact header of the web favorites page: 12 min 5 s.
         public static string MinutesAndSecondsWithoutPadding(double seconds)
         {
             var total = ToWholeSeconds(seconds);
@@ -64,7 +59,6 @@ namespace Musify.Native.Core.Shared
                 total % SecondsPerMinute);
         }
 
-        // Listening statistics: 5h 20m.
         public static string HoursAndMinutes(double seconds)
         {
             var total = ToWholeSeconds(seconds);

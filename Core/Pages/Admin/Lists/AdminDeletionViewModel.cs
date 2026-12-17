@@ -5,7 +5,6 @@ using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
-    // The confirmation an administrator answers before deleting a song, playlist or album.
     public sealed partial class AdminDeletionViewModel : ObservableObject
     {
         static readonly CompositeFormat _title = CompositeFormat.Parse(UiText.AdminDeletionTitleFormat);

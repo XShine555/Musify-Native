@@ -11,8 +11,6 @@ using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Admin.Fields
 {
-    // The WebApp AdminTagField: pills, a remove button on the ones the administrator can take off, and an add button
-    // that is unavailable because administrators cannot add contributors.
     public partial class AdminTagField : UserControl
     {
         static readonly CompositeFormat _remove = CompositeFormat.Parse(UiText.RemoveTagFormat);
@@ -32,7 +30,6 @@ namespace Musify.Native.Pages.Admin.Fields
         public static readonly StyledProperty<string> AddUnavailableReasonProperty =
             AvaloniaProperty.Register<AdminTagField, string>(nameof(AddUnavailableReason), string.Empty);
 
-        // Replaces the unavailable add button where adding is possible.
         public static readonly StyledProperty<Control?> AddControlProperty =
             AvaloniaProperty.Register<AdminTagField, Control?>(nameof(AddControl));
 
@@ -56,7 +53,6 @@ namespace Musify.Native.Pages.Admin.Fields
             set => SetValue(TagsProperty, value);
         }
 
-        // Receives the key of the removed tag.
         public ICommand? RemoveCommand
         {
             get => GetValue(RemoveCommandProperty);

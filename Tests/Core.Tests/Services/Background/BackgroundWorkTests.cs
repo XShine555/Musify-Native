@@ -40,7 +40,6 @@ namespace Musify.Native.Core.Tests.Services.Background
             Task? disposal = null;
             var stopped = false;
 
-            // The work disposes the service from inside Run, before Run has registered the work's task.
             background.Run(async token =>
             {
                 disposal = background.DisposeAsync().AsTask();

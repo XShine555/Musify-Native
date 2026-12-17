@@ -4,8 +4,6 @@ using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Core.Errors
 {
-    // Turns a failure into text that is safe to show. The message of an arbitrary exception is a diagnostic: it can
-    // name hosts, paths or server internals, so it is logged where the failure is handled and never displayed.
     public static class UserFacingError
     {
         public static string Describe(Exception exception)
@@ -16,7 +14,6 @@ namespace Musify.Native.Core.Errors
             if (exception is MusifyApiException apiException && apiException.StatusCode.HasValue)
                 return DescribeStatus(apiException.StatusCode.Value);
 
-            // A timeout surfaces as a cancelled task. Cancellation requested by the caller is handled before it gets here.
             if (exception is TaskCanceledException || exception is TimeoutException)
                 return UiText.RequestTimedOut;
 

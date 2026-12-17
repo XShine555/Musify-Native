@@ -28,8 +28,6 @@ namespace Musify.Native.Platforms.Android
             RequestNotificationPermission();
         }
 
-        // Android 13+ asks before showing the media controls. A denial only hides the notification: playback, the
-        // lock screen session and the headset buttons keep working.
         void RequestNotificationPermission()
         {
             if (!OperatingSystem.IsAndroidVersionAtLeast(33)

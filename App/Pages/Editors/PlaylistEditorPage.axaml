@@ -70,7 +70,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
                 <Setter Property="Margin" Value="16" />
                 <Setter Property="Padding" Value="24" />
             </Style>
-            <!-- WebApp compact dialog: the visibility note spans the dialog and both footer buttons share its width. -->
             <Style Selector="^ ToggleButton.playlist-public"><Setter Property="Grid.RowSpan" Value="1" /></Style>
             <Style Selector="^ Grid.playlist-visibility"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.ExtraExtraSmall}" /></Style>
             <Style Selector="^ TextBlock.playlist-visibility-note">

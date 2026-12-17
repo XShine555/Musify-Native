@@ -2,7 +2,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Library
 {
-    // What the editors need from the library they edit.
     public interface ILibraryEditorHost
     {
         bool IsLoading { get; }

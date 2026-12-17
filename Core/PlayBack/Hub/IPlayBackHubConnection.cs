@@ -2,8 +2,6 @@ using Musify.Native.Core.Models.PlayBack;
 
 namespace Musify.Native.Core.PlayBack.Hub
 {
-    // The playback hub of the backend as seen by the presence: typed calls and the server events it needs.
-    // Events may be raised on any thread.
     public interface IPlayBackHubConnection : IAsyncDisposable
     {
         event Action<PlayBackSnapshot>? QueueSnapshotReceived;

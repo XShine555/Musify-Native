@@ -2,7 +2,6 @@ using Musify.Native.Core.State.Library;
 
 namespace Musify.Native.Core.ViewModels
 {
-    // Remembers every track row that is on screen, so a like made anywhere reaches all rows of that track.
     public sealed class TrackRowRegistry
     {
         const int PruneThreshold = 600;

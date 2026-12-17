@@ -30,7 +30,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(() => WithSecret(context =>
                 {
                     var password = secret_password_lookupv_sync(
@@ -70,7 +69,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 return await Task.Run(() => WithSecret(context =>
                 {
                     var collection = Marshal.StringToCoTaskMemUTF8(CollectionDefault);
@@ -113,7 +111,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                // Native secret-store calls block on the OS; Task.Run keeps them off the caller thread.
                 await Task.Run(() => WithSecret(context =>
                 {
                     secret_password_clearv_sync(context.Schema, context.Attributes, IntPtr.Zero, out var error);

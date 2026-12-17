@@ -284,7 +284,6 @@ namespace Musify.Native.Core.Authentication
             }
             catch
             {
-                // The failure can be a cancellation, and the half-applied session must still be cleared.
                 await ClearSessionAsync(CancellationToken.None);
                 throw;
             }

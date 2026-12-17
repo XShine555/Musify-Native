@@ -20,7 +20,6 @@ using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Admin
 {
-    // The administration area: navigation for administrators only, every list page, and the edit dialogs.
     static class AdminAuditChecks
     {
         public static void Run(string directory)
@@ -58,7 +57,6 @@ namespace Musify.Native.VisualTests.Pages.Admin
 
             if (compact)
             {
-                // The bottom "Admin" item opens the administration overview for administrators, as in the web.
                 var bottom = view.FindControl<BottomNavigation>("NavigationBar")!;
                 PageInteractionChecks.Click(window, bottom.FindControl<Button>("AdminNavigation")!);
                 Require(bottom.FindControl<Grid>("AdminItems")!.IsVisible, "Administration pages switch the bottom bar");
@@ -139,7 +137,6 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Pump(window);
             Require(!host.IsVisible, "Closing the editor removes the dialog");
 
-            // Deleting asks for a recorded reason in a confirmation over the whole window, as in the web.
             var delete = page.GetVisualDescendants().OfType<Button>()
                 .First(button => button.IsEffectivelyVisible && button.Command == songs.RequestDeleteCommand);
             PageInteractionChecks.Click(window, delete);
@@ -216,7 +213,6 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Dispatcher.UIThread.RunJobs();
         }
 
-        // Moves the pointer off the window first, so captures show no hover state or tooltip.
         static void Settle(Window window)
         {
             window.MouseMove(new Avalonia.Point(-10, -10), Avalonia.Input.RawInputModifiers.None);
@@ -246,7 +242,6 @@ namespace Musify.Native.VisualTests.Pages.Admin
 
         static void Pump(Window window) => VisualHarness.Pump(window);
 
-        // Opens the owner menu when needed and clicks one account in it, as a pointer user would.
         static void ChooseOwner(Window window, SearchableDropdown filter, string name)
         {
             if (!filter.IsOpen)
@@ -264,7 +259,6 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Pump(window);
         }
 
-        // The WebApp menu: a search field the height of an option, a 16 px icon, and chosen rows on the raised background.
         static void CheckDropdownMenu(SearchableDropdown filter, int width)
         {
             var search = filter.FindControl<Border>("SearchBox")!;

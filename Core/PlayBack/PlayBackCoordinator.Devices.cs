@@ -24,7 +24,6 @@ namespace Musify.Native.Core.PlayBack
 
         public bool HasOtherDevices => OtherDevices.Count > 0;
 
-        // The device list and queue then refresh only by polling, so the picker warns about stale data.
         public bool IsPlayBackConnectionLost => CanChoosePlayBackDevice && !_remoteQueue.IsConnected;
 
         public bool HasActiveDevice
@@ -109,8 +108,6 @@ namespace Musify.Native.Core.PlayBack
             }, cancellationToken);
         }
 
-        // The server rejects a transfer when the queue changed or when the target went offline. The device list
-        // tells which one, so the message says what the user can do about it.
         async Task ReportFailedTransferAsync(Guid deviceId, CancellationToken cancellationToken)
         {
             var devices = await _remoteQueue.GetDevicesAsync(cancellationToken);

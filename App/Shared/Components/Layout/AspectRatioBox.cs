@@ -3,8 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Gives its child the width it is offered and the height that keeps the aspect ratio, so a cover follows the width
-    // of the card it sits in. AspectRatio is width divided by height.
     public sealed class AspectRatioBox : Decorator
     {
         public static readonly StyledProperty<double> AspectRatioProperty =

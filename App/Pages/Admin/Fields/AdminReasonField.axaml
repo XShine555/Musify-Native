@@ -3,7 +3,6 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              x:Class="Musify.Native.Pages.Admin.Fields.AdminReasonField"
              x:Name="ReasonField">
-    <!-- Every administration change records its reason in the activity log. -->
     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <TextBlock Text="{Binding Label, ElementName=ReasonField}" Classes="edit-field-label" />
         <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"

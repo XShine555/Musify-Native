@@ -4,8 +4,6 @@
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Shared.Components.Inputs.SearchableDropdown"
              x:Name="Root">
-    <!-- The WebApp Dropdown: a search field sits in the menu, chosen options keep the raised background,
-         and a multi-select menu stays open while options are toggled. -->
     <Button x:Name="Trigger" Classes="searchable-dropdown-trigger" HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">

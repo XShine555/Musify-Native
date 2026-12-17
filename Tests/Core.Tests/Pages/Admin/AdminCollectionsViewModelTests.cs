@@ -16,7 +16,6 @@ using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
 {
-    // Saving and deleting administration playlists and albums, as the WebApp admin dialogs do.
     public sealed class AdminCollectionsViewModelTests : IAsyncDisposable
     {
         const string PlaylistPath = "/api/admin/playlists/00000000-0000-0000-0000-000000000011";
@@ -162,7 +161,6 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         [Fact]
         public async Task APlaylistCannotBeSavedWhenItsSongsFailToLoad()
         {
-            // Saving sends the whole song list, so a list that never loaded would empty the playlist.
             _failsCollectionTracks = true;
             using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
             var playlists = new AdminPlaylistsViewModel(Api(), session, _background, _time, new RecordingErrorReporter(), new InertActions(), Editors(session));
@@ -253,7 +251,6 @@ namespace Musify.Native.Core.Tests.Pages.Admin
 
         static AuthenticatedUser Administrator() => new AuthenticatedUser("100", "Admin") { IsAdministrator = true };
 
-        // Completes once the condition holds; property changes are the gate, the timeout only fails a broken test.
         static async Task WhenAsync(INotifyPropertyChanged source, Func<bool> condition)
         {
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -6,7 +6,6 @@
              xmlns:fields="using:Musify.Native.Pages.Admin.Fields"
              x:Class="Musify.Native.Pages.Admin.Common.AdminDeleteConfirmation"
              x:DataType="lists:IAdminDeletionHost">
-    <!-- The design system's Modal/Error layout with the reason field the API records for every deletion. -->
     <Grid Classes="admin-alert-scrim" behaviors:ViewportClasses.IsTracked="True">
         <Border Classes="admin-alert modal-entry">
             <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" KeyboardNavigation.TabNavigation="Cycle">

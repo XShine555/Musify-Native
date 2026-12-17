@@ -4,7 +4,6 @@ using System.ComponentModel;
 
 namespace Musify.Native.Core.Shared
 {
-    // Bound lists react to every CollectionChanged event, so a bulk change raises exactly one.
     public sealed class BatchedObservableCollection<T> : ObservableCollection<T>
     {
         public void ReplaceAll(IEnumerable<T> items)

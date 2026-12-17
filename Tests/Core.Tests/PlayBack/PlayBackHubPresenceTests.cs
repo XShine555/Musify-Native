@@ -232,7 +232,6 @@ namespace Musify.Native.Core.Tests.PlayBack
                 await running.WaitAsync(_timeout, TestContext.Current.CancellationToken);
             }
 
-            // The presence creates its timer after a call returns, so advance until the awaited call shows up.
             public async Task AdvanceUntilCallAsync(string call, TimeSpan step)
             {
                 var wait = Connection.WaitForCallAsync(call, TestContext.Current.CancellationToken);

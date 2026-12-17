@@ -7,7 +7,6 @@ namespace Musify.Native.Shared.Components.Navigation
 {
     public partial class PageHeader : UserControl
     {
-        // DM Sans OS/2 sCapHeight (700 of 1000 units per em). Avalonia's font metrics do not expose the cap height.
         const double CapHeightPerEm = 0.7;
 
         const string HasTextClass = "has-text";
@@ -47,7 +46,6 @@ namespace Musify.Native.Shared.Components.Navigation
             set => SetValue(DescriptionProperty, value);
         }
 
-        // Shown up to 1024 px instead of Description. When it is not set, the compact layout shows Description.
         public string? CompactDescription
         {
             get => GetValue(CompactDescriptionProperty);
@@ -106,7 +104,6 @@ namespace Musify.Native.Shared.Components.Navigation
             UpdateHasActions();
         }
 
-        // An actions control hidden by its own binding takes no room, as an empty WebApp actions snippet.
         void OnActionsPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs eventArgs)
         {
             if (eventArgs.Property == IsVisibleProperty)
@@ -130,9 +127,6 @@ namespace Musify.Native.Shared.Components.Navigation
             }
         }
 
-        // WebApp trims the title's line box down to the cap height (text-box: trim-start cap alphabetic), so the
-        // header's top spacing is measured from the top of the capital letters. Avalonia has no equivalent, so the
-        // space between the line box top and the cap top is removed with a negative top margin.
         void UpdateTitleCapTrim()
         {
             var typeface = new Typeface(TitleText.FontFamily, TitleText.FontStyle, TitleText.FontWeight);

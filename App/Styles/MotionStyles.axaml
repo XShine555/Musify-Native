@@ -59,8 +59,6 @@
             </Transitions>
         </Setter>
     </Style>
-    <!-- The shell styles set where the docked queue and the workspace are when the queue is open or closed; these
-         transitions only animate the change between the two states. -->
     <Style Selector="Grid.shell > playBack|QueuePanel#DesktopQueue">
         <Setter Property="Transitions">
             <Transitions>
@@ -116,7 +114,6 @@
             </Transitions>
         </Setter>
     </Style>
-    <!-- Transparent button surfaces can flash when Avalonia interpolates their brush colors. -->
     <Style Selector="Button /template/ ContentPresenter">
         <Setter Property="Transitions">
             <Transitions>

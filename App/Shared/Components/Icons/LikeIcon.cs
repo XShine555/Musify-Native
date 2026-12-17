@@ -180,7 +180,6 @@ namespace Musify.Native.Shared.Components.Icons
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
-                // A newer animation or the detached control cancelled this one.
             }
             finally
             {

@@ -4,9 +4,6 @@ namespace Musify.Native.Core.Shared
 {
     public static class EventTask
     {
-        // The only sanctioned start for work from a void callback (Closing, DetachedFromVisualTree, animation handlers).
-        // Those callbacks cannot await, and BackgroundWork cannot host shutdown cleanup because that cleanup disposes it.
-        // ObserveAsync catches every exception and passes it to reportError, so the discarded task never faults.
         public static void Run(Func<Task> work, Action<Exception> reportError)
         {
             _ = ObserveAsync(work, reportError);

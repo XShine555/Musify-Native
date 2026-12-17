@@ -4,8 +4,6 @@ using Avalonia.VisualTree;
 
 namespace Musify.Native.Pages.Admin.Common
 {
-    // A row background plays or opens its resource, as the WebApp stretches the name over the row. Taps on the row
-    // actions stay with their buttons.
     static class AdminRowTap
     {
         public static TRow? FindRow<TRow>(object? sender, TappedEventArgs eventArgs)

@@ -2,7 +2,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.PlayBack
 {
-    // Each list owner registers its track list once, so playback never depends on the pages that own the lists.
     public sealed class PlayBackSources : IPlayBackSourceProvider
     {
         readonly List<IEnumerable<TrackViewModel>> _registered = [];
@@ -23,7 +22,6 @@ namespace Musify.Native.Core.PlayBack
 
         public void Register(IEnumerable<TrackViewModel> tracks) => _registered.Add(tracks);
 
-        // The collection page replaces its list each time another collection is opened; null means none is open.
         public void ShowCollection(IEnumerable<TrackViewModel>? tracks) => _openCollectionTracks = tracks;
     }
 }

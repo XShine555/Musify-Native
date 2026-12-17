@@ -3,7 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Mirrors CSS width: 100% with aspect-ratio: 1. The child is as tall as the available width.
     public sealed class SquareBox : Decorator
     {
         protected override Size MeasureOverride(Size availableSize)

@@ -64,7 +64,6 @@ namespace Musify.Native.VisualTests.Controls
                 search.SelectAll();
                 Save(window, outputDirectory, $"native-input-selected-{theme}");
 
-                // The debounced search navigates away and would close a dialog opened before it fires.
                 var searchStarted = Environment.TickCount64;
                 while (root.FindControl<ContentControl>("PageHost")!.Content is not Musify.Native.Pages.Search.SearchPage
                     && Environment.TickCount64 - searchStarted < 5000)
@@ -281,7 +280,6 @@ namespace Musify.Native.VisualTests.Controls
             return resource?.ToString() ?? string.Empty;
         }
 
-        // The headless clock does not advance brush transitions, so states are read from the styled target value.
         static string? StyledBackground(ContentPresenter presenter)
         {
             var value = presenter.GetBaseValue(ContentPresenter.BackgroundProperty);

@@ -65,7 +65,6 @@ namespace Musify.Native.Shared.Components.Artwork
             set => SetValue(PlaceholderForegroundProperty, value);
         }
 
-        // Off where the surface behind the artwork already says that there is no picture.
         public bool ShowsPlaceholder
         {
             get => GetValue(ShowsPlaceholderProperty);
@@ -150,7 +149,6 @@ namespace Musify.Native.Shared.Components.Artwork
             if (_request != null && isSameCover && widthPixels <= _requestedWidthPixels)
                 return;
 
-            // A larger size for the same cover keeps the shown image until the sharper one arrives.
             if (isSameCover)
                 CancelRequest();
             else

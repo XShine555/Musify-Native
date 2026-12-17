@@ -11,7 +11,6 @@ namespace Musify.Native.Shell
 {
     public partial class MainView
     {
-        // Administration editors and their modals cover the whole window, like the WebApp dialogs and the song editor.
         void AttachAdminEditors()
         {
             foreach (var list in AdminDeletionHosts())
@@ -72,7 +71,6 @@ namespace Musify.Native.Shell
             UpdateAdminDialogBackground();
         }
 
-        // A failure modal goes over the deletion confirmation or the editor that started the action.
         void ShowAdminModal()
         {
             Control? modal = null;

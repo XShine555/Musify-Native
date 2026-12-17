@@ -100,5 +100,4 @@
     <Style Selector="artwork|ArtworkImage">
         <Setter Property="PlaceholderForeground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
-
 </Styles>

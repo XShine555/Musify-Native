@@ -8,7 +8,6 @@ namespace Musify.Native.Core.Services.Navigation
 
         event Action<NativeRoute>? NavigationRequested;
 
-        // The account is not a page: it opens the signed-in profile or starts the sign-in, which the account owner decides.
         event Action? AccountRequested;
 
         void AddGuard(INavigationGuard guard);

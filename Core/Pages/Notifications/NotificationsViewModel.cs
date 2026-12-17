@@ -44,7 +44,6 @@ namespace Musify.Native.Core.Pages.Notifications
 
         public bool HasUnread => UnreadCount > 0;
 
-        // Only the first page has nothing to show; later operations keep the list on screen.
         public bool IsPending => IsBusy && _page == 0;
 
         public bool HasError => Error.Length != 0;
@@ -78,7 +77,6 @@ namespace Musify.Native.Core.Pages.Notifications
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // This badge belongs to the old session.
             }
             catch (Exception exception)
             {
@@ -192,7 +190,6 @@ namespace Musify.Native.Core.Pages.Notifications
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // The operation is scoped to the current account.
             }
             catch (Exception exception)
             {

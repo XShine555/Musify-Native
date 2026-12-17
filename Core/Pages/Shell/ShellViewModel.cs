@@ -83,7 +83,6 @@ namespace Musify.Native.Core.Pages.Shell
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // The caller cancelled the operation, so there is no failure to show.
                 _logger.LogDebug("A loading operation was cancelled.");
             }
             catch (Exception exception)

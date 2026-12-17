@@ -30,7 +30,6 @@
         </Style>
         <Style Selector="WrapPanel.search-filters"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.SearchFilters}" /></Style>
         <Style Selector="StackPanel.search-content.viewport-compact WrapPanel.search-filters"><Setter Property="Margin" Value="0" /></Style>
-        <!-- WebApp compact Songs category: taller chips and a filter row that keeps room for two lines. -->
         <Style Selector="StackPanel.search-content.songs-category.viewport-compact WrapPanel.search-filters">
             <Setter Property="MinHeight" Value="{StaticResource Musify.Size.SearchFiltersSongsCompact}" />
         </Style>
@@ -50,7 +49,6 @@
         </Style>
         <Style Selector="Button.search-category:disabled"><Setter Property="Opacity" Value="1" /></Style>
 
-        <!-- Top result: a 180 px card with a 140 px cover, and up to 1024 px a 148 px card on the black page. -->
         <Style Selector="Border.search-top">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
             <Setter Property="Height" Value="{StaticResource Musify.Size.SearchTop.Height}" />
@@ -92,7 +90,6 @@
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.PageTitle}" />
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size42}" />
         </Style>
-        <!-- WebApp compact top result title: 28 px on a 34 px line, a size the design tokens do not have. -->
         <Style Selector="Border.search-top.viewport-compact TextBlock.top-result-title">
             <Setter Property="FontSize" Value="28" />
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size34}" />
@@ -106,11 +103,8 @@
             <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.Size34}" />
         </Style>
 
-        <!-- WebApp shows plain covers, without the fallback icon, in the list of the Songs category. -->
         <Style Selector="ItemsControl.songs-only artwork|ArtworkImage"><Setter Property="ShowsPlaceholder" Value="False" /></Style>
 
-        <!-- Song and user lists: four columns, one up to 1024 px, and as many 389 px columns as fit in the Songs
-             category. The skeleton cards take the sizes of the loaded ones. -->
         <Style Selector="ItemsControl.search-song-list layout|UniformWrapPanel,
                          ItemsControl.search-user-list layout|UniformWrapPanel">
             <Setter Property="Columns" Value="4" />
@@ -146,7 +140,6 @@
         <Style Selector="Border.search-song-cover.search-user-cover">
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
         </Style>
-        <!-- The web keeps 88 px rows with 64 px covers in the compact Songs category; the overview uses 72 and 48 px. -->
         <Style Selector="StackPanel.search-content.viewport-compact:not(.songs-category) ItemsControl.search-song-list Button.search-song">
             <Setter Property="Height" Value="{StaticResource Musify.Size.SearchSong.HeightCompact}" />
         </Style>
@@ -158,8 +151,6 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.SearchSong.HeightCompact}" />
         </Style>
 
-        <!-- Album cards: 205 px wide, or two equal columns up to 1024 px. The cover is as wide as the card's content and
-             the text area keeps the room of two lines, so the card is 282 px tall at 205 px. -->
         <Style Selector="ItemsControl.search-album-list layout|UniformWrapPanel">
             <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
             <Setter Property="MaxItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
@@ -195,7 +186,6 @@
         <StackPanel x:Name="PageContent" Classes="search-content" behaviors:ViewportClasses.IsTracked="True"
                     Classes.songs-category="{Binding Results.IsSongsCategory}" Spacing="{StaticResource Musify.Spacing.Medium}">
             <navigation:PageHeader x:Name="ResultsHeader" Title="{Binding Results.HeaderTitle}" Description="{Binding Results.HeaderSubtitle}" />
-            <!-- WebApp pulls the filters up by the header's 8 px bottom inset on desktop, so 16 px sit above and below them. -->
             <WrapPanel x:Name="SearchFilters" Classes="search-filters"
                        ItemSpacing="{StaticResource Musify.Spacing.Small}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}"
                        IsVisible="{Binding !Results.IsLoadingInitial}">

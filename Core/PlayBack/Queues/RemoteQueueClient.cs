@@ -294,7 +294,6 @@ namespace Musify.Native.Core.PlayBack.Queues
                 }
                 catch (OperationCanceledException)
                 {
-                    // Presence stops together with polling.
                 }
             }
         }
@@ -323,11 +322,9 @@ namespace Musify.Native.Core.PlayBack.Queues
                 }
                 catch (OperationCanceledException)
                 {
-                    // Cancelled without stopping the polling loop, for example by a request timeout; the next poll retries.
                 }
                 catch (UnauthorizedAccessException) when (_authentication.CurrentUser == null)
                 {
-                    // The user signed out while polling; there is no queue to reload.
                 }
                 catch (Exception exception)
                 {
@@ -498,7 +495,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             }
         }
 
-        // While the hub announces changes, polling only covers a missed announcement.
         TimeSpan GetPollingDelay(TimeSpan interval) =>
             _presence.IsConnected ? interval * ConnectedPollingMultiplier : interval;
 
@@ -508,7 +504,6 @@ namespace Musify.Native.Core.PlayBack.Queues
         {
             ConnectionChanged?.Invoke();
 
-            // A lost connection may have missed announcements: the polling loop reloads now and then polls fast.
             if (!_presence.IsConnected)
                 WakePolling();
         }
@@ -552,11 +547,9 @@ namespace Musify.Native.Core.PlayBack.Queues
             }
             catch (SemaphoreFullException)
             {
-                // A wake-up is already pending, and it covers this one.
             }
             catch (ObjectDisposedException)
             {
-                // The client is disposed; there is no polling left to wake.
             }
         }
 

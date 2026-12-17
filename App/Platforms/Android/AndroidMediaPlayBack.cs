@@ -12,7 +12,6 @@ namespace Musify.Native.Platforms.Android
 {
     public sealed class AndroidMediaPlayBack : IMediaPlayBack
     {
-        // Volume while another app announces a short sound (navigation prompt): quieter, not paused.
         const double DuckedVolumeFactor = 0.2;
 
         MediaPlayer? _player;
@@ -293,7 +292,7 @@ namespace Musify.Native.Platforms.Android
                 return _audioManager.RequestAudioFocus(request);
             }
 
-#pragma warning disable CA1422 // reason: the focus request object exists only from Android 8
+#pragma warning disable CA1422
             return _audioManager.RequestAudioFocus(_focusListener, global::Android.Media.Stream.Music, AudioFocus.Gain);
 #pragma warning restore CA1422
         }
@@ -329,7 +328,7 @@ namespace Musify.Native.Platforms.Android
                 return;
             }
 
-#pragma warning disable CA1422 // reason: the focus request object exists only from Android 8
+#pragma warning disable CA1422
             _audioManager.AbandonAudioFocus(_focusListener);
 #pragma warning restore CA1422
         }

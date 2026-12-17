@@ -3,7 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    // A style cannot set Grid.ColumnDefinitions directly: every grid it matches would share one definition list.
     public sealed class GridDefinitions
     {
         public static readonly AttachedProperty<string?> ColumnsProperty =

@@ -71,7 +71,6 @@ namespace Musify.Native.Shared.Components.Dialogs
             set => SetValue(ConfirmLabelProperty, value);
         }
 
-        // Null means the panel has no confirm action; the panel still closes on confirm.
         public ICommand? ConfirmCommand
         {
             get => GetValue(ConfirmCommandProperty);

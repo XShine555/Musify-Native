@@ -6,13 +6,10 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.PlayBack.Queues
 {
-    // The server describes a queue entry with its title, artist, owner and duration only. Everything else about the
-    // track stays unknown instead of being made up.
     public sealed class QueueTrackFactory(IMusifyApi api, LibraryStore store, TrackRowRegistry rows) : IQueueTrackFactory
     {
         public TrackViewModel Create(PlayBackQueueEntry entry, PlayBackTrack track, ITrackActions actions)
         {
-            // The queue only holds tracks whose audio is ready, so a queued row can always be played.
             var queued = new Track(
                 track.Id,
                 track.Title,

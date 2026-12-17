@@ -4,7 +4,6 @@ using Avalonia.Layout;
 
 namespace Musify.Native.Shared.Components.Skeletons
 {
-    // The skeleton of one compact list row: the raised item with a 32 px tile, its lines and what follows them.
     public sealed class CompactRowSkeleton : Border
     {
         const double TileSize = 32;
@@ -19,7 +18,6 @@ namespace Musify.Native.Shared.Components.Skeletons
 
         public bool IsRound { get; set; }
 
-        // A short text after the lines, such as a duration. Zero leaves it out.
         public double TrailingWidth { get; set; }
 
         public int ActionCount { get; set; }

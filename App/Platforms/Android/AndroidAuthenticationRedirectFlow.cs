@@ -55,7 +55,6 @@ namespace Musify.Native.Platforms.Android
             }
         }
 
-        // Called by the activity when the browser returns to the registered redirect URI.
         public bool HandleCallback(Uri callbackUri)
         {
             TaskCompletionSource<Uri>? pendingCallback;

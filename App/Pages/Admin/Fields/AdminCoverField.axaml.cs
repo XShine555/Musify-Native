@@ -6,8 +6,6 @@ using Musify.Native.Core.Api;
 
 namespace Musify.Native.Pages.Admin.Fields
 {
-    // Shows the cover of an administration editor and the image chosen for it. Choosing is the dialog's job: this
-    // control only asks for it.
     public partial class AdminCoverField : UserControl
     {
         public static readonly StyledProperty<CoverSource?> CoverProperty =
@@ -31,7 +29,6 @@ namespace Musify.Native.Pages.Admin.Fields
 
         public event Action? ChooseRequested;
 
-        // The cover the item has now, shown until another image is chosen.
         public CoverSource? Cover
         {
             get => GetValue(CoverProperty);
@@ -44,7 +41,6 @@ namespace Musify.Native.Pages.Admin.Fields
             set => SetValue(CoverKindProperty, value);
         }
 
-        // Takes ownership of the preview.
         public void ShowPreview(Bitmap preview)
         {
             CoverPreview.Source = preview;

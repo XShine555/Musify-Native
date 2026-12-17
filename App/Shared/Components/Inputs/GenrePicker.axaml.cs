@@ -10,8 +10,6 @@ using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components.Inputs
 {
-    // The genre field of the song editors: the selected genres as removable pills, followed by a button that opens a
-    // searchable menu of the genres that can still be added.
     public sealed partial class GenrePicker : UserControl
     {
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
@@ -89,7 +87,6 @@ namespace Musify.Native.Shared.Components.Inputs
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        // Rebuilds the pills in front of the add button, which always ends the row.
         void ShowSelection()
         {
             while (Pills.Children.Count > 1)

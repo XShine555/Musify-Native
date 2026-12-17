@@ -19,8 +19,6 @@
         behaviors:ViewportClasses.IsTracked="True"
         Background="{DynamicResource Musify.Brush.Background.Base}">
     <Window.Styles>
-        <!-- Above 1024 px the caption buttons sit in the top bar, and the whole 94 px application row is the title bar;
-             otherwise they have a 32 px bar of their own above the application. -->
         <Style Selector="Window">
             <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="{StaticResource Musify.Size.Window.CaptionHeight}" />
         </Style>

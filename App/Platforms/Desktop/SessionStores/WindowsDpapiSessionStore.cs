@@ -45,7 +45,6 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
                     "Session store could not read the stored session: {ExceptionType}",
                     exception.GetType().Name);
 
-                // An unreadable session is discarded here; the cleanup must finish or every launch retries the same bad data.
                 await ClearAsync(CancellationToken.None);
 
                 return null;

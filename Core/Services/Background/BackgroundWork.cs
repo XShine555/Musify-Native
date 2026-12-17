@@ -4,7 +4,6 @@ namespace Musify.Native.Core.Services.Background
 {
     public sealed class BackgroundWork(ILogger<BackgroundWork> logger) : IAsyncDisposable
     {
-        // Bounds the shutdown wait so a task that ignores cancellation cannot block the app from closing.
         static readonly TimeSpan _shutdownTimeout = TimeSpan.FromSeconds(5);
 
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
@@ -13,7 +12,6 @@ namespace Musify.Native.Core.Services.Background
 
         readonly Dictionary<Task, string> _operations = [];
 
-        // Completed by the last Run that was starting when disposal began. Null until disposal has to wait.
         TaskCompletionSource? _startsDrained;
 
         int _starting;
@@ -24,11 +22,8 @@ namespace Musify.Native.Core.Services.Background
 
         public event Action<BackgroundFailure>? Failed;
 
-        // After disposal the source's Token getter throws, so late readers get an already cancelled token.
         public CancellationToken ApplicationLifetime => _isLifetimeDisposed ? new CancellationToken(true) : _lifetime.Token;
 
-        // The work starts on the caller's thread, so it keeps the caller's synchronization context.
-        // The lock is not held while the work starts, so the work may call back into this service.
         public void Run(Func<CancellationToken, Task> work, string operation)
         {
             lock (_gate)
@@ -71,10 +66,8 @@ namespace Musify.Native.Core.Services.Background
                 startsDrained = _startsDrained.Task;
             }
 
-            // Shutdown resumes off the captured context: the UI thread may be blocked by the caller waiting for this dispose.
             await _lifetime.CancelAsync().ConfigureAwait(false);
 
-            // A Run that passed the disposal check is still registering its task. Wait for it so no operation is missed.
             await startsDrained.ConfigureAwait(false);
             var unfinished = TakeUnfinishedOperations();
             await WaitForCancelledOperationsAsync(unfinished).ConfigureAwait(false);

@@ -4,8 +4,6 @@
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              x:Class="Musify.Native.Pages.Admin.Fields.AdminCoverField"
              x:Name="FieldRoot">
-    <!-- The WebApp admin cover field starts from the current cover and previews a chosen image; saving is not
-         available yet. -->
     <StackPanel HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <TextBlock Text="{x:Static uitext:UiText.Cover}" Classes="edit-field-label" HorizontalAlignment="Center" />
         <Button Classes="edit-cover" Click="OnChooseCoverClicked"

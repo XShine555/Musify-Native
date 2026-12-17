@@ -149,10 +149,8 @@ namespace Musify.Native.Core.Pages.Library
 
         public event Action? PlaylistsChanged;
 
-        // Raised once per snapshot, after the favorites are reconciled, so views refresh once instead of per item.
         public event Action? FavoritesChanged;
 
-        // Raised once after a collection's tracks are reconciled, for the same reason.
         public event Action<CollectionViewModel>? CollectionTracksChanged;
 
         internal event Action? OwnedTracksChanged;
@@ -179,8 +177,6 @@ namespace Musify.Native.Core.Pages.Library
 
         public string FavoriteDurationText => DurationFormatter.MinutesAndSeconds(SumDurationSeconds(FavoriteTracks));
 
-        // The compact web header writes the seconds without padding, unlike the desktop collection header. It always
-        // ends with the Public label, as the WebApp favorites header does.
         public string FavoritesMetadataText => FormatFavoritesMetadata(FavoriteTracks);
 
         public bool HasFavoriteTracks => FavoriteTracks.Count > 0;
@@ -189,7 +185,6 @@ namespace Musify.Native.Core.Pages.Library
 
         public bool HasAlbums => Albums.Count > 0;
 
-        // An empty state is only true once the content has loaded.
         public bool ShowsEmptyFavorites => !HasFavoriteTracks && !ContentLoad.IsPending;
 
         public bool ShowsEmptyPlaylists => !HasPlaylists && !ContentLoad.IsPending;
@@ -237,7 +232,6 @@ namespace Musify.Native.Core.Pages.Library
 
         public bool CanSelectQueueEntry => _playBack.CanControlPlayBack;
 
-        // Only a signed-in account has playlists to link to.
         public bool ShowsPlaylistLinks => _session.CurrentUser != null && HasPlaylists;
 
         public AsyncRelayCommand<TrackViewModel> DeleteTrackCommand { get; }
@@ -317,7 +311,6 @@ namespace Musify.Native.Core.Pages.Library
             OnPropertyChanged(nameof(IsAlbumCreationBlocked));
         }
 
-        // A page of a filtered list would queue only the rows it shows, so the whole library is queued instead.
         bool ShouldQueueAllOwnedTracks(TrackViewModel track) =>
             _session.CurrentUser != null
             && !_playBack.HasRemoteQueue
@@ -694,7 +687,6 @@ namespace Musify.Native.Core.Pages.Library
                     await change(lease);
             }, cancellationToken);
 
-        // Captures the lease for the write itself, so the account is the one signed in when the write starts.
         Task RunWriteAsync(Func<SessionLease, Task> action, CancellationToken cancellationToken) =>
             _loading.RunAsync(async loadingToken =>
             {
@@ -702,8 +694,6 @@ namespace Musify.Native.Core.Pages.Library
                 await ApplyWriteAsync(action, lease);
             }, cancellationToken);
 
-        // The caller captured the lease earlier, for an account the user had in front of them when they confirmed.
-        // The caller also owns and disposes it.
         Task RunWriteWithLeaseAsync(Func<SessionLease, Task> action, SessionLease lease, CancellationToken cancellationToken) =>
             _loading.RunAsync(_ => ApplyWriteAsync(action, lease), cancellationToken);
 

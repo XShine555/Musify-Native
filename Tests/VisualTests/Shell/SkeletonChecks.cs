@@ -7,7 +7,6 @@ using Musify.Native.Shared.Components.Skeletons;
 
 namespace Musify.Native.VisualTests.Shell
 {
-    // Captures each page while its data is held back, and checks that the skeleton gives way to the content.
     static class SkeletonChecks
     {
         static readonly int[] _widths = [390, 1200];
@@ -16,7 +15,6 @@ namespace Musify.Native.VisualTests.Shell
         {
             foreach (var width in _widths)
             {
-
                 CaptureLibraryPages(width, outputDirectory);
                 CaptureMusic(width, outputDirectory);
                 CaptureCollection(width, outputDirectory);
@@ -28,7 +26,6 @@ namespace Musify.Native.VisualTests.Shell
             CaptureNotifications(1200, outputDirectory);
         }
 
-        // Home, Library, Favorites, Albums, the album editor and the sidebar all wait for the library.
         static void CaptureLibraryPages(int width, string outputDirectory)
         {
             using var fixture = new VisualFixture(VisualState.Filled);
@@ -48,7 +45,6 @@ namespace Musify.Native.VisualTests.Shell
             Capture(window, outputDirectory, $"albums-{width}");
 
             fixture.Composition.NavigationService.Navigate(NativeRoute.AlbumEditor, recordHistory: true);
-            // The phone editor shows the songs on its second step only.
             if (width < 760)
                 fixture.ViewModel.Library.Editor.Album.MobileSubmitCommand.Execute(null);
 
@@ -185,7 +181,6 @@ namespace Musify.Native.VisualTests.Shell
                 : $"FAIL: {boneCount} skeleton shapes of {name} stay after its data arrives.");
         }
 
-        // Long enough for the shell indicator delay, so a spinner over a skeleton would show in the capture.
         static void Settle(Window window)
         {
             var started = Environment.TickCount64;

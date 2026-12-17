@@ -10,7 +10,6 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Playlists
 {
-    // The WebApp playlist editor. A change sends every editable field, the songs included.
     public sealed partial class AdminPlaylistEditorViewModel : ObservableObject
     {
         public AdminPlaylistEditorViewModel(
@@ -34,7 +33,6 @@ namespace Musify.Native.Core.Pages.Admin.Playlists
 
         public AdminPlaylistRow Playlist { get; }
 
-        // Co-authors taken off here are removed with the recorded reason when the change is saved.
         [ObservableProperty]
         public partial IReadOnlyList<AdminTag> CoAuthorTags { get; private set; } = [];
 

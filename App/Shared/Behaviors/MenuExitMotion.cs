@@ -9,8 +9,6 @@ using Avalonia.VisualTree;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    // Mirrors the web menuTransition exit: 100ms ease-in fade with a 4px upward drift.
-    // Popups disappear as soon as they close, so the close request is held until the exit finishes.
     public static class MenuExitMotion
     {
         const double OffsetPixels = 4;
@@ -60,7 +58,6 @@ namespace Musify.Native.Shared.Behaviors
                     menu,
                     () =>
                     {
-                        // A canceled close can leave Popup.IsOpen false while its host is still open.
                         popup.Close();
                         isExiting = false;
                     });
@@ -109,7 +106,6 @@ namespace Musify.Native.Shared.Behaviors
                 timer.Stop();
                 close();
 
-                // Presenters are reused, so the next opening must start from the style's own values.
                 target.Transitions = null;
                 target.ClearValue(Visual.OpacityProperty);
                 target.ClearValue(Visual.RenderTransformProperty);

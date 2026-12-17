@@ -61,7 +61,6 @@ namespace Musify.Native.Shell
             UpdateCaptionInset();
         }
 
-        // The top bar leaves room for the caption buttons, wherever the styles put them.
         void UpdateCaptionInset() =>
             _view.SetCaptionInset(TitleBar.IsVisible ? TitleBar.Bounds.Width + TitleBar.Margin.Right : 0);
 
@@ -73,8 +72,6 @@ namespace Musify.Native.Shell
             }
 
             eventArgs.Cancel = true;
-            // Hide instead of disabling: IsEnabled = false switches every control to its
-            // :disabled style (light Fluent backgrounds) while the cleanup below runs.
             Hide();
 
             EventTask.Run(CompleteShutdownAsync, _logger, "Native shutdown cleanup");

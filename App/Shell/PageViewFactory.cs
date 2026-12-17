@@ -23,7 +23,6 @@ using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.Shell
 {
-    // The one place that maps a route to the view that shows it. The view model comes from Core, so no view builds one.
     public sealed class PageViewFactory
     {
         readonly IPageViewModels _viewModels;
@@ -72,7 +71,6 @@ namespace Musify.Native.Shell
             return page;
         }
 
-        // For a route whose page the caller handles as its own type. A mismatch is a mistake in the route table.
         public TView Create<TView>(NativeRoute route) where TView : Control => (TView)Create(route);
     }
 }

@@ -41,8 +41,6 @@ namespace Musify.Native.VisualTests.Pages.Library
             var page = Page<LibraryPage>(view);
             var scroll = page.FindControl<ScrollViewer>("PlaylistGalleryScroll")!;
             var gallery = page.FindControl<ItemsControl>("PlaylistGallery")!;
-            // The gallery virtualizes its cards: the item count proves the fixture, and the last card exists only
-            // once the gallery has been scrolled to its end.
             Require(gallery.ItemCount >= 20, "Desktop Library displays all twenty fixture playlists");
             Require(gallery.ItemsPanelRoot is VirtualizingStackPanel panel
                     && panel.Orientation == Avalonia.Layout.Orientation.Horizontal,

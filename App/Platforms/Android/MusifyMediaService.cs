@@ -5,9 +5,6 @@ using Android.OS;
 
 namespace Musify.Native.Platforms.Android
 {
-    // Keeps the process alive while this device plays. The OS creates the service, so it holds no app state: the
-    // presenter posts the notification and this service only promotes it to the foreground (or demotes it while
-    // playback is paused, so the user can swipe it away).
     [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback)]
     public sealed class MusifyMediaService : Service
     {

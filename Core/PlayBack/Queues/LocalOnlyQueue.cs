@@ -3,8 +3,6 @@ using Musify.Native.Core.Models.PlayBack.Operations;
 
 namespace Musify.Native.Core.PlayBack.Queues
 {
-    // Local playback without a signed-in remote session: this device always owns playback and no
-    // remote snapshot exists. Callers branch on IsRemoteSession before using remote-only members.
     public sealed class LocalOnlyQueue : IRemoteQueue
     {
         public Guid DeviceId { get; } = Guid.NewGuid();

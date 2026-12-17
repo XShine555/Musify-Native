@@ -15,8 +15,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Profile
 {
-    // Owns the profile on screen: it loads the user, the songs, albums and playlists, and the follow state.
-    // UserProfilePageViewModel only decides how the page presents what is loaded here.
     public sealed class ViewedProfileViewModel : ObservableObject
     {
         readonly IMusifyApi _api;
@@ -105,7 +103,6 @@ namespace Musify.Native.Core.Pages.Profile
 
         public PendingLoad ContentLoad { get; } = new PendingLoad();
 
-        // The account the profile page was last opened for.
         public string RequestedUserId { get; private set; } = string.Empty;
 
         public BatchedObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
@@ -126,7 +123,6 @@ namespace Musify.Native.Core.Pages.Profile
             var requestId = Interlocked.Increment(ref _requestId);
             _errors.Clear();
 
-            // The page opens before its data arrives, so it can draw its own loading shapes.
             RequestedUserId = userId;
             using var pending = ContentLoad.Begin(hasContent: ProfileUser?.Id == userId);
             _navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
@@ -207,7 +203,6 @@ namespace Musify.Native.Core.Pages.Profile
             }
             catch (Exception) when (IsCurrentRequest(requestId, lease) && ProfileUser?.Id != userId)
             {
-                // The page already shows this request, so another account's profile must not stay on it.
                 ClearProfile();
                 throw;
             }

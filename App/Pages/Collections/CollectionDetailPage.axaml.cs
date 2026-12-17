@@ -193,7 +193,6 @@ namespace Musify.Native.Pages.Collections
             var isTitle = field == CollectionMetadataField.Title;
             var value = isTitle ? TitleEditor.Text ?? string.Empty : DescriptionEditor.Text ?? string.Empty;
 
-            // A committed inline edit is the user's decision and must not be lost when the page navigates away mid-save.
             switch (await viewModel.SaveMetadataAsync(field, value, cancellationToken: CancellationToken.None))
             {
                 case MetadataSaveOutcome.Unchanged:
@@ -236,6 +235,5 @@ namespace Musify.Native.Pages.Collections
                 DescriptionEditor.Focus();
             }
         }
-
     }
 }

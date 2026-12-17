@@ -8,7 +8,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.VisualTests.Support
 {
-    // The app's own shell and view model registrations, with the services that reach outside the process replaced.
     static class VisualComposition
     {
         public static AppComposition Create(
@@ -23,7 +22,6 @@ namespace Musify.Native.VisualTests.Support
             AppComposition.AddShellServices(services);
             services.AddSingleton<ILayoutPreferences, InMemoryLayoutPreferences>();
 
-            // The container disposes what it builds, so the client is handed over as a factory result.
             services.AddSingleton(provider => httpClient);
             services.AddSingleton(api);
             services.AddSingleton(playBack);

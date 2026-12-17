@@ -29,14 +29,12 @@ namespace Musify.Native.Platforms.Android
 
         static readonly Lock _gate = new Lock();
 
-        // KeyStore crypto and SharedPreferences commits block, so every operation runs off the caller's thread.
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken) =>
             await Task.Run(Load, cancellationToken);
 
         public async ValueTask<bool> SaveAsync(string value, CancellationToken cancellationToken) =>
             await Task.Run(() => Save(value), cancellationToken);
 
-        // A clear removes the stored credential, so it must not be skipped when the caller was already cancelled.
         public async ValueTask ClearAsync(CancellationToken cancellationToken) =>
             await Task.Run(Clear, CancellationToken.None);
 
@@ -173,8 +171,6 @@ namespace Musify.Native.Platforms.Android
             return generator.GenerateKey();
         }
 
-        // Android bindings annotate some platform results as nullable. A null here means the platform broke its
-        // contract, so the operation fails with a message instead of passing null into the cipher or preferences.
         static T Required<T>(T? value, string operation) where T : class =>
             value ?? throw new InvalidOperationException($"Android returned no value from {operation}.");
     }

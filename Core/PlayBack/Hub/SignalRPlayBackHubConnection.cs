@@ -19,13 +19,14 @@ namespace Musify.Native.Core.PlayBack.Hub
 
         readonly HubConnection _connection;
 
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
+
         public SignalRPlayBackHubConnection(MusifyApiOptions options, IAccessTokenProvider accessTokens)
         {
             _connection = new HubConnectionBuilder()
                 .WithUrl(new Uri(options.BaseAddress, HubPath), connection =>
                 {
-                    // SignalR asks for a token on every (re)connect. The callback has no caller token to pass on.
-                    connection.AccessTokenProvider = () => GetAccessTokenAsync(accessTokens);
+                    connection.AccessTokenProvider = () => accessTokens.GetAccessTokenAsync(_lifetime.Token).AsTask();
                 })
                 .WithAutomaticReconnect(new PlayBackHubRetryPolicy())
                 .AddJsonProtocol(ConfigureJson)
@@ -64,14 +65,15 @@ namespace Musify.Native.Core.PlayBack.Hub
         public Task UnregisterDeviceAsync(Guid deviceId, CancellationToken cancellationToken) =>
             _connection.InvokeAsync(UnregisterDeviceMethod, deviceId, cancellationToken);
 
-        public ValueTask DisposeAsync() => _connection.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            await _lifetime.CancelAsync();
+            await _connection.DisposeAsync();
+            _lifetime.Dispose();
+        }
 
-        // Source-generated metadata for every payload, so the hub protocol never falls back to reflection.
         public static void ConfigureJson(JsonHubProtocolOptions options) =>
             options.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, PlayBackJsonContext.Default);
-
-        static async Task<string?> GetAccessTokenAsync(IAccessTokenProvider accessTokens) =>
-            await accessTokens.GetAccessTokenAsync(CancellationToken.None);
 
         Task OnReconnectingAsync(Exception? exception)
         {

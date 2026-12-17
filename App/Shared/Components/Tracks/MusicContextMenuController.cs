@@ -232,7 +232,6 @@ namespace Musify.Native.Shared.Components.Tracks
             var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
             var queue = _viewModel.Queue;
 
-            // The web album card keeps both queue actions inactive, so only playlists and mixes queue here.
             var canQueue = hasTracks && (collection.Playlist != null || collection.Mix != null);
             var items = new List<MenuItem>
             {
@@ -255,7 +254,6 @@ namespace Musify.Native.Shared.Components.Tracks
 
             var playlist = collection.Playlist;
 
-            // The web menu lists sharing without any behavior behind it, so it stays inactive here.
             if (playlist != null)
                 items.Add(Action(UiText.SharePlaylist, "ShareAltOutlined", enabled: false, () =>
                 {
@@ -292,7 +290,6 @@ namespace Musify.Native.Shared.Components.Tracks
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // The account changed or the app is closing, so the confirmation no longer applies.
             }
         }
 

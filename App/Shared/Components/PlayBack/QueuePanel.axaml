@@ -136,8 +136,6 @@
                         IsVisible="{Binding Queue.HasUpcoming}" VerticalAlignment="Center"
                         behaviors:ViewportClasses.IsTracked="True" />
             </Grid>
-            <!-- The web hides this message on compact layouts; the binding sits on the inner panel so the viewport
-                 style can still hide the host. -->
             <Panel x:Name="EmptyQueueHost" Classes="queue-desktop-only" DockPanel.Dock="Top"
                    behaviors:ViewportClasses.IsTracked="True">
             <StackPanel x:Name="EmptyQueue" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,16,0,0" IsVisible="{Binding !Queue.HasUpcoming}">

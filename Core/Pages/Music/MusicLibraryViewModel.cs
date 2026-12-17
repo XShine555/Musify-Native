@@ -48,7 +48,6 @@ namespace Musify.Native.Core.Pages.Music
 
         bool _isLoadingMore;
 
-        // Rows of another query are not worth keeping on screen while the next one loads.
         bool _isQueryChanged;
 
         readonly HashSet<Guid> _displayedIds = [];
@@ -107,7 +106,6 @@ namespace Musify.Native.Core.Pages.Music
 
         public bool Contains(TrackViewModel track) => DisplayedTracks.Contains(track);
 
-        // The searchable genre menu; SelectedGenre stays the filter the list reads.
         public GenreFilterViewModel GenreFilter { get; } = new GenreFilterViewModel();
 
         public IRelayCommand<TrackViewModel?> RequestDeleteCommand { get; }
@@ -136,7 +134,6 @@ namespace Musify.Native.Core.Pages.Music
             }
         }
 
-        // The first page of a new list or query is being read.
         public bool IsPending
         {
             get => _isPending;
@@ -153,7 +150,6 @@ namespace Musify.Native.Core.Pages.Music
             private set => SetProperty(ref _isLoadingMore, value);
         }
 
-        // The card with the filters stays while its rows load.
         public bool ShowsLibrary => HasTracks || IsPending;
 
         public bool ShowEmptyState => !HasTracks && !IsLoading && !HasLoadError;
@@ -235,14 +231,12 @@ namespace Musify.Native.Core.Pages.Music
             private set => SetProperty(ref _headingText, value);
         }
 
-        // The compact header description.
         public string SubtitleText
         {
             get => _subtitleText;
             private set => SetProperty(ref _subtitleText, value);
         }
 
-        // The desktop header description, longer than SubtitleText while the library is empty.
         public string DescriptionText
         {
             get => _descriptionText;

@@ -96,7 +96,6 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
-                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {

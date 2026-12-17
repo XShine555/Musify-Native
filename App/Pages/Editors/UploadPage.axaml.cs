@@ -29,8 +29,6 @@ namespace Musify.Native.Pages.Editors
 
         bool _detached;
 
-        // Rows are prepared after every layout pass of the window, so they are only walked again after a row was
-        // created or a draft changed its status.
         bool _isRowsStale = true;
 
         int _preparedRowsSignature;
@@ -219,7 +217,6 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
-                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {
@@ -271,7 +268,6 @@ namespace Musify.Native.Pages.Editors
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
-                // A newer picker or the detached page cancelled this one.
             }
             catch (Exception exception)
             {

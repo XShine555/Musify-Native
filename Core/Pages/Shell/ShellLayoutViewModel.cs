@@ -5,8 +5,6 @@ using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    // Page-level state the shell lays itself out by. Whether a page takes the whole window on a phone is decided by the
-    // page that is open, not by the control that hosts it.
     public sealed class ShellLayoutViewModel : ObservableObject
     {
         readonly INavigationService _navigation;
@@ -30,7 +28,6 @@ namespace Musify.Native.Core.Pages.Shell
             private set => SetProperty(ref _hasUploadDrafts, value);
         }
 
-        // Only the upload page that is shown has a batch; every other page clears it.
         public void ObserveUploadBatch(UploadBatchViewModel? batch)
         {
             if (_uploadBatch != null)

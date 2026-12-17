@@ -34,7 +34,6 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <!-- The web compact "Cancel" is plain text in the primary color at the start of the header. -->
         <Style Selector="Button.edit-dialog-compact-cancel">
             <Setter Property="IsVisible" Value="False" />
             <Setter Property="Padding" Value="0" />
@@ -104,7 +103,6 @@
                         <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Default}" />
                     </Button>
                 </Grid>
-                <!-- As in the WebApp dialog, the buttons scroll with the fields; compact dialogs keep them at the bottom. -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <Grid Classes="edit-dialog-body" RowDefinitions="*,Auto" RowSpacing="{StaticResource Musify.Spacing.Medium}">
                         <ContentControl x:Name="FieldsHost" Content="{Binding Fields, ElementName=Dialog}"

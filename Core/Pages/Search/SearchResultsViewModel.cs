@@ -367,7 +367,6 @@ namespace Musify.Native.Core.Pages.Search
 
         static void UpdateResults<T>(BatchedObservableCollection<T> displayed, IEnumerable<T> results)
         {
-            // Keep existing cards and their artwork when pagination only adds results at the end.
             if (displayed.SequenceEqual(results.Take(displayed.Count)))
                 displayed.AppendRange(results.Skip(displayed.Count));
             else

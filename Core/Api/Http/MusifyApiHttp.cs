@@ -9,7 +9,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Api.Http
 {
-    // The whole class is I/O that never touches UI state, so every await continues without the caller's context.
     sealed class MusifyApiHttp
     {
         public const int DefaultPageSize = 50;
@@ -218,7 +217,6 @@ namespace Musify.Native.Core.Api.Http
             return await ReadResultAsync<TResult>(response, EmptyBodyMessage, cancellationToken).ConfigureAwait(false);
         }
 
-        // Returns the response only when it succeeded. The request takes ownership of the content and disposes it.
         async Task<HttpResponseMessage> SendAsync(
             HttpMethod method,
             string path,
@@ -261,7 +259,6 @@ namespace Musify.Native.Core.Api.Http
             catch (Exception exception) when ((exception is HttpRequestException || exception is TaskCanceledException)
                 && !cancellationToken.IsCancellationRequested)
             {
-                // Callers show a mapped message, so the transport detail is recorded here, where the endpoint is known.
                 _logger.LogWarning(
                     exception,
                     "Musify request {Method} {Path} failed before a response arrived.",
@@ -335,8 +332,6 @@ namespace Musify.Native.Core.Api.Http
             }
             catch (JsonException exception)
             {
-                // Gateways and proxies also answer in JSON, without the problem document shape. The status code alone
-                // then describes the failure.
                 _logger.LogDebug(exception, "The error response body is not a problem document.");
 
                 return null;

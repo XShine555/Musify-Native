@@ -4,8 +4,6 @@ using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
-    // Controls on the device that plays the audio must answer from the engine, and must never be pulled back by the
-    // server's older copy of the position.
     public sealed class PlayBackCoordinatorOwnedControlTests
     {
         const double StaleCheckpointSeconds = 5;
@@ -90,8 +88,6 @@ namespace Musify.Native.Core.Tests.PlayBack
 
         sealed record ControlReply(bool IsPlaying, double PositionSeconds, long PositionRevision);
 
-        // A fake server for a device that owns the queue and has an entry playing. Every request gets a new version, as
-        // a real server does, and the replies to playback commands come from the list the test gives.
         sealed class OwnedSession : IAsyncDisposable
         {
             readonly Lock _gate = new();
@@ -122,7 +118,6 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             public CoordinatorRig Rig { get; }
 
-            // The first command is the select that started the audio, which the tests do not count.
             public int AppliedCommandCount
             {
                 get

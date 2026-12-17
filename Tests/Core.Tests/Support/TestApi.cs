@@ -9,7 +9,6 @@ namespace Musify.Native.Core.Tests.Support
 {
     public static class TestApi
     {
-        // Tests that upload talk to a local storage server, so one real client is shared by every test API.
         public static readonly StorageHttpClient StorageClient = new StorageHttpClient(new HttpClient());
 
         static readonly ConditionalWeakTable<HttpClient, MusifyApiClient> _apiClients = new ConditionalWeakTable<HttpClient, MusifyApiClient>();

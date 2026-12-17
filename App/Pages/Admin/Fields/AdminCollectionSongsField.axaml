@@ -8,7 +8,6 @@
              x:Name="SongsField"
              x:DataType="editing:AdminCollectionSongsViewModel">
     <UserControl.Styles>
-        <!-- 56 px rows with a 40 px cover; four rows stay visible before the list scrolls. -->
         <Style Selector="Border.admin-collection-song">
             <Setter Property="Height" Value="56" />
             <Setter Property="Padding" Value="12,0" />

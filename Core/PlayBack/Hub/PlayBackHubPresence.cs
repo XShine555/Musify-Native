@@ -5,8 +5,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.PlayBack.Hub
 {
-    // Registers this device on the playback hub, keeps it online with heartbeats and reports hub events.
-    // Every failure is logged and retried: presence never ends before the caller cancels it.
     public sealed class PlayBackHubPresence : IPlayBackPresence
     {
         static readonly TimeSpan _heartbeatInterval = TimeSpan.FromSeconds(15);
@@ -103,10 +101,7 @@ namespace Musify.Native.Core.PlayBack.Hub
                 return;
             }
 
-            while (_signals.Reader.TryRead(out _))
-            {
-            }
-
+            DiscardPendingSignals();
             _isStopping = false;
 
             try
@@ -134,6 +129,12 @@ namespace Musify.Native.Core.PlayBack.Hub
             }
         }
 
+        void DiscardPendingSignals()
+        {
+            while (_signals.Reader.TryRead(out _))
+                continue;
+        }
+
         async Task<PlayBackHubSignal> WaitForSignalAsync(CancellationToken cancellationToken)
         {
             using var heartbeat = new CancellationTokenSource(_heartbeatInterval, _timeProvider);
@@ -159,7 +160,6 @@ namespace Musify.Native.Core.PlayBack.Hub
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                // The queue works without the registry; the next heartbeat registers again.
                 _logger.LogWarning(exception, "The playback device {DeviceId} could not be registered.", _device.Id);
 
                 return;
@@ -179,7 +179,6 @@ namespace Musify.Native.Core.PlayBack.Hub
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                // The server may have dropped the registration; registering again is idempotent.
                 _logger.LogInformation(
                     exception,
                     "The playback heartbeat of device {DeviceId} was rejected; the device registers again.",
@@ -203,8 +202,6 @@ namespace Musify.Native.Core.PlayBack.Hub
 
         async Task UnregisterAsync()
         {
-            // Not tied to the caller's token: the device must still be unregistered while that token is cancelled.
-            // The timeout bounds the wait.
             using var timeout = new CancellationTokenSource(_unregisterTimeout, _timeProvider);
 
             try
@@ -213,7 +210,6 @@ namespace Musify.Native.Core.PlayBack.Hub
             }
             catch (Exception exception)
             {
-                // The device goes offline by itself when its heartbeat stops.
                 _logger.LogDebug(exception, "The playback device {DeviceId} could not be unregistered.", _device.Id);
             }
         }
@@ -267,7 +263,6 @@ namespace Musify.Native.Core.PlayBack.Hub
             _signals.Writer.TryWrite(PlayBackHubSignal.Closed);
         }
 
-        // A new user needs a new connection: the old one still carries the previous user's token.
         void OnCurrentUserChanged(object? sender, EventArgs eventArgs) =>
             _signals.Writer.TryWrite(PlayBackHubSignal.Closed);
     }

@@ -13,7 +13,6 @@ namespace Musify.Native.Pages.Admin.Playlists
             AdminListPaging.Attach(this, ListScroll);
         }
 
-        // The row opens the playlist as any listener sees it, as in the WebApp.
         void OnRowTapped(object? sender, TappedEventArgs eventArgs)
         {
             var row = AdminRowTap.FindRow<AdminPlaylistRow>(sender, eventArgs);

@@ -25,7 +25,6 @@
                 </Grid>
             </Border>
 
-            <!-- Desktop table: album 42%, owner 40%, songs 8%, actions. -->
             <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
                 <Grid Classes="admin-header" ColumnDefinitions="42*,40*,8*,10*">
                     <TextBlock Classes="admin-heading" Text="{x:Static uitext:UiText.Album}" />

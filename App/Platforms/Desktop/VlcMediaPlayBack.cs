@@ -31,8 +31,6 @@ namespace Musify.Native.Platforms.Desktop
 
         double? _pendingSeekSeconds;
 
-        // libvlc 3 joins its input thread on stop, so every call that can block runs here, off the UI thread. The
-        // operations are chained in call order so a stop can never run after the play that follows it.
         Task _nativeOperations = Task.CompletedTask;
 
         bool _isStopRequested;
@@ -72,7 +70,6 @@ namespace Musify.Native.Platforms.Desktop
             _isStopRequested = false;
             _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
 
-            // Stopping the previous stream and opening a network stream can block, so they stay off the UI thread.
             var opening = ChainNativeAsync(() => OpenStream(engine, streamUri), cancellationToken);
             _nativeOperations = opening;
             var isOpened = await opening;
@@ -92,8 +89,7 @@ namespace Musify.Native.Platforms.Desktop
             return Task.Run(
                 async () =>
                 {
-                    // WhenAny does not throw when the previous operation failed; its own caller owns that failure.
-#pragma warning disable VSTHRD003 // reason: previous is a native operation started by this class, only awaited for order
+#pragma warning disable VSTHRD003
                     await Task.WhenAny(previous);
 #pragma warning restore VSTHRD003
 
@@ -107,8 +103,6 @@ namespace Musify.Native.Platforms.Desktop
             if (player == null)
                 return;
 
-            // The task is tracked by the chain, so the next play or the dispose runs after it. Its failure is
-            // logged here because no caller awaits a stop.
             _nativeOperations = ChainNativeAsync(
                 () =>
                 {
@@ -128,7 +122,7 @@ namespace Musify.Native.Platforms.Desktop
 
                     return true;
                 },
-                CancellationToken.None); // A stop must run even when the play that preceded it was cancelled.
+                CancellationToken.None);
         }
 
         static bool OpenStream(Engine engine, Uri streamUri)
@@ -141,13 +135,11 @@ namespace Musify.Native.Platforms.Desktop
             return engine.Player.Play(media);
         }
 
-        // Loading libvlc and scanning its plugins is slow, so the engine is created once, off the UI thread, and
-        // shared by every caller. It is not tied to one caller's token because the engine outlives a single play.
         async Task<Engine> GetEngineAsync(CancellationToken cancellationToken)
         {
             _engine ??= Task.Run(CreateEngine);
 
-#pragma warning disable VSTHRD003 // reason: _engine is started by this class and is only shared, never owned by a caller
+#pragma warning disable VSTHRD003
             var engine = await _engine.WaitAsync(cancellationToken);
 #pragma warning restore VSTHRD003
 
@@ -161,7 +153,6 @@ namespace Musify.Native.Platforms.Desktop
         {
             LibVLCSharp.Shared.Core.Initialize();
 
-            // MMDevice controls session volume while DirectSound avoids the WASAPI buffer wait in libvlc 3.
             var library = OperatingSystem.IsWindows()
                 ? new LibVLC("--no-video", "--quiet", "--aout=mmdevice", "--mmdevice-backend=directsound")
                 : new LibVLC("--no-video", "--quiet");
@@ -210,7 +201,6 @@ namespace Musify.Native.Platforms.Desktop
             _isStopRequested = true;
             StopNative(_player, _library, isDisposing: false);
 
-            // The native stop is still running, so the state is published as stopped instead of read back.
             if (!_disposed && _player != null)
                 StateChanged?.Invoke(new MediaPlayBackState(IsPlaying: false, 0, 0, Error: null));
         }

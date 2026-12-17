@@ -268,7 +268,6 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await tracker.FlushAsync(TestContext.Current.CancellationToken);
 
-            // No fake time passed between the observations, so the wall clock allows no audible time at all.
             Assert.Empty(sink.Submitted);
         }
 

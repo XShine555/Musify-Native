@@ -2,14 +2,12 @@ using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.PlayBack.Queues
 {
-    // The order in which a shuffled local queue plays. It is built once, so no track plays twice before the others.
     public sealed class ShuffleOrder(IRandomSource random)
     {
         readonly List<int> _order = [];
 
         int _position;
 
-        // Starts a new order over the queue. The track that plays now stays first.
         public void Rebuild(int queueLength, int currentIndex)
         {
             _order.Clear();
@@ -32,7 +30,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             _position = 0;
         }
 
-        // The queue index that plays next, or null when the order is used up and the queue does not repeat.
         public int? MoveNext(bool repeat)
         {
             if (_order.Count == 0)
@@ -52,7 +49,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             return _order[_position];
         }
 
-        // The queue index that played before, or null at the start of the order.
         public int? MovePrevious()
         {
             if (_position == 0)
@@ -63,7 +59,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             return _order[_position];
         }
 
-        // A new round starts with a new order, and the track that just ended does not open it again.
         void RepeatOrder()
         {
             var lastPlayed = _order[^1];
@@ -78,7 +73,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             _position = 0;
         }
 
-        // Fisher-Yates: every permutation is equally likely.
         void Shuffle(int[] items)
         {
             for (var index = items.Length - 1; index > 0; index--)

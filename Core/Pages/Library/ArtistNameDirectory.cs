@@ -3,7 +3,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Library
 {
-    // Albums carry only their owner's id. The names the app already knows are the signed-in user and the profile on screen.
     public sealed class ArtistNameDirectory(SessionState session) : IArtistNames
     {
         UserProfile? _viewedProfile;

@@ -100,7 +100,6 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // Closing the editor or switching accounts invalidates the request.
             }
             catch (Exception exception)
             {
@@ -151,7 +150,6 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // A more recent search or account has replaced this request.
             }
             catch (Exception exception)
             {

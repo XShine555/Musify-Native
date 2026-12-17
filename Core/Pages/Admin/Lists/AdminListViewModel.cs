@@ -8,7 +8,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
-    // One infinitely scrolled administration list. Search text reloads the list after the web's typing delay.
     public abstract partial class AdminListViewModel<TRow> : ObservableObject, IAdminListViewModel
     {
         public const int PageSize = 25;
@@ -31,7 +30,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
 
         bool _isActive;
 
-        // Rows of another query are not worth keeping on screen while the next one loads.
         bool _isQueryChanged;
 
         string _searchText = string.Empty;
@@ -64,14 +62,12 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         [ObservableProperty]
         public partial bool HasMore { get; private set; }
 
-        // The first page of a new list or query is being read.
         [ObservableProperty]
         public partial bool IsPending { get; private set; }
 
         [ObservableProperty]
         public partial bool IsLoadingMore { get; private set; }
 
-        // Kept for diagnostics; the list shows the web's generic retry message.
         [ObservableProperty]
         public partial string LoadError { get; private set; } = string.Empty;
 
@@ -205,7 +201,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // A newer search or another account replaced this request.
             }
             catch (Exception exception)
             {

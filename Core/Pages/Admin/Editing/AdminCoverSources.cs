@@ -5,7 +5,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 {
     static class AdminCoverSources
     {
-        // Cover URLs do not change with the picture, so the update time versions the cached image.
         public static CoverSource Create(Func<CoverSize, Uri> coverUri, DateTime updatedAt)
         {
             var version = updatedAt.Ticks.ToString(CultureInfo.InvariantCulture);

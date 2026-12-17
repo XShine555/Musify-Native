@@ -46,7 +46,6 @@ namespace Musify.Native.Pages.Admin.Overview
                 BuildStorage(_observed?.Storage);
         }
 
-        // The bar, its compact legend and the desktop cards are one entry per storage category.
         void BuildStorage(AdminStorageSummary? storage)
         {
             CapacitySegments.ColumnDefinitions.Clear();
@@ -92,7 +91,6 @@ namespace Musify.Native.Pages.Admin.Overview
                 StorageCards.Children.Add(card);
             }
 
-            // The free space keeps the remaining width of the bar empty.
             CapacitySegments.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(0, 100 - usedPercent), GridUnitType.Star));
         }
 

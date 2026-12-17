@@ -4,10 +4,6 @@ using Musify.Native.Core.PlayBack;
 
 namespace Musify.Native.PlayBack
 {
-    // Latency trace for the pause and resume buttons. It covers the software path only: from the command to the
-    // engine's state flag. It cannot see the sound itself, which keeps playing until the audio output buffer drains.
-    // Every line carries the wall-clock time at which the event happened, so a line that shows up late in the log
-    // can be told apart from an event that really was late.
     sealed class TracingMediaPlayBack : IMediaPlayBack
     {
         readonly IMediaPlayBack _engine;

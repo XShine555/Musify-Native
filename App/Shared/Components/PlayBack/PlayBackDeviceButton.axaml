@@ -6,7 +6,6 @@
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Shared.Components.PlayBack.PlayBackDeviceButton"
              x:DataType="vm:MusifyViewModel">
-    <!-- Device picker for layouts without the player bar's device column, such as the phone player. -->
     <Button x:Name="DeviceButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
             IsVisible="{Binding Player.CanChoosePlayBackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
             AutomationProperties.Name="{x:Static uitext:UiText.ConnectToADevice}">

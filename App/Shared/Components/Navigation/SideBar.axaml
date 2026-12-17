@@ -28,7 +28,6 @@
                     </Button>
                 </Grid>
 
-                <!-- Pinned to the bottom of the panel, as in the web. -->
                 <Button x:Name="AdministrationLink" DockPanel.Dock="Bottom" Classes="sidebar-item"
                         Margin="0,8,0,0" Click="OnNavigationClicked" Tag="{x:Static routes:NativeRoute.AdminOverview}"
                         AutomationProperties.Name="{x:Static uitext:UiText.Administration}">
@@ -146,7 +145,6 @@
                             </skeletons:SkeletonHost>
                         </StackPanel>
 
-                        <!-- Administration pages replace the app links, as in the web. -->
                         <StackPanel x:Name="AdminLinks" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" IsVisible="False">
                             <Button Classes="sidebar-item" Click="OnNavigationClicked"
                                     Tag="{x:Static routes:NativeRoute.AdminOverview}"

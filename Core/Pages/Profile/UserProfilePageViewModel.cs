@@ -8,8 +8,6 @@ using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Profile
 {
-    // The presentation of the profile page: which sections show and the texts that go with them. The data and the
-    // loading belong to ViewedProfileViewModel.
     public sealed class UserProfilePageViewModel : ObservableObject
     {
         readonly ViewedProfileViewModel _profile;
@@ -206,7 +204,6 @@ namespace Musify.Native.Core.Pages.Profile
 
         void Refresh()
         {
-            // While another profile loads, the previous one is not shown under its skeleton.
             var profile = IsPending ? null : _profile.ProfileUser;
             OnPropertyChanged(nameof(IsPending));
 

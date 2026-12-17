@@ -5,7 +5,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
-    // Uploads for the account that selected the files, and for no other one.
     sealed class LibraryTrackUploader(LibraryViewModel library, string? ownerId) : ITrackUploader
     {
         public async Task<string?> UploadAsync(TrackUploadRequest request, CancellationToken cancellationToken)

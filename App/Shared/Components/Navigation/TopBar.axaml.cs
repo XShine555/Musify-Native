@@ -19,12 +19,10 @@ namespace Musify.Native.Shared.Components.Navigation
 {
     public partial class TopBar : View<MusifyViewModel>
     {
-        // Keeps the caption buttons' hover surface from touching the account name.
         const double CaptionLeadingSpacing = 16;
 
         NativeRoute _page = NativeRoute.Home;
 
-        // Set while a profile shows all of its songs, which the web serves as its own created-songs route.
         string? _createdSongsCreatorName;
 
         CancellationTokenSource? _searchDebounce;
@@ -49,7 +47,6 @@ namespace Musify.Native.Shared.Components.Navigation
             };
         }
 
-        // A window that draws its own caption buttons tells the top bar how much room they need on the right.
         public void SetCaptionInset(double captionInset)
         {
             TopBarGrid.Classes.Set("caption-host", true);
@@ -111,7 +108,6 @@ namespace Musify.Native.Shared.Components.Navigation
             }
             catch (OperationCanceledException) when (debounce.IsCancellationRequested)
             {
-                // A newer keystroke replaced this debounce.
             }
         }
 

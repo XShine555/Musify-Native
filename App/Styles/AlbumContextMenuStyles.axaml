@@ -21,7 +21,6 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.Small}" />
     </Style>
-    <!-- Fluent reserves 24 px before the empty gesture text and the chevron, which cut the web labels short. -->
     <Style Selector="MenuItem.musify-album-context-item /template/ TextBlock#PART_InputGestureText">
         <Setter Property="Margin" Value="0" />
     </Style>

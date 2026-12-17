@@ -62,7 +62,6 @@ namespace Musify.Native.Core.Pages.Queue
 
         public ObservableCollection<TrackViewModel> Items => _playBack.Queue;
 
-        // The queue panels list what plays after the current entry, as the web queue does.
         public BatchedObservableCollection<TrackViewModel> Upcoming { get; } = [];
 
         public bool IsEmpty => _playBack.Queue.Count == 0;
@@ -100,7 +99,6 @@ namespace Musify.Native.Core.Pages.Queue
             ? _playBack.MoveQueueEntryToEndAsync(track, cancellationToken)
             : _playBack.InsertTracksAsync([track], PlayBackQueuePlacement.End, cancellationToken);
 
-        // A queued row is reordered, which needs control of playback. Any other row is inserted.
         bool CanQueueTrack(TrackViewModel? track) => track != null
             && track.CanPlay
             && _playBack.IsSignedIn
@@ -139,7 +137,6 @@ namespace Musify.Native.Core.Pages.Queue
             ClearUpcomingCommand.NotifyCanExecuteChanged();
         }
 
-        // The coordinator also reports the playback position several times per second, which this page never shows.
         void OnPlayBackPropertyChanged(string? propertyName)
         {
             if (propertyName == nameof(CurrentTrack))

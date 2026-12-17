@@ -129,7 +129,6 @@ namespace Musify.Native.VisualTests.Controls
             SettleMotion();
             var rockHeader = rock.GetVisualDescendants().OfType<ContentPresenter>().First();
             Wait(genericWindow, () => EffectiveOpacity(rockHeader) >= 0.999);
-            // The search row and the hidden no-match message are not genre choices.
             foreach (var item in genreMenu.Items.OfType<MenuItem>().Where(item => item.Tag is string))
             {
                 var header = item.GetVisualDescendants().OfType<ContentPresenter>().First();
@@ -147,7 +146,6 @@ namespace Musify.Native.VisualTests.Controls
             Check(genrePicker.SelectedGenres.SequenceEqual(new[] { "Pop", "Rock" }),
                 "Pointer selection in the genre popup updates the selected pills");
 
-            // The menu closes with its exit motion; until then a click outside only dismisses it.
             Wait(genericWindow, () => !genreMenu.IsOpen);
             SettleMotion();
             var removeRock = genrePicker.GetVisualDescendants()
@@ -325,8 +323,6 @@ namespace Musify.Native.VisualTests.Controls
             return item;
         }
 
-        // Like the web, the open chevron is the closed glyph rotated by 180 degrees. The headless clock does not run
-        // transitions, so the direction is read from the styled transform rather than the animated one.
         static void CheckChevronDirection(ComboBox comboBox, PathIcon chevron, bool pointsUp)
         {
             var geometry = chevron.Data!;
@@ -341,7 +337,6 @@ namespace Musify.Native.VisualTests.Controls
                 $"{comboBox.Name} chevron tip matches its open state");
         }
 
-        // The Music genre filter: secondary trigger text, a search the size of an option, and the chosen option raised.
         static void CheckGenreFilterDropdown(Window window, SearchableDropdown filter)
         {
             var trigger = filter.FindControl<Button>("Trigger")!;
@@ -377,7 +372,6 @@ namespace Musify.Native.VisualTests.Controls
             Wait(window, () => !filter.IsOpen);
         }
 
-        // Lets the menu enter animation finish before its geometry is measured.
         static void SettleMotion()
         {
             var started = Environment.TickCount64;

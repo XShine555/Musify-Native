@@ -6,7 +6,6 @@ using Musify.Native.Core.Models.Playlists;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
-    // Mirrors the WebApp administration formatting, which always renders in en-US and UTC.
     public static class AdminDisplayFormat
     {
         const double BytesPerKilobyte = 1000;
@@ -65,7 +64,6 @@ namespace Musify.Native.Core.Pages.Admin.Lists
 
         public static string Role(UserRole role) => role == UserRole.Administrator ? UiText.Administrator : UiText.Listener;
 
-        // Unknown resources are not shown, as in the WebApp.
         public static string? Change(AdminResourceKind kind, AdminChange change)
         {
             var resource = kind switch

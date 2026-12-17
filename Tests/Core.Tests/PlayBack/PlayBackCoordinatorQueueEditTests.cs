@@ -129,7 +129,6 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Empty(rig.PlayBack.PlayedUris);
         }
 
-        // The handler restores a queue that this device plays, then answers every command with the next snapshot.
         static List<string> Answer(
             RemoteQueueHandler handler,
             Guid device,

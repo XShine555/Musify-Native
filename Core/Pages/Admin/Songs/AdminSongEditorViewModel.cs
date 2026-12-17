@@ -6,7 +6,6 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Songs
 {
-    // The WebApp song editor. A change sends the title and genres; co-authors taken off are removed first.
     public sealed partial class AdminSongEditorViewModel : ObservableObject
     {
         public AdminSongEditorViewModel(
@@ -37,11 +36,9 @@ namespace Musify.Native.Core.Pages.Admin.Songs
         [NotifyPropertyChangedFor(nameof(CanSave))]
         public partial IReadOnlyList<string> Genres { get; set; }
 
-        // The genres the editor offers, with the pairs the API rejects together; loaded when the editor opens.
         [ObservableProperty]
         public partial IReadOnlyList<AvailableGenre> GenreOptions { get; set; } = [];
 
-        // The API has no explicit-content flag on administration songs yet, so the switch starts off as in the WebApp.
         [ObservableProperty]
         public partial bool IsExplicit { get; set; }
 

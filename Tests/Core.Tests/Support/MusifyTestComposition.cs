@@ -28,7 +28,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Support
 {
-    // The same graph the app builds, with the services a test replaces passed in.
     public sealed class MusifyTestComposition : IAsyncDisposable
     {
         readonly ServiceProvider _provider;

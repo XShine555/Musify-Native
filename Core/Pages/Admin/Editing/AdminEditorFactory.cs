@@ -5,7 +5,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin.Editing
 {
-    // Creates the pieces an administration editor loads on its own: the owner picker and the collection songs.
     public sealed class AdminEditorFactory(IMusifyApi api, SessionState session, BackgroundWork background, TimeProvider time)
     {
         public AdminUserPickerViewModel CreateOwnerPicker(AdminUserSelection selection) =>

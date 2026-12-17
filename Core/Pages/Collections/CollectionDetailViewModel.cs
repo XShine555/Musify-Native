@@ -73,7 +73,6 @@ namespace Musify.Native.Core.Pages.Collections
 
         public bool ShowEmptyState => HasCollection && !HasTracks && !IsPending;
 
-        // As in the WebApp, only someone who can edit the playlist sees the hint of an empty description.
         public bool ShowDescription =>
             !string.IsNullOrWhiteSpace(_collection?.Subtitle)
             || (_collection?.IsPlaylist == true && Library.CanManageSelectedCollection);

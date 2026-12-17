@@ -4,7 +4,6 @@
         xmlns:icons="using:Musify.Native.Shared.Components.Icons"
         xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
         xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons">
-    <!-- Fluent paints a bright pressed fill on every button. Declared first so the specific pressed styles below still win. -->
     <Style Selector=":is(Button):pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
@@ -82,7 +81,6 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <!-- The collapsed rail shows only the tiles; the labels stay for assistive technology. -->
     <Style Selector="navigation|SideBar.collapsed TextBlock.sidebar-label">
         <Setter Property="Opacity" Value="0" />
     </Style>
@@ -108,7 +106,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <!-- The cover fills the card width with a 1:1 aspect ratio (see SquareBox). -->
     <Style Selector="Border.collection-shelf-cover">
         <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.CollectionShelfCover}" />
         <Setter Property="ClipToBounds" Value="True" />
@@ -169,5 +166,4 @@
     <Style Selector="Button.icon-button:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
-
 </Styles>

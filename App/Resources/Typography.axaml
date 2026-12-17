@@ -40,8 +40,6 @@
     <x:Double x:Key="Musify.Typography.LineHeight.Size42">42</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.Size44">44</x:Double>
 
-    <!-- WebApp page header: line-height 1.2 and letter-spacing -0.02em for the title, line-height 1.5 for the
-         description, resolved for the desktop and compact font sizes. -->
     <x:Double x:Key="Musify.Typography.LineHeight.PageHeaderTitle">38.4</x:Double>
     <x:Double x:Key="Musify.Typography.LineHeight.PageHeaderTitleCompact">31.2</x:Double>
     <x:Double x:Key="Musify.Typography.LetterSpacing.PageHeaderTitle">-0.64</x:Double>

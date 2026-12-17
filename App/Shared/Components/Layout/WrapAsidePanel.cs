@@ -4,8 +4,6 @@ using Avalonia.Layout;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Lays out a main child and an aside child. When both fit in one row the aside child sits at the right edge;
-    // otherwise it wraps below the main child, left-aligned, after Spacing.
     public sealed class WrapAsidePanel : Panel
     {
         public static readonly StyledProperty<double> SpacingProperty =

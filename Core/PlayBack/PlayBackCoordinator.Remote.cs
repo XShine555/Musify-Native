@@ -162,7 +162,6 @@ namespace Musify.Native.Core.PlayBack
             await InsertRemoteContextAsync(context, placement, cancellationToken);
         }
 
-        // Mirrors the web "Play next" on a row that is already queued: the entry moves right behind the current one.
         public async Task MoveQueueEntryNextAsync(TrackViewModel track, CancellationToken cancellationToken)
         {
             var entryId = track.QueueEntryId;
@@ -212,8 +211,6 @@ namespace Musify.Native.Core.PlayBack
             }, cancellationToken);
         }
 
-        // An insert does not need ownership: with no session the server makes this device the active one, and with
-        // another active device the shared queue changes there, as on the web player.
         async Task InsertRemoteContextAsync(
             PlayBackContext context,
             PlayBackQueuePlacement placement,

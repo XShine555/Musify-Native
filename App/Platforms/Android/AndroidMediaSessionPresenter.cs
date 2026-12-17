@@ -12,9 +12,6 @@ using Musify.Native.Core.PlayBack.MediaSession;
 
 namespace Musify.Native.Platforms.Android
 {
-    // Owns the MediaSession (lock screen, Bluetooth and headset buttons), the media notification and the foreground
-    // service. Nothing is shown until this device starts playing; after that the controls stay (paused) until the
-    // controller hides them. All members run on the UI thread, except the system callbacks, which only raise events.
     public sealed class AndroidMediaSessionPresenter : IMediaSessionPresenter, IDisposable
     {
         const string SessionTag = "Musify";
@@ -87,7 +84,6 @@ namespace Musify.Native.Platforms.Android
             var previous = _state;
             _state = state;
 
-            // Controls appear when playback starts here. A restored, paused queue does not claim the shade.
             if (!_isStarted && !state.IsPlaying)
                 return;
 
@@ -147,8 +143,6 @@ namespace Musify.Native.Platforms.Android
             UpdatePausedNotification(notification);
         }
 
-        // A paused notification is detached from the service so the user can swipe it away. A dismissed one is not
-        // posted again by later updates; playing starts it again.
         void UpdatePausedNotification(Notification notification)
         {
             var manager = _notifications.GetManager();
@@ -185,8 +179,6 @@ namespace Musify.Native.Platforms.Android
             }
             catch (Java.Lang.IllegalStateException exception)
             {
-                // Android 12+ refuses to start a foreground service while the app is in the background, for example
-                // when another device hands playback over. Controls still work; the process just is not protected.
                 _logger.LogWarning(exception, "The media playback service could not start in the foreground.");
             }
         }
@@ -199,7 +191,6 @@ namespace Musify.Native.Platforms.Android
                 ?.PutLong(MediaMetadata.MetadataKeyDuration, (long)(state.DurationSeconds * 1000))
                 ?? throw new InvalidOperationException("The media metadata could not be created.");
 
-            // Android 13+ draws the artwork behind the media controls from these keys, as Spotify does.
             if (_cover != null)
             {
                 builder.PutBitmap(MediaMetadata.MetadataKeyAlbumArt, _cover);
@@ -311,7 +302,7 @@ namespace Musify.Native.Platforms.Android
             if (OperatingSystem.IsAndroidVersionAtLeast(26))
                 return;
 
-#pragma warning disable CA1422 // reason: before Android 8 the flags are required, from Android 8 they are always set
+#pragma warning disable CA1422
             _session.SetFlags(MediaSessionFlags.HandlesMediaButtons | MediaSessionFlags.HandlesTransportControls);
 #pragma warning restore CA1422
         }

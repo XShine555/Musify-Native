@@ -14,7 +14,6 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>
-    <!-- Mirrors the two layouts of SongTableRow: a table row, and up to 1024 px a 64 px raised item. -->
     <Panel>
         <Grid Classes="song-skeleton-wide" behaviors:ViewportClasses.IsTracked="True" ColumnDefinitions="4*,36*,38*,11.5*,10.5*"
               Height="{StaticResource Musify.Size.TableRow}" Margin="{StaticResource Musify.Thickness.TableRowTrailing}">

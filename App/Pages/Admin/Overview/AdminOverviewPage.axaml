@@ -16,7 +16,6 @@
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
         </Style>
         <Style Selector="Border.admin-metric">
-            <!-- The web min-height (140 and 82) excludes the padding, so the cards add it here. -->
             <Setter Property="MinHeight" Value="188" />
             <Setter Property="Padding" Value="24" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
@@ -79,7 +78,6 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
         </Style>
 
-        <!-- Storage usage: audio uses the accent, images the blue genre text and metadata the amber genre text. -->
         <Style Selector="Border.admin-capacity">
             <Setter Property="Padding" Value="24" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />

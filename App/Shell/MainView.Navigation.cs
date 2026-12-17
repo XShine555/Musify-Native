@@ -16,15 +16,12 @@ namespace Musify.Native.Shell
 {
     public partial class MainView : INavigationGuard
     {
-        // A confirmation question must be answered before the user can leave the page. Whether the page may be left
-        // for other reasons is decided in Core.
         bool IsConfirmationDialogOpen => DialogHost.Content is ConfirmationPanel;
 
         public bool CanNavigate(NativeRoute route) => !IsConfirmationDialogOpen;
 
         void RequestNavigation(NativeRoute route)
         {
-            // Selecting the page that is already loaded would only reload it.
             if (route == _navigation.CurrentRoute)
                 return;
 
@@ -119,7 +116,6 @@ namespace Musify.Native.Shell
                 libraryPage.PageRequested += RequestNavigation;
         }
 
-        // Undoes what ShowPage subscribed on the page that is shown, so a replaced page no longer reaches the shell.
         void ReleasePage()
         {
             if (PageHost.Content is Control current && current.DataContext is UserProfilePageViewModel profileViewModel)

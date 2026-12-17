@@ -173,6 +173,5 @@ namespace Musify.Native.Pages.Music
             var location = delete.TranslatePoint(default, summary);
             return location != null && new Rect(location.Value, delete.Bounds.Size).Contains(position);
         }
-
     }
 }

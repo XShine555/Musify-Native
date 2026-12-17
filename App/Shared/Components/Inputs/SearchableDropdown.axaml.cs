@@ -26,7 +26,6 @@ namespace Musify.Native.Shared.Components.Inputs
                 string.Empty,
                 defaultBindingMode: BindingMode.TwoWay);
 
-        // Without a placeholder the menu has no search field, as the WebApp status filters.
         public static readonly StyledProperty<string?> SearchPlaceholderProperty =
             AvaloniaProperty.Register<SearchableDropdown, string?>(nameof(SearchPlaceholder));
 
@@ -42,7 +41,6 @@ namespace Musify.Native.Shared.Components.Inputs
         public static readonly StyledProperty<ICommand?> ChooseCommandProperty =
             AvaloniaProperty.Register<SearchableDropdown, ICommand?>(nameof(ChooseCommand));
 
-        // A trigger narrower than its options, such as an inline "add" link, still opens a readable menu.
         public static readonly StyledProperty<double> MenuMinWidthProperty =
             AvaloniaProperty.Register<SearchableDropdown, double>(nameof(MenuMinWidth));
 
@@ -129,7 +127,6 @@ namespace Musify.Native.Shared.Components.Inputs
         void UpdateTriggerName() =>
             AutomationProperties.SetName(Trigger, Label == null ? DisplayText : UiTextFormatter.Format(UiText.LabelWithValueFormat, Label, DisplayText));
 
-        // The menu takes the trigger width, as the WebApp menu does.
         void OnMenuOpening()
         {
             MenuContent.Width = Math.Max(Trigger.Bounds.Width, MenuMinWidth);

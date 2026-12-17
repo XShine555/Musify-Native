@@ -3,7 +3,6 @@ using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Services
 {
-    // The collapsed sidebar is the only stored choice, so the presence of one marker file records it.
     public sealed class FileLayoutPreferences(string path, ILogger<FileLayoutPreferences> logger) : ILayoutPreferences
     {
         public bool IsSidebarCollapsed => File.Exists(path);
@@ -34,7 +33,6 @@ namespace Musify.Native.Services
             }
         }
 
-        // The sidebar still collapses; only the next start forgets it.
         void LogSaveFailure(Exception exception) =>
             logger.LogWarning(exception, "The sidebar preference could not be saved.");
 

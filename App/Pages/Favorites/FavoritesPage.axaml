@@ -239,7 +239,6 @@
                     </Grid>
                 </Border>
             </Grid>
-            <!-- The web lists each favorite as its own raised row with number, cover, title, artist and duration. -->
             <ScrollViewer x:Name="MobileTracksScroll" Grid.Row="2" VerticalScrollBarVisibility="Hidden"
                           IsVisible="{Binding Library.HasFavoriteTracks}">
                 <ItemsControl x:Name="MobileTracks" ItemsSource="{Binding Favorites.DisplayedTracks}">

@@ -21,7 +21,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
 
         public IReadOnlyList<string> Contributors { get; } = [track.OwnerName, .. track.CoAuthors.Select(coAuthor => coAuthor.Name)];
 
-        // A song is only playable once its audio is processed and it is not being removed.
         public bool IsPublished => Track.AudioStatus == TrackAudioStatus.Completed
             && Track.LifeCycleStatus == LifeCycleStatus.Active;
 

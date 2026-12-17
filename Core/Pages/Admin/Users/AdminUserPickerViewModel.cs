@@ -10,7 +10,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin.Users
 {
-    // Accounts are searched on the server one page at a time instead of listing every user, as in the WebApp.
     public sealed partial class AdminUserPickerViewModel : ObservableObject
     {
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
@@ -61,7 +60,6 @@ namespace Musify.Native.Core.Pages.Admin.Users
 
         public IReadOnlyList<AdminUserOption> SelectedUsers => _selected.ToArray();
 
-        // The trigger lists every chosen name; the view ends a list that does not fit with an ellipsis.
         public string DisplayText => _selected.Count == 0
             ? IsMultiple ? UiText.AllOwners : string.Empty
             : string.Join(", ", _selected.Select(user => user.Name));
@@ -92,7 +90,6 @@ namespace Musify.Native.Core.Pages.Admin.Users
             _request = null;
         }
 
-        // Shows an existing choice, such as the current playlist owner, without reporting a change.
         public void Select(AdminUserOption user)
         {
             _selected.Clear();
@@ -183,11 +180,9 @@ namespace Musify.Native.Core.Pages.Admin.Users
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
             {
-                // A newer search replaced this one.
             }
             catch (Exception)
             {
-                // The dropdown reports the failure in its status entry, as in the WebApp.
                 if (!request.IsCancellationRequested && lease.IsCurrent)
                     SetLoadState(AdminLoadState.Failed);
             }
@@ -206,7 +201,6 @@ namespace Musify.Native.Core.Pages.Admin.Users
 
         IReadOnlyList<DropdownOption> BuildOptions()
         {
-            // Chosen accounts stay listed even when the current search does not return them.
             var users = _selected
                 .Where(selected => !_results.Any(user => user.UserId == selected.UserId))
                 .Concat(_results);

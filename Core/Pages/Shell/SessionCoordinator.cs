@@ -20,8 +20,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    // Brings every page in line with the signed-in account: it loads the account's data, signs in and out, and reacts
-    // when the account changes behind the app's back.
     public sealed class SessionCoordinator : IAsyncDisposable
     {
         readonly SessionState _session;
@@ -114,7 +112,6 @@ namespace Musify.Native.Core.Pages.Shell
             _background.Run(ProcessSessionChangesAsync, "Process session changes");
         }
 
-        // Raised after the account's data was loaded or the account changed, so the views show the new account.
         public event Action? AccountChanged;
 
         public async Task InitializeAsync(CancellationToken cancellationToken)
@@ -305,7 +302,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         void OnSignInRequested() => _background.Run(SignInAsync, "Sign in");
 
-        // The account opens the signed-in profile, or starts the sign-in when nobody is signed in.
         void OnAccountRequested()
         {
             var accountId = _session.AccountId;
@@ -360,7 +356,6 @@ namespace Musify.Native.Core.Pages.Shell
             });
         }
 
-        // Session changes are handled one at a time, in the order they were raised, on this loop.
         async Task ProcessSessionChangesAsync(CancellationToken cancellationToken)
         {
             await foreach (var pending in _sessionChanges.Reader.ReadAllAsync(cancellationToken))
@@ -394,7 +389,6 @@ namespace Musify.Native.Core.Pages.Shell
             _profile.NotifySessionChanged();
             NotifyAccountChanged();
 
-            // The restore or sign-in that caused this change loads the account's data itself.
             if (pending.IsOwnTransition || !change.IdentityChanged)
                 return;
 

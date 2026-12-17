@@ -21,7 +21,6 @@ namespace Musify.Native.Core.Tests.Support
         public Dictionary<Guid, Task> StreamGates { get; } = [];
         public Task? TrackSearchGate { get; set; }
 
-        // Holds every request to a path until its task completes, to observe a view model while it loads.
         public Dictionary<string, Task> PathGates { get; } = [];
 
         public Guid? ListenId { get; set; }

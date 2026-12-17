@@ -213,7 +213,6 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="MinHeight" Value="48" />
         </Style>
-        <!-- The compact web profile header has no card: the identity sits on the page background. -->
         <Style Selector="StackPanel.profile-page.viewport-compact Border.profile-header">
             <Setter Property="Padding" Value="0" />
             <Setter Property="MinHeight" Value="0" />
@@ -410,7 +409,6 @@
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="CompactName" Text="{Binding Profile.ProfileUser.Name}" Classes="profile-name-compact"
                                    TextTrimming="CharacterEllipsis" />
-                        <!-- The desktop web header separates the counts with space; the compact one with a dot. -->
                         <StackPanel Classes="profile-counts-wide" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Large}">
                             <TextBlock Text="{Binding FollowersText}" Classes="profile-counts" />
                             <TextBlock Text="{Binding FollowingText}" Classes="profile-counts" />

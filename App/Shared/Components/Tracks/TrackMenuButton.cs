@@ -5,7 +5,6 @@ using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.Tracks
 {
-    // The three-dot button of a song row. Pressing it asks the page to open the same menu a right click opens.
     public sealed class TrackMenuButton : Button
     {
         public static readonly RoutedEvent<RoutedEventArgs> MenuRequestedEvent =

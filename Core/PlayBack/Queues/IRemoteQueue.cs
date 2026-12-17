@@ -13,7 +13,6 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         bool OwnsPlayBack { get; }
 
-        // True while the live connection to the playback hub is up. Without it, changes arrive only by polling.
         bool IsConnected { get; }
 
         event Action<PlayBackSnapshot>? SnapshotChanged;
@@ -40,7 +39,6 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         Task<IReadOnlyList<PlayBackDevice>> GetDevicesAsync(CancellationToken cancellationToken);
 
-        // Polls at the given interval while the hub is down and at a slower fallback rate while it is up.
         Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken);
     }
 }

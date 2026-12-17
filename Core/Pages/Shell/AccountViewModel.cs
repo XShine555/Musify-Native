@@ -7,7 +7,6 @@ using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    // Who is signed in, as the shell shows it, and the commands to change that.
     public sealed class AccountViewModel : ObservableObject
     {
         readonly SessionState _session;
@@ -40,7 +39,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         public bool IsSignedIn => _session.CurrentUser != null;
 
-        // Only decides what the app shows; the API authorizes every administration request on its own.
         public bool IsAdministrator => _session.CurrentUser?.IsAdministrator == true;
 
         public string AccountName => _session.AccountName;

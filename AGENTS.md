@@ -35,7 +35,7 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - Descriptive names. Booleans read as conditions. Add units to names. Name meaningful limits, not trivial literals.
 - Return early on invalid input. Do not mutate arguments unless that is the method's job.
 - Handle errors at the right layer and keep the detail. Never catch only to ignore, and never return empty data for a failure.
-- Comment only a decision, constraint, or workaround the code cannot show. Never narrate the next line.
+- Do not write comments. Express intent with names and small methods.
 - Never commit secrets, keys, tokens, `.env` files, or real connection strings. Never log credentials.
 
 ### Paths
@@ -187,10 +187,10 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - `null` is not an operating mode: a dependency that may be missing is another type or another configuration, never a nullable parameter.
 - Closed text values from the backend become enums at the JSON boundary.
 - View model dependencies are named interfaces, not `Func<>` or `Action<>`.
-- A `CancellationToken.None` needs a comment that explains why the operation must not be cancelled.
+- Pass the caller's token to every awaited call. Use `CancellationToken.None` only for cleanup that must finish after a cancellation, and prefer a token owned by the component (its lifetime) when a callback cannot receive one.
 - `ConfigureAwait(false)` is only for I/O code that does not touch UI state.
 - Time comes from `TimeProvider`, not `DateTime.Now` or `DateTimeOffset.UtcNow`.
-- Analyzers: `VSTHRD002`, `VSTHRD100`, `VSTHRD101`, `VSTHRD110`, and `VSTHRD200` are errors. A suppression needs a `#pragma warning disable` with a reason comment that explains why the code is correct despite the warning.
+- Analyzers: `VSTHRD002`, `VSTHRD100`, `VSTHRD101`, `VSTHRD110`, and `VSTHRD200` are errors. A suppression is a `#pragma warning disable` limited to the smallest scope.
 
 ## Composition root (`AppComposition`)
 

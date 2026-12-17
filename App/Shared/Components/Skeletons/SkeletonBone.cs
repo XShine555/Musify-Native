@@ -4,19 +4,14 @@ using Avalonia.Media;
 
 namespace Musify.Native.Shared.Components.Skeletons
 {
-    // One placeholder shape of a loading view. A highlight sweeps over it, anchored to the window, so it crosses
-    // all the shapes of a screen together.
     public sealed class SkeletonBone : Control
     {
-        // No highlight is drawn below zero, which is also the look with animations off.
         public const double StaticProgress = -1;
 
-        // A line of text is a pill slimmer than its line box, so nothing moves when the text arrives.
         const double LineInsetRatio = 0.18;
 
         const double HighlightHalfWidthInWindows = 0.3;
 
-        // The highlight moves two window widths per cycle, starting one window width before the left edge.
         const double SweepInWindows = 2;
 
         const double HighlightAngleDegrees = 10;

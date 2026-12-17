@@ -2,7 +2,6 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.PlayBack.Queues
 {
-    // What a row of the queue does when it is used: the coordinator owns the queue, so it also plays its rows.
     sealed class QueueRowActions(PlayBackCoordinator playBack, ITrackLikes likes) : ITrackActions
     {
         public bool CanSelectQueueEntry => playBack.CanControlPlayBack;

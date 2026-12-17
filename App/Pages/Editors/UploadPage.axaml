@@ -25,7 +25,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
         </Style>
-        <!-- WebApp data table: each file is its own raised card. -->
         <Style Selector="Grid.upload-row > Border.desktop-row-hover">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
@@ -45,7 +44,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Border.draft-status.processing Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
         <Style Selector="Grid.upload-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
         <Style Selector="navigation|PageHeader.upload-header"><Setter Property="Description" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
-        <!-- WebApp only frames the empty upload state on compact layouts. -->
         <Style Selector="Grid.upload-page.viewport-compact Border.upload-empty-panel">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         </Style>
@@ -66,7 +64,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Grid.upload-page.viewport-compact Grid.upload-content">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
         </Style>
-        <!-- WebApp hides the whole page header on compact while files are under review. -->
         <Style Selector="Grid.upload-page.viewport-compact.has-files navigation|PageHeader.upload-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Button.upload-add-more"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
         <Style Selector="Grid.upload-page.viewport-compact layout|EmptyState.upload-empty">
@@ -95,7 +92,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Grid.viewport-compact Border.draft-author, Grid.viewport-compact Border.draft-status, Grid.viewport-compact TextBlock.draft-genres">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <!-- WebApp compact rows: 32 px cover, small title and no remove button; a failed file keeps it because its editor does not open. -->
         <Style Selector="Border.upload-cover"><Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" /></Style>
         <Style Selector="Grid.viewport-compact Border.upload-cover"><Setter Property="Width" Value="32" /><Setter Property="Height" Value="32" /></Style>
         <Style Selector="Grid.draft-song"><Setter Property="behaviors:GridDefinitions.Columns" Value="48,*" /></Style>

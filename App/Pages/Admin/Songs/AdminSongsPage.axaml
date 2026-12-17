@@ -17,7 +17,6 @@
                                    Description="{x:Static uitext:UiText.AdminSongsDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AdminSongsCompactDescription}" />
 
-            <!-- The search keeps 350 px and each filter 200 px; compact screens stretch every control. -->
             <WrapPanel x:Name="Filters" Classes="admin-filters" ItemSpacing="{StaticResource Musify.Spacing.Small}" LineSpacing="{StaticResource Musify.Spacing.Small}" behaviors:ViewportClasses.IsTracked="True">
                 <Border x:Name="SongSearchSurface" Classes="admin-search" behaviors:ViewportClasses.IsTracked="True">
                     <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
@@ -47,7 +46,6 @@
                                                ChooseCommand="{Binding ChooseStatusCommand}" />
             </WrapPanel>
 
-            <!-- Desktop table: song 22%, owner 16%, genres 17%, status 13%, added 12%, duration 10%, actions. -->
             <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
                 <Grid Classes="admin-header" ColumnDefinitions="22*,16*,17*,13*,12*,10*,10*">
                     <TextBlock Classes="admin-heading" Text="{x:Static uitext:UiText.Song}" />

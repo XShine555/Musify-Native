@@ -489,7 +489,6 @@ namespace Musify.Native.Core.Tests.Pages.Admin
 
         static AuthenticatedUser Administrator() => new AuthenticatedUser("100", "Admin") { IsAdministrator = true };
 
-        // Completes once the condition holds; property changes are the gate, the timeout only fails a broken test.
         static async Task WhenAsync(INotifyPropertyChanged source, Func<bool> condition)
         {
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

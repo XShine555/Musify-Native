@@ -29,7 +29,6 @@ namespace Musify.Native.Core.Authentication
                 }
                 catch (JsonException)
                 {
-                    // A non-JSON error body leaves errorCode null; the status code still describes the failure.
                 }
 
                 throw new OidcTokenEndpointException(response.StatusCode, errorCode);

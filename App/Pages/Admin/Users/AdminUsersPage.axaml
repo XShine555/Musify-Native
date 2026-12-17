@@ -32,7 +32,6 @@
                 </Grid>
             </Border>
 
-            <!-- Desktop table: name 34%, account 34%, role 32%. -->
             <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
                 <Grid Classes="admin-header" ColumnDefinitions="34*,34*,32*">
                     <TextBlock Classes="admin-heading" Text="{x:Static uitext:UiText.Name}" />

@@ -4,7 +4,6 @@ using Avalonia.Data.Converters;
 
 namespace Musify.Native.Shared.Converters
 {
-    // Mirrors CSS clamp(min, width * scale, max): no style can express a clamped proportion of a width.
     public sealed class ClampedProportionConverter : IValueConverter
     {
         public double Scale { get; set; }

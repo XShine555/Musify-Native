@@ -129,8 +129,6 @@ namespace Musify.Native.Core.Tests.Workflows
             var playTask = viewModel.Search.Tracks[0].PlayCommand.ExecuteAsync(null);
             await handler.StreamRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
 
-            // The session change is handled on its own loop, so sign-out can return before the private playback
-            // state is cleared. The queue is only emptied by that reset, which then raises CommandsChanged.
             var playBackReset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnCommandsChanged()
             {

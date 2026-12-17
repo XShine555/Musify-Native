@@ -11,12 +11,7 @@
              FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
              x:DataType="vm:MusifyViewModel">
     <UserControl.Styles>
-        <!-- The shell follows three kinds of state. The viewport classes (wide above 1024 px, compact up to it, narrow
-             up to 600 px) come from ViewportClasses. Page state (has-player, signed-in, album-editor, upload-staging)
-             is bound to the view models. Panel state (queue-docked, queue-page, now-playing, dialog-open) is set by
-             the shell as panels open and close. -->
 
-        <!-- Desktop placement: panels keep a gap to the window edge, the player sits in the row under the workspace. -->
         <Style Selector="Grid.shell > Border.workspace-slot"><Setter Property="Grid.Row" Value="1" /></Style>
         <Style Selector="Border.workspace-slot > Border.workspace">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
@@ -48,7 +43,6 @@
             <Setter Property="IsVisible" Value="True" />
         </Style>
 
-        <!-- Compact placement: the workspace fills the window, the player and the bottom navigation stack under it. -->
         <Style Selector="Grid.shell.viewport-compact Border.workspace-slot > Border.workspace">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
             <Setter Property="CornerRadius" Value="0" />
@@ -75,8 +69,6 @@
             <Setter Property="IsVisible" Value="True" />
         </Style>
 
-        <!-- The queue is docked beside the workspace on wide windows, whether it was opened with the player button or
-             by navigating to it on a compact window and growing the window afterwards. -->
         <Style Selector="Grid.shell.viewport-wide.has-player.signed-in.queue-docked:not(.now-playing) > Border.workspace-slot,
                          Grid.shell.viewport-wide.has-player.signed-in.queue-page:not(.now-playing) > Border.workspace-slot">
             <Setter Property="Padding" Value="{StaticResource Musify.Thickness.ShellQueueInset}" />
@@ -93,13 +85,11 @@
             <Setter Property="IsQueueActive" Value="True" />
         </Style>
 
-        <!-- A full-screen player or queue replaces the whole shell. -->
         <Style Selector="Grid.shell.now-playing > :is(Control).shell-surface,
                          Grid.shell.viewport-compact.queue-page > :is(Control).shell-surface">
             <Setter Property="IsVisible" Value="False" />
         </Style>
 
-        <!-- A staged upload or an album editor takes the whole window on compact windows. -->
         <Style Selector="Grid.shell.now-playing > :is(Control).shell-chrome,
                          Grid.shell.viewport-compact.queue-page > :is(Control).shell-chrome,
                          Grid.shell.viewport-compact.upload-staging > :is(Control).shell-chrome,

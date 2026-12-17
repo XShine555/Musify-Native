@@ -3,7 +3,6 @@ using Musify.Native.Core.Models.PlayBack.Starts;
 
 namespace Musify.Native.Core.ViewModels
 {
-    // The playback commands the library pages start from their rows.
     public interface ILibraryPlayBack
     {
         bool CanControlPlayBack { get; }

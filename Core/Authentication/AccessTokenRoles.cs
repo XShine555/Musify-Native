@@ -3,8 +3,6 @@ using System.Text.Json;
 
 namespace Musify.Native.Core.Authentication
 {
-    // The API authorizes every administration request with the same claim, so this only decides what the app shows.
-    // The claim is an object whose keys are role names, for example {"administrator":{"<orgId>":"..."}}.
     public static class AccessTokenRoles
     {
         const string ZitadelRolesClaim = "urn:zitadel:iam:org:project:roles";

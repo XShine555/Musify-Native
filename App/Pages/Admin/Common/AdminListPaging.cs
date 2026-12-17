@@ -3,8 +3,6 @@ using Musify.Native.Core.Pages.Admin.Lists;
 
 namespace Musify.Native.Pages.Admin.Common
 {
-    // Administration lists load while their page is shown and fetch the next page near the end, like the WebApp
-    // infinite scroll trigger.
     static class AdminListPaging
     {
         const double LoadMoreDistance = 200;

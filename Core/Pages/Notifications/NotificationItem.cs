@@ -31,7 +31,6 @@ namespace Musify.Native.Core.Pages.Notifications
 
         public bool CanDecide => IsInvitation && !IsResolved;
 
-        // Two letters of the actor's name, like the avatar of the WebApp notification row.
         public string Initials => NameInitials.FromName(Notification.ActorName);
 
         public string Meta => Describe(TimeProvider.GetUtcNow().UtcDateTime);

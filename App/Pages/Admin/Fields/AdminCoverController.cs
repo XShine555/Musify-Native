@@ -7,7 +7,6 @@ using Musify.Native.Services.Artwork;
 
 namespace Musify.Native.Pages.Admin.Fields
 {
-    // Lets the administrator pick the image of an editor dialog's cover field and shows it there.
     public sealed class AdminCoverController
     {
         readonly AdminCoverField _field;
@@ -36,7 +35,6 @@ namespace Musify.Native.Pages.Admin.Fields
             _purpose = purpose;
         }
 
-        // The controller lives as long as the field it serves, which owns the handlers that keep it alive.
         public static void Attach(
             AdminCoverField field,
             IFilePickerService filePicker,
@@ -73,7 +71,6 @@ namespace Musify.Native.Pages.Admin.Fields
             }
             catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
             {
-                // The editor was closed while the picker was open.
             }
             catch (Exception exception)
             {

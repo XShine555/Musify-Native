@@ -32,7 +32,6 @@
         <Style Selector="Border.home-hero.viewport-narrow">
             <Setter Property="Padding" Value="24" />
         </Style>
-        <!-- Up to 600 px the web hero stacks the statistics under the introduction. -->
         <Style Selector="Border.home-hero.viewport-narrow Grid.home-hero-grid">
             <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
@@ -101,7 +100,6 @@
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
-        <!-- WebApp home: 26 px top inset up to 1024 px, 16 px up to 600 px, the page gutter at the sides. -->
         <Style Selector="StackPanel.home-content.viewport-compact">
             <Setter Property="Margin" Value="16,26,16,24" />
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraLarge}" />
@@ -116,7 +114,6 @@
             <Setter Property="Margin" Value="16,16,16,24" />
         </Style>
 
-        <!-- Listen again: repeat(auto-fill, minmax(min(100%, 389px), 1fr)); up to 1024 px auto-fit with 280 px. -->
         <Style Selector="layout|AdaptiveGridPanel.recent-grid">
             <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.RecentTrack.Width}" />
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
@@ -145,8 +142,6 @@
             <Setter Property="Height" Value="48" />
         </Style>
 
-        <!-- Shelves: repeat(auto-fill, minmax(205px, 1fr)) with 12 px columns and 16 px rows; below 768 px two
-             equal columns 16 px apart. -->
         <Style Selector="layout|AdaptiveGridPanel.shelf-grid">
             <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
@@ -194,7 +189,6 @@
                                    TextWrapping="Wrap" IsVisible="{Binding !IsAnonymousHome}" />
                         <TextBlock Text="{x:Static uitext:UiText.DiscoverYourNextSong}" Classes="home-hero-title"
                                    TextWrapping="Wrap" IsVisible="{Binding IsAnonymousHome}" />
-                        <!-- The web drops the description line break up to 600 px. -->
                         <Panel IsVisible="{Binding !IsAnonymousHome}">
                             <TextBlock Text="{x:Static uitext:UiText.SongsToKeepYouCompanyFrom}"
                                        Classes="page-subtitle home-hero-description-wide" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"

@@ -1,6 +1,5 @@
 namespace Musify.Native.Core.Pages.Shell
 {
-    // A session change raised while the app restores or signs in is part of that flow, so nobody handles it twice.
     public sealed class SessionTransitionTracker
     {
         readonly Lock _gate = new Lock();

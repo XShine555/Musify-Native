@@ -16,7 +16,6 @@ namespace Musify.Native.App
 {
     public partial class App : Application
     {
-        // One flow per app run: the platform callback entry point and the sign-in service share this instance.
         public IAuthenticationRedirectFlow AuthenticationRedirectFlow { get; } =
             AuthenticationRedirectFlowFactory.Create();
 

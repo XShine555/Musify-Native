@@ -9,9 +9,6 @@ using Musify.Native.Core.PlayBack.MediaSession;
 
 namespace Musify.Native.Platforms.Android
 {
-    // Builds the media notification shown while this device plays. The presenter and the foreground service both
-    // use it, so the service can start in the foreground even when the presenter has not posted a notification
-    // (for example when notifications are denied).
     public sealed class MediaNotificationFactory
     {
         public const int NotificationId = 7101;
@@ -90,7 +87,6 @@ namespace Musify.Native.Platforms.Android
             {
                 builder.SetLargeIcon(cover);
 
-                // Before Android 13 the notification cannot draw the picture itself, so it is tinted with the cover color.
                 if (OperatingSystem.IsAndroidVersionAtLeast(26))
                 {
                     builder.SetColor(GetBackgroundColor(cover));
@@ -101,7 +97,6 @@ namespace Musify.Native.Platforms.Android
             return Finish(builder);
         }
 
-        // The average cover color, darkened so the white notification text stays readable.
         static int GetBackgroundColor(Bitmap cover)
         {
             using var pixel = Bitmap.CreateScaledBitmap(cover, 1, 1, true);

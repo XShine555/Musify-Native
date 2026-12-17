@@ -6,7 +6,6 @@ using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Pages.Admin.Activity
 {
-    // The WebApp AdminActivityTable: the overview shows recent changes, the activity log adds each reason.
     public partial class AdminActivityTable : UserControl
     {
         public static readonly StyledProperty<IEnumerable?> EntriesProperty =
@@ -30,7 +29,6 @@ namespace Musify.Native.Pages.Admin.Activity
             set => SetValue(EntriesProperty, value);
         }
 
-        // Hides the rows and keeps the header while a skeleton stands in for them.
         public bool AreRowsHidden
         {
             get => GetValue(AreRowsHiddenProperty);
@@ -55,7 +53,6 @@ namespace Musify.Native.Pages.Admin.Activity
             else if (change.Property == AreRowsHiddenProperty)
             {
                 WideRows.IsVisible = !AreRowsHidden;
-                // A viewport style owns the visibility of the compact rows, so their host is hidden instead.
                 CompactHost.IsVisible = !AreRowsHidden;
             }
             else if (change.Property == ShowReasonProperty)

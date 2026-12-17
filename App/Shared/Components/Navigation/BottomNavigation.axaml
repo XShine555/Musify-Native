@@ -40,7 +40,6 @@
     </UserControl.Styles>
     <Border x:Name="NavigationBorder" Classes="bottom-navigation" behaviors:ViewportClasses.IsTracked="True">
         <Grid>
-        <!-- Only the items the account can use take a column, as in the web. -->
         <UniformGrid x:Name="MainItems" Rows="1">
             <Button x:Name="HomeNavigation" Classes="bottom-navigation-item active"
                     Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
@@ -58,7 +57,6 @@
                     <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <!-- The administration item opens the administration area and is only offered to administrators. -->
             <Button x:Name="AdminNavigation" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"
                     AutomationProperties.Name="{x:Static uitext:UiText.Admin}">
@@ -68,7 +66,6 @@
                 </StackPanel>
             </Button>
         </UniformGrid>
-        <!-- Administration pages switch to their own items, as in the web. -->
         <Grid x:Name="AdminItems" ColumnDefinitions="*,*,*,*" IsVisible="False">
             <Button x:Name="AdminOverviewNavigation" Grid.Column="0" Classes="bottom-navigation-item"
                     Tag="{x:Static routes:NativeRoute.AdminOverview}" Click="OnNavigationClicked"

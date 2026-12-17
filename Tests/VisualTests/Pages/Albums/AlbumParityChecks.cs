@@ -89,7 +89,6 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Require(createCover.Bounds.Width == 185 && createCover.Bounds.Height == 185,
                 "Desktop create tile cover is 185 square");
 
-            // The gallery virtualizes its cards, so the last one is looked up after scrolling to it.
             var gallery = page.FindControl<ItemsControl>("AlbumGallery")!;
             Require(gallery.ItemCount == 8, "Desktop gallery renders all eight albums");
             Require(scroll.Extent.Width > scroll.Viewport.Width,

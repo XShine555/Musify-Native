@@ -15,8 +15,6 @@ using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Shell
 {
-    // Reports how many row containers each long list realizes, to tell whether its VirtualizingStackPanel
-    // virtualizes inside the page layout. A virtualized list realizes about one viewport of rows, not all of them.
     static class VirtualizationChecks
     {
         const int StressRowCount = 500;

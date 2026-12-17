@@ -2,7 +2,6 @@ using Android.Content;
 
 namespace Musify.Native.Platforms.Android
 {
-    // Receives the notification button presses. Registered at run time by the presenter, so it is not exported.
     public sealed class MediaActionReceiver : BroadcastReceiver
     {
         readonly Action<string> _onAction;

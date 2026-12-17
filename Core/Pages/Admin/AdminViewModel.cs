@@ -15,7 +15,6 @@ using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Admin
 {
-    // The administration area. Every page loads only while it is shown, and only for an administrator.
     public sealed class AdminViewModel
     {
         public AdminViewModel(

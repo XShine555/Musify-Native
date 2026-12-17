@@ -3,9 +3,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Components.Layout
 {
-    // Lays out two children in one row: the leading child keeps its natural width, up to LeadingMaxWidth, and the
-    // trailing child, right-aligned, takes the space that is left, between TrailingMinWidth and TrailingMaxWidth.
-    // When the row is too narrow for both, the leading child gives way until the trailing child is at its minimum.
     public sealed class LeadingPriorityPanel : Panel
     {
         public static readonly StyledProperty<double> LeadingMaxWidthProperty =
@@ -94,7 +91,6 @@ namespace Musify.Native.Shared.Components.Layout
 
         double ResolveTrailingWidth(double availableWidth, double leadingWidth)
         {
-            // An unbounded row gives the trailing child its minimum, as there is no space left to share.
             if (double.IsInfinity(availableWidth))
                 return TrailingMinWidth;
 

@@ -2,8 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Musify.Native.Core.PlayBack
 {
-    // The device id is not a secret, so a plain file keeps it across launches. A device that keeps its id keeps
-    // ownership of the playback session after a restart instead of leaving a stale active device behind.
     public sealed class PlayBackDeviceIdStore
     {
         readonly string _path;

@@ -333,7 +333,6 @@ namespace Musify.Native.Core.Pages.Search
             if (!IsLoading)
                 _errors.Clear();
 
-            // A superseded request finishes while its replacement is still running, so loading ends with the last one.
             _runningCount++;
             IsLoading = true;
 
@@ -345,7 +344,6 @@ namespace Musify.Native.Core.Pages.Search
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
-                // A newer search or an account change cancelled this one, so there is no failure to report.
             }
             catch (Exception exception)
             {

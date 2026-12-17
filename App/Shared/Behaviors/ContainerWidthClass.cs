@@ -4,8 +4,6 @@ using Avalonia.Reactive;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    // Unlike ViewportClasses (application width), this follows the control's own layout width, which also depends on
-    // the sidebar and the queue panel.
     public sealed class ContainerWidthClass
     {
         public static readonly AttachedProperty<string?> ClassNameProperty =

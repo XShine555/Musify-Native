@@ -166,7 +166,6 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
         </Style>
         <Style Selector="Grid.collection-page.viewport-compact Expander.collection-add-songs"><Setter Property="Margin" Value="0,12,0,0" /></Style>
-        <!-- The compact web list has no panel: each song is its own raised item. -->
         <Style Selector="Grid.collection-page.viewport-compact Border.collection-tracks">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />

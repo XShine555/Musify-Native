@@ -15,7 +15,6 @@ using Musify.Native.Core.Services.Background;
 
 namespace Musify.Native.Core.ViewModels
 {
-    // The view models the shell binds to. The container builds each one and owns its lifetime.
     public sealed class MusifyViewModel(
         BackgroundWork background,
         ShellViewModel shell,

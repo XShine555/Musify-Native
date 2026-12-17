@@ -8,7 +8,6 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Albums
 {
-    // The WebApp album editor. The design has no release year field, so a change keeps the current one.
     public sealed partial class AdminAlbumEditorViewModel : ObservableObject
     {
         public AdminAlbumEditorViewModel(

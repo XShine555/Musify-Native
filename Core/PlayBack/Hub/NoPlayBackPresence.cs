@@ -8,42 +8,26 @@ namespace Musify.Native.Core.PlayBack.Hub
 
         public event Action? ConnectionChanged
         {
-            add
-            {
-            }
-            remove
-            {
-            }
+            add { }
+            remove { }
         }
 
         public event Action? DevicesChanged
         {
-            add
-            {
-            }
-            remove
-            {
-            }
+            add { }
+            remove { }
         }
 
         public event Action<PlayBackSnapshot>? QueueSnapshotReceived
         {
-            add
-            {
-            }
-            remove
-            {
-            }
+            add { }
+            remove { }
         }
 
         public event Action<long>? QueueChanged
         {
-            add
-            {
-            }
-            remove
-            {
-            }
+            add { }
+            remove { }
         }
 
         public Task RunAsync(CancellationToken cancellationToken) => Task.CompletedTask;

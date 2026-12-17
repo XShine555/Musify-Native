@@ -100,7 +100,6 @@ namespace Musify.Native.Core.PlayBack
             return true;
         }
 
-        // Rows are reused by queue entry so a snapshot that only changes the play state leaves the queue list alone.
         List<TrackViewModel> BuildQueueTracks(
             IReadOnlyList<PlayBackQueueEntry> entries,
             Dictionary<Guid, PlayBackTrack> tracks,
@@ -169,8 +168,6 @@ namespace Musify.Native.Core.PlayBack
                 : -1;
             CurrentTrack = _queueIndex >= 0 ? _queue[_queueIndex] : null;
 
-            // Pausing or resuming also bumps the revision, but the server keeps the last checkpoint position, which can
-            // be seconds old. The device that plays the audio knows better, so it ignores that position.
             var entryChanged = _lastRemoteEntryId != snapshot.State.CurrentEntryId;
             var isPlayStateChange = !entryChanged && _lastRemoteIsPlaying != snapshot.State.IsPlaying;
             var positionChanged =

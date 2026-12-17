@@ -111,9 +111,6 @@ namespace Musify.Native.App
             return new StartupResult.Started(composition, container.GetRequiredService<AppearanceOptions>().Theme);
         }
 
-        // Builds the composition from services that already hold everything the view models need. TryCreate registers
-        // the production services; a caller that replaces the platform services, such as the visual tests, registers
-        // AddShellServices, its own platform services and AddViewModelServices.
         public static AppComposition Create(IServiceCollection services) => Compose(BuildContainer(services));
 
         public static void AddShellServices(IServiceCollection services)
@@ -205,8 +202,6 @@ namespace Musify.Native.App
             AddViewModelServices(services);
         }
 
-        // Options are bound at concrete call sites so the configuration binding generator can emit AOT-safe code.
-        // Consumers inject the options class, not IOptions<T>, so each value is also exposed as a singleton.
         static void AddApiOptions(IServiceCollection services, IConfiguration configuration)
         {
             services
@@ -241,7 +236,6 @@ namespace Musify.Native.App
 
         static HttpClient CreateHttpClient()
         {
-            // Each consumer keeps one long-lived client. Recycling pooled connections keeps it aware of DNS changes.
             var handler = new SocketsHttpHandler
             {
                 PooledConnectionLifetime = _httpConnectionLifetime
@@ -313,8 +307,6 @@ namespace Musify.Native.App
 #endif
             });
 
-        // Sign-in is optional: it is on when the Auth section holds at least one value. A partial section is then
-        // reported by its validator instead of being silently ignored.
         static bool HasSignInSettings(IConfiguration configuration) => configuration
             .GetSection(NativeAuthOptions.SectionName)
             .GetChildren()
@@ -327,7 +319,6 @@ namespace Musify.Native.App
                 ValidateScopes = true
             });
 
-        // There is no host to validate options on start, so resolve them once here to surface a bad configuration.
         static string? FindConfigurationFailure(ServiceProvider container, bool isSignInConfigured)
         {
             try
@@ -359,11 +350,8 @@ namespace Musify.Native.App
 
             try
             {
-                // The container only disposes singletons it has created, and it creates them on first use. Resolving
-                // the shared client here guarantees it is disposed even when no service uses it.
                 container.GetRequiredService<HttpClient>();
 
-                // Nothing else depends on the media controls, so create them here to start listening to playback.
                 container.GetRequiredService<MediaSessionController>();
 
                 var composition = new AppComposition(
