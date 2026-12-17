@@ -36,7 +36,7 @@ namespace Musify.Native.Shell
                 NativeRoute.TrackEditor => UiText.EditSong,
                 NativeRoute.Collection => _viewModel.Library.SelectedCollection?.Title,
                 NativeRoute.Queue => UiText.Queue,
-                NativeRoute.Account => UiText.SignInRegister,
+                NativeRoute.Account => UiText.SignIn,
                 NativeRoute.UserProfile => _viewModel.Profile.ProfileUser?.Name,
                 _ => null
             };

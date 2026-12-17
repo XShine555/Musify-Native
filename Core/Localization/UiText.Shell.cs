@@ -106,8 +106,6 @@ namespace Musify.Native.Core.Localization
 
         public const string SignInIsNotConfiguredFor = "Sign-in is not configured for this build.";
 
-        public const string SignInRegister = "Sign in / Register";
-
         public const string SignInUnavailable = "Sign in unavailable";
 
         public const string SignInWithYourMusifyAccount =

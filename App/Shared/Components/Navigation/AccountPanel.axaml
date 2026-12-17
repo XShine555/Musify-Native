@@ -7,7 +7,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <TextBlock Text="{Binding Account.AccountName}" TextWrapping="Wrap" />
             <TextBlock Text="{x:Static uitext:UiText.SignInWithYourMusifyAccount}"
                        IsVisible="{Binding !Account.IsSignedIn}" TextWrapping="Wrap" Classes="page-subtitle" />
-            <Button Content="{x:Static uitext:UiText.SignInRegister}" Command="{Binding Account.SignInCommand}" IsVisible="{Binding !Account.IsSignedIn}" />
+            <Button Content="{x:Static uitext:UiText.SignIn}" Command="{Binding Account.SignInCommand}" IsVisible="{Binding !Account.IsSignedIn}" />
             <TextBlock Text="{x:Static uitext:UiText.SignInIsNotConfiguredFor}" IsVisible="{Binding !Account.CanSignIn}" TextWrapping="Wrap" Classes="page-subtitle" />
             <Button Content="{x:Static uitext:UiText.LogOut}" Command="{Binding Account.SignOutCommand}" IsVisible="{Binding Account.IsSignedIn}" />
         </StackPanel>
