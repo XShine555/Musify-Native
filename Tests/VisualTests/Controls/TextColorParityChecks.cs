@@ -11,7 +11,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Music;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Inputs;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Controls
 {

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Session;
 

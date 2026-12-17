@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             x:Class="Musify.Native.Shared.Components.Inputs.GenrePicker"
+             MinHeight="{StaticResource Musify.Size.GenrePill.Height}">
+    <UserControl.Resources>
+        <!-- One selected genre: its name and a remove mark, the whole pill removes it. -->
+        <DataTemplate x:Key="PillTemplate" x:DataType="x:String">
+            <Button Classes="genre-pill" Click="OnRemoveClicked"
+                    Height="{StaticResource Musify.Size.GenrePill.Height}" Padding="{StaticResource Musify.Thickness.GenrePill}"
+                    CornerRadius="{StaticResource Musify.Radius.FullyRounded}" BorderThickness="0"
+                    FontSize="{StaticResource Musify.Typography.FontSize.Label}"
+                    Background="{DynamicResource Musify.Brush.Background.OnRaised}" Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding Converter={x:Static inputs:GenrePicker.RemoveLabelConverter}}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                    <TextBlock Text="{Binding Converter={x:Static inputs:GenrePicker.DisplayNameConverter}}" VerticalAlignment="Center" />
+                    <Border Width="{StaticResource Musify.Size.GenrePill.RemoveTarget}" Height="{StaticResource Musify.Size.GenrePill.RemoveTarget}">
+                        <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.GenreRemove}" />
+                    </Border>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <WrapPanel x:Name="Pills" Orientation="Horizontal"
+               ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+        <Button x:Name="AddButton" Classes="text-action" Content="{x:Static uitext:UiText.AddGenres}"
+                Background="Transparent" BorderThickness="0" Padding="{StaticResource Musify.Thickness.GenreAdd}"
+                FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium"
+                Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+                MinHeight="{StaticResource Musify.Size.GenrePill.Height}" MinWidth="{StaticResource Musify.Size.IconButton.Minimum}"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"
+                AutomationProperties.Name="{x:Static uitext:UiText.AddGenre}">
+            <Button.Flyout>
+                <!-- The WebApp genre menu starts with a search field the height of an option; the genres follow it. -->
+                <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="{StaticResource Musify.Spacing.ExtraSmall}"
+                            FlyoutPresenterClasses="edit-genre-menu"
+                            FlyoutPresenterTheme="{StaticResource Musify.GenreMenuPresenterTheme}"
+                            ItemContainerTheme="{StaticResource Musify.GenreMenuItemTheme}"
+                            Opened="OnMenuOpened" Closed="OnMenuClosed">
+                    <MenuItem x:Name="SearchItem" Classes="genre-menu-search" StaysOpenOnClick="True">
+                        <MenuItem.Header>
+                            <Border Classes="searchable-dropdown-search">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                    <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Small}"
+                                                           Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                    <TextBox x:Name="SearchInput" Grid.Column="1" Classes="search-field searchable-dropdown-input"
+                                             Padding="0" Background="Transparent" VerticalContentAlignment="Center"
+                                             PlaceholderText="{x:Static uitext:UiText.SearchGenres}"
+                                             AutomationProperties.Name="{x:Static uitext:UiText.SearchGenres}"
+                                             TextChanged="OnSearchTextChanged" />
+                                </Grid>
+                            </Border>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="NoMatchItem" Header="{x:Static uitext:UiText.NoGenresMatchThisSearch}" IsEnabled="False" IsVisible="False" />
+                </MenuFlyout>
+            </Button.Flyout>
+        </Button>
+    </WrapPanel>
+</UserControl>

@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:components="using:Musify.Native.Shared.Components">
+        xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+        xmlns:artwork="using:Musify.Native.Shared.Components.Artwork">
     <Style Selector="ToggleButton.musify-switch">
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="24" />
@@ -82,7 +83,7 @@
 
     <Style Selector="TextBlock.metric-value">
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Metric}" />
-        <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Metric}" />
+        <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.PageTitle}" />
         <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
     </Style>
 
@@ -93,10 +94,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
     </Style>
 
-    <Style Selector="components|MusifyIcon">
+    <Style Selector="icons|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
-    <Style Selector="components|ArtworkImage">
+    <Style Selector="artwork|ArtworkImage">
         <Setter Property="PlaceholderForeground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
     </Style>
 

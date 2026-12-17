@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
@@ -12,7 +13,7 @@ namespace Musify.Native.Core.Tests.Support
     public sealed class ViewModelHost : IAsyncDisposable
     {
         public ViewModelHost(LibraryServer server, bool signedIn, IRemoteQueue remoteQueue,
-            RecordingMediaPlayback? playback, IUiDispatcher? dispatcher)
+            RecordingMediaPlayBack? playBack, IUiDispatcher? dispatcher)
         {
             Server = server;
             Authentication = new TestAuthentication(
@@ -25,12 +26,12 @@ namespace Musify.Native.Core.Tests.Support
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 Authentication,
                 NullLoggerFactory.Instance);
-            Playback = playback ?? new RecordingMediaPlayback();
+            PlayBack = playBack ?? new RecordingMediaPlayBack();
             Navigation = new NavigationService();
 
             Composition = new MusifyTestComposition(
                 Api,
-                Playback,
+                PlayBack,
                 Authentication,
                 remoteQueue,
                 dispatcher ?? new ImmediateUiDispatcher(),
@@ -45,7 +46,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public MusifyApiClient Api { get; }
 
-        public RecordingMediaPlayback Playback { get; }
+        public RecordingMediaPlayBack PlayBack { get; }
 
         public NavigationService Navigation { get; }
 

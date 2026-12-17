@@ -102,7 +102,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                       row.IsEffectivelyVisible && custom.Title == new string('L', 200),
                     $"{width}px cancellation discards the unsaved title and restores its row");
 
-                CheckWideRowPlayback(window, page, fixture.ViewModel, scroll);
+                CheckWideRowPlayBack(window, page, fixture.ViewModel, scroll);
 
                 VisualHarness.Capture(window, directory, $"native-music-geometry-{width}x844");
                 window.Close();
@@ -144,7 +144,7 @@ namespace Musify.Native.VisualTests.Pages.Music
             }
         }
 
-        static void CheckWideRowPlayback(Window window, MusicPage page, MusifyViewModel viewModel,
+        static void CheckWideRowPlayBack(Window window, MusicPage page, MusifyViewModel viewModel,
             ScrollViewer scroll)
         {
             var wheelPoint = scroll.TranslatePoint(

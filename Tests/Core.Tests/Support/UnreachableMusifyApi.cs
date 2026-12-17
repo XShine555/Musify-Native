@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Authentication;
 
 namespace Musify.Native.Core.Tests.Support

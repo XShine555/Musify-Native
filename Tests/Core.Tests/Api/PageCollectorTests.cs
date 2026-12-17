@@ -1,4 +1,4 @@
-using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Shared;
 
 namespace Musify.Native.Core.Tests.Api

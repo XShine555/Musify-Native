@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using Musify.Native.Core.Pages.Player;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Player
@@ -16,7 +16,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 server,
                 signedIn: false,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             var player = host.ViewModel.Player;
@@ -31,7 +31,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
             Assert.True(player.NextCommand.CanExecute(null));
             Assert.False(player.ToggleShuffleCommand.CanExecute(null));
             Assert.False(player.ToggleRepeatCommand.CanExecute(null));
-            Assert.False(player.TakeOverPlaybackCommand.CanExecute(null));
+            Assert.False(player.TakeOverPlayBackCommand.CanExecute(null));
             Assert.True(player.HasCurrentTrack);
             Assert.Equal(TestData.Track(1, owner: "owner", title: null).Id, player.CurrentTrack?.Id);
             Assert.True(player.IsPlaying);
@@ -49,14 +49,14 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             var player = host.ViewModel.Player;
             var notified = 0;
             player.NextCommand.CanExecuteChanged += (_, _) => notified++;
 
-            await host.ViewModel.Playback.PlayTracksAsync([
+            await host.ViewModel.PlayBack.PlayTracksAsync([
                 host.ViewModel.Search.Tracks[0],
                 host.ViewModel.Search.Tracks[1]
             ], TestContext.Current.CancellationToken);
@@ -77,14 +77,14 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             var changed = new List<string?>();
             host.ViewModel.Player.PropertyChanged += (_, eventArgs) => changed.Add(eventArgs.PropertyName);
             await host.ViewModel.Search.Tracks[0].PlayCommand.ExecuteAsync(null);
 
-            host.Playback.Advance(65);
+            host.PlayBack.Advance(65);
 
             Assert.Equal("1:05", host.ViewModel.Player.PositionText);
             Assert.Equal("2:00", host.ViewModel.Player.DurationText);
@@ -98,14 +98,14 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 new LibraryServer(),
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 
             host.ViewModel.Player.Volume = 0.25;
             host.ViewModel.Player.Volume = 9;
 
-            Assert.Equal(new double[] { 0.25, 1 }, host.Playback.Volumes);
+            Assert.Equal(new double[] { 0.25, 1 }, host.PlayBack.Volumes);
             Assert.Equal(1, host.ViewModel.Player.Volume);
         }
 
@@ -118,7 +118,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             var player = host.ViewModel.Player;
@@ -129,11 +129,11 @@ namespace Musify.Native.Core.Tests.Pages.Player
             Assert.True(player.SeekCommand.CanExecute(null));
             await player.SeekCommand.ExecuteAsync(null);
 
-            Assert.Equal(new double[] { 30 }, host.Playback.Seeks);
+            Assert.Equal(new double[] { 30 }, host.PlayBack.Seeks);
         }
 
         [Fact]
-        public async Task PlaybackStateFollowsTheAccountWhenItSignsOut()
+        public async Task PlayBackStateFollowsTheAccountWhenItSignsOut()
         {
             var server = new LibraryServer();
             server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
@@ -141,7 +141,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             Assert.True(host.ViewModel.Player.IsSignedIn);

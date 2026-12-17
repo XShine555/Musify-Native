@@ -11,7 +11,7 @@ using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Profile;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Layout;
 
 namespace Musify.Native.VisualTests.Pages.Library
 {

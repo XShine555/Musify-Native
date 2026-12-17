@@ -9,6 +9,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Profile;
+using Musify.Native.Shared.Components.Layout;
 
 namespace Musify.Native.VisualTests.Pages.Profile
 {
@@ -50,7 +51,7 @@ namespace Musify.Native.VisualTests.Pages.Profile
 
             if (width > 1024)
             {
-                var emptyAction = page.FindControl<Musify.Native.Shared.Components.EmptyState>("EmptyStateContent")!
+                var emptyAction = page.FindControl<Musify.Native.Shared.Components.Layout.EmptyState>("EmptyStateContent")!
                     .FindControl<Button>("ActionButton")!;
                 Require(emptyAction.IsVisible && (string?)emptyAction.Content == UiText.Follow,
                     "Desktop empty state exposes its follow action");

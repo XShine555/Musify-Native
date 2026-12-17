@@ -8,7 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Support
 {

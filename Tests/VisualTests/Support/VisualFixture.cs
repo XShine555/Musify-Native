@@ -5,16 +5,17 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.App;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
-using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
@@ -28,7 +29,7 @@ namespace Musify.Native.VisualTests.Support
 
         readonly HttpClient _httpClient;
 
-        readonly FixturePlayback _playback;
+        readonly FixturePlayBack _playBack;
 
         readonly FixtureApiHandler _handler;
 
@@ -55,7 +56,7 @@ namespace Musify.Native.VisualTests.Support
             var authentication = new FixtureAuthentication(isSignedIn
                 ? new AuthenticatedUser(LayoutUserId, "ZITADEL Admin") { IsAdministrator = isAdministrator }
                 : null);
-            _playback = new FixturePlayback();
+            _playBack = new FixturePlayBack();
             _handler = new FixtureApiHandler(isFilled);
             _httpClient = new HttpClient(_handler);
             var options = new MusifyApiOptions { BaseAddress = new Uri("http://127.0.0.1:1/api/") };
@@ -65,7 +66,7 @@ namespace Musify.Native.VisualTests.Support
                 options,
                 authentication,
                 NullLoggerFactory.Instance);
-            Composition = VisualComposition.Create(api, _playback, authentication, remoteQueue, _httpClient);
+            Composition = VisualComposition.Create(api, _playBack, authentication, remoteQueue, _httpClient);
             ViewModel = Composition.ViewModel;
         }
 
@@ -77,7 +78,7 @@ namespace Musify.Native.VisualTests.Support
 
         public AppComposition Composition { get; }
 
-        public int PlaybackDisposeCount => _playback.DisposeCount;
+        public int PlayBackDisposeCount => _playBack.DisposeCount;
 
         public int HttpHandlerDisposeCount => _handler.DisposeCount;
 

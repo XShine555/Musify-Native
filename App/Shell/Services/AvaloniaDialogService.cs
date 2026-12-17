@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shell.Services
 {

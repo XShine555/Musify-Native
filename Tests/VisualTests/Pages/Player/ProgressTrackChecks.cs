@@ -7,7 +7,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Pages.Player
 {
@@ -24,7 +24,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
-            var slider = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<PlaybackRange>("ProgressSlider")!;
+            var slider = view.FindControl<PlayerBar>("PlayerBar")!.FindControl<PlayBackRange>("ProgressSlider")!;
 
             Report("rest", slider);
             var left = slider.TranslatePoint(new Point(slider.Bounds.Width * 0.3, slider.Bounds.Height / 2), window)!.Value;
@@ -61,7 +61,7 @@ namespace Musify.Native.VisualTests.Pages.Player
 
         sealed record RepeatButtonPart(double Width, string Fill);
 
-        static void Report(string state, PlaybackRange slider)
+        static void Report(string state, PlayBackRange slider)
         {
             var parts = slider.GetVisualDescendants().OfType<RepeatButton>()
                 .Select(button => new RepeatButtonPart(

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons" x:Class="Musify.Native.Shared.Components.Dialogs.EditDialog"
+             x:Name="Dialog" x:DataType="dialogs:EditDialog">
+    <UserControl.Styles>
+        <Style Selector="Button.edit-remove">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
+        </Style>
+        <Style Selector="Grid.edit-dialog-footer">
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="Auto,Auto,Auto" />
+            <Setter Property="behaviors:GridDefinitions.Rows" Value="Auto" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.edit-dialog-title">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" />
+        </Style>
+        <Style Selector="ContentControl.edit-dialog-actions">
+            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+        <Style Selector="ContentControl.edit-dialog-destructive">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="ContentControl.edit-dialog-destructive > Button">
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+        <Style Selector="Border.edit-dialog-card">
+            <Setter Property="Width" Value="{StaticResource Musify.Size.EditDialog.Width}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.EditDialogMargin}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.EditDialogPadding}" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The web compact "Cancel" is plain text in the primary color at the start of the header. -->
+        <Style Selector="Button.edit-dialog-compact-cancel">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Border.edit-dialog-card">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.EditDialogCompactPadding}" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Grid.edit-dialog-header">
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="64,*,64" />
+        </Style>
+        <Style Selector="Grid.viewport-compact TextBlock.edit-dialog-title">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Button.edit-dialog-close, Grid.viewport-compact Button.edit-dialog-cancel">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Button.edit-dialog-compact-cancel">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Grid.edit-dialog-body">
+            <Setter Property="MinHeight" Value="{Binding $parent[ScrollViewer].Viewport.Height}" />
+        </Style>
+        <Style Selector="Grid.viewport-compact Grid.edit-dialog-footer">
+            <Setter Property="behaviors:GridDefinitions.Columns" Value="*" />
+            <Setter Property="behaviors:GridDefinitions.Rows" Value="Auto,Auto" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Grid.viewport-compact ContentControl.edit-dialog-actions">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Grid.viewport-compact ContentControl.edit-dialog-destructive > Button">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Grid.viewport-compact ContentControl.edit-dialog-destructive">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+    </UserControl.Styles>
+    <Grid behaviors:ViewportClasses.IsTracked="True">
+        <Border Background="{DynamicResource Musify.Brush.Modal.Backdrop}" PointerPressed="OnBackdropPressed" />
+        <Border Classes="edit-dialog-card modal-entry">
+            <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}"
+                  KeyboardNavigation.TabNavigation="Cycle">
+                <Grid Classes="edit-dialog-header" ColumnDefinitions="Auto,*,Auto">
+                    <Button x:Name="CompactCancelButton" Classes="text-action edit-dialog-compact-cancel"
+                            Content="{x:Static uitext:UiText.Cancel}" Click="OnCloseClicked"
+                            IsEnabled="{Binding !IsBusy, ElementName=Dialog}" />
+                    <TextBlock Grid.Column="1" Classes="edit-dialog-title" Text="{Binding Title, ElementName=Dialog}"
+                               LineHeight="{StaticResource Musify.Typography.LineHeight.Size28}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button x:Name="CloseButton" Grid.Column="2" Classes="table-action edit-dialog-close"
+                            Click="OnCloseClicked" IsEnabled="{Binding !IsBusy, ElementName=Dialog}"
+                            AutomationProperties.Name="{x:Static uitext:UiText.Close}">
+                        <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Default}" />
+                    </Button>
+                </Grid>
+                <!-- As in the WebApp dialog, the buttons scroll with the fields; compact dialogs keep them at the bottom. -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Classes="edit-dialog-body" RowDefinitions="*,Auto" RowSpacing="{StaticResource Musify.Spacing.Medium}">
+                        <ContentControl x:Name="FieldsHost" Content="{Binding Fields, ElementName=Dialog}"
+                                        IsEnabled="{Binding !IsBusy, ElementName=Dialog}" HorizontalContentAlignment="Stretch"
+                                        VerticalAlignment="Top" />
+                        <Grid Grid.Row="1" Classes="edit-dialog-footer">
+                            <ContentControl Classes="edit-dialog-destructive" Content="{Binding DestructiveAction, ElementName=Dialog}"
+                                            HorizontalContentAlignment="Stretch" />
+                            <Button x:Name="DesktopCancelButton" Classes="secondary-action edit-dialog-cancel"
+                                    Content="{x:Static uitext:UiText.Cancel}" Click="OnCloseClicked" IsEnabled="{Binding !IsBusy, ElementName=Dialog}" />
+                            <ContentControl Classes="edit-dialog-actions" Content="{Binding Actions, ElementName=Dialog}"
+                                            HorizontalContentAlignment="Stretch" />
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

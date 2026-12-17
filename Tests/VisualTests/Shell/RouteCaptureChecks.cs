@@ -9,7 +9,7 @@ using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Shell
 {
@@ -31,7 +31,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = VisualHarness.Show(view, width);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
-            StartReferencePlayback(fixture.ViewModel);
+            StartReferencePlayBack(fixture.ViewModel);
             VisualHarness.Capture(window, outputDirectory, $"native-home-{width}");
 
             VisualHarness.Navigate(view, width, "Library");
@@ -201,7 +201,7 @@ namespace Musify.Native.VisualTests.Shell
                 throw new InvalidOperationException($"{name} does not fill the available list area: bottom={bottom}, page={page.Bounds.Height}.");
         }
 
-        static void StartReferencePlayback(MusifyViewModel viewModel)
+        static void StartReferencePlayBack(MusifyViewModel viewModel)
         {
             var referenceTrack = viewModel.Library.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
                 ?? throw new InvalidOperationException("The filled fixture is missing its initial player track.");

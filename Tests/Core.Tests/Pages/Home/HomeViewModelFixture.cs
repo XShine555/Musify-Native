@@ -1,12 +1,13 @@
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
@@ -168,7 +169,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 library,
                 session,
                 new DirectLoadingScope(),
-                new PlaybackSources());
+                new PlayBackSources());
 
         sealed class InertCollectionActions : ICollectionActions
         {

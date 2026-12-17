@@ -6,7 +6,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
-using Musify.Native.Services;
+using Musify.Native.Services.Artwork;
 
 namespace Musify.Native.VisualTests.Controls
 {

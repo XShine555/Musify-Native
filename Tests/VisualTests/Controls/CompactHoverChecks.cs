@@ -8,7 +8,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
-using Musify.Native.Shared.Components;
 using Musify.Native.Styles;
 using SkiaSharp;
 

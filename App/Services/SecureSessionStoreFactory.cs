@@ -1,7 +1,7 @@
 #if ANDROID
 using Musify.Native.Platforms.Android;
 #else
-using Musify.Native.Platforms.Desktop;
+using Musify.Native.Platforms.Desktop.SessionStores;
 #endif
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Session;

@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Pages.Player;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.PlayBack;
 using Musify.Native.Shell;
 using Musify.Native.VisualTests.Support;
 
@@ -27,15 +27,15 @@ namespace Musify.Native.VisualTests.Pages.Player
 
             var entries = ((Control)flyout.Content!).GetVisualDescendants().OfType<Button>().ToArray();
             var studio = entries.Single(entry =>
-                entry.DataContext is PlaybackDeviceViewModel device && device.Name == "Studio PC");
-            Check(entries.Any(entry => entry.DataContext is PlaybackDeviceViewModel device
+                entry.DataContext is PlayBackDeviceViewModel device && device.Name == "Studio PC");
+            Check(entries.Any(entry => entry.DataContext is PlayBackDeviceViewModel device
                 && device.Name == "Pixel 8" && device.Icon == "DevicePhone"), "The device picker shows the phone");
             Check(fixture.ViewModel.Player.ActiveDeviceName == "This device", "The current device is selected");
             studio.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
             VisualHarness.Pump(window);
 
-            Check(fixture.ViewModel.Player.ActiveDeviceName == "Studio PC" && !devices.OwnsPlayback,
+            Check(fixture.ViewModel.Player.ActiveDeviceName == "Studio PC" && !devices.OwnsPlayBack,
                 "The fixture transfers playback locally to Studio PC");
             Check(player.FindControl<TextBlock>("RemoteDeviceText")!.IsEffectivelyVisible,
                 "The player shows the remote device label");

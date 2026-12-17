@@ -7,7 +7,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Library;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.VisualTests.Pages.Library
 {

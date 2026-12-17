@@ -1,6 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native.Platforms.Desktop;
+using Musify.Native.Platforms.Desktop.SessionStores;
 
 namespace Musify.Native.VisualTests.Platforms.Desktop
 {

@@ -1,5 +1,5 @@
 using Musify.Native.Core.Pages.Editors;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -64,7 +64,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
                 new LibraryServer(),
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 

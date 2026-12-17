@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
-using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Home;
@@ -10,7 +10,8 @@ using Musify.Native.Core.Pages.Notifications;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Search;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
@@ -37,7 +38,7 @@ namespace Musify.Native.Core.Pages.Shell
 
         readonly IErrorReporter _errors;
 
-        readonly PlaybackCoordinator _playback;
+        readonly PlayBackCoordinator _playBack;
 
         readonly PlayerViewModel _player;
 
@@ -76,7 +77,7 @@ namespace Musify.Native.Core.Pages.Shell
             BackgroundWork background,
             ILoadingScope loading,
             IErrorReporter errors,
-            PlaybackCoordinator playback,
+            PlayBackCoordinator playBack,
             PlayerViewModel player,
             LibraryViewModel library,
             HomeViewModel home,
@@ -93,7 +94,7 @@ namespace Musify.Native.Core.Pages.Shell
             _background = background;
             _loading = loading;
             _errors = errors;
-            _playback = playback;
+            _playBack = playBack;
             _player = player;
             _library = library;
             _home = home;
@@ -103,7 +104,7 @@ namespace Musify.Native.Core.Pages.Shell
             _music = music;
             _logger = logger;
 
-            _playback.RemoteSessionReset += OnRemoteSessionReset;
+            _playBack.RemoteSessionReset += OnRemoteSessionReset;
             _home.SignInRequested += OnSignInRequested;
             _notifications.PlaylistInvitationAccepted += OnPlaylistInvitationAccepted;
             _search.UserProfileRequested += OnUserProfileRequested;
@@ -236,8 +237,8 @@ namespace Musify.Native.Core.Pages.Shell
 
             await _loading.RunAsync(async token =>
             {
-                await _playback.FlushListenProgressAsync(token);
-                await _playback.ResetListenTrackingAsync(token);
+                await _playBack.FlushListenProgressAsync(token);
+                await _playBack.ResetListenTrackingAsync(token);
                 await _session.SignOutAsync(token);
                 await RefreshUserDataAsync(token);
             }, cancellationToken);
@@ -263,8 +264,8 @@ namespace Musify.Native.Core.Pages.Shell
             {
                 var snapshot = await _remoteQueue.RestoreAsync(lease.Token);
                 lease.ThrowIfStale();
-                _playback.ApplyRemoteSnapshot(snapshot);
-                _playback.StartRemotePolling(lease.Token);
+                _playBack.ApplyRemoteSnapshot(snapshot);
+                _playBack.StartRemotePolling(lease.Token);
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
@@ -285,7 +286,7 @@ namespace Musify.Native.Core.Pages.Shell
             _home.InvalidatePendingRequests();
             _session.Changed -= OnSessionChanged;
             _background.Failed -= OnBackgroundFailed;
-            _playback.RemoteSessionReset -= OnRemoteSessionReset;
+            _playBack.RemoteSessionReset -= OnRemoteSessionReset;
             _home.SignInRequested -= OnSignInRequested;
             _notifications.PlaylistInvitationAccepted -= OnPlaylistInvitationAccepted;
             _search.UserProfileRequested -= OnUserProfileRequested;
@@ -345,7 +346,7 @@ namespace Musify.Native.Core.Pages.Shell
             if (change.IdentityChanged)
             {
                 _search.ClearViewerState();
-                _playback.OnIdentityChanged();
+                _playBack.OnIdentityChanged();
             }
 
             var isOwnTransition = _transition.IsOwnTransition;
@@ -417,7 +418,7 @@ namespace Musify.Native.Core.Pages.Shell
         {
             _profile.InvalidatePendingRequests();
             _home.InvalidatePendingRequests();
-            await _playback.ResetPrivateStateAsync(cancellationToken);
+            await _playBack.ResetPrivateStateAsync(cancellationToken);
             _loadedAccountId = null;
             _search.ClearViewerState();
             _library.ApplyCurrentSnapshot();

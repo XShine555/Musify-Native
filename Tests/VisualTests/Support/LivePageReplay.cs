@@ -6,8 +6,9 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.App;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
@@ -32,14 +33,14 @@ namespace Musify.Native.VisualTests.Support
             foreach (var width in new[] { 1025, 1360 })
             {
                 var http = new HttpClient(new SnapshotHandler(responses));
-                var playback = new FixturePlayback();
+                var playBack = new FixturePlayBack();
                 var api = new MusifyApiClient(
                     http,
                     new StorageHttpClient(new HttpClient()),
                     new MusifyApiOptions { BaseAddress = new Uri("http://localhost:5111/") },
                     authentication,
                     NullLoggerFactory.Instance);
-                var composition = VisualComposition.Create(api, playback, authentication, new LocalOnlyQueue(), http);
+                var composition = VisualComposition.Create(api, playBack, authentication, new LocalOnlyQueue(), http);
                 var model = composition.ViewModel;
                 var view = new MainView(composition);
                 var window = new MainWindow(view) { Width = width, Height = 844 };

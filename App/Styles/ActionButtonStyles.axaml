@@ -1,7 +1,9 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:components="using:Musify.Native.Shared.Components"
-        xmlns:motion="using:Musify.Native.Shared.Behaviors">
+        xmlns:motion="using:Musify.Native.Shared.Behaviors"
+        xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+        xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+        xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons">
     <!-- Fluent paints a bright pressed fill on every button. Declared first so the specific pressed styles below still win. -->
     <Style Selector=":is(Button):pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=ContentControl, Tree=Visual}}" />
@@ -29,10 +31,10 @@
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" />
     </Style>
-    <Style Selector="Border.sidebar-tile components|MusifyIcon">
+    <Style Selector="Border.sidebar-tile icons|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Primary}" />
     </Style>
-    <Style Selector="Button.sidebar-item.active Border.sidebar-tile components|MusifyIcon">
+    <Style Selector="Button.sidebar-item.active Border.sidebar-tile icons|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Accent}" />
     </Style>
     <Style Selector="TextBlock.sidebar-label">
@@ -81,16 +83,16 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <!-- The collapsed rail shows only the tiles; the labels stay for assistive technology. -->
-    <Style Selector="components|SideBar.collapsed TextBlock.sidebar-label">
+    <Style Selector="navigation|SideBar.collapsed TextBlock.sidebar-label">
         <Setter Property="Opacity" Value="0" />
     </Style>
-    <Style Selector="components|SideBar.collapsed components|SkeletonBone.sidebar-label-bone">
+    <Style Selector="navigation|SideBar.collapsed skeletons|SkeletonBone.sidebar-label-bone">
         <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="components|SideBar.collapsed TextBlock.sidebar-title">
+    <Style Selector="navigation|SideBar.collapsed TextBlock.sidebar-title">
         <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="components|SideBar.collapsed Button.sidebar-toggle">
+    <Style Selector="navigation|SideBar.collapsed Button.sidebar-toggle">
         <Setter Property="Margin" Value="8,0" />
     </Style>
 

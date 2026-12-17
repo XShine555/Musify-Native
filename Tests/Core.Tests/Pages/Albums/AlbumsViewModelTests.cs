@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Albums;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Albums
@@ -17,7 +17,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
             var albums = host.ViewModel.Albums;
@@ -45,7 +45,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 
@@ -72,7 +72,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 
@@ -102,7 +102,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 
@@ -124,7 +124,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 server,
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 

@@ -9,7 +9,8 @@ using Musify.Native;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Pages.Albums;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Dialogs;
+using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Pages.Editors
 {
@@ -75,7 +76,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(!disposedRequest.CompleteSynchronously(),
                 "Disposing the view resolves a pending confirmation as false");
             fixture.Dispose();
-            Check(fixture.PlaybackDisposeCount == 1 && fixture.HttpHandlerDisposeCount == 1,
+            Check(fixture.PlayBackDisposeCount == 1 && fixture.HttpHandlerDisposeCount == 1,
                 "Composition and fixture cleanup dispose playback and HTTP resources once");
 
             window.Close();

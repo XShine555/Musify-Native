@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Playlists;
@@ -211,7 +212,7 @@ namespace Musify.Native.Core.Tests.Contracts
         }
 
         [Fact(DisplayName = "Playback stream contract")]
-        public async Task PlaybackStreamContract()
+        public async Task PlayBackStreamContract()
         {
             var handler = new RecordingHandler
             {

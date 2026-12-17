@@ -4,17 +4,18 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.CoAuthors;
-using Musify.Native.Core.Models.Playback.Contexts;
-using Musify.Native.Core.Models.Playback.Starts;
+using Musify.Native.Core.Models.PlayBack.Contexts;
+using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Editors;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -50,7 +51,7 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly INavigationService _navigation;
 
-        readonly ILibraryPlayback _playback;
+        readonly ILibraryPlayBack _playBack;
 
         readonly IErrorReporter _errors;
 
@@ -58,7 +59,7 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly ITrackLikes _likes;
 
-        readonly PlaybackSources _sources;
+        readonly PlayBackSources _sources;
 
         readonly LibraryProjection _projection;
 
@@ -85,13 +86,13 @@ namespace Musify.Native.Core.Pages.Library
             AlbumLibraryService albums,
             IUiDispatcher dispatcher,
             INavigationService navigation,
-            ILibraryPlayback playback,
+            ILibraryPlayBack playBack,
             IErrorReporter errors,
             ILoadingScope loading,
             IArtistNames artistNames,
             TrackRowRegistry rows,
             ITrackLikes likes,
-            PlaybackSources sources,
+            PlayBackSources sources,
             TimeProvider time)
         {
             _api = api;
@@ -103,7 +104,7 @@ namespace Musify.Native.Core.Pages.Library
             _dispatcher = dispatcher;
             _time = time;
             _navigation = navigation;
-            _playback = playback;
+            _playBack = playBack;
             _errors = errors;
             _loading = loading;
             _likes = likes;
@@ -234,7 +235,7 @@ namespace Musify.Native.Core.Pages.Library
         public bool CanLeaveSelectedPlaylist => CanEditPlaylist(SelectedCollection?.Playlist)
             && SelectedCollection?.Playlist?.Role == ResourceRole.CoAuthor;
 
-        public bool CanSelectQueueEntry => _playback.CanControlPlayback;
+        public bool CanSelectQueueEntry => _playBack.CanControlPlayBack;
 
         // Only a signed-in account has playlists to link to.
         public bool ShowsPlaylistLinks => _session.CurrentUser != null && HasPlaylists;
@@ -269,37 +270,37 @@ namespace Musify.Native.Core.Pages.Library
                 track = MyTracks.FirstOrDefault(item => item.Id == track.Id) ?? track;
             }
 
-            await _playback.PlayTrackAsync(track, cancellationToken);
+            await _playBack.PlayTrackAsync(track, cancellationToken);
         }
 
         public async Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken)
         {
-            if (_playback.UsesRemoteQueue && PlaybackCoordinator.TryGetPlaybackContext(collection, out var context))
+            if (_playBack.UsesRemoteQueue && PlayBackCoordinator.TryGetPlayBackContext(collection, out var context))
             {
-                await _playback.StartRemotePlaybackAsync(context, new BeginningPlaybackStart(), cancellationToken);
+                await _playBack.StartRemotePlayBackAsync(context, new BeginningPlayBackStart(), cancellationToken);
                 return;
             }
 
             await OpenAsync(collection, cancellationToken);
-            await _playback.PlayTracksAsync(collection.Tracks.ToList(), cancellationToken);
+            await _playBack.PlayTracksAsync(collection.Tracks.ToList(), cancellationToken);
         }
 
         public async Task PlayFavoritesAsync(CancellationToken cancellationToken)
         {
-            if (_playback.UsesRemoteQueue)
+            if (_playBack.UsesRemoteQueue)
             {
-                await _playback.StartRemotePlaybackAsync(
-                    new FavoritesPlaybackContext(),
-                    new BeginningPlaybackStart(),
+                await _playBack.StartRemotePlayBackAsync(
+                    new FavoritesPlayBackContext(),
+                    new BeginningPlayBackStart(),
                     cancellationToken);
                 return;
             }
 
-            await _playback.PlayTracksAsync(FavoriteTracks.ToArray(), cancellationToken);
+            await _playBack.PlayTracksAsync(FavoriteTracks.ToArray(), cancellationToken);
         }
 
         public Task SelectQueueEntryAsync(Guid queueEntryId, CancellationToken cancellationToken) =>
-            _playback.SelectRemoteQueueEntryAsync(queueEntryId, cancellationToken);
+            _playBack.SelectRemoteQueueEntryAsync(queueEntryId, cancellationToken);
 
         public Task ToggleLikeAsync(TrackViewModel track, CancellationToken cancellationToken) =>
             _likes.ToggleAsync(track, cancellationToken);
@@ -319,7 +320,7 @@ namespace Musify.Native.Core.Pages.Library
         // A page of a filtered list would queue only the rows it shows, so the whole library is queued instead.
         bool ShouldQueueAllOwnedTracks(TrackViewModel track) =>
             _session.CurrentUser != null
-            && !_playback.HasRemoteQueue
+            && !_playBack.HasRemoteQueue
             && _partialLists.Any(list => list.IsPartial && list.Contains(track));
 
         public bool CanEditPlaylist(CollectionViewModel collection) => CanEditPlaylist(collection.Playlist);

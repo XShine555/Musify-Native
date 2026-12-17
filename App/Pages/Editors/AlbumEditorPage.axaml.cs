@@ -7,7 +7,7 @@ using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Services;
+using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Editors

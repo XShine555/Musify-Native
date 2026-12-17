@@ -1,0 +1,300 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:notifications="using:Musify.Native.Core.Pages.Notifications"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:chrome="using:Avalonia.Controls.Chrome"
+             xmlns:layout="using:Musify.Native.Shared.Components.Layout"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+             x:Class="Musify.Native.Shared.Components.Navigation.TopBar"
+             x:DataType="vm:MusifyViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.profile-button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <!-- WebApp top bar: 24 px inline padding on desktop, 16 px up to 1024 px, and 8 px between its items on wide
+             desktops, 12 px up to 1280 px. An integrated window header leaves the right edge to the caption buttons. -->
+        <Style Selector="Grid.topbar-grid">
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.TopBarHeight}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBar}" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.viewport-laptop">
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
+        </Style>
+        <!-- A window that draws its own caption buttons hands the top bar its title bar role: the bar drags the window and
+             keeps the right edge, which the spacer fills, for the buttons. -->
+        <Style Selector="Grid.topbar-grid.caption-host.viewport-wide">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarIntegrated}" />
+            <Setter Property="chrome:WindowDecorationProperties.ElementRole" Value="TitleBar" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.caption-host.viewport-wide Border#SearchSurface,
+                         Grid.topbar-grid.caption-host.viewport-wide StackPanel#ActionsPanel">
+            <Setter Property="chrome:WindowDecorationProperties.ElementRole" Value="User" />
+        </Style>
+        <Style Selector="Border#CaptionInsetSpacer"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.topbar-grid.caption-host.viewport-wide Border#CaptionInsetSpacer">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.viewport-compact">
+            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.None}" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Shell.TopBarHeightResponsive}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarCompact}" />
+        </Style>
+        <!-- WebApp brand column: no leading padding, 10 px trailing padding (2 px here plus the 8 px column spacing,
+             -2 px plus 12 px on laptops), and the brand shifted 4 px left to balance the symbol and the wordmark. -->
+        <Style Selector="StackPanel.topbar-brand">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarBrand}" />
+            <Setter Property="RenderTransform" Value="translate(-4px,0px)" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.viewport-laptop StackPanel.topbar-brand">
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TopBarBrandLaptop}" />
+        </Style>
+        <!-- The greeting keeps its natural width up to 350 px; the search field takes what is left, between 140 and
+             350 px, and fills the bar up to 1024 px. -->
+        <Style Selector="layout|LeadingPriorityPanel.topbar-center">
+            <Setter Property="LeadingMaxWidth" Value="{StaticResource Musify.Size.TopBar.SearchMaxWidth}" />
+            <Setter Property="TrailingMinWidth" Value="{StaticResource Musify.Size.TopBar.SearchMinWidth}" />
+            <Setter Property="TrailingMaxWidth" Value="{StaticResource Musify.Size.TopBar.SearchMaxWidth}" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.viewport-laptop layout|LeadingPriorityPanel.topbar-center">
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Small}" />
+        </Style>
+        <Style Selector="Grid.topbar-grid.viewport-compact layout|LeadingPriorityPanel.topbar-center">
+            <Setter Property="TrailingMinWidth" Value="{StaticResource Musify.Spacing.None}" />
+            <Setter Property="TrailingMaxWidth" Value="{x:Static x:Double.PositiveInfinity}" />
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.None}" />
+        </Style>
+        <Style Selector="StackPanel.topbar-brand.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-greeting.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-actions"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" /></Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-laptop">
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Small}" />
+        </Style>
+        <!-- Up to 1024 px the web top bar keeps the search field, the notifications and the avatar. -->
+        <Style Selector="StackPanel.topbar-actions.viewport-compact">
+            <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
+            <Setter Property="Margin" Value="16,0,0,0" />
+        </Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-compact TextBlock.account-name"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="StackPanel.topbar-actions.viewport-compact.admin"><Setter Property="IsVisible" Value="False" /></Style>
+        <!-- Administration pages show no search or notifications, and replace both with their title when compact. -->
+        <Style Selector="Button.notification-button"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Button.notification-button.signed-in:not(.admin)"><Setter Property="IsVisible" Value="True" /></Style>
+        <Style Selector="Border.search-field.admin"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.topbar-admin"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.topbar-admin.admin.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
+    </UserControl.Styles>
+    <Grid x:Name="TopBarGrid" Classes="topbar-grid" ColumnDefinitions="Auto,*,Auto"
+          VerticalAlignment="Center" Background="Transparent" behaviors:ViewportClasses.IsTracked="True">
+        <StackPanel x:Name="BrandPanel" Classes="topbar-brand" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Small}"
+                    VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
+            <icons:MusifyIcon Kind="Brand" Width="40" Height="30" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
+            <TextBlock Text="{x:Static uitext:UiText.Musify}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingMedium}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Musify.Brush.Text.Primary}"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+        <layout:LeadingPriorityPanel Classes="topbar-center" Grid.Column="1">
+        <StackPanel x:Name="GreetingPanel" Classes="topbar-greeting" Margin="3,0,0,0"
+                    VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" ClipToBounds="True" behaviors:ViewportClasses.IsTracked="True">
+            <Grid x:Name="GreetingHeading" ColumnDefinitions="Auto,*">
+                <TextBlock x:Name="GreetingPrefix" Text="{x:Static uitext:UiText.HelloPrefix}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}"
+                           LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" LetterSpacing="-0.4" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock x:Name="GreetingName" Grid.Column="1" Text="{Binding Account.AccountName}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}"
+                           LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" LetterSpacing="-0.4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock x:Name="GuestGreeting" Grid.Column="1" Text="{x:Static uitext:UiText.SignedOutWelcome}"
+                           FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}" LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="AdminGreeting" Grid.ColumnSpan="2" Text="{x:Static uitext:UiText.Administration}" IsVisible="False"
+                           FontSize="{StaticResource Musify.Typography.FontSize.HeadingLarge}" LineHeight="{StaticResource Musify.Typography.LineHeight.PageTitle}" LetterSpacing="-0.4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+            </Grid>
+            <TextBlock x:Name="SubtitleText" Text="{x:Static uitext:UiText.YourSoundtrackStartsHere}" FontSize="{StaticResource Musify.Typography.FontSize.Label}"
+                       LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </StackPanel>
+        <Border x:Name="SearchSurface" Classes="search-field" Height="46" CornerRadius="23"
+                Background="{DynamicResource Musify.Brush.Background.Surface}">
+            <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}">
+                <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                <TextBox x:Name="SearchInput" Grid.Column="1" Classes="search-field"
+                         Text="{Binding Search.Query, Mode=TwoWay}"
+                         PlaceholderText="{x:Static uitext:UiText.WhatDoYouWantToListen}" BorderThickness="0"
+                         FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Normal" Padding="0"
+                         PlaceholderForeground="{DynamicResource Musify.Brush.Text.Secondary}"
+                         Background="Transparent" VerticalContentAlignment="Center"
+                         TextChanged="OnSearchTextChanged"
+                         KeyDown="OnSearchKeyDown" />
+            </Grid>
+        </Border>
+        </layout:LeadingPriorityPanel>
+        <!-- Up to 1024 px the administration pages replace the search with their title and the account avatar. -->
+        <Grid x:Name="AdminCompactPanel" Classes="topbar-admin" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto"
+              behaviors:ViewportClasses.IsTracked="True">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
+                <icons:MusifyIcon Kind="Monitor" Size="20" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                <TextBlock Text="{x:Static uitext:UiText.Administration}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size24}" FontWeight="Medium"
+                           VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+            </StackPanel>
+            <Button x:Name="AdminAvatarButton" Grid.Column="1" Classes="profile-button" Click="OnAccountClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.OpenYourProfile}">
+                <Border Width="32" Height="32" CornerRadius="{StaticResource Musify.Radius.Large}" Background="{DynamicResource Musify.Brush.Background.OnRaised}">
+                    <TextBlock Text="{Binding Account.Initials}" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}" FontWeight="Medium" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
+                </Border>
+            </Button>
+        </Grid>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel x:Name="ActionsPanel" Classes="topbar-actions" Orientation="Horizontal"
+                    VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True">
+        <Button x:Name="NotificationButton" Width="42" Height="42" Classes="icon-button notification-button"
+                Classes.signed-in="{Binding Account.IsSignedIn}" AutomationProperties.Name="{x:Static uitext:UiText.Notifications}"
+                ToolTip.Tip="{x:Static uitext:UiText.Notifications}">
+            <Grid>
+                <icons:MusifyIcon Kind="Bell" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                <Border IsVisible="{Binding Notifications.HasUnread}" VerticalAlignment="Top" HorizontalAlignment="Right"
+                        CornerRadius="{StaticResource Musify.Radius.Small}" Padding="4,0" Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                    <TextBlock Text="{Binding Notifications.UnreadCount}" FontSize="10"
+                               Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                </Border>
+            </Grid>
+            <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="8" FlyoutPresenterClasses="profile-menu notifications-menu"
+                        Opening="OnNotificationsOpening">
+                    <StackPanel x:Name="NotificationsPanel" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="8,4">
+                            <TextBlock Text="{x:Static uitext:UiText.Notifications}" VerticalAlignment="Center"
+                                       FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" />
+                            <Button Grid.Column="1" Classes="text-action" Padding="0" MinHeight="0"
+                                    Content="{x:Static uitext:UiText.MarkAllAsRead}"
+                                    Command="{Binding Notifications.MarkAllReadCommand}" IsEnabled="{Binding !Notifications.IsBusy}"
+                                    IsVisible="{Binding Notifications.HasUnread}" />
+                        </Grid>
+                        <TextBlock Text="{Binding Notifications.Error}" IsVisible="{Binding Notifications.HasError}"
+                                   Margin="8" TextWrapping="Wrap" FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                                   Foreground="{DynamicResource Musify.Brush.Status.Error}" />
+                        <StackPanel IsVisible="{Binding Notifications.IsEmpty}" Spacing="{StaticResource Musify.Spacing.Small}" Margin="0,32"
+                                    HorizontalAlignment="Center">
+                            <icons:MusifyIcon Kind="NotificationOutline" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                            <TextBlock Text="{x:Static uitext:UiText.NoNotifications}" HorizontalAlignment="Center"
+                                       FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                        </StackPanel>
+                        <skeletons:SkeletonHost IsActive="{Binding Notifications.IsPending}">
+                            <ItemsControl ItemsSource="{x:Static skeletons:SkeletonRows.Three}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:Int32">
+                                        <Border Classes="notification-row"><Grid ColumnDefinitions="32,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                            <skeletons:SkeletonBone Width="32" Height="32" CornerRadius="16" VerticalAlignment="Top" />
+                                            <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                                <skeletons:SkeletonBone Classes="line" Width="220" Height="{StaticResource Musify.Typography.LineHeight.Large}" HorizontalAlignment="Left" />
+                                                <skeletons:SkeletonBone Classes="line" Width="110" Height="{StaticResource Musify.Typography.LineHeight.Medium}" HorizontalAlignment="Left" />
+                                            </StackPanel>
+                                        </Grid></Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </skeletons:SkeletonHost>
+                        <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                <ItemsControl ItemsSource="{Binding Notifications.Items}" IsEnabled="{Binding !Notifications.IsBusy}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="notifications:NotificationItem">
+                                            <Border Classes="notification-row" Classes.unread="{Binding IsUnread}">
+                                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                                <Border Width="32" Height="32" CornerRadius="{StaticResource Musify.Radius.Large}" VerticalAlignment="Top"
+                                                        Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                                                    <TextBlock Text="{Binding Initials}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium"
+                                                               Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Small}">
+                                                    <Button Classes="notification-message"
+                                                            Command="{Binding #NotificationsPanel.DataContext.Notifications.MarkReadCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                                                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                                       FontSize="{StaticResource Musify.Typography.FontSize.Small}" />
+                                                            <TextBlock Text="{Binding Meta}" TextWrapping="Wrap" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}"
+                                                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <WrapPanel ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}" IsVisible="{Binding CanDecide}">
+                                                        <Button Content="{x:Static uitext:UiText.AcceptInvitation}" Classes="primary-action"
+                                                                Command="{Binding #NotificationsPanel.DataContext.Notifications.AcceptCommand}"
+                                                                CommandParameter="{Binding}"/>
+                                                        <Button Content="{x:Static uitext:UiText.RejectInvitation}" Classes="secondary-action"
+                                                                Command="{Binding #NotificationsPanel.DataContext.Notifications.RejectCommand}"
+                                                                CommandParameter="{Binding}"/>
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                                <Ellipse Grid.Column="2" Width="8" Height="8" VerticalAlignment="Top" Margin="0,4,0,0"
+                                                         IsVisible="{Binding IsUnread}" Fill="{DynamicResource Musify.Brush.Accent.Primary}" />
+                                            </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="text-action" HorizontalAlignment="Center" Content="{x:Static uitext:UiText.LoadMore}"
+                                        IsVisible="{Binding Notifications.HasMore}" IsEnabled="{Binding !Notifications.IsBusy}"
+                                        Command="{Binding Notifications.LoadMoreCommand}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+        <Button x:Name="AccountButton" Classes="profile-button" IsVisible="{Binding Account.IsSignedIn}"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Account}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" VerticalAlignment="Center">
+                    <Border Width="42" Height="42" CornerRadius="21"
+                            Background="{DynamicResource Musify.Brush.Accent.Primary}">
+                        <TextBlock x:Name="AccountInitials" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}"
+                                   FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" />
+                    </Border>
+                    <TextBlock x:Name="AccountNameText" Classes="account-name" Text="{Binding Account.AccountName}"
+                               FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" MaxWidth="130" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="12" FlyoutPresenterClasses="profile-menu">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" Width="192">
+                            <Button Classes="profile-menu-item" Click="OnAccountClicked">
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                    <icons:MusifyIcon Kind="User" Size="20" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                    <TextBlock Text="{x:Static uitext:UiText.ViewProfile}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="profile-menu-item" Command="{Binding Account.SignOutCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                    <icons:MusifyIcon Kind="Logout" Size="20" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                    <TextBlock Text="{x:Static uitext:UiText.LogOut}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <Button x:Name="GuestAccountButton" Classes="profile-button" IsVisible="{Binding !Account.IsSignedIn}"
+                    Click="OnAccountClicked" AutomationProperties.Name="{x:Static uitext:UiText.SignIn}">
+                <TextBlock Text="{x:Static uitext:UiText.SignIn}" Foreground="{Binding $parent[Button].Foreground}" />
+            </Button>
+        </StackPanel>
+        <!-- An integrated window header leaves this much room on the right for the caption buttons. -->
+        <Border x:Name="CaptionInsetSpacer" />
+        </StackPanel>
+    </Grid>
+</UserControl>

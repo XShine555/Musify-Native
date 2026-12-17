@@ -4,8 +4,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
-        xmlns:components="using:Musify.Native.Shared.Components"
         xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+        xmlns:icons="using:Musify.Native.Shared.Components.Icons"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Musify.Native.Shell.MainWindow"
         Title="{x:Static uitext:UiText.Musify}"
@@ -92,7 +92,7 @@
         <Grid x:Name="TitleBar" Grid.RowSpan="2" VerticalAlignment="Top" ColumnDefinitions="*,Auto"
               Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
             <StackPanel x:Name="CompactBrand" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" IsHitTestVisible="False">
-                <components:MusifyIcon Kind="Brand" Width="20" Height="16" Size="{StaticResource Musify.Size.Icon.Small}" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
+                <icons:MusifyIcon Kind="Brand" Width="20" Height="16" Size="{StaticResource Musify.Size.Icon.Small}" Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
                 <TextBlock Text="{x:Static uitext:UiText.Musify}"
                            FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />

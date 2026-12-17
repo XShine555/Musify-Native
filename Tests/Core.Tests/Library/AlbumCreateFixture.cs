@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native.Core.Api;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Tracks;
@@ -11,6 +10,7 @@ using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.Support.TestApi;
 using static Musify.Native.Core.Tests.Support.TestData;
+using Musify.Native.Core.Api.Http;
 
 namespace Musify.Native.Core.Tests.Library
 {

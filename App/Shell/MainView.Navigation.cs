@@ -8,7 +8,9 @@ using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Behaviors;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Dialogs;
+using Musify.Native.Shared.Components.Navigation;
+using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.Shell
 {

@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Shared.Components.Navigation.PageHeader">
+    <Grid x:Name="HeaderLayout" Classes="page-header" ColumnDefinitions="*,Auto"
+          behaviors:ViewportClasses.IsTracked="True">
+        <StackPanel Classes="page-header-heading" VerticalAlignment="Bottom">
+            <TextBlock x:Name="TitleText" Classes="page-header-title" TextWrapping="Wrap" />
+            <TextBlock x:Name="DescriptionText" Classes="page-header-description page-header-wide" TextWrapping="Wrap" />
+            <TextBlock x:Name="CompactDescriptionText" Classes="page-header-description page-header-compact"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+        <ContentPresenter x:Name="ActionsPresenter" Grid.Column="1" Classes="page-header-actions"
+                          VerticalAlignment="Bottom" />
+    </Grid>
+</UserControl>

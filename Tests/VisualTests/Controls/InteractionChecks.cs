@@ -10,7 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Pages.Editors;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Controls
 {

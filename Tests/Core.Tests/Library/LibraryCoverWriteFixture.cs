@@ -1,13 +1,12 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -17,6 +16,7 @@ using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using static Musify.Native.Core.Tests.Support.TestApi;
 using static Musify.Native.Core.Tests.Support.TestData;
+using Musify.Native.Core.Api.Http;
 
 namespace Musify.Native.Core.Tests.Library
 {
@@ -219,13 +219,13 @@ namespace Musify.Native.Core.Tests.Library
                 new AlbumLibraryService(api, session, store),
                 new ImmediateUiDispatcher(),
                 navigation,
-                new InertLibraryPlayback(),
+                new InertLibraryPlayBack(),
                 errors,
                 new DirectLoadingScope(),
                 new ArtistNameDirectory(session),
                 rows,
                 new TrackLikes(session, store, new DirectLoadingScope(), rows),
-                new PlaybackSources(),
+                new PlayBackSources(),
                 TimeProvider.System);
 
             library.Editor.BeginPlaylistCreation();

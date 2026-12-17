@@ -14,7 +14,7 @@ using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
 using Musify.Native.Pages.Search;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Controls
 {

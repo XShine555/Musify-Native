@@ -3,16 +3,18 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:profileVm="using:Musify.Native.Core.Pages.Profile"
-             xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:controls="using:Avalonia.Controls.Primitives"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:layout="using:Musify.Native.Shared.Components.Layout"
+             xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              x:Class="Musify.Native.Pages.Profile.UserProfilePage"
              x:Name="ProfileRoot"
              x:DataType="profileVm:UserProfilePageViewModel">
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="ProfileWidePanel"><WrapPanel ItemSpacing="{StaticResource Musify.Spacing.Medium}" LineSpacing="{StaticResource Musify.Spacing.Medium}" /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="ProfileTabletPanel">
-            <components:AdaptiveGridPanel MinItemWidth="220" ColumnSpacing="{StaticResource Musify.Spacing.Medium}" RowSpacing="{StaticResource Musify.Spacing.Medium}" />
+            <layout:AdaptiveGridPanel MinItemWidth="220" ColumnSpacing="{StaticResource Musify.Spacing.Medium}" RowSpacing="{StaticResource Musify.Spacing.Medium}" />
         </ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="ProfilePhonePanel"><StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" /></ItemsPanelTemplate>
     </UserControl.Resources>
@@ -121,18 +123,18 @@
         <Style Selector="StackPanel.profile-page.viewport-compact TextBlock.profile-counts-compact"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="StackPanel.profile-skeleton"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-skeleton"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Large}" /></Style>
-        <Style Selector="components|SkeletonBone.profile-name-bone"><Setter Property="Width" Value="240" /><Setter Property="Height" Value="52" /></Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact components|SkeletonBone.profile-name-bone">
+        <Style Selector="skeletons|SkeletonBone.profile-name-bone"><Setter Property="Width" Value="240" /><Setter Property="Height" Value="52" /></Style>
+        <Style Selector="StackPanel.profile-page.viewport-compact skeletons|SkeletonBone.profile-name-bone">
             <Setter Property="Width" Value="190" />
             <Setter Property="Height" Value="32" />
         </Style>
-        <Style Selector="components|SkeletonBone.profile-follow-bone">
+        <Style Selector="skeletons|SkeletonBone.profile-follow-bone">
             <Setter Property="Grid.Column" Value="2" />
             <Setter Property="Width" Value="120" />
             <Setter Property="Height" Value="40" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact components|SkeletonBone.profile-follow-bone">
+        <Style Selector="StackPanel.profile-page.viewport-compact skeletons|SkeletonBone.profile-follow-bone">
             <Setter Property="Grid.Row" Value="1" />
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Grid.ColumnSpan" Value="2" />
@@ -141,7 +143,7 @@
             <Setter Property="Margin" Value="0,16,0,0" />
         </Style>
         <Style Selector="Border.profile-empty"><Setter Property="MinHeight" Value="637" /></Style>
-        <Style Selector="components|EmptyState.profile-empty-state"><Setter Property="IconKind" Value="SearchOutlined" /></Style>
+        <Style Selector="layout|EmptyState.profile-empty-state"><Setter Property="IconKind" Value="SearchOutlined" /></Style>
         <Style Selector="ItemsControl.profile-gallery">
             <Setter Property="ItemsPanel" Value="{StaticResource ProfileWidePanel}" />
             <Setter Property="Margin" Value="0,0,0,16" />
@@ -149,7 +151,7 @@
         <Style Selector="Button.profile-card">
             <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="components|ArtworkImage.profile-card-art">
+        <Style Selector="artwork|ArtworkImage.profile-card-art">
             <Setter Property="Width" Value="185" />
             <Setter Property="Height" Value="185" />
         </Style>
@@ -178,7 +180,7 @@
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
         </Style>
-        <Style Selector="components|ArtworkImage.created-song-art">
+        <Style Selector="artwork|ArtworkImage.created-song-art">
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
         </Style>
@@ -224,7 +226,7 @@
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-identity-details"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.ExtraSmall}" /></Style>
         <Style Selector="StackPanel.profile-page.viewport-compact Border.profile-empty"><Setter Property="MinHeight" Value="388" /></Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact components|EmptyState.profile-empty-state">
+        <Style Selector="StackPanel.profile-page.viewport-compact layout|EmptyState.profile-empty-state">
             <Setter Property="IconKind" Value="LibraryActive" />
         </Style>
         <Style Selector="StackPanel.profile-page.viewport-compact ItemsControl.profile-gallery">
@@ -249,7 +251,7 @@
         <Style Selector="StackPanel.profile-page.viewport-compact StackPanel.profile-card-details">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact components|ArtworkImage.profile-card-art">
+        <Style Selector="StackPanel.profile-page.viewport-compact artwork|ArtworkImage.profile-card-art">
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
         </Style>
@@ -267,7 +269,7 @@
             <Setter Property="Width" Value="48" />
             <Setter Property="Height" Value="48" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact components|ArtworkImage.created-song-art">
+        <Style Selector="StackPanel.profile-page.viewport-compact artwork|ArtworkImage.created-song-art">
             <Setter Property="Width" Value="48" />
             <Setter Property="Height" Value="48" />
         </Style>
@@ -282,7 +284,7 @@
             <Setter Property="Width" Value="48" />
             <Setter Property="Height" Value="48" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-phone components|ArtworkImage.profile-card-art">
+        <Style Selector="StackPanel.profile-page.viewport-phone artwork|ArtworkImage.profile-card-art">
             <Setter Property="Width" Value="48" />
             <Setter Property="Height" Value="48" />
         </Style>
@@ -299,7 +301,7 @@
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
         </Style>
-        <Style Selector="StackPanel.profile-page.viewport-compact.showing-all-songs components|ArtworkImage.created-song-art">
+        <Style Selector="StackPanel.profile-page.viewport-compact.showing-all-songs artwork|ArtworkImage.created-song-art">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
         </Style>
@@ -310,34 +312,34 @@
     <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="profile-page" behaviors:ViewportClasses.IsTracked="True"
                     Classes.showing-all-songs="{Binding ShowAllSongs}" Classes.own-profile="{Binding Profile.IsOwnProfile}">
-            <components:SkeletonHost IsActive="{Binding IsPending}">
+            <skeletons:SkeletonHost IsActive="{Binding IsPending}">
                 <StackPanel Classes="profile-skeleton">
                     <Border Classes="profile-header">
                         <Grid Classes="profile-identity" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                             <Border Classes="profile-avatar" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent">
-                                <components:SkeletonBone Classes="circle" />
+                                <skeletons:SkeletonBone Classes="circle" />
                             </Border>
                             <StackPanel Classes="profile-identity-details" Grid.Column="1" VerticalAlignment="Center">
-                                <components:SkeletonBone Classes="line" Width="52" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
-                                <components:SkeletonBone Classes="line profile-name-bone" />
-                                <components:SkeletonBone Classes="line" Width="190" Height="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+                                <skeletons:SkeletonBone Classes="line" Width="52" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                <skeletons:SkeletonBone Classes="line profile-name-bone" />
+                                <skeletons:SkeletonBone Classes="line" Width="190" Height="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
                             </StackPanel>
-                            <components:SkeletonBone Classes="profile-follow-bone" />
+                            <skeletons:SkeletonBone Classes="profile-follow-bone" />
                         </Grid>
                     </Border>
                     <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                         <TextBlock Text="{x:Static uitext:UiText.Playlists}" Classes="profile-section-title" />
-                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="profile-card">
                                         <DockPanel Classes="profile-card-content">
                                             <Border Classes="profile-card-cover">
-                                                <components:SkeletonBone CornerRadius="13" />
+                                                <skeletons:SkeletonBone CornerRadius="13" />
                                             </Border>
                                             <StackPanel Classes="profile-card-details" Spacing="{StaticResource Musify.Spacing.Minimal}">
-                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
-                                                <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                                <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Button>
@@ -347,7 +349,7 @@
                     </StackPanel>
                     <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                         <TextBlock Text="{x:Static uitext:UiText.CreatedSongs}" Classes="profile-section-title" />
-                        <ItemsControl Classes="created-songs skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Four}">
+                        <ItemsControl Classes="created-songs skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Four}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><controls:UniformGrid Classes="created-songs-grid" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -356,11 +358,11 @@
                                     <Button Classes="created-song-card" HorizontalAlignment="Stretch">
                                         <Grid Classes="created-song-content" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                             <Border Classes="created-song-cover">
-                                                <components:SkeletonBone />
+                                                <skeletons:SkeletonBone />
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
-                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
-                                                <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Size17}" />
+                                                <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Size17}" />
                                             </StackPanel>
                                         </Grid>
                                     </Button>
@@ -370,17 +372,17 @@
                     </StackPanel>
                     <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                         <TextBlock Text="{x:Static uitext:UiText.CreatedAlbums}" Classes="profile-section-title" />
-                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Six}">
+                        <ItemsControl Classes="profile-gallery skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="profile-card">
                                         <DockPanel Classes="profile-card-content">
                                             <Border Classes="profile-card-cover">
-                                                <components:SkeletonBone CornerRadius="13" />
+                                                <skeletons:SkeletonBone CornerRadius="13" />
                                             </Border>
                                             <StackPanel Classes="profile-card-details" Spacing="{StaticResource Musify.Spacing.Minimal}">
-                                                <components:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
-                                                <components:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                                                <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                                                <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Button>
@@ -389,7 +391,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </StackPanel>
-            </components:SkeletonHost>
+            </skeletons:SkeletonHost>
             <StackPanel x:Name="AllSongsNavigation" IsVisible="{Binding AllSongsNavigationVisible}" Spacing="{StaticResource Musify.Spacing.Small}">
                 <Button x:Name="BackToProfileButton" Classes="text-action"
                         Content="{x:Static uitext:UiText.BackToProfile}" HorizontalAlignment="Left" Height="18"
@@ -425,7 +427,7 @@
             <Border x:Name="EmptyProfile" Classes="profile-empty" IsVisible="{Binding EmptyProfileVisible}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{StaticResource Musify.Radius.Large}" Padding="40">
-                <components:EmptyState x:Name="EmptyStateContent" Classes="profile-empty-state" Title="{x:Static uitext:UiText.NothingSharedYet}"
+                <layout:EmptyState x:Name="EmptyStateContent" Classes="profile-empty-state" Title="{x:Static uitext:UiText.NothingSharedYet}"
                                        Description="{x:Static uitext:UiText.FollowThemToKnowWhenTheyPublish}"
                                        ActionLabel="{Binding FollowButtonText}" ActionCommand="{Binding Profile.ToggleFollowCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
@@ -440,7 +442,7 @@
                                 <DockPanel Classes="profile-card-content">
                                     <Border Classes="profile-card-cover" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Playlist" />
+                                        <artwork:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Playlist" />
                                     </Border>
                                     <StackPanel Classes="profile-card-details" Spacing="{StaticResource Musify.Spacing.Minimal}">
                                         <TextBlock Text="{Binding Title}" Classes="profile-card-title"
@@ -475,7 +477,7 @@
                                 <Grid Classes="created-song-content" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                     <Border Classes="created-song-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="created-song-art" Cover="{Binding Cover}" />
+                                        <artwork:ArtworkImage Classes="created-song-art" Cover="{Binding Cover}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
                                         <TextBlock Classes="created-song-title" Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}" LineHeight="{StaticResource Musify.Typography.LineHeight.Size21}"
@@ -498,7 +500,7 @@
                                 <DockPanel Classes="profile-card-content">
                                     <Border Classes="profile-card-cover" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <components:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Album" />
+                                        <artwork:ArtworkImage Classes="profile-card-art" Cover="{Binding Cover}" CoverKind="Album" />
                                     </Border>
                                     <StackPanel Classes="profile-card-details" Spacing="{StaticResource Musify.Spacing.Minimal}">
                                         <TextBlock Text="{Binding Title}" Classes="profile-card-title"

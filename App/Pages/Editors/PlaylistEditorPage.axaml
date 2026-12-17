@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library"
-             xmlns:components="using:Musify.Native.Shared.Components"
+xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Native.Core.Pages.Library"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
              x:Class="Musify.Native.Pages.Editors.PlaylistEditorPage"
              x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
@@ -123,7 +123,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                 <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
                                 <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}"
                                         ClipToBounds="True">
-                                    <components:ArtworkImage Cover="{Binding SelectedCollection.Cover}"
+                                    <artwork:ArtworkImage Cover="{Binding SelectedCollection.Cover}"
                                                              CoverKind="Playlist" />
                                 </Border>
                                 <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}"
@@ -157,7 +157,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                          MaxLength="256" AcceptsReturn="True" TextWrapping="Wrap"
                                          VerticalContentAlignment="Top" />
                             </StackPanel>
-                            <components:CoAuthorField DataContext="{Binding Editor.Playlist.CoAuthors}"
+                            <inputs:CoAuthorField DataContext="{Binding Editor.Playlist.CoAuthors}"
                                                       IsVisible="{Binding IsEnabled}" />
                         </StackPanel>
                     </Grid>

@@ -2,7 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
+using Musify.Native.Shared.Components.Skeletons;
 
 namespace Musify.Native.VisualTests.Shell
 {

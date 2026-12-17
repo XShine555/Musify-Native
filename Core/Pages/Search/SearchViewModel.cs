@@ -1,11 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
@@ -64,7 +65,7 @@ namespace Musify.Native.Core.Pages.Search
             ITrackViewModelFactory trackFactory,
             ICollectionViewModelFactory collectionFactory,
             IErrorReporter errors,
-            PlaybackSources sources)
+            PlayBackSources sources)
         {
             _api = api;
             _session = session;

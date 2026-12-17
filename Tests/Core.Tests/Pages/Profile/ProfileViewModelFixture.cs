@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
@@ -22,7 +23,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 authentication,
                 NullLoggerFactory.Instance);
-            await using var host = new MusifyTestComposition(api, new TestPlayback(), authentication,
+            await using var host = new MusifyTestComposition(api, new TestPlayBack(), authentication,
                 dispatcher: dispatcher, navigation: new NavigationService(), remoteQueue: new LocalOnlyQueue());
             var viewModel = host.ViewModel;
             Check(!viewModel.Profile.OpenUserProfileCommand.CanExecute(null),

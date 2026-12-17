@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
+             xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+             xmlns:users="using:Musify.Native.Core.Pages.Admin.Users"
+             x:Class="Musify.Native.Pages.Admin.Users.AdminUsersPage"
+             x:DataType="users:AdminUsersViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.admin-role">
+            <Setter Property="Padding" Value="12,2" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.FullyRounded}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewportClasses.IsTracked="True">
+            <navigation:PageHeader Title="{x:Static uitext:UiText.Users}"
+                                   Description="{x:Static uitext:UiText.AdminUsersDescription}"
+                                   CompactDescription="{x:Static uitext:UiText.AdminUsersCompactDescription}" />
+
+            <Border Classes="admin-search" behaviors:ViewportClasses.IsTracked="True">
+                <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                    <TextBox x:Name="UserSearch" Grid.Column="1" Classes="search-field" Padding="0" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Background="Transparent"
+                             PlaceholderText="{x:Static uitext:UiText.SearchUsers}" Text="{Binding SearchText, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.SearchUsers}" />
+                </Grid>
+            </Border>
+
+            <!-- Desktop table: name 34%, account 34%, role 32%. -->
+            <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
+                <Grid Classes="admin-header" ColumnDefinitions="34*,34*,32*">
+                    <TextBlock Classes="admin-heading" Text="{x:Static uitext:UiText.Name}" />
+                    <TextBlock Grid.Column="1" Classes="admin-heading end" Text="{x:Static uitext:UiText.Account}" />
+                    <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Role}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="users:AdminUserRow">
+                            <Border Classes="admin-row">
+                                <Grid ColumnDefinitions="34*,34*,32*">
+                                    <Grid ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
+                                        <Border Classes="admin-tile round">
+                                            <artwork:ArtworkImage CoverKind="User"
+                                                                     PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Classes="admin-cell primary" Margin="0" Text="{Binding Name}" />
+                                    </Grid>
+                                    <TextBlock Grid.Column="1" Classes="admin-cell end" Text="{Binding Account}" />
+                                    <TextBlock Grid.Column="2" Classes="admin-cell end" Text="{Binding RoleText}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="users:AdminUserRow">
+                        <Border Classes="admin-compact-row">
+                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                <Border Classes="admin-tile compact round" VerticalAlignment="Center">
+                                    <artwork:ArtworkImage CoverKind="User"
+                                                             PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Minimal}" VerticalAlignment="Center">
+                                    <TextBlock Classes="admin-compact-name" Text="{Binding Name}" />
+                                    <TextBlock Classes="admin-compact-meta" Text="{Binding Account}" />
+                                </StackPanel>
+                                <Border Grid.Column="2" Classes="admin-role">
+                                    <TextBlock Classes="admin-compact-meta" Text="{Binding RoleText}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Classes="admin-empty" IsVisible="{Binding IsEmpty}" Text="{x:Static uitext:UiText.NoUsersMatchThisSearchMessage}" />
+            <skeletons:SkeletonHost IsActive="{Binding IsPending}">
+                <Panel>
+                    <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <skeletons:TableRowSkeleton Columns="34*,34*,32*" AlignsEnd="True" IsRound="True" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><skeletons:CompactRowSkeleton IsRound="True" TrailingWidth="56" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </Panel>
+            </skeletons:SkeletonHost>
+            <skeletons:SkeletonHost IsActive="{Binding IsLoadingMore}">
+                <Panel>
+                    <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Two}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <skeletons:TableRowSkeleton Columns="34*,34*,32*" AlignsEnd="True" IsRound="True" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
+                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Two}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32"><skeletons:CompactRowSkeleton IsRound="True" TrailingWidth="56" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+                </Panel>
+            </skeletons:SkeletonHost>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center" IsVisible="{Binding HasLoadError}">
+                <TextBlock Classes="admin-empty" Margin="0" VerticalAlignment="Center" Text="{x:Static uitext:UiText.MoreResultsCouldNotBeLoaded}" />
+                <Button Classes="text-action" Content="{x:Static uitext:UiText.TryAgain}" Command="{Binding RetryCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

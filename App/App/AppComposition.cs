@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
@@ -18,7 +19,10 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Hub;
+using Musify.Native.Core.PlayBack.MediaSession;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
@@ -28,8 +32,9 @@ using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.State.Library;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Playback;
+using Musify.Native.PlayBack;
 using Musify.Native.Services;
+using Musify.Native.Services.Artwork;
 using Musify.Native.Shell.Services;
 
 namespace Musify.Native.App
@@ -130,7 +135,7 @@ namespace Musify.Native.App
             services.AddSingleton<ArtworkDownloader>();
             services.AddSingleton<ArtworkLoader>();
             AddSharedState(services);
-            AddPlaybackServices(services);
+            AddPlayBackServices(services);
             AddPageViewModels(services);
         }
 
@@ -187,12 +192,13 @@ namespace Musify.Native.App
 
             services.AddSingleton<MusifyApiClient>();
             services.AddSingleton<IMusifyApi>(provider => provider.GetRequiredService<MusifyApiClient>());
-            services.AddSingleton(provider => PlaybackDeviceIdentityFactory.Create(
+            services.AddSingleton(provider => PlayBackDeviceIdentityFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
-            services.AddSingleton<IPlaybackPresence, PlaybackHubPresence>();
+            services.AddSingleton<IPlayBackHubConnection, SignalRPlayBackHubConnection>();
+            services.AddSingleton<IPlayBackPresence, PlayBackHubPresence>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
-            services.AddSingleton(provider => PlaybackFactory.Create(
+            services.AddSingleton(provider => PlayBackFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>(),
                 provider.GetRequiredService<TimeProvider>()));
 
@@ -256,14 +262,19 @@ namespace Musify.Native.App
             services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
         }
 
-        static void AddPlaybackServices(IServiceCollection services)
+        static void AddPlayBackServices(IServiceCollection services)
         {
             services.AddSingleton<IRandomSource, SystemRandomSource>();
-            services.AddSingleton<PlaybackSources>();
-            services.AddSingleton<IPlaybackSourceProvider>(provider => provider.GetRequiredService<PlaybackSources>());
+            services.AddSingleton<PlayBackSources>();
+            services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
-            services.AddSingleton<PlaybackCoordinator>();
-            services.AddSingleton<ILibraryPlayback>(provider => provider.GetRequiredService<PlaybackCoordinator>());
+            services.AddSingleton<PlayBackCoordinator>();
+            services.AddSingleton(provider => MediaSessionPresenterFactory.Create(
+                provider.GetRequiredService<ILoggerFactory>(),
+                provider.GetRequiredService<ArtworkDownloader>(),
+                provider.GetRequiredService<BackgroundWork>()));
+            services.AddSingleton<MediaSessionController>();
+            services.AddSingleton<ILibraryPlayBack>(provider => provider.GetRequiredService<PlayBackCoordinator>());
             services.AddSingleton<PlayerViewModel>();
             services.AddSingleton<QueueViewModel>();
         }
@@ -297,7 +308,7 @@ namespace Musify.Native.App
             {
                 builder.AddDebug();
 #if DEBUG
-                builder.AddFilter(typeof(TracingMediaPlayback).FullName, LogLevel.Debug);
+                builder.AddFilter(typeof(TracingMediaPlayBack).FullName, LogLevel.Debug);
                 builder.AddConsole();
 #endif
             });
@@ -351,6 +362,9 @@ namespace Musify.Native.App
                 // The container only disposes singletons it has created, and it creates them on first use. Resolving
                 // the shared client here guarantees it is disposed even when no service uses it.
                 container.GetRequiredService<HttpClient>();
+
+                // Nothing else depends on the media controls, so create them here to start listening to playback.
+                container.GetRequiredService<MediaSessionController>();
 
                 var composition = new AppComposition(
                     container,

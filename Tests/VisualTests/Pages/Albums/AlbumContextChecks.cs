@@ -11,7 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Pages.Albums;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.VisualTests.Pages.Albums
 {

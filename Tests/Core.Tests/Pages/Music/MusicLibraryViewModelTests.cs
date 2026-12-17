@@ -1,6 +1,6 @@
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Music;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Music
@@ -73,7 +73,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
                 new LibraryServer(),
                 signedIn: true,
                 remoteQueue: new LocalOnlyQueue(),
-                playback: null,
+                playBack: null,
                 dispatcher: null);
             await host.InitializeAsync();
 
@@ -147,7 +147,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
                 server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
 
             await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             var token = TestContext.Current.CancellationToken;
             await host.InitializeAsync();
             Assert.Equal(50, host.ViewModel.Library.MyTracks.Count);
@@ -182,7 +182,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
                 ? TestResponses.Empty(System.Net.HttpStatusCode.ServiceUnavailable)
                 : null;
             await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             var music = host.ViewModel.Music;
             var token = TestContext.Current.CancellationToken;
             await music.ReloadAsync(token);
@@ -204,14 +204,14 @@ namespace Musify.Native.Core.Tests.Pages.Music
         }
 
         [Fact]
-        public async Task LocalPlaybackCanQueueSongsBeyondTheDisplayedPage()
+        public async Task LocalPlayBackCanQueueSongsBeyondTheDisplayedPage()
         {
             var server = new LibraryServer();
             for (var index = 1; index <= 51; index++)
                 server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
 
             await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             var music = host.ViewModel.Music;
             await music.ReloadAsync(TestContext.Current.CancellationToken);
 
@@ -351,7 +351,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
                 LibrarySeed.Track(3, "Gamma", TrackAudioStatus.Processing, "Rock", "Pop"),
                 LibrarySeed.Track(4, "Delta", TrackAudioStatus.Failed),
             ]);
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             await host.InitializeAsync();
             await host.ViewModel.Music.ReloadAsync(TestContext.Current.CancellationToken);
             return host;

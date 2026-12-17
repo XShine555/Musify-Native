@@ -10,7 +10,7 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Background;
 
 namespace Musify.Native.Core.ViewModels
@@ -22,7 +22,7 @@ namespace Musify.Native.Core.ViewModels
         ShellLayoutViewModel layout,
         AccountViewModel account,
         SessionCoordinator session,
-        PlaybackCoordinator playback,
+        PlayBackCoordinator playBack,
         PlayerViewModel player,
         QueueViewModel queue,
         LibraryViewModel library,
@@ -46,7 +46,7 @@ namespace Musify.Native.Core.ViewModels
 
         public SessionCoordinator Session { get; } = session;
 
-        public PlaybackCoordinator Playback { get; } = playback;
+        public PlayBackCoordinator PlayBack { get; } = playBack;
 
         public PlayerViewModel Player { get; } = player;
 

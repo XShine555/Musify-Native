@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
+             xmlns:songs="using:Musify.Native.Core.Pages.Admin.Songs"
+             xmlns:fields="using:Musify.Native.Pages.Admin.Fields"
+             x:Class="Musify.Native.Pages.Admin.Songs.AdminSongEditorDialog"
+             x:DataType="songs:AdminSongsViewModel">
+    <dialogs:EditDialog Title="{x:Static uitext:UiText.EditSong}" CloseCommand="{Binding CloseEditorCommand}">
+        <dialogs:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <fields:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Song.Cover}" CoverKind="Song" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Text="{Binding Editor.Title, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Title}" />
+                </StackPanel>
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.Author}" Classes="edit-field-label" />
+                    <inputs:SearchableDropdown x:Name="AuthorPicker" Classes="edit-owner"
+                                                   Label="{x:Static uitext:UiText.Author}"
+                                                   Options="{Binding Editor.Author.Options}"
+                                                   DisplayText="{Binding Editor.Author.DisplayText}"
+                                                   SearchText="{Binding Editor.Author.SearchText, Mode=TwoWay}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
+                                                   SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                   ChooseCommand="{Binding Editor.Author.ChooseCommand}" />
+                </StackPanel>
+                <fields:AdminTagField Label="{x:Static uitext:UiText.CoAuthors}" Tags="{Binding Editor.Contributors.Tags}"
+                                     RemoveCommand="{Binding Editor.Contributors.RemoveCommand}">
+                    <fields:AdminTagField.AddControl>
+                        <inputs:SearchableDropdown x:Name="ContributorPicker" Classes="inline-add"
+                                                       DisplayText="{x:Static uitext:UiText.AddCoAuthor}"
+                                                       Options="{Binding Editor.Contributors.Options}"
+                                                       SearchText="{Binding Editor.Contributors.SearchText, Mode=TwoWay}"
+                                                       SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
+                                                       SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                       MenuMinWidth="240"
+                                                       ChooseCommand="{Binding Editor.Contributors.ChooseCommand}" />
+                    </fields:AdminTagField.AddControl>
+                </fields:AdminTagField>
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
+                    <Border Classes="edit-genre-surface">
+                        <inputs:GenrePicker x:Name="SongGenres"
+                                                SelectionChanged="OnGenresChanged" />
+                    </Border>
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsExplicit, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                        <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.ExplicitContent}" />
+                        <TextBlock Text="{x:Static uitext:UiText.MarkTheSongWhenExplicit}" Classes="page-subtitle" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <fields:AdminReasonField Reason="{Binding Editor.Reason, Mode=TwoWay}"
+                                        Placeholder="{x:Static uitext:UiText.ExplainWhySongNeedsUpdate}" />
+            </StackPanel>
+        </dialogs:EditDialog.Fields>
+        <dialogs:EditDialog.Actions>
+            <Button Content="{Binding Action.SaveLabel}" Classes="primary-action" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding Editor.CanSave, FallbackValue=False}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </dialogs:EditDialog.Actions>
+    </dialogs:EditDialog>
+</UserControl>

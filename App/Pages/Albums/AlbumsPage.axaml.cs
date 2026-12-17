@@ -15,7 +15,7 @@ using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Albums
 {

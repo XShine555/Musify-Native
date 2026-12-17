@@ -8,7 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Search;
 using Musify.Native.Services;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Icons;
+using Musify.Native.Shared.Components.Navigation;
 using SkiaSharp;
 
 namespace Musify.Native.VisualTests.Shell

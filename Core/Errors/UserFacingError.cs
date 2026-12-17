@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Localization;
 
 namespace Musify.Native.Core.Errors

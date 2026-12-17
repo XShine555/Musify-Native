@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:components="using:Musify.Native.Shared.Components">
+        xmlns:layout="using:Musify.Native.Shared.Components.Layout">
     <Style Selector="Button.library-gallery-card">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -62,21 +62,21 @@
         <Setter Property="Height" Value="{DynamicResource Musify.Size.LibraryGalleryCard.HeightPhone}" />
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.LibraryGalleryCard.HeightPhone}" />
     </Style>
-    <Style Selector="ItemsControl.library-playlists components|UniformWrapPanel">
+    <Style Selector="ItemsControl.library-playlists layout|UniformWrapPanel">
         <Setter Property="MinItemWidth" Value="{DynamicResource Musify.Size.LibraryGalleryCard.MinColumnWidth}" />
         <Setter Property="ColumnSpacing" Value="{DynamicResource Musify.Spacing.Medium}" />
     </Style>
-    <Style Selector="ItemsControl.library-playlists.viewport-phone components|UniformWrapPanel">
+    <Style Selector="ItemsControl.library-playlists.viewport-phone layout|UniformWrapPanel">
         <Setter Property="Columns" Value="2" />
     </Style>
-    <Style Selector="components|UniformWrapPanel.library-shortcuts">
+    <Style Selector="layout|UniformWrapPanel.library-shortcuts">
         <Setter Property="MinItemWidth" Value="{DynamicResource Musify.Size.LibraryShortcut.MinWidth}" />
         <Setter Property="MinColumns" Value="2" />
         <Setter Property="MaxColumns" Value="4" />
         <Setter Property="ColumnSpacing" Value="{DynamicResource Musify.Spacing.ExtraSmall}" />
         <Setter Property="RowSpacing" Value="{DynamicResource Musify.Spacing.ExtraSmall}" />
     </Style>
-    <Style Selector="components|UniformWrapPanel.library-shortcuts.viewport-phone">
+    <Style Selector="layout|UniformWrapPanel.library-shortcuts.viewport-phone">
         <Setter Property="Columns" Value="2" />
     </Style>
 </Styles>

@@ -1,8 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:editors="using:Musify.Native.Core.Pages.Editors"
-             xmlns:behaviors="using:Musify.Native.Shared.Behaviors" x:Class="Musify.Native.Pages.Editors.UploadPage"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+             xmlns:layout="using:Musify.Native.Shared.Components.Layout"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs" x:Class="Musify.Native.Pages.Editors.UploadPage"
              x:Name="UploadRoot" x:DataType="editors:UploadViewModel">
     <UserControl.Styles>
         <Style Selector="Button#MobileUploadButton:disabled /template/ ContentPresenter">
@@ -39,12 +44,12 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
         <Style Selector="Border.draft-status.error Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Status.Error}" /></Style>
         <Style Selector="Border.draft-status.processing Ellipse"><Setter Property="Fill" Value="{DynamicResource Musify.Brush.Accent.Primary}" /></Style>
         <Style Selector="Grid.upload-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
-        <Style Selector="components|PageHeader.upload-header"><Setter Property="Description" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
+        <Style Selector="navigation|PageHeader.upload-header"><Setter Property="Description" Value="{x:Static uitext:UiText.UploadReviewSubtitle}" /></Style>
         <!-- WebApp only frames the empty upload state on compact layouts. -->
         <Style Selector="Grid.upload-page.viewport-compact Border.upload-empty-panel">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         </Style>
-        <Style Selector="components|EmptyState.upload-empty">
+        <Style Selector="layout|EmptyState.upload-empty">
             <Setter Property="Description" Value="{x:Static uitext:UiText.UploadAudioFilesToReviewAnd}" />
             <Setter Property="BadgeTone" Value="on-raised" />
         </Style>
@@ -55,16 +60,16 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="MinHeight" Value="72" />
         </Style>
         <Style Selector="Border.draft-mobile-background"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="Grid.upload-page.has-files components|PageHeader.upload-header">
+        <Style Selector="Grid.upload-page.has-files navigation|PageHeader.upload-header">
             <Setter Property="Description" Value="{x:Static uitext:UiText.UploadBatchSubtitle}" />
         </Style>
         <Style Selector="Grid.upload-page.viewport-compact Grid.upload-content">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" />
         </Style>
         <!-- WebApp hides the whole page header on compact while files are under review. -->
-        <Style Selector="Grid.upload-page.viewport-compact.has-files components|PageHeader.upload-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.upload-page.viewport-compact.has-files navigation|PageHeader.upload-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Button.upload-add-more"><Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" /></Style>
-        <Style Selector="Grid.upload-page.viewport-compact components|EmptyState.upload-empty">
+        <Style Selector="Grid.upload-page.viewport-compact layout|EmptyState.upload-empty">
             <Setter Property="Description" Value="{x:Static uitext:UiText.UploadCompactEmptyDescription}" />
             <Setter Property="BadgeTone" Value="Raised" />
         </Style>
@@ -107,9 +112,9 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
     </UserControl.Styles>
     <Grid Classes="upload-page" behaviors:ViewportClasses.IsTracked="True" Classes.has-files="{Binding Batch.HasDrafts}">
         <Grid x:Name="PageContent" Classes="upload-content" IsHitTestVisible="{Binding !Editor.IsOpen}" RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}">
-            <components:PageHeader x:Name="UploadHeader" Classes="upload-header" Title="{x:Static uitext:UiText.UploadSongs}"
+            <navigation:PageHeader x:Name="UploadHeader" Classes="upload-header" Title="{x:Static uitext:UiText.UploadSongs}"
                                    CompactDescription="{x:Static uitext:UiText.UploadCompactEmptySubtitle}">
-                <components:PageHeader.Actions>
+                <navigation:PageHeader.Actions>
                     <StackPanel x:Name="HeaderActions" IsVisible="{Binding Batch.HasDrafts}">
                         <Button x:Name="AddMoreButton" Content="{x:Static uitext:UiText.AddMoreFiles}"
                                 Classes="secondary-action upload-add-more" IsEnabled="{Binding Batch.CanAddFiles}"
@@ -118,15 +123,15 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                 Classes="primary-action" IsEnabled="{Binding Batch.CanUpload}"
                                 Command="{Binding UploadCommand}" />
                     </StackPanel>
-                </components:PageHeader.Actions>
-            </components:PageHeader>
+                </navigation:PageHeader.Actions>
+            </navigation:PageHeader>
             <Grid x:Name="MobileReviewHeading" Classes="upload-mobile-heading" ColumnDefinitions="48,*"
                   ColumnSpacing="{StaticResource Musify.Spacing.Small}" Height="60">
                 <Button Width="48" Height="48" CornerRadius="24" Padding="0" Background="Transparent"
                         BorderThickness="0" Command="{Binding Library.Editor.CancelEditorCommand}"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                         AutomationProperties.Name="{x:Static uitext:UiText.Back}">
-                    <components:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
+                    <icons:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
                                            RenderTransform="rotate(180deg)"
                                            Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                 </Button>
@@ -138,7 +143,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                 </StackPanel>
             </Grid>
             <Border x:Name="EmptyPanel" Classes="upload-empty-panel" Grid.Row="1" IsVisible="{Binding !Batch.HasDrafts}" CornerRadius="{StaticResource Musify.Radius.Large}" Padding="24">
-                <components:EmptyState x:Name="UploadEmpty" Classes="upload-empty" Title="{x:Static uitext:UiText.NoFilesAddedYet}"
+                <layout:EmptyState x:Name="UploadEmpty" Classes="upload-empty" Title="{x:Static uitext:UiText.NoFilesAddedYet}"
                     IconKind="UploadCloud" ActionLabel="{x:Static uitext:UiText.UploadSongs}" Centered="True" ContentSized="True" />
             </Border>
             <Grid x:Name="ReviewPanel" Grid.Row="1" IsVisible="{Binding Batch.HasDrafts}" RowDefinitions="0,*">
@@ -171,7 +176,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                 <Grid Classes="draft-song" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
                                     <Border Classes="upload-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <Grid><components:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid>
+                                        <Grid><artwork:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid>
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                                         <TextBlock Classes="draft-title" Classes.has-no-title="{Binding HasNoTitle}"
@@ -200,7 +205,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                         Click="OnRemoveDraftClicked"
                                         IsEnabled="{Binding IsRemovable}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static uitext:UiText.RemoveFile}">
-                                    <components:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Small}" />
+                                    <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Small}" />
                                 </Button>
                             </Grid>
                         </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
@@ -219,9 +224,9 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             </Grid>
         </Grid>
         <Panel x:Name="UploadDialogs" IsVisible="{Binding HasDialog}">
-        <components:EditDialog x:Name="DraftEditor" Title="{x:Static uitext:UiText.EditSong}"
+        <dialogs:EditDialog x:Name="DraftEditor" Title="{x:Static uitext:UiText.EditSong}"
                                CloseCommand="{Binding Editor.CloseCommand}" IsVisible="{Binding Editor.IsOpen}">
-            <components:EditDialog.Fields>
+            <dialogs:EditDialog.Fields>
                 <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                     <TextBlock x:Name="EditorFileCount" Classes="page-subtitle" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Text="{Binding Editor.FileCountText}" />
                     <StackPanel HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
@@ -245,7 +250,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                         <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                         <Border Classes="edit-genre-surface">
-                            <components:GenrePicker x:Name="EditorGenres" />
+                            <inputs:GenrePicker x:Name="EditorGenres" />
                         </Border>
                     </StackPanel>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
@@ -260,18 +265,18 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <TextBlock x:Name="EditorError" Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap"
                                Text="{Binding Editor.ValidationMessage}" IsVisible="{Binding Editor.HasValidationMessage}" />
                 </StackPanel>
-            </components:EditDialog.Fields>
-            <components:EditDialog.DestructiveAction>
+            </dialogs:EditDialog.Fields>
+            <dialogs:EditDialog.DestructiveAction>
                 <Button Content="{x:Static uitext:UiText.RemoveFile}" Classes="secondary-action edit-remove"
                         Command="{Binding RequestRemovalCommand}" CommandParameter="{Binding Editor.Draft}"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-            </components:EditDialog.DestructiveAction>
-            <components:EditDialog.Actions>
+            </dialogs:EditDialog.DestructiveAction>
+            <dialogs:EditDialog.Actions>
                 <Button Content="{x:Static uitext:UiText.SaveChanges}" Click="OnSaveEditorClicked" Classes="primary-action"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-            </components:EditDialog.Actions>
-        </components:EditDialog>
-        <components:ConfirmationPanel x:Name="RemoveConfirmation" Classes="file-removal"
+            </dialogs:EditDialog.Actions>
+        </dialogs:EditDialog>
+        <dialogs:ConfirmationPanel x:Name="RemoveConfirmation" Classes="file-removal"
                                       ConfirmLabel="{x:Static uitext:UiText.RemoveFile}"
                                       CancelLabel="{x:Static uitext:UiText.KeepFile}" Message="{Binding RemovalMessage}"
                                       IsOpen="{Binding IsRemovalOpen, Mode=TwoWay}" />

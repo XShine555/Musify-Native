@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
+             xmlns:playlists="using:Musify.Native.Core.Pages.Admin.Playlists"
+             xmlns:fields="using:Musify.Native.Pages.Admin.Fields"
+             x:Class="Musify.Native.Pages.Admin.Playlists.AdminPlaylistEditorDialog"
+             x:DataType="playlists:AdminPlaylistsViewModel">
+    <dialogs:EditDialog Title="{x:Static uitext:UiText.EditPlaylist}" CloseCommand="{Binding CloseEditorCommand}">
+        <dialogs:EditDialog.Fields>
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
+                <fields:AdminCoverField x:Name="CoverField" Cover="{Binding Editor.Playlist.Cover}" CoverKind="Playlist" />
+                <!-- The owner picker searches accounts on the server, as in the WebApp. -->
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.Owner}" Classes="edit-field-label" />
+                    <inputs:SearchableDropdown x:Name="OwnerPicker" Classes="edit-owner"
+                                                   Label="{x:Static uitext:UiText.Owner}"
+                                                   Options="{Binding Editor.Owner.Options}"
+                                                   DisplayText="{Binding Editor.Owner.DisplayText}"
+                                                   SearchText="{Binding Editor.Owner.SearchText, Mode=TwoWay}"
+                                                   SearchPlaceholder="{x:Static uitext:UiText.SearchUsers}"
+                                                   SearchLabel="{x:Static uitext:UiText.SearchUsers}"
+                                                   ChooseCommand="{Binding Editor.Owner.ChooseCommand}" />
+                </StackPanel>
+                <!-- Co-authors taken off here are removed with the recorded reason when the change is saved. -->
+                <fields:AdminTagField Label="{x:Static uitext:UiText.CoAuthors}" Tags="{Binding Editor.CoAuthorTags}"
+                                     IsVisible="{Binding Editor.HasCoAuthors, FallbackValue=False}"
+                                     RemoveCommand="{Binding Editor.RemoveCoAuthorCommand}"
+                                     AddLabel="{x:Static uitext:UiText.AddCoAuthor}"
+                                     AddUnavailableReason="{x:Static uitext:UiText.AddingCoAuthorsIsNotAvailable}" />
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.PlaylistName}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Text="{Binding Editor.Name, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.PlaylistName}" />
+                </StackPanel>
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="edit-field-label" />
+                    <TextBox Classes="edit-text-field" Height="96" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             Text="{Binding Editor.Description, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.EnterADescription}"
+                             AutomationProperties.Name="{x:Static uitext:UiText.Description}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.IsPublic, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
+                        <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.PublicPlaylist}" />
+                        <TextBlock Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" Classes="page-subtitle" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <fields:AdminCollectionSongsField DataContext="{Binding Editor.Songs}" />
+                <fields:AdminReasonField Reason="{Binding Editor.Reason, Mode=TwoWay}"
+                                        Placeholder="{x:Static uitext:UiText.ExplainWhyPlaylistNeedsUpdate}" />
+            </StackPanel>
+        </dialogs:EditDialog.Fields>
+        <dialogs:EditDialog.Actions>
+            <Button Content="{Binding Action.SaveLabel}" Classes="primary-action" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding Editor.CanSave, FallbackValue=False}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </dialogs:EditDialog.Actions>
+    </dialogs:EditDialog>
+</UserControl>

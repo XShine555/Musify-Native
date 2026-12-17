@@ -13,6 +13,7 @@ using Musify.Native.VisualTests.Platforms.Desktop;
 using Musify.Native.VisualTests.Shell;
 using Musify.Native.VisualTests.Support;
 using NativeApplication = Musify.Native.App.App;
+using Musify.Native.Platforms.Desktop;
 
 namespace Musify.Native.VisualTests
 {

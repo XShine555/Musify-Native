@@ -8,7 +8,6 @@ using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
-using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
@@ -16,10 +15,14 @@ using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Music;
 using Musify.Native.Pages.Player;
-using Musify.Native.Playback;
+using Musify.Native.PlayBack;
+using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Artwork;
+using Musify.Native.Shared.Components.Navigation;
+using Musify.Native.Shared.Components.PlayBack;
+using Musify.Native.Shared.Components.Tracks;
 using Musify.Native.Shell.Services;
 
 namespace Musify.Native.Shell
@@ -115,7 +118,7 @@ namespace Musify.Native.Shell
 
             _initialized = true;
             _viewModel.Background.Run(_viewModel.Session.InitializeAsync, "Native initialization");
-            _viewModel.Background.Run(_viewModel.Playback.PrepareAudioAsync, "Prepare audio engine");
+            _viewModel.Background.Run(_viewModel.PlayBack.PrepareAudioAsync, "Prepare audio engine");
         }
 
         async Task DisposeServicesAsync()

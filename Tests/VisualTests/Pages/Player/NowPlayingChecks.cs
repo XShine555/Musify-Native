@@ -6,7 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Pages.Player;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Pages.Player
 {

@@ -6,10 +6,10 @@ using Musify.Native.Core.Api;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Mixes;
-using Musify.Native.Core.Models.Playback.Starts;
+using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
@@ -41,7 +41,7 @@ namespace Musify.Native.Core.Pages.Home
             LibraryViewModel library,
             SessionState session,
             ILoadingScope loading,
-            PlaybackSources sources)
+            PlayBackSources sources)
         {
             _api = api;
             _trackFactory = trackFactory;

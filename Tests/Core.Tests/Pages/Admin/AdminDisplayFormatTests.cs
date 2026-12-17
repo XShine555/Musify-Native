@@ -1,5 +1,7 @@
 using Musify.Native.Core.Models.Admin;
-using Musify.Native.Core.Pages.Admin;
+using Musify.Native.Core.Pages.Admin.Activity;
+using Musify.Native.Core.Pages.Admin.Lists;
+using Musify.Native.Core.Pages.Admin.Overview;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
 {

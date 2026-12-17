@@ -5,7 +5,7 @@ using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Player
 {

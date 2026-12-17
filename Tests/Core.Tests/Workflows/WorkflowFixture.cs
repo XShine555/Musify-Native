@@ -3,13 +3,14 @@ using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Playback;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using static Musify.Native.Core.Tests.Workflows.WorkflowResponses;
+using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.PlayBack.Queues;
 
 namespace Musify.Native.Core.Tests.Workflows
 {
@@ -20,7 +21,7 @@ namespace Musify.Native.Core.Tests.Workflows
             var handler = new WorkflowRoutingHandler();
             using var http = new HttpClient(handler);
             var auth = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-            var audio = new TestPlayback();
+            var audio = new TestPlayBack();
             var api = new MusifyApiClient(
                 http,
                 TestApi.StorageClient,
@@ -130,19 +131,19 @@ namespace Musify.Native.Core.Tests.Workflows
 
             // The session change is handled on its own loop, so sign-out can return before the private playback
             // state is cleared. The queue is only emptied by that reset, which then raises CommandsChanged.
-            var playbackReset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var playBackReset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnCommandsChanged()
             {
                 if (viewModel.Player.CurrentTrack == null && viewModel.Queue.Items.Count == 0)
-                    playbackReset.TrySetResult();
+                    playBackReset.TrySetResult();
             }
 
-            viewModel.Playback.CommandsChanged += OnCommandsChanged;
+            viewModel.PlayBack.CommandsChanged += OnCommandsChanged;
             await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedStream.SetResult();
             await playTask;
-            await playbackReset.Task.WaitAsync(TestContext.Current.CancellationToken);
-            viewModel.Playback.CommandsChanged -= OnCommandsChanged;
+            await playBackReset.Task.WaitAsync(TestContext.Current.CancellationToken);
+            viewModel.PlayBack.CommandsChanged -= OnCommandsChanged;
 
             Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
             Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 &&
@@ -191,7 +192,7 @@ namespace Musify.Native.Core.Tests.Workflows
             var queuedDispatcher = new QueuedDispatcher();
             await using var accountHost = new MusifyTestComposition(
                 accountApi,
-                new TestPlayback(),
+                new TestPlayBack(),
                 accountAuth,
                 dispatcher: queuedDispatcher,
                 remoteQueue: new LocalOnlyQueue(),

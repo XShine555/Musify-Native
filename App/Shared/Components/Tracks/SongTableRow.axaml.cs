@@ -1,0 +1,68 @@
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Musify.Native.Core.Localization;
+
+namespace Musify.Native.Shared.Components.Tracks
+{
+    public partial class SongTableRow : UserControl
+    {
+        public static readonly StyledProperty<ICommand?> RemoveCommandProperty =
+            AvaloniaProperty.Register<SongTableRow, ICommand?>(nameof(RemoveCommand));
+
+        public static readonly StyledProperty<object?> RemoveCommandParameterProperty =
+            AvaloniaProperty.Register<SongTableRow, object?>(nameof(RemoveCommandParameter));
+
+        public static readonly StyledProperty<string> RemoveLabelProperty =
+            AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveLabel), UiText.Remove);
+
+        public static readonly StyledProperty<string> RemoveIconProperty =
+            AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveIcon), "Close");
+
+        public static readonly StyledProperty<bool> IsRemoveVisibleProperty =
+            AvaloniaProperty.Register<SongTableRow, bool>(nameof(IsRemoveVisible), true);
+
+        public SongTableRow()
+        {
+            InitializeComponent();
+        }
+
+        public ICommand? RemoveCommand
+        {
+            get => GetValue(RemoveCommandProperty);
+            set => SetValue(RemoveCommandProperty, value);
+        }
+
+        public object? RemoveCommandParameter
+        {
+            get => GetValue(RemoveCommandParameterProperty);
+            set => SetValue(RemoveCommandParameterProperty, value);
+        }
+
+        public string RemoveLabel
+        {
+            get => GetValue(RemoveLabelProperty);
+            set => SetValue(RemoveLabelProperty, value);
+        }
+
+        public string RemoveIcon
+        {
+            get => GetValue(RemoveIconProperty);
+            set => SetValue(RemoveIconProperty, value);
+        }
+
+        public bool IsRemoveVisible
+        {
+            get => GetValue(IsRemoveVisibleProperty);
+            set => SetValue(IsRemoveVisibleProperty, value);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+
+            if (change.Property == RemoveIconProperty && RemoveIconControl != null)
+                RemoveIconControl.Kind = RemoveIcon;
+        }
+    }
+}

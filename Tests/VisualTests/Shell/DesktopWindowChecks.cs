@@ -10,7 +10,8 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Musify.Native;
 using Musify.Native.Core.Localization;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Layout;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Shell
 {

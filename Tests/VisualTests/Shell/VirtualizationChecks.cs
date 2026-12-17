@@ -11,7 +11,7 @@ using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Player;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Shell
 {

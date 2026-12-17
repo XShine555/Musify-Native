@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             x:Class="Musify.Native.Shared.Components.Layout.EmptyState"
+             x:Name="EmptyStateRoot">
+    <StackPanel x:Name="EmptyLayout" Classes="empty-state" Spacing="{Binding #EmptyStateRoot.Gap}">
+        <Border x:Name="IconBadge" Classes="empty-state-icon-badge" Width="56" Height="56"
+                CornerRadius="28" HorizontalAlignment="Center">
+            <icons:MusifyIcon Kind="{Binding #EmptyStateRoot.IconKind}" Size="{StaticResource Musify.Size.Icon.Default}"
+                                   Foreground="{DynamicResource Musify.Brush.Icon.Secondary}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="{Binding #EmptyStateRoot.Title}" Classes="empty-state-title"
+                   FontSize="{Binding #EmptyStateRoot.TitleFontSize}"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="{Binding #EmptyStateRoot.Description}" Classes="empty-state-description"
+                   TextWrapping="Wrap" TextAlignment="Center" />
+        <Button x:Name="ActionButton" Classes="empty-state-action primary-action"
+                HorizontalAlignment="{Binding #EmptyStateRoot.ActionAlignment}"
+                HorizontalContentAlignment="Center"
+                Height="{Binding #EmptyStateRoot.ActionHeight}"
+                Content="{Binding #EmptyStateRoot.ActionLabel}"
+                IsVisible="{Binding #EmptyStateRoot.ActionLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Command="{Binding #EmptyStateRoot.ActionCommand}" />
+    </StackPanel>
+</UserControl>

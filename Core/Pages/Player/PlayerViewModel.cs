@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -9,42 +9,42 @@ namespace Musify.Native.Core.Pages.Player
 {
     public sealed class PlayerViewModel : ObservableObject
     {
-        readonly PlaybackCoordinator _playback;
+        readonly PlayBackCoordinator _playBack;
 
-        public PlayerViewModel(PlaybackCoordinator playback)
+        public PlayerViewModel(PlayBackCoordinator playBack)
         {
-            _playback = playback;
+            _playBack = playBack;
 
             PlayPauseCommand = new AsyncRelayCommand(
-                _playback.TogglePlaybackAsync,
-                () => _playback.CurrentTrack != null && _playback.CanControlPlayback);
+                _playBack.TogglePlayBackAsync,
+                () => _playBack.CurrentTrack != null && _playBack.CanControlPlayBack);
             PreviousCommand = new AsyncRelayCommand(
-                _playback.PlayPreviousAsync,
-                () => _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+                _playBack.PlayPreviousAsync,
+                () => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0);
             NextCommand = new AsyncRelayCommand(
-                _playback.PlayNextAsync,
-                () => _playback.CanControlPlayback && _playback.CurrentQueue.Count > 0);
+                _playBack.PlayNextAsync,
+                () => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0);
             ToggleShuffleCommand = new AsyncRelayCommand(
-                _playback.ToggleShuffleAsync,
-                () => _playback.IsSignedIn && _playback.CanControlPlayback);
+                _playBack.ToggleShuffleAsync,
+                () => _playBack.IsSignedIn && _playBack.CanControlPlayBack);
             ToggleRepeatCommand = new AsyncRelayCommand(
-                _playback.ToggleRepeatAsync,
-                () => _playback.IsSignedIn && _playback.CanControlPlayback);
+                _playBack.ToggleRepeatAsync,
+                () => _playBack.IsSignedIn && _playBack.CanControlPlayBack);
             SeekCommand = new AsyncRelayCommand(
                 cancellationToken => SeekAsync(SeekPositionSeconds, cancellationToken),
-                () => _playback.CanSeek);
-            TakeOverPlaybackCommand = new AsyncRelayCommand(
-                _playback.TakeOverPlaybackAsync,
-                () => _playback.CanTakeOver);
-            RefreshDevicesCommand = new RelayCommand(_playback.RequestDevicesRefresh);
-            ToggleMuteCommand = new RelayCommand(_playback.ToggleMute);
-            TransferPlaybackCommand = new AsyncRelayCommand<PlaybackDeviceViewModel>(
+                () => _playBack.CanSeek);
+            TakeOverPlayBackCommand = new AsyncRelayCommand(
+                _playBack.TakeOverPlayBackAsync,
+                () => _playBack.CanTakeOver);
+            RefreshDevicesCommand = new RelayCommand(_playBack.RequestDevicesRefresh);
+            ToggleMuteCommand = new RelayCommand(_playBack.ToggleMute);
+            TransferPlayBackCommand = new AsyncRelayCommand<PlayBackDeviceViewModel>(
                 (device, cancellationToken) => device == null
                     ? Task.CompletedTask
-                    : _playback.TransferPlaybackAsync(device.Id, cancellationToken));
+                    : _playBack.TransferPlayBackAsync(device.Id, cancellationToken));
 
-            _playback.CommandsChanged += NotifyCommands;
-            _playback.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+            _playBack.CommandsChanged += NotifyCommands;
+            _playBack.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         }
 
         public AsyncRelayCommand PlayPauseCommand { get; }
@@ -59,83 +59,86 @@ namespace Musify.Native.Core.Pages.Player
 
         public AsyncRelayCommand SeekCommand { get; }
 
-        public AsyncRelayCommand TakeOverPlaybackCommand { get; }
+        public AsyncRelayCommand TakeOverPlayBackCommand { get; }
 
         public RelayCommand RefreshDevicesCommand { get; }
 
         public RelayCommand ToggleMuteCommand { get; }
 
-        public AsyncRelayCommand<PlaybackDeviceViewModel> TransferPlaybackCommand { get; }
+        public AsyncRelayCommand<PlayBackDeviceViewModel> TransferPlayBackCommand { get; }
 
-        public ObservableCollection<PlaybackDeviceViewModel> OtherDevices => _playback.OtherDevices;
+        public ObservableCollection<PlayBackDeviceViewModel> OtherDevices => _playBack.OtherDevices;
 
-        public bool CanChoosePlaybackDevice => _playback.CanChoosePlaybackDevice;
+        public bool CanChoosePlayBackDevice => _playBack.CanChoosePlayBackDevice;
 
-        public bool HasOtherDevices => _playback.HasOtherDevices;
+        public bool HasOtherDevices => _playBack.HasOtherDevices;
 
-        public bool HasActiveDevice => _playback.HasActiveDevice;
+        public bool IsPlayBackConnectionLost => _playBack.IsPlayBackConnectionLost;
 
-        public string ActiveDeviceName => _playback.ActiveDeviceName;
+        public bool HasActiveDevice => _playBack.HasActiveDevice;
 
-        public string ActiveDeviceDetail => _playback.ActiveDeviceDetail;
+        public string ActiveDeviceName => _playBack.ActiveDeviceName;
 
-        public TrackViewModel? CurrentTrack => _playback.CurrentTrack;
+        public string ActiveDeviceDetail => _playBack.ActiveDeviceDetail;
 
-        public bool HasCurrentTrack => _playback.HasCurrentTrack;
+        public TrackViewModel? CurrentTrack => _playBack.CurrentTrack;
 
-        public bool IsPlaying => _playback.IsPlaying;
+        public bool HasCurrentTrack => _playBack.HasCurrentTrack;
 
-        public string PlaybackActionText => _playback.PlaybackActionText;
+        public bool IsPlaying => _playBack.IsPlaying;
 
-        public bool IsShuffle => _playback.IsShuffle;
+        public string PlayBackActionText => _playBack.PlayBackActionText;
 
-        public bool IsRepeat => _playback.IsRepeat;
+        public bool IsShuffle => _playBack.IsShuffle;
 
-        public bool IsSignedIn => _playback.IsSignedIn;
+        public bool IsRepeat => _playBack.IsRepeat;
 
-        public bool CanSeek => _playback.CanSeek;
+        public bool IsSignedIn => _playBack.IsSignedIn;
 
-        public bool CanTakeOver => _playback.CanTakeOver;
+        public bool CanSeek => _playBack.CanSeek;
 
-        public bool IsPlaybackOwnedByThisDevice => _playback.IsPlaybackOwnedByThisDevice;
+        public bool CanTakeOver => _playBack.CanTakeOver;
 
-        public bool IsPlayingOnAnotherDevice => _playback.IsPlayingOnAnotherDevice;
+        public bool IsPlayBackOwnedByThisDevice => _playBack.IsPlayBackOwnedByThisDevice;
+
+        public bool IsPlayingOnAnotherDevice => _playBack.IsPlayingOnAnotherDevice;
 
         public double Volume
         {
-            get => _playback.Volume;
-            set => _playback.Volume = value;
+            get => _playBack.Volume;
+            set => _playBack.Volume = value;
         }
 
-        public bool IsMuted => _playback.IsMuted;
+        public bool IsMuted => _playBack.IsMuted;
 
         public double VolumeLevel
         {
-            get => _playback.VolumeLevel;
-            set => _playback.VolumeLevel = value;
+            get => _playBack.VolumeLevel;
+            set => _playBack.VolumeLevel = value;
         }
 
-        public double PositionSeconds => _playback.PositionSeconds;
+        public double PositionSeconds => _playBack.PositionSeconds;
 
-        public double DurationSeconds => _playback.DurationSeconds;
+        public double DurationSeconds => _playBack.DurationSeconds;
 
-        public string PositionText => _playback.PositionText;
+        public string PositionText => _playBack.PositionText;
 
-        public string DurationText => _playback.DurationText;
+        public string DurationText => _playBack.DurationText;
 
         public double SeekPositionSeconds
         {
-            get => _playback.SeekPositionSeconds;
-            set => _playback.SeekPositionSeconds = value;
+            get => _playBack.SeekPositionSeconds;
+            set => _playBack.SeekPositionSeconds = value;
         }
 
         public Task SeekAsync(double positionSeconds, CancellationToken cancellationToken) =>
-            _playback.SeekAsync(positionSeconds, cancellationToken);
+            _playBack.SeekAsync(positionSeconds, cancellationToken);
 
         public void NotifyAccountChanged()
         {
             OnPropertyChanged(nameof(IsSignedIn));
-            OnPropertyChanged(nameof(CanChoosePlaybackDevice));
+            OnPropertyChanged(nameof(CanChoosePlayBackDevice));
+            OnPropertyChanged(nameof(IsPlayBackConnectionLost));
             NotifyCommands();
         }
 
@@ -147,7 +150,7 @@ namespace Musify.Native.Core.Pages.Player
             NextCommand.NotifyCanExecuteChanged();
             ToggleShuffleCommand.NotifyCanExecuteChanged();
             ToggleRepeatCommand.NotifyCanExecuteChanged();
-            TakeOverPlaybackCommand.NotifyCanExecuteChanged();
+            TakeOverPlayBackCommand.NotifyCanExecuteChanged();
         }
     }
 }

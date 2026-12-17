@@ -7,7 +7,7 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Profile;
 using Musify.Native.Pages.Search;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Navigation;
 
 namespace Musify.Native.VisualTests.Pages.Library
 {

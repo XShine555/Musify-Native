@@ -1,7 +1,7 @@
 using System.Collections.Specialized;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Search;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Search
@@ -240,7 +240,7 @@ namespace Musify.Native.Core.Tests.Pages.Search
             for (var index = 1; index <= users; index++)
                 server.SearchUsers.Add(new UserSummary($"user-{index}", $"User {index}", null, null, null, false));
 
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             await host.InitializeAsync();
 
             return host;

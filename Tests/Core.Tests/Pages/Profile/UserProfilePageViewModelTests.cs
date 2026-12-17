@@ -1,7 +1,7 @@
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Profile
@@ -136,7 +136,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
                 server.UserPlaylists[userId] = [TestData.Playlist(5, "Public mix")];
             }
 
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playback: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
             await host.InitializeAsync();
             await host.ViewModel.Profile.LoadUserProfileAsync(
                 userId,

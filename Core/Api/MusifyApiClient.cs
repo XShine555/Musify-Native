@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Api.Endpoints;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Api

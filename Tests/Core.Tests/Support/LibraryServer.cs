@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.Albums;
-using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
@@ -133,7 +133,7 @@ namespace Musify.Native.Core.Tests.Support
             {
                 case ["config", "playback"]:
                     return TestResponses.Json(
-                        new PlaybackPublicConfig(AllowsAnonymousListening, 30), statusCode: HttpStatusCode.OK);
+                        new PlayBackPublicConfig(AllowsAnonymousListening, 30), statusCode: HttpStatusCode.OK);
                 case ["likes"]:
                     return TestResponses.Page<Track>(Likes, totalCount: null, pageNumber: 1, hasNextPage: false);
                 case ["tracks", "users", var user]:

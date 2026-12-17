@@ -47,21 +47,6 @@ The default run captures every route at 390, 768, 1025, 1200 and 1360 px (95 PNG
 - `node Tests/VisualTests/scripts/icon-source-check.cjs` compares the packaged icon paths with the Iconify modules the local WebApp imports (`--write` regenerates the map). It is a developer-only check.
 - Native packages static DM Sans weights and local Iconify geometry, with licenses under `App/Assets`. Only the dark theme is active.
 
-## Audio benchmarks
+## Playback trace
 
-`Tests/AudioBenchmarks` measures desktop audio latency with the real `VlcMediaPlayback` adapter and a real UI dispatcher. It serves a silent WAV over local HTTP (no network noise, no sound) and reports, per command, how long the UI thread is blocked and how long until the adapter reports the new state. A second group drives libvlc directly, so a delay can be blamed on libvlc or on the adapter.
-
-```powershell
-dotnet run --project Tests/AudioBenchmarks/AudioBenchmarks.csproj -f net10.0 -- --iterations 10
-```
-
-Options: `--iterations <n>`, `--sequences <n>` and `--tracks <n>` (play several tracks back to back on one engine), `--output <dir>`, `--url <http stream>` (measure a real stream instead of the local one), `--audible` (also play a tone and measure when sound really starts and stops) and `--audible-only`. It prints a table and writes `audio-benchmarks.html` (bars, open it in a browser) and `audio-benchmarks.json` to `.artifacts/audio-benchmarks`.
-
-- The first engine load of a machine can take tens of seconds while libvlc builds its plugin cache. Later loads take about 250 ms.
-- The adapter publishes position every 250 ms, so "position starts moving" is quantized to that timer.
-- `--audible` reads the level of this process's own audio session in the Windows mixer, so music in other apps does not affect it. It sees what the audio engine renders for libvlc, including what libvlc had buffered when told to pause. It does not see the device or a wireless headset after the engine, which add their own delay. It plays a tone for about a minute.
-- Without `--audible` the benchmark sees libvlc's state, not the sound.
-
-### In-app trace
-
-`TracingMediaPlayback` (App/Playback) wraps the media engine when the `Musify.Native.Playback.TracingMediaPlayback` category logs at Debug level. Debug builds enable it. It logs two `Playback trace:` lines for pause and resume: when the command is sent to the engine, and how long the engine took to flip its state flag. The sound can play on briefly after the flag changes, until the audio output buffer drains. The trace does not measure the wait before the command reaches the engine, so a slow button in a signed-in session may still be waiting on the remote queue round trip rather than on libvlc.
+`TracingMediaPlayBack` (App/PlayBack) wraps the media engine when the `Musify.Native.PlayBack.TracingMediaPlayBack` category logs at Debug level. Debug builds enable it. It logs two `PlayBack trace:` lines for pause and resume: when the command is sent to the engine, and how long the engine took to flip its state flag. The sound can play on briefly after the flag changes, until the audio output buffer drains. The trace does not measure the wait before the command reaches the engine, so a slow button in a signed-in session may still be waiting on the remote queue round trip rather than on libvlc.

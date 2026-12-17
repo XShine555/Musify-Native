@@ -16,7 +16,8 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
@@ -32,7 +33,7 @@ namespace Musify.Native.Core.Tests.Support
     {
         readonly ServiceProvider _provider;
 
-        public MusifyTestComposition(IMusifyApi api, IMediaPlayback playback, IAuthenticationSession authentication,
+        public MusifyTestComposition(IMusifyApi api, IMediaPlayBack playBack, IAuthenticationSession authentication,
             IRemoteQueue remoteQueue, IUiDispatcher dispatcher, INavigationService navigation)
         {
             Time = TestClock.Create();
@@ -41,7 +42,7 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
             services.AddSingleton<TimeProvider>(Time);
             services.AddSingleton(api);
-            services.AddSingleton(playback);
+            services.AddSingleton(playBack);
             services.AddSingleton(authentication);
             services.AddSingleton(remoteQueue);
             services.AddSingleton(dispatcher);
@@ -61,11 +62,11 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<TrackLikes>();
             services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
             services.AddSingleton<IRandomSource, SystemRandomSource>();
-            services.AddSingleton<PlaybackSources>();
-            services.AddSingleton<IPlaybackSourceProvider>(provider => provider.GetRequiredService<PlaybackSources>());
+            services.AddSingleton<PlayBackSources>();
+            services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
-            services.AddSingleton<PlaybackCoordinator>();
-            services.AddSingleton<ILibraryPlayback>(provider => provider.GetRequiredService<PlaybackCoordinator>());
+            services.AddSingleton<PlayBackCoordinator>();
+            services.AddSingleton<ILibraryPlayBack>(provider => provider.GetRequiredService<PlayBackCoordinator>());
             services.AddSingleton<PlayerViewModel>();
             services.AddSingleton<QueueViewModel>();
             services.AddSingleton<LibraryViewModel>();

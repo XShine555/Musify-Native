@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:motion="using:Musify.Native.Shared.Behaviors"
-        xmlns:components="using:Musify.Native.Shared.Components"
+        xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
         x:Class="Musify.Native.Styles.MotionStyles">
     <Styles.Resources>
         <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.16"
@@ -61,7 +61,7 @@
     </Style>
     <!-- The shell styles set where the docked queue and the workspace are when the queue is open or closed; these
          transitions only animate the change between the two states. -->
-    <Style Selector="Grid.shell > components|QueuePanel#DesktopQueue">
+    <Style Selector="Grid.shell > playBack|QueuePanel#DesktopQueue">
         <Setter Property="Transitions">
             <Transitions>
                 <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Slow}"

@@ -1,0 +1,16 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack">
+    <Style Selector="playBack|PlayBackRange.musify-range">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="MinHeight" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        <Setter Property="TrackBackground" Value="{DynamicResource Musify.Brush.Border.Subtle}" />
+        <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="playBack:PlayBackRange">
+                <Border Background="Transparent" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

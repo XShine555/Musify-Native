@@ -3,11 +3,13 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Endpoints;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
@@ -81,7 +83,7 @@ namespace Musify.Native.Core.Pages.Music
             SessionState session,
             BackgroundWork background,
             IErrorReporter errors,
-            PlaybackSources sources,
+            PlayBackSources sources,
             TimeProvider time)
         {
             _library = library;

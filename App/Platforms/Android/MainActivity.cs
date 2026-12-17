@@ -17,10 +17,26 @@ namespace Musify.Native.Platforms.Android
         DataScheme = "com.musify.app", DataHost = "oauth", DataPath = "/callback")]
     public class MainActivity : AvaloniaMainActivity
     {
+        const int NotificationPermissionRequestCode = 1;
+
+        const string NotificationPermission = "android.permission.POST_NOTIFICATIONS";
+
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
             CompleteAuthentication(Intent);
+            RequestNotificationPermission();
+        }
+
+        // Android 13+ asks before showing the media controls. A denial only hides the notification: playback, the
+        // lock screen session and the headset buttons keep working.
+        void RequestNotificationPermission()
+        {
+            if (!OperatingSystem.IsAndroidVersionAtLeast(33)
+                || CheckSelfPermission(NotificationPermission) == Permission.Granted)
+                return;
+
+            RequestPermissions([NotificationPermission], NotificationPermissionRequestCode);
         }
 
         protected override void OnNewIntent(Intent? intent)

@@ -1,36 +1,38 @@
-using Musify.Native.Core.Models.Playback;
-using Musify.Native.Core.Models.Playback.Contexts;
-using Musify.Native.Core.Models.Playback.Operations;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
+using Musify.Native.Core.Models.PlayBack.Operations;
+using Musify.Native.Core.PlayBack.Queues;
 
 namespace Musify.Native.VisualTests.Support
 {
     sealed class DevicePreviewQueue : IRemoteQueue
     {
-        readonly PlaybackDevice[] _devices = [
-            new PlaybackDevice(Guid.NewGuid(), "Chrome on Windows", PlaybackDeviceType.Web, true),
-            new PlaybackDevice(Guid.NewGuid(), "Studio PC", PlaybackDeviceType.Desktop, false),
-            new PlaybackDevice(Guid.NewGuid(), "Pixel 8", PlaybackDeviceType.Mobile, false)
+        readonly PlayBackDevice[] _devices = [
+            new PlayBackDevice(Guid.NewGuid(), "Chrome on Windows", PlayBackDeviceType.Web, true),
+            new PlayBackDevice(Guid.NewGuid(), "Studio PC", PlayBackDeviceType.Desktop, false),
+            new PlayBackDevice(Guid.NewGuid(), "Pixel 8", PlayBackDeviceType.Mobile, false)
         ];
 
         public DevicePreviewQueue()
         {
-            var track = new PlaybackTrack(Guid.NewGuid(), "Preview song", "Musify", VisualFixture.LayoutUserId, 180);
-            var entry = new PlaybackQueueEntry(Guid.NewGuid(), track.Id, null, 0, PlaybackEntryOrigin.Track);
-            Snapshot = new PlaybackSnapshot(1,
-                new PlaybackState([entry], entry.Id, new TrackPlaybackContext(track.Id), Shuffle: false,
-                    PlaybackRepeatMode.Off, DeviceId, null, 0, 0, IsPlaying: false), [track]);
+            var track = new PlayBackTrack(Guid.NewGuid(), "Preview song", "Musify", VisualFixture.LayoutUserId, 180);
+            var entry = new PlayBackQueueEntry(Guid.NewGuid(), track.Id, null, 0, PlayBackEntryOrigin.Track);
+            Snapshot = new PlayBackSnapshot(1,
+                new PlayBackState([entry], entry.Id, new TrackPlayBackContext(track.Id), Shuffle: false,
+                    PlayBackRepeatMode.Off, DeviceId, null, 0, 0, IsPlaying: false), [track]);
         }
 
         public Guid DeviceId => _devices[0].Id;
 
         public bool IsRemoteSession => true;
 
-        public PlaybackSnapshot Snapshot { get; private set; }
+        public PlayBackSnapshot Snapshot { get; private set; }
 
-        public bool OwnsPlayback => Snapshot.State.ActiveDeviceId == DeviceId;
+        public bool OwnsPlayBack => Snapshot.State.ActiveDeviceId == DeviceId;
 
-        public event Action<PlaybackSnapshot>? SnapshotChanged;
+        public bool IsConnected => true;
+
+        public event Action<PlayBackSnapshot>? SnapshotChanged;
 
         public event Action<Exception>? Error
         {
@@ -52,6 +54,16 @@ namespace Musify.Native.VisualTests.Support
             }
         }
 
+        public event Action? ConnectionChanged
+        {
+            add
+            {
+            }
+            remove
+            {
+            }
+        }
+
         public event Action? DevicesChanged
         {
             add
@@ -62,15 +74,15 @@ namespace Musify.Native.VisualTests.Support
             }
         }
 
-        public Task<PlaybackSnapshot> RestoreAsync(CancellationToken cancellationToken) =>
+        public Task<PlayBackSnapshot> RestoreAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Snapshot);
 
-        public Task<PlaybackSnapshot> ReloadAsync(CancellationToken cancellationToken) =>
+        public Task<PlayBackSnapshot> ReloadAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Snapshot);
 
-        public Task<bool> ExecuteAsync(PlaybackOperation operation, CancellationToken cancellationToken)
+        public Task<bool> ExecuteAsync(PlayBackOperation operation, CancellationToken cancellationToken)
         {
-            if (operation is not TransferPlaybackOperation transfer || _devices.All(device => device.Id != transfer.TargetDeviceId))
+            if (operation is not TransferPlayBackOperation transfer || _devices.All(device => device.Id != transfer.TargetDeviceId))
                 return Task.FromResult(false);
 
             Snapshot = Snapshot with
@@ -85,8 +97,8 @@ namespace Musify.Native.VisualTests.Support
         public Task<bool> CheckpointAsync(Guid expectedEntryId, double positionSeconds, bool isPlaying,
             CancellationToken cancellationToken) => Task.FromResult(false);
 
-        public Task<IReadOnlyList<PlaybackDevice>> GetDevicesAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PlaybackDevice>>(_devices);
+        public Task<IReadOnlyList<PlayBackDevice>> GetDevicesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<PlayBackDevice>>(_devices);
 
         public Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken) => Task.CompletedTask;
 

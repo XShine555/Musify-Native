@@ -4,7 +4,6 @@
     <Project Path="Core/Core.csproj" />
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="Tests/AudioBenchmarks/AudioBenchmarks.csproj" />
     <Project Path="Tests/Core.Tests/Core.Tests.csproj" />
     <Project Path="Tests/VisualTests/VisualTests.csproj" />
   </Folder>

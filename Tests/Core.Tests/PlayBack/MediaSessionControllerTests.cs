@@ -1,0 +1,240 @@
+using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Tests.Support;
+using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
+using Musify.Native.Core.PlayBack.MediaSession;
+
+namespace Musify.Native.Core.Tests.PlayBack
+{
+    public sealed class MediaSessionControllerTests
+    {
+        static readonly Guid _otherDevice = Guid.Parse("0d000000-0000-0000-0000-000000000001");
+
+        [Fact]
+        public async Task NothingIsShownBeforeAnyTrackIsLoaded()
+        {
+            await using var rig = CreateRig();
+            using var controller = CreateController(rig, new RecordingMediaSessionPresenter());
+
+            Assert.Empty(controller.Presenter.Shown);
+        }
+
+        [Fact]
+        public async Task PlayingATrackShowsItsDetailsAndTheQueueLimits()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+
+            await PlayAsync(rig, count: 2);
+
+            var state = presenter.Shown[^1];
+            Assert.Equal("Track 1", state.Title);
+            Assert.True(state.IsPlaying);
+            Assert.True(state.CanSeek);
+            Assert.True(state.CanGoNext);
+            Assert.True(state.CanGoPrevious);
+            Assert.Equal(200, state.DurationSeconds);
+        }
+
+        [Fact]
+        public async Task PausingPublishesThePausedState()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+
+            await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
+
+            Assert.False(presenter.Shown[^1].IsPlaying);
+        }
+
+        [Fact]
+        public async Task PlayBackProgressDoesNotRepublishTheState()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+            var published = presenter.Shown.Count;
+
+            rig.PlayBack.Advance(1);
+            rig.Time.Advance(TimeSpan.FromSeconds(1));
+            rig.PlayBack.Advance(1);
+            rig.Time.Advance(TimeSpan.FromSeconds(1));
+
+            Assert.Equal(published, presenter.Shown.Count);
+        }
+
+        [Fact]
+        public async Task ASeekJumpIsPublishedWithTheNewPosition()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+
+            rig.PlayBack.Advance(60);
+
+            Assert.Equal(60, presenter.Shown[^1].PositionSeconds);
+        }
+
+        [Fact]
+        public async Task PlayAndPauseRequestsToggleThePlayerOnlyWhenTheStateDiffers()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+            rig.PlayBack.Advance(10);
+
+            presenter.RaisePlay();
+            Assert.Equal(0, rig.PlayBack.PauseCalls);
+
+            presenter.RaisePause();
+            await SettleAsync(() => rig.PlayBack.PauseCalls == 1);
+            Assert.False(rig.Coordinator.IsPlaying);
+
+            presenter.RaisePause();
+            await SettleAsync(() => false);
+            Assert.Equal(1, rig.PlayBack.PauseCalls);
+
+            presenter.RaisePlay();
+            await SettleAsync(() => rig.PlayBack.ResumeCalls == 1);
+            Assert.Equal(1, rig.PlayBack.ResumeCalls);
+        }
+
+        [Fact]
+        public async Task NextAndPreviousRequestsMoveThroughTheQueue()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 2);
+
+            presenter.RaiseNext();
+            await rig.PlayBack.WaitForPlayCountAsync(2).WaitAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal("Track 2", rig.Coordinator.CurrentTrack?.Title);
+        }
+
+        [Fact]
+        public async Task ASeekRequestSeeksTheEngine()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+
+            presenter.RaiseSeek(75);
+            await SettleAsync(() => rig.PlayBack.Seeks.Count == 1);
+
+            Assert.Equal([75d], rig.PlayBack.Seeks);
+        }
+
+        [Fact]
+        public async Task CommandsAreIgnoredWhenNothingIsLoaded()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+
+            presenter.RaisePlay();
+            presenter.RaiseNext();
+            presenter.RaiseSeek(10);
+            await SettleAsync(() => false);
+
+            Assert.Empty(rig.PlayBack.PlayedUris);
+            Assert.Empty(rig.PlayBack.Seeks);
+            Assert.Equal(0, rig.PlayBack.ResumeCalls);
+        }
+
+        [Fact]
+        public async Task ASharedQueueOwnedByAnotherDeviceShowsNothingAndIgnoresCommands()
+        {
+            var handler = new RemoteQueueHandler
+            {
+                Handle = (_, _, _) => Task.FromResult(
+                    RemoteQueueSnapshots.Respond(
+                        Create(3, [1, 2], 2, _otherDevice, isPlaying: true, positionSeconds: 42,
+                            positionRevision: 1, shuffle: false, repeat: PlayBackRepeatMode.Off))),
+            };
+            await using var rig = CoordinatorRig.Create(
+                queueHandler: handler,
+                signedIn: true,
+                dispatcher: null,
+                server: null);
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = new MediaSessionController(
+                rig.Coordinator,
+                presenter,
+                new ImmediateUiDispatcher(),
+                rig.Harness.Background,
+                rig.Time);
+
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            presenter.RaisePlay();
+            presenter.RaiseNext();
+            presenter.RaiseSeek(10);
+            await SettleAsync(() => false);
+
+            Assert.Empty(presenter.Shown);
+            Assert.Empty(rig.PlayBack.PlayedUris);
+            Assert.Empty(rig.PlayBack.Seeks);
+        }
+
+        [Fact]
+        public async Task TheControlsAreHiddenWhenPlayBackLeavesThisDevice()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+
+            controller.Dispose();
+
+            Assert.Equal(1, presenter.HideCount);
+        }
+
+        // The commands run as background work and finish on their own schedule, so the test polls the outcome with a
+        // bounded wait. A condition that never becomes true checks that nothing happened.
+        static async Task SettleAsync(Func<bool> isDone)
+        {
+            for (var attempt = 0; attempt < 100 && !isDone(); attempt++)
+                await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
+        }
+
+        static CoordinatorRig CreateRig() =>
+            CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+
+        static async Task PlayAsync(CoordinatorRig rig, int count)
+        {
+            var tracks = Enumerable.Range(1, count)
+                .Select(number => CoordinatorHarness.Row(number, status: TrackAudioStatus.Completed, duration: 200))
+                .ToList();
+            rig.Harness.Sources.Add(tracks);
+
+            await rig.Coordinator.PlayTrackAsync(tracks[0], TestContext.Current.CancellationToken);
+        }
+
+        static ControllerHandle CreateController(CoordinatorRig rig, RecordingMediaSessionPresenter presenter) =>
+            new ControllerHandle(
+                presenter,
+                new MediaSessionController(
+                    rig.Coordinator,
+                    presenter,
+                    new ImmediateUiDispatcher(),
+                    rig.Harness.Background,
+                    rig.Time));
+
+        sealed class ControllerHandle(RecordingMediaSessionPresenter presenter, MediaSessionController controller)
+            : IDisposable
+        {
+            public RecordingMediaSessionPresenter Presenter { get; } = presenter;
+
+            public void Dispose() => controller.Dispose();
+        }
+    }
+}

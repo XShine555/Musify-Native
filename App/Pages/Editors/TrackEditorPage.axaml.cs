@@ -6,9 +6,9 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Services;
+using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Inputs;
 
 namespace Musify.Native.Pages.Editors
 {

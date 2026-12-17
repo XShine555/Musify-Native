@@ -1,3 +1,4 @@
+using Musify.Native.Core.Api.Endpoints;
 namespace Musify.Native.Core.Api
 {
     public interface IMusifyApi

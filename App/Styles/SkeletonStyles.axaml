@@ -1,46 +1,46 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:components="using:Musify.Native.Shared.Components">
+        xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons">
     <!-- Mirrors WebApp's skeleton.css: translucent shapes and one highlight that sweeps every 1.6 s. -->
-    <Style Selector="components|SkeletonBone">
+    <Style Selector="skeletons|SkeletonBone">
         <Setter Property="Fill" Value="{DynamicResource Musify.Brush.Skeleton.Fill}" />
         <Setter Property="Highlight" Value="{DynamicResource Musify.Color.Skeleton.Highlight}" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
-    <Style Selector="components|SkeletonBone.circle">
+    <Style Selector="skeletons|SkeletonBone.circle">
         <Setter Property="CornerRadius" Value="1000" />
     </Style>
-    <Style Selector="components|SkeletonBone.line">
+    <Style Selector="skeletons|SkeletonBone.line">
         <Setter Property="IsLine" Value="True" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
-    <Style Selector="components|SkeletonBone.line.end">
+    <Style Selector="skeletons|SkeletonBone.line.end">
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
-    <Style Selector="components|SkeletonBone.line.center">
+    <Style Selector="skeletons|SkeletonBone.line.center">
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
 
     <!-- Titles and names get the lengths of the web's placeholder texts, which repeat every four rows. -->
-    <Style Selector="components|SkeletonBone.title">
+    <Style Selector="skeletons|SkeletonBone.title">
         <Setter Property="Width" Value="115" />
     </Style>
-    <Style Selector="components|SkeletonBone.name">
+    <Style Selector="skeletons|SkeletonBone.name">
         <Setter Property="Width" Value="68" />
     </Style>
-    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+2) components|SkeletonBone.title">
+    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+2) skeletons|SkeletonBone.title">
         <Setter Property="Width" Value="170" />
     </Style>
-    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+3) components|SkeletonBone.title">
+    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+3) skeletons|SkeletonBone.title">
         <Setter Property="Width" Value="76" />
     </Style>
-    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+4) components|SkeletonBone.title">
+    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+4) skeletons|SkeletonBone.title">
         <Setter Property="Width" Value="122" />
     </Style>
-    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+3) components|SkeletonBone.name">
+    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+3) skeletons|SkeletonBone.name">
         <Setter Property="Width" Value="120" />
     </Style>
-    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+4) components|SkeletonBone.name">
+    <Style Selector="ItemsControl.skeleton-rows > ContentPresenter:nth-child(4n+4) skeletons|SkeletonBone.name">
         <Setter Property="Width" Value="36" />
     </Style>
 
@@ -51,41 +51,41 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
-    <Style Selector="components|SkeletonBone.table-skeleton-tile">
+    <Style Selector="skeletons|SkeletonBone.table-skeleton-tile">
         <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CoverSize}" />
         <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CoverSize}" />
     </Style>
-    <Style Selector="components|SkeletonBone.table-skeleton-text">
+    <Style Selector="skeletons|SkeletonBone.table-skeleton-text">
         <Setter Property="Height" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="components|SkeletonBone.table-skeleton-cell">
+    <Style Selector="skeletons|SkeletonBone.table-skeleton-cell">
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.RowInset}" />
     </Style>
-    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+1)">
+    <Style Selector="Grid.table-skeleton-cells > skeletons|SkeletonBone.table-skeleton-cell:nth-child(4n+1)">
         <Setter Property="Width" Value="64" />
     </Style>
-    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+2)">
+    <Style Selector="Grid.table-skeleton-cells > skeletons|SkeletonBone.table-skeleton-cell:nth-child(4n+2)">
         <Setter Property="Width" Value="48" />
     </Style>
-    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+3)">
+    <Style Selector="Grid.table-skeleton-cells > skeletons|SkeletonBone.table-skeleton-cell:nth-child(4n+3)">
         <Setter Property="Width" Value="56" />
     </Style>
-    <Style Selector="Grid.table-skeleton-cells > components|SkeletonBone.table-skeleton-cell:nth-child(4n+4)">
+    <Style Selector="Grid.table-skeleton-cells > skeletons|SkeletonBone.table-skeleton-cell:nth-child(4n+4)">
         <Setter Property="Width" Value="40" />
     </Style>
 
-    <Style Selector="components|SkeletonHost Button">
+    <Style Selector="skeletons|SkeletonHost Button">
         <Setter Property="Focusable" Value="False" />
     </Style>
-    <Style Selector="components|SkeletonHost.animated">
+    <Style Selector="skeletons|SkeletonHost.animated">
         <Style.Animations>
             <Animation Duration="0:0:1.6" IterationCount="Infinite">
                 <KeyFrame Cue="0%">
-                    <Setter Property="components:SkeletonBone.ShimmerProgress" Value="0" />
+                    <Setter Property="skeletons:SkeletonBone.ShimmerProgress" Value="0" />
                 </KeyFrame>
                 <KeyFrame Cue="100%">
-                    <Setter Property="components:SkeletonBone.ShimmerProgress" Value="1" />
+                    <Setter Property="skeletons:SkeletonBone.ShimmerProgress" Value="1" />
                 </KeyFrame>
             </Animation>
         </Style.Animations>

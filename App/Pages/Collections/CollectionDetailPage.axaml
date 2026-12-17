@@ -3,8 +3,13 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:collections="using:Musify.Native.Core.Pages.Collections"
-             xmlns:components="using:Musify.Native.Shared.Components"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
+             xmlns:layout="using:Musify.Native.Shared.Components.Layout"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
              x:Class="Musify.Native.Pages.Collections.CollectionDetailPage"
              x:Name="DetailPage"
              x:DataType="collections:CollectionDetailViewModel">
@@ -16,16 +21,16 @@
             <Setter Property="CornerRadius" Value="24" />
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
         </Style>
-        <Style Selector="components|SkeletonBone.collection-play-bone">
+        <Style Selector="skeletons|SkeletonBone.collection-play-bone">
             <Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
             <Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
         </Style>
-        <Style Selector="Grid.collection-page.viewport-compact components|SkeletonBone.collection-play-bone">
+        <Style Selector="Grid.collection-page.viewport-compact skeletons|SkeletonBone.collection-play-bone">
             <Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Compact}" />
             <Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Compact}" />
         </Style>
-        <Style Selector="components|SkeletonBone.collection-title-bone"><Setter Property="Width" Value="260" /><Setter Property="Height" Value="36" /></Style>
-        <Style Selector="Grid.collection-page.viewport-compact components|SkeletonBone.collection-title-bone">
+        <Style Selector="skeletons|SkeletonBone.collection-title-bone"><Setter Property="Width" Value="260" /><Setter Property="Height" Value="36" /></Style>
+        <Style Selector="Grid.collection-page.viewport-compact skeletons|SkeletonBone.collection-title-bone">
             <Setter Property="Width" Value="180" />
             <Setter Property="Height" Value="32" />
         </Style>
@@ -50,7 +55,7 @@
             <Setter Property="Width" Value="208" />
             <Setter Property="Height" Value="208" />
         </Style>
-        <Style Selector="components|ArtworkImage.collection-cover-art">
+        <Style Selector="artwork|ArtworkImage.collection-cover-art">
             <Setter Property="Width" Value="208" />
             <Setter Property="Height" Value="208" />
         </Style>
@@ -125,7 +130,7 @@
             <Setter Property="Width" Value="96" />
             <Setter Property="Height" Value="96" />
         </Style>
-        <Style Selector="Grid.collection-page.viewport-compact components|ArtworkImage.collection-cover-art">
+        <Style Selector="Grid.collection-page.viewport-compact artwork|ArtworkImage.collection-cover-art">
             <Setter Property="Width" Value="96" />
             <Setter Property="Height" Value="96" />
         </Style>
@@ -183,13 +188,13 @@
                         Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
                         VerticalAlignment="Center">
                     <Grid>
-                        <components:ArtworkImage x:Name="PlaylistCover" Classes="collection-cover-art"
+                        <artwork:ArtworkImage x:Name="PlaylistCover" Classes="collection-cover-art"
                                                  Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Playlist"
                                                    IsVisible="{Binding Library.SelectedCollection.IsPlaylist}" />
-                        <components:ArtworkImage x:Name="AlbumCover" Classes="collection-cover-art"
+                        <artwork:ArtworkImage x:Name="AlbumCover" Classes="collection-cover-art"
                                                  Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Album"
                                                    IsVisible="{Binding Library.SelectedCollection.IsAlbum}" />
-                        <components:ArtworkImage x:Name="MixCover" Classes="collection-cover-art"
+                        <artwork:ArtworkImage x:Name="MixCover" Classes="collection-cover-art"
                                                  Cover="{Binding Library.SelectedCollection.Cover}" CoverKind="Playlist"
                                                    IsVisible="{Binding Library.SelectedCollection.IsMix}" />
                     </Grid>
@@ -250,31 +255,31 @@
                 <Button x:Name="CollectionPlayButton" Classes="collection-play icon-button"
                         Command="{Binding Library.SelectedCollection.PlayCommand}" IsVisible="{Binding HasTracks}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayCollection}">
-                    <components:MusifyIcon Kind="Play" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
+                    <icons:MusifyIcon Kind="Play" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>
                     <Button x:Name="EditCollectionButton" Classes="icon-button collection-edit"
                             Command="{Binding Library.Editor.EditPlaylistCommand}"
                             CommandParameter="{Binding Library.SelectedCollection}"
                             IsVisible="{Binding Library.CanManageSelectedCollection}"
                             AutomationProperties.Name="{x:Static uitext:UiText.EditPlaylist}">
-                        <components:MusifyIcon Kind="Edit" Size="{StaticResource Musify.Size.Icon.Default}" />
+                        <icons:MusifyIcon Kind="Edit" Size="{StaticResource Musify.Size.Icon.Default}" />
                     </Button>
                     <Button x:Name="DeleteCollectionButton" Classes="icon-button collection-delete"
                             Command="{Binding RequestDeletePlaylistCommand}"
                             IsVisible="{Binding Library.CanDeleteSelectedPlaylist}"
                             AutomationProperties.Name="{x:Static uitext:UiText.DeletePlaylist}">
-                        <components:MusifyIcon Kind="Trash" Size="{StaticResource Musify.Size.Icon.Default}"
+                        <icons:MusifyIcon Kind="Trash" Size="{StaticResource Musify.Size.Icon.Default}"
                                                Foreground="{DynamicResource Musify.Brush.Status.Error}" />
                     </Button>
                     <Button Classes="icon-button collection-delete" Command="{Binding LeavePlaylistCommand}"
                             IsVisible="{Binding Library.CanLeaveSelectedPlaylist}" ToolTip.Tip="{x:Static uitext:UiText.LeavePlaylist}"
                             AutomationProperties.Name="{x:Static uitext:UiText.LeavePlaylist}">
-                        <components:MusifyIcon Kind="Logout" Size="{StaticResource Musify.Size.Icon.Default}" />
+                        <icons:MusifyIcon Kind="Logout" Size="{StaticResource Musify.Size.Icon.Default}" />
                     </Button>
                 </StackPanel>
                 <Border x:Name="CollectionSearch" Classes="collection-search" CornerRadius="{StaticResource Musify.Radius.Small}" VerticalAlignment="Center" IsVisible="{Binding HasTracks}">
                     <Grid ColumnDefinitions="20,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}">
-                        <components:MusifyIcon Kind="SearchOutlined" Size="20" VerticalAlignment="Center"
+                        <icons:MusifyIcon Kind="SearchOutlined" Size="20" VerticalAlignment="Center"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                         <TextBox x:Name="TrackSearch" Grid.Column="1" Text="{Binding SearchText, Mode=TwoWay}"
                                  Padding="0" Background="Transparent" VerticalContentAlignment="Center"
@@ -300,7 +305,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TrackViewModel">
-                                    <components:SongTableRow behaviors:ViewportClasses.IsTracked="True"
+                                    <tracks:SongTableRow behaviors:ViewportClasses.IsTracked="True"
                                                              RemoveCommand="{Binding #DetailPage.DataContext.Library.RemoveTrackFromSelectedPlaylistCommand}"
                                                              RemoveCommandParameter="{Binding}"
                                                              IsRemoveVisible="{Binding #DetailPage.DataContext.Library.CanManageSelectedCollection}"
@@ -311,30 +316,30 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
-            <components:SkeletonHost Grid.RowSpan="4" IsActive="{Binding IsPending}" VerticalAlignment="Top">
+            <skeletons:SkeletonHost Grid.RowSpan="4" IsActive="{Binding IsPending}" VerticalAlignment="Top">
                 <StackPanel>
                     <Grid Classes="collection-header" ColumnDefinitions="Auto,*">
                         <Border Classes="collection-cover" VerticalAlignment="Center">
-                            <components:SkeletonBone CornerRadius="16" />
+                            <skeletons:SkeletonBone CornerRadius="16" />
                         </Border>
                         <StackPanel Classes="collection-details" Grid.Column="1" VerticalAlignment="Center">
-                            <components:SkeletonBone Classes="line" Width="62" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
-                            <components:SkeletonBone Classes="line collection-title-bone" />
+                            <skeletons:SkeletonBone Classes="line" Width="62" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+                            <skeletons:SkeletonBone Classes="line collection-title-bone" />
                             <Panel Classes="collection-description-host">
-                                <components:SkeletonBone Classes="line" Width="280" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                <skeletons:SkeletonBone Classes="line" Width="280" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                             </Panel>
                             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Large}">
-                                <components:SkeletonBone Classes="line" Width="62" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
-                                <components:SkeletonBone Classes="line" Width="80" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                <skeletons:SkeletonBone Classes="line" Width="62" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
+                                <skeletons:SkeletonBone Classes="line" Width="80" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                     <Grid Classes="collection-controls" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                         <StackPanel Classes="collection-actions" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                            <components:SkeletonBone Classes="circle collection-play-bone" />
+                            <skeletons:SkeletonBone Classes="circle collection-play-bone" />
                         </StackPanel>
                         <Border Classes="collection-search" Background="Transparent" VerticalAlignment="Center">
-                            <components:SkeletonBone />
+                            <skeletons:SkeletonBone />
                         </Border>
                     </Grid>
                     <Border Classes="collection-tracks">
@@ -349,18 +354,18 @@
                                            Classes="table-heading" VerticalAlignment="Center"
                                            HorizontalAlignment="Center" />
                             </Grid>
-                            <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static components:SkeletonRows.Eight}">
+                            <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:Int32"><components:SongRowSkeleton /></DataTemplate>
+                                    <DataTemplate x:DataType="x:Int32"><skeletons:SongRowSkeleton /></DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </components:SkeletonHost>
+            </skeletons:SkeletonHost>
             <Border x:Name="EmptyArea" Grid.Row="2" IsVisible="{Binding ShowEmptyState}" Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{StaticResource Musify.Radius.Large}" Padding="32">
-                <components:EmptyState Title="{x:Static uitext:UiText.ThisPlaylistIsEmpty}"
+                <layout:EmptyState Title="{x:Static uitext:UiText.ThisPlaylistIsEmpty}"
                                        Description="{x:Static uitext:UiText.AddSongsToThisPlaylistAnd}"
                                        IconKind="SearchOutlined" Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
@@ -382,7 +387,7 @@
             </Expander>
         </Grid>
         </ScrollViewer>
-    <components:ConfirmationPanel x:Name="PlaylistDeletion" Message="{Binding DeleteConfirmationMessage}"
+    <dialogs:ConfirmationPanel x:Name="PlaylistDeletion" Message="{Binding DeleteConfirmationMessage}"
                                   IsOpen="{Binding IsDeleteConfirmationOpen, Mode=TwoWay}"
                                   ConfirmCommand="{Binding ConfirmDeletePlaylistCommand}" />
     </Grid>

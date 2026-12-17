@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
+             xmlns:activity="using:Musify.Native.Core.Pages.Admin.Activity"
+             x:Class="Musify.Native.Pages.Admin.Activity.AdminActivityTable">
+    <UserControl.Resources>
+        <!-- The overview leaves the reason out: change 28%, resource 25%, actor 22%, date 25%. -->
+        <DataTemplate x:Key="OverviewRow" x:DataType="activity:AdminActivityItem">
+            <Border Classes="admin-row">
+                <Grid ColumnDefinitions="28*,25*,22*,25*">
+                    <TextBlock Classes="admin-cell primary" Text="{Binding Change}" />
+                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
+                        <Border Classes="admin-tile">
+                            <artwork:ArtworkImage CoverKind="{Binding CoverKind}"
+                                                     PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="admin-cell" Margin="0" Text="{Binding ResourceName}" />
+                    </Grid>
+                    <TextBlock Grid.Column="2" Classes="admin-cell" Text="{Binding Actor}" />
+                    <TextBlock Grid.Column="3" Classes="admin-cell" Text="{Binding DateText}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <!-- The log adds the reason: change 17.5%, resource 17.5%, actor 15%, reason 25%, date 25%. -->
+        <DataTemplate x:Key="LogRow" x:DataType="activity:AdminActivityItem">
+            <Border Classes="admin-row">
+                <Grid ColumnDefinitions="17.5*,17.5*,15*,25*,25*">
+                    <TextBlock Classes="admin-cell primary" Text="{Binding Change}" />
+                    <Grid Grid.Column="1" ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
+                        <Border Classes="admin-tile">
+                            <artwork:ArtworkImage CoverKind="{Binding CoverKind}"
+                                                     PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="admin-cell" Margin="0" Text="{Binding ResourceName}" />
+                    </Grid>
+                    <TextBlock Grid.Column="2" Classes="admin-cell" Text="{Binding Actor}" />
+                    <TextBlock Grid.Column="3" Classes="admin-cell" Text="{Binding Reason}" />
+                    <TextBlock Grid.Column="4" Classes="admin-cell" Text="{Binding DateText}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="CompactRow" x:DataType="activity:AdminActivityItem">
+            <Border Classes="admin-compact-row">
+                <Grid ColumnDefinitions="32,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                    <Border Classes="admin-tile compact" VerticalAlignment="Center">
+                        <artwork:ArtworkImage CoverKind="{Binding CoverKind}"
+                                                 PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Minimal}" VerticalAlignment="Center">
+                        <TextBlock Classes="admin-compact-name" Text="{Binding Change}" />
+                        <TextBlock Text="{Binding ResourceName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" LineHeight="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                        <TextBlock Classes="admin-compact-meta reason" Text="{Binding Reason}" />
+                        <TextBlock Classes="admin-compact-meta" Text="{Binding ActorAndDateText}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Panel>
+        <StackPanel x:Name="WideTable" Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
+            <Grid x:Name="WideHeader" Classes="admin-header" />
+            <ItemsControl x:Name="WideRows" />
+        </StackPanel>
+        <Panel x:Name="CompactHost">
+            <ItemsControl x:Name="CompactRows" Classes="admin-compact admin-activity" behaviors:ViewportClasses.IsTracked="True"
+                          ItemTemplate="{StaticResource CompactRow}" />
+        </Panel>
+    </Panel>
+</UserControl>

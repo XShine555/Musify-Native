@@ -2,7 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -16,16 +17,16 @@ namespace Musify.Native.Core.Tests.Support
     {
         readonly LibraryStore _store;
 
-        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayback playback, SessionState session,
+        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayBack playBack, SessionState session,
             IRemoteQueue remoteQueue, IUiDispatcher? dispatcher)
-            : this(api, playback, session, remoteQueue, dispatcher, new ScriptedRandomSource())
+            : this(api, playBack, session, remoteQueue, dispatcher, new ScriptedRandomSource())
         {
         }
 
-        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayback playback, SessionState session,
+        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayBack playBack, SessionState session,
             IRemoteQueue remoteQueue, IUiDispatcher? dispatcher, IRandomSource random)
         {
-            Playback = playback;
+            PlayBack = playBack;
             Session = session;
             Dispatcher = dispatcher as QueuedDispatcher;
             Background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
@@ -34,29 +35,29 @@ namespace Musify.Native.Core.Tests.Support
             var loading = new DirectLoadingScope();
             var rows = new TrackRowRegistry();
 
-            Coordinator = new PlaybackCoordinator(
+            Coordinator = new PlayBackCoordinator(
                 api,
-                playback,
+                playBack,
                 session,
                 remoteQueue,
                 dispatcher ?? new ImmediateUiDispatcher(),
                 Background,
                 Reporter,
                 loading,
-                PlaybackSources,
+                PlayBackSources,
                 new QueueTrackFactory(api, _store, rows),
                 new TrackLikes(session, _store, loading, rows),
                 random,
                 Time,
-                NullLogger<PlaybackCoordinator>.Instance);
+                NullLogger<PlayBackCoordinator>.Instance);
             Coordinator.RemoteSessionReset += () => RemoteSessionResets++;
         }
 
-        public PlaybackCoordinator Coordinator { get; }
+        public PlayBackCoordinator Coordinator { get; }
 
         public FakeTimeProvider Time { get; }
 
-        public RecordingMediaPlayback Playback { get; }
+        public RecordingMediaPlayBack PlayBack { get; }
 
         public SessionState Session { get; }
 
@@ -64,7 +65,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public RecordingErrorReporter Reporter { get; } = new RecordingErrorReporter();
 
-        public ListPlaybackSources PlaybackSources { get; } = new ListPlaybackSources();
+        public ListPlayBackSources PlayBackSources { get; } = new ListPlayBackSources();
 
         public List<Exception> Errors => Reporter.Reported;
 
@@ -74,7 +75,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public int RemoteSessionResets { get; private set; }
 
-        public List<IEnumerable<TrackViewModel>> Sources => PlaybackSources.Lists;
+        public List<IEnumerable<TrackViewModel>> Sources => PlayBackSources.Lists;
 
         public static TrackViewModel Row(int id, TrackAudioStatus status, double duration) =>
             new TrackViewModel(

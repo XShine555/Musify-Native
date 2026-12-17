@@ -1,7 +1,11 @@
 using System.ComponentModel;
 using Avalonia.Controls;
-using Musify.Native.Core.Pages.Admin;
-using Musify.Native.Pages.Admin;
+using Musify.Native.Core.Pages.Admin.Lists;
+using Musify.Native.Core.Pages.Admin.Songs;
+using Musify.Native.Pages.Admin.Albums;
+using Musify.Native.Pages.Admin.Common;
+using Musify.Native.Pages.Admin.Playlists;
+using Musify.Native.Pages.Admin.Songs;
 
 namespace Musify.Native.Shell
 {

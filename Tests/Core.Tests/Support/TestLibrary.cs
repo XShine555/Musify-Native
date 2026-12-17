@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Pages.Library;
-using Musify.Native.Core.Playback;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -27,13 +27,13 @@ namespace Musify.Native.Core.Tests.Support
                 new AlbumLibraryService(api, session, store),
                 new ImmediateUiDispatcher(),
                 new NavigationService(),
-                new InertLibraryPlayback(),
+                new InertLibraryPlayBack(),
                 new RecordingErrorReporter(),
                 loading,
                 new ArtistNameDirectory(session),
                 rows,
                 new TrackLikes(session, store, loading, rows),
-                new PlaybackSources(),
+                new PlayBackSources(),
                 TimeProvider.System);
         }
 

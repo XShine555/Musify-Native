@@ -10,7 +10,8 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Pages.Editors;
-using Musify.Native.Shared.Components;
+using Musify.Native.Shared.Components.Dialogs;
+using Musify.Native.Shared.Components.Inputs;
 
 namespace Musify.Native.VisualTests.Pages.Editors
 {
@@ -208,7 +209,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             Check(RemoveButton().IsEnabled, "Failed draft has a reachable remove action");
             Click(window, RemoveButton());
-            Check(uploadPage.FindControl<Musify.Native.Shared.Components.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
+            Check(uploadPage.FindControl<Musify.Native.Shared.Components.Dialogs.ConfirmationPanel>("RemoveConfirmation")!.IsOpen,
                 "Removing a failed draft requests confirmation");
             Click(window, view.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.KeepFile));

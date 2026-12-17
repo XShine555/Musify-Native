@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Options;
-using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 
 namespace Musify.Native.Core.Tests.Api
 {

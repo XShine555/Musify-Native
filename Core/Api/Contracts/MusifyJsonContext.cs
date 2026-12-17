@@ -5,7 +5,7 @@ using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.Notifications;
-using Musify.Native.Core.Models.Playback;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
@@ -41,7 +41,7 @@ namespace Musify.Native.Core.Api.Contracts
     [JsonSerializable(typeof(Album))]
     [JsonSerializable(typeof(Playlist))]
     [JsonSerializable(typeof(TrackStream))]
-    [JsonSerializable(typeof(PlaybackPublicConfig))]
+    [JsonSerializable(typeof(PlayBackPublicConfig))]
     [JsonSerializable(typeof(UploadReservation))]
     [JsonSerializable(typeof(Page<Track>))]
     [JsonSerializable(typeof(Page<Album>))]

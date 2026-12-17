@@ -8,10 +8,14 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Pages.Admin;
-using Musify.Native.Shared.Components;
+using Musify.Native.Pages.Admin.Common;
+using Musify.Native.Pages.Admin.Overview;
+using Musify.Native.Pages.Admin.Playlists;
+using Musify.Native.Pages.Admin.Songs;
+using Musify.Native.Shared.Components.Icons;
+using Musify.Native.Shared.Components.Inputs;
+using Musify.Native.Shared.Components.Navigation;
 using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests.Pages.Admin
