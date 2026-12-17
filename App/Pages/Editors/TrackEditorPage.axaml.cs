@@ -12,7 +12,7 @@ using Musify.Native.Shared.Components.Inputs;
 
 namespace Musify.Native.Pages.Editors
 {
-    public partial class TrackEditorPage : View<LibraryViewModel>, IDisposable
+    public sealed partial class TrackEditorPage : View<LibraryViewModel>, IDisposable
     {
         readonly IFilePickerService _filePicker;
 

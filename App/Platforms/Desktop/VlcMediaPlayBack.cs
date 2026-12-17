@@ -156,7 +156,17 @@ namespace Musify.Native.Platforms.Desktop
             var library = OperatingSystem.IsWindows()
                 ? new LibVLC("--no-video", "--quiet", "--aout=mmdevice", "--mmdevice-backend=directsound")
                 : new LibVLC("--no-video", "--quiet");
-            var player = new MediaPlayer(library);
+            MediaPlayer player;
+            try
+            {
+                player = new MediaPlayer(library);
+            }
+            catch
+            {
+                library.Dispose();
+                throw;
+            }
+
             player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
             player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
 
