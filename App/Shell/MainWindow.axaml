@@ -13,7 +13,7 @@
         Height="860"
         MinWidth="360"
         MinHeight="500"
-        WindowDecorations="BorderOnly"
+        WindowDecorations="None"
         ExtendClientAreaToDecorationsHint="True"
         behaviors:ViewportClasses.IsSource="True"
         behaviors:ViewportClasses.IsTracked="True"
@@ -44,19 +44,23 @@
                          Grid#WindowLayout.fullscreen > Grid#TitleBar">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <Style Selector="Grid#WindowLayout.viewport-wide StackPanel#CaptionButtons">
+            <Setter Property="Margin" Value="0" />
+        </Style>
         <Style Selector="Button.window-caption">
-            <Setter Property="Width" Value="46" />
+            <Setter Property="Width" Value="40" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      CornerRadius="{TemplateBinding CornerRadius}"
                                       Background="{TemplateBinding Background}"
                                       Foreground="{TemplateBinding Foreground}" HorizontalContentAlignment="Center"
                                       VerticalContentAlignment="Center" />
@@ -67,7 +71,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
         <Style Selector="Button.window-close:pointerover, Button.window-close:pressed">
-            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+            <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.window-caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
@@ -79,8 +83,11 @@
         </Style>
         <Style Selector="Button.window-close:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                          Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Status.Error}" />
-            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.OnAccent}" />
+            <Setter Property="Background" Value="#C42B1C" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B22A1D" />
         </Style>
     </Window.Styles>
     <Grid x:Name="WindowLayout" RowDefinitions="Auto,*" Background="{DynamicResource Musify.Brush.Background.Base}"
@@ -95,28 +102,32 @@
                            FontFamily="{DynamicResource Musify.Typography.FontFamily}" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}"
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+            <StackPanel x:Name="CaptionButtons" Grid.Column="1" chrome:WindowDecorationProperties.ElementRole="User" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,0,16,0">
                 <Button x:Name="MinimizeButton" Classes="window-caption" Click="OnMinimizeClicked"
-                        chrome:WindowDecorationProperties.ElementRole="MinimizeButton"
-                        AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}"
-                        ToolTip.Tip="{x:Static uitext:UiText.Minimize}">
+                        AutomationProperties.Name="{x:Static uitext:UiText.MinimizeWindow}">
                     <Path Data="M2,8 L12,8" Width="14" Height="14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
                 <Button x:Name="MaximizeButton" Classes="window-caption" Click="OnMaximizeClicked"
-                        chrome:WindowDecorationProperties.ElementRole="MaximizeButton"
-                        AutomationProperties.Name="{x:Static uitext:UiText.MaximizeWindow}"
-                        ToolTip.Tip="{x:Static uitext:UiText.Maximize}">
+                        AutomationProperties.Name="{x:Static uitext:UiText.MaximizeWindow}">
                     <Path x:Name="MaximizeGlyph" Data="M2.5,2.5 L11.5,2.5 L11.5,11.5 L2.5,11.5 Z" Width="14" Height="14"
                           Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
                 <Button x:Name="CloseButton" Classes="window-caption window-close" Click="OnCloseClicked"
-                        chrome:WindowDecorationProperties.ElementRole="CloseButton"
-                        AutomationProperties.Name="{x:Static uitext:UiText.CloseWindow}"
-                        ToolTip.Tip="{x:Static uitext:UiText.Close}">
+                        AutomationProperties.Name="{x:Static uitext:UiText.CloseWindow}">
                     <Path Data="M2.5,2.5 L11.5,11.5 M11.5,2.5 L2.5,11.5" Width="14" Height="14"
                           Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1" />
                 </Button>
             </StackPanel>
+        </Grid>
+        <Grid x:Name="ResizeGrips" Grid.RowSpan="2" ColumnDefinitions="6,*,6" RowDefinitions="6,*,6">
+            <Border Grid.Column="0" Grid.Row="0" Background="Transparent" Tag="NorthWest" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="1" Grid.Row="0" Background="Transparent" Tag="North" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="2" Grid.Row="0" Background="Transparent" Tag="NorthEast" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="0" Grid.Row="1" Background="Transparent" Tag="West" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="2" Grid.Row="1" Background="Transparent" Tag="East" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="0" Grid.Row="2" Background="Transparent" Tag="SouthWest" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="1" Grid.Row="2" Background="Transparent" Tag="South" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="2" Grid.Row="2" Background="Transparent" Tag="SouthEast" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
         </Grid>
     </Grid>
 </Window>

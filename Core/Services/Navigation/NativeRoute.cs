@@ -15,6 +15,7 @@ namespace Musify.Native.Core.Services.Navigation
         TrackEditor,
         Collection,
         Queue,
+        Notifications,
         Account,
         UserProfile,
         AdminOverview,

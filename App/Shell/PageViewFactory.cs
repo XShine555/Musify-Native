@@ -17,6 +17,7 @@ using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Home;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Notifications;
 using Musify.Native.Pages.Profile;
 using Musify.Native.Pages.Search;
 using Musify.Native.Shared.Components.PlayBack;
@@ -50,6 +51,7 @@ namespace Musify.Native.Shell
                 [NativeRoute.TrackEditor] = () => new TrackEditorPage(filePicker, background, errors),
                 [NativeRoute.Collection] = () => new CollectionDetailPage(background),
                 [NativeRoute.Queue] = () => new QueuePanel(),
+                [NativeRoute.Notifications] = () => new NotificationsPage(),
                 [NativeRoute.UserProfile] = () => new UserProfilePage(),
                 [NativeRoute.AdminOverview] = () => new AdminOverviewPage(),
                 [NativeRoute.AdminSongs] = () => new AdminSongsPage(),

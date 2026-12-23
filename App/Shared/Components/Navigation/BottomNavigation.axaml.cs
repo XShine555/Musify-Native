@@ -30,6 +30,7 @@ namespace Musify.Native.Shared.Components.Navigation
             AdminOverviewNavigation.Classes.Set("active", page == NativeRoute.AdminOverview);
             AdminSongsNavigation.Classes.Set("active", page == NativeRoute.AdminSongs);
             AdminPlaylistsNavigation.Classes.Set("active", page == NativeRoute.AdminPlaylists);
+            AdminAlbumsNavigation.Classes.Set("active", page == NativeRoute.AdminAlbums);
             HomeNavigation.Classes.Set("active", page == NativeRoute.Home);
             LibraryNavigation.Classes.Set(
                 "active",

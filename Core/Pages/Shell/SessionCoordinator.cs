@@ -20,7 +20,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    public sealed class SessionCoordinator : IAsyncDisposable
+    public sealed class SessionCoordinator : ISessionRefresh, IAsyncDisposable
     {
         readonly SessionState _session;
 
@@ -179,6 +179,8 @@ namespace Musify.Native.Core.Pages.Shell
 
             NotifyAccountChanged();
         }
+
+        public Task RefreshAsync(CancellationToken cancellationToken) => InitializeAsync(cancellationToken);
 
         public async Task RefreshUserDataAsync(CancellationToken cancellationToken)
         {

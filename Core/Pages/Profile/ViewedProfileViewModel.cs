@@ -170,17 +170,10 @@ namespace Musify.Native.Core.Pages.Profile
                 var albumsTask = PageCollector.CollectAllAsync(
                     (pageNumber, pageSize, token) => _api.Albums.GetUserAlbumsAsync(userId, pageNumber, pageSize, token),
                     cancellationToken);
-                var playlistsTask = PageCollector.CollectAllAsync(
-                    (pageNumber, pageSize, token) => _api.Playlists.GetUserPlaylistsAsync(
-                        userId,
-                        pageNumber: pageNumber,
-                        pageSize: pageSize,
-                        cancellationToken: token,
-                        onlyPublic: userId != _session.AccountId),
-                    cancellationToken);
+                var summariesTask = LoadUserPlaylistSummariesAsync(userId, cancellationToken);
 
-                await Task.WhenAll(profileTask, tracksTask, albumsTask, playlistsTask);
-                var profilePlaylists = await LoadPlaylistSummariesAsync(await playlistsTask, cancellationToken);
+                await Task.WhenAll(profileTask, tracksTask, albumsTask, summariesTask);
+                var profilePlaylists = await summariesTask;
 
                 if (!IsCurrentRequest(requestId, lease))
                     return;
@@ -271,6 +264,21 @@ namespace Musify.Native.Core.Pages.Profile
 
         bool IsCurrentRequest(int requestId, SessionLease lease) =>
             requestId == Volatile.Read(ref _requestId) && lease.IsCurrent;
+
+        async Task<IReadOnlyList<CollectionViewModel>> LoadUserPlaylistSummariesAsync(
+            string userId, CancellationToken cancellationToken)
+        {
+            var playlists = await PageCollector.CollectAllAsync(
+                (pageNumber, pageSize, token) => _api.Playlists.GetUserPlaylistsAsync(
+                    userId,
+                    pageNumber: pageNumber,
+                    pageSize: pageSize,
+                    cancellationToken: token,
+                    onlyPublic: userId != _session.AccountId),
+                cancellationToken);
+
+            return await LoadPlaylistSummariesAsync(playlists, cancellationToken);
+        }
 
         async Task<IReadOnlyList<CollectionViewModel>> LoadPlaylistSummariesAsync(
             IReadOnlyList<Playlist> playlists, CancellationToken cancellationToken)

@@ -121,7 +121,16 @@ namespace Musify.Native.Core.PlayBack
         }
 
         void OnRemoteConnectionChanged() =>
-            _uiDispatcher.Post(() => OnPropertyChanged(nameof(IsPlayBackConnectionLost)));
+            _uiDispatcher.Post(() =>
+            {
+                OnPropertyChanged(nameof(IsPlayBackConnectionLost));
+
+                if (!_remoteQueue.IsConnected)
+                    return;
+
+                _errors.Clear();
+                RequestDevicesRefresh();
+            });
 
         void OnRemoteDevicesChanged()
         {
@@ -157,6 +166,7 @@ namespace Musify.Native.Core.PlayBack
 
             OnPropertyChanged(nameof(HasOtherDevices));
             OnPropertyChanged(nameof(CanChoosePlayBackDevice));
+            OnPropertyChanged(nameof(IsPlayBackConnectionLost));
         }
 
         string DescribeDeviceName(PlayBackDevice device) =>

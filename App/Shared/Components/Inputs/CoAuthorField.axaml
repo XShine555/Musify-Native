@@ -20,7 +20,7 @@
                                     <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsPending}" VerticalAlignment="Center"
                                                FontSize="{StaticResource Musify.Typography.FontSize.Caption}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                     <Border Width="22" Height="22">
-                                        <icons:MusifyIcon Kind="ClosePlain" Size="14" />
+                                        <icons:MusifyIcon Kind="Close" Size="14" />
                                     </Border>
                                 </StackPanel>
                             </Button>

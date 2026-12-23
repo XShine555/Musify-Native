@@ -14,12 +14,13 @@ using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shared.Components.Navigation
 {
     public partial class TopBar : View<MusifyViewModel>
     {
-        const double CaptionLeadingSpacing = 16;
+        const double CaptionLeadingSpacing = 0;
 
         NativeRoute _page = NativeRoute.Home;
 
@@ -58,6 +59,9 @@ namespace Musify.Native.Shared.Components.Navigation
             _page = page;
             if (page != NativeRoute.UserProfile)
                 _createdSongsCreatorName = null;
+
+            if (page != NativeRoute.Search && ViewModel != null)
+                ViewModel.Search.Query = string.Empty;
 
             UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
         }
@@ -111,8 +115,36 @@ namespace Musify.Native.Shared.Components.Navigation
             }
         }
 
-        void OnNotificationsOpening(object? sender, EventArgs e) =>
+        void OnNotificationsOpening(object? sender, EventArgs e)
+        {
+            if (OptionSheet.IsPhoneWidth(this) && e is CancelEventArgs cancel)
+            {
+                cancel.Cancel = true;
+                RouteRequested?.Invoke(NativeRoute.Notifications);
+                return;
+            }
+
             ViewModel?.Notifications.LoadCommand.Execute(null);
+        }
+
+        void OnAccountFlyoutOpening(object? sender, EventArgs e)
+        {
+            if (!OptionSheet.IsPhoneWidth(this) || e is not CancelEventArgs cancel || ViewModel == null)
+                return;
+
+            cancel.Cancel = true;
+            var account = ViewModel.Account;
+            OptionSheet.ShowActionList(
+                AccountButton,
+                account.AccountName,
+                [
+                    new SheetAction(UiText.ViewProfile, "User", true, () => RouteRequested?.Invoke(NativeRoute.Account)),
+                    new SheetAction(UiText.LogOut, "Logout", true, () => account.SignOutCommand.Execute(null))
+                ]);
+        }
+
+        void OnAdminBackClicked(object? sender, RoutedEventArgs eventArgs) =>
+            RouteRequested?.Invoke(NativeRoute.Home);
 
         void OnAccountClicked(object? sender, RoutedEventArgs eventArgs) =>
             RouteRequested?.Invoke(NativeRoute.Account);

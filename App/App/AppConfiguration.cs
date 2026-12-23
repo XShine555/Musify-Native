@@ -7,6 +7,8 @@ namespace Musify.Native.App
     {
         const string SettingsResourceName = "Musify.Settings.json";
 
+        const string LocalSettingsFileName = "Musify.Settings.Local.json";
+
         const string EnvironmentVariablePrefix = "MUSIFY_";
 
         public static IConfiguration Build()
@@ -16,6 +18,7 @@ namespace Musify.Native.App
 
             return new ConfigurationBuilder()
                 .AddJsonStream(settings)
+                .AddJsonFile(Path.Combine(AppContext.BaseDirectory, LocalSettingsFileName), optional: true)
                 .AddEnvironmentVariables(EnvironmentVariablePrefix)
                 .Build();
         }

@@ -24,6 +24,54 @@ namespace Musify.Native.Core.Tests.Api
         }
 
         [Fact]
+        public async Task CollectAllRequestsTheAnnouncedPagesTogetherAndKeepsTheirOrder()
+        {
+            var secondPage = new TaskCompletionSource();
+            var requested = new List<int>();
+
+            var items = await PageCollector.CollectAllAsync(
+                async (pageNumber, _, cancellationToken) =>
+                {
+                    requested.Add(pageNumber);
+                    if (pageNumber == 2)
+                        await secondPage.Task.WaitAsync(cancellationToken);
+                    if (pageNumber == 3)
+                        secondPage.SetResult();
+
+                    return CreatePage(pageNumber, hasNextPage: pageNumber < 3, $"item {pageNumber}") with { PageCount = 3 };
+                },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal([1, 2, 3], requested);
+            Assert.Equal(["item 1", "item 2", "item 3"], items);
+        }
+
+        [Fact]
+        public async Task CollectAllLimitsTheRequestsInFlight()
+        {
+            var sync = new Lock();
+            var running = 0;
+            var mostRunning = 0;
+
+            await PageCollector.CollectAllAsync(
+                async (pageNumber, _, _) =>
+                {
+                    lock (sync)
+                        mostRunning = Math.Max(mostRunning, ++running);
+
+                    await Task.Yield();
+
+                    lock (sync)
+                        running--;
+
+                    return CreatePage(pageNumber, hasNextPage: pageNumber < 12, "item") with { PageCount = 12 };
+                },
+                TestContext.Current.CancellationToken);
+
+            Assert.InRange(mostRunning, 1, 4);
+        }
+
+        [Fact]
         public async Task CollectAllRejectsAPageWithAnotherNumber()
         {
             var exception = await Assert.ThrowsAsync<InvalidDataException>(() => PageCollector.CollectAllAsync(

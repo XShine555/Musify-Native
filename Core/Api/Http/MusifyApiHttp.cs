@@ -275,13 +275,37 @@ namespace Musify.Native.Core.Api.Http
         {
             var isSignInRequired = authentication.IsSignInRequired();
 
-            var accessToken = await _tokenProvider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            string? accessToken;
+            try
+            {
+                accessToken = await _tokenProvider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (request.Method == HttpMethod.Get
+                && !cancellationToken.IsCancellationRequested
+                && (exception is HttpRequestException || exception is TaskCanceledException))
+            {
+                _logger.LogWarning(
+                    exception,
+                    "The access token could not be refreshed; sending {Path} without it.",
+                    request.RequestUri?.AbsolutePath);
+
+                return;
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!string.IsNullOrWhiteSpace(accessToken))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
                 return;
+            }
+
+            if (isSignInRequired && _tokenProvider.IsOfflineSession)
+            {
+                if (request.Method == HttpMethod.Get)
+                    return;
+
+                throw new HttpRequestException("The Musify API is not reachable while offline.");
             }
 
             if (isSignInRequired)

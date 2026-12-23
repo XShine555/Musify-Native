@@ -18,6 +18,7 @@ namespace Musify.Native.Core.ViewModels
     public sealed class MusifyViewModel(
         BackgroundWork background,
         ShellViewModel shell,
+        ConnectivityViewModel connectivity,
         ShellLayoutViewModel layout,
         AccountViewModel account,
         SessionCoordinator session,
@@ -38,6 +39,8 @@ namespace Musify.Native.Core.ViewModels
         public BackgroundWork Background { get; } = background;
 
         public ShellViewModel Shell { get; } = shell;
+
+        public ConnectivityViewModel Connectivity { get; } = connectivity;
 
         public ShellLayoutViewModel Layout { get; } = layout;
 

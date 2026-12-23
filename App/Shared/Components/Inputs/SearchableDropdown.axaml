@@ -2,8 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:viewmodels="using:Musify.Native.Core.ViewModels"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
              x:Class="Musify.Native.Shared.Components.Inputs.SearchableDropdown"
              x:Name="Root">
+    <Grid>
     <Button x:Name="Trigger" Classes="searchable-dropdown-trigger" HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
@@ -49,4 +51,6 @@
             </Flyout>
         </Button.Flyout>
     </Button>
+    <dialogs:OptionSheet x:Name="Sheet" />
+    </Grid>
 </UserControl>

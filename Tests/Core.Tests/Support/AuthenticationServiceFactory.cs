@@ -10,7 +10,16 @@ namespace Musify.Native.Core.Tests.Support
             HttpClient httpClient,
             NativeAuthOptions options,
             ISecureSessionStore sessionStore,
-            IAuthenticationRedirectFlow redirectFlow)
+            IAuthenticationRedirectFlow redirectFlow) =>
+            Create(httpClient, options, sessionStore, redirectFlow, new MemoryLastUserStore(), TestClock.Create());
+
+        public static AuthenticationService Create(
+            HttpClient httpClient,
+            NativeAuthOptions options,
+            ISecureSessionStore sessionStore,
+            IAuthenticationRedirectFlow redirectFlow,
+            ILastUserStore lastUsers,
+            TimeProvider time)
         {
             return new AuthenticationService(
                 options,
@@ -19,8 +28,9 @@ namespace Musify.Native.Core.Tests.Support
                 new RefreshTokenStore(sessionStore, options, NullLogger<RefreshTokenStore>.Instance),
                 new TokenEndpointClient(httpClient),
                 new UserInfoClient(httpClient),
+                lastUsers,
                 redirectFlow,
-                TestClock.Create(),
+                time,
                 NullLogger<AuthenticationService>.Instance);
         }
     }

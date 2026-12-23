@@ -56,6 +56,45 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task PlayingATrackFromAListStartsASelectionOfThatList()
+        {
+            var handler = new RemoteQueueHandler();
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
+            var bodies = Answer(handler, rig.Remote.DeviceId, [1], [1, 2, 3]);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var rows = new[] { CreateRow(1), CreateRow(2), CreateRow(3) };
+            rig.Harness.Sources.Add(rows);
+
+            await rig.Coordinator.PlayTrackAsync(rows[1], TestContext.Current.CancellationToken);
+
+            using var operation = StartOperation(bodies);
+            Assert.Equal("Start", operation.RootElement.GetProperty("type").GetString());
+            var context = operation.RootElement.GetProperty("context");
+            Assert.Equal("Selection", context.GetProperty("type").GetString());
+            Assert.Equal(
+                rows.Select(row => row.Id).ToArray(),
+                context.GetProperty("trackIds").EnumerateArray().Select(id => id.GetGuid()).ToArray());
+            Assert.Equal(rows[1].Id, operation.RootElement.GetProperty("start").GetProperty("trackId").GetGuid());
+        }
+
+        [Fact]
+        public async Task PlayingATrackOutsideAnyListStartsASingleTrack()
+        {
+            var handler = new RemoteQueueHandler();
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
+            var bodies = Answer(handler, rig.Remote.DeviceId, [1], [1]);
+            await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            var row = CreateRow(1);
+
+            await rig.Coordinator.PlayTrackAsync(row, TestContext.Current.CancellationToken);
+
+            using var operation = StartOperation(bodies);
+            var context = operation.RootElement.GetProperty("context");
+            Assert.Equal("Track", context.GetProperty("type").GetString());
+            Assert.Equal(row.Id, context.GetProperty("id").GetGuid());
+        }
+
+        [Fact]
         public async Task PlayingAQueuedEntryNextMovesItBeforeTheEntryAfterTheCurrentOne()
         {
             var handler = new RemoteQueueHandler();
@@ -159,6 +198,20 @@ namespace Musify.Native.Core.Tests.PlayBack
             positionRevision: 0,
             shuffle: false,
             repeat: PlayBackRepeatMode.Off);
+
+        static JsonDocument StartOperation(IEnumerable<string> bodies)
+        {
+            foreach (var body in bodies)
+            {
+                var operation = Operation(body);
+                if (operation.RootElement.GetProperty("type").GetString() == "Start")
+                    return operation;
+
+                operation.Dispose();
+            }
+
+            throw new InvalidOperationException("No start command was sent.");
+        }
 
         static JsonDocument Operation(string body)
         {

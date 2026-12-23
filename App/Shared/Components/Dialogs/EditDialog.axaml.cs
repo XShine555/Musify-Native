@@ -98,8 +98,7 @@ namespace Musify.Native.Shared.Components.Dialogs
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (IsEffectivelyVisible)
-                        FieldsHost.GetVisualDescendants().OfType<TextBox>()
-                            .FirstOrDefault(field => field.IsEffectivelyVisible && field.IsEffectivelyEnabled)?.Focus();
+                        FocusInitialElement();
                 }, DispatcherPriority.Input);
                 return;
             }
@@ -112,6 +111,18 @@ namespace Musify.Native.Shared.Components.Dialogs
                     if (previous.IsEffectivelyVisible)
                         previous.Focus();
                 }, DispatcherPriority.Input);
+        }
+
+        void FocusInitialElement()
+        {
+            if (OptionSheet.IsPhoneWidth(this))
+            {
+                DialogCard.Focus();
+                return;
+            }
+
+            FieldsHost.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(field => field.IsEffectivelyVisible && field.IsEffectivelyEnabled)?.Focus();
         }
 
         void OnCloseClicked(object? sender, RoutedEventArgs e) => TryClose();

@@ -249,10 +249,9 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:TrackViewModel">
-                            <Grid Classes="track-menu-host">
-                            <Button Classes="recent-track" Command="{Binding PlayCommand}"
+                                                        <Button Classes="recent-track" Command="{Binding PlayCommand}"
                                     AutomationProperties.Name="{x:Static uitext:UiText.PlayTrack}">
-                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,0,36,0">
+                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                     <Border Classes="recent-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <artwork:ArtworkImage Cover="{Binding Cover}" />
@@ -265,8 +264,6 @@
                                     </StackPanel>
                                 </Grid>
                             </Button>
-                            <tracks:TrackMenuButton HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

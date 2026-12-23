@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
+using Musify.Native.Platforms.Desktop;
 using Musify.Native.VisualTests.Controls;
 using Musify.Native.VisualTests.Pages.Admin;
 using Musify.Native.VisualTests.Pages.Albums;
@@ -12,8 +13,6 @@ using Musify.Native.VisualTests.Pages.Profile;
 using Musify.Native.VisualTests.Platforms.Desktop;
 using Musify.Native.VisualTests.Shell;
 using Musify.Native.VisualTests.Support;
-using NativeApplication = Musify.Native.App.App;
-using Musify.Native.Platforms.Desktop;
 
 namespace Musify.Native.VisualTests
 {
@@ -27,7 +26,7 @@ namespace Musify.Native.VisualTests
                 Path.Combine(workspaceRoot.Parent!.FullName, ".artifacts", "native-parity"));
             Directory.CreateDirectory(outputDirectory);
 
-            AppBuilder.Configure<NativeApplication>()
+            AppBuilder.Configure<VisualApplication>()
                 .UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions
                 {
@@ -145,6 +144,12 @@ namespace Musify.Native.VisualTests
             if (args.Length >= 2 && args[1] == "album-parity")
             {
                 AlbumParityChecks.Run(outputDirectory);
+                return 0;
+            }
+
+            if (args.Length >= 2 && args[1] == "context-sheet")
+            {
+                ContextSheetChecks.Run(outputDirectory);
                 return 0;
             }
 

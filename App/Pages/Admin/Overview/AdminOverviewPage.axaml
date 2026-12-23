@@ -22,6 +22,7 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         </Style>
         <Style Selector="Border.admin-metric.viewport-compact">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
             <Setter Property="MinHeight" Value="106" />
             <Setter Property="Padding" Value="12" />
             <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
@@ -84,6 +85,7 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
         </Style>
         <Style Selector="Border.admin-capacity.viewport-compact">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
             <Setter Property="Padding" Value="16" />
         </Style>
         <Style Selector="StackPanel.admin-capacity-content">
@@ -142,7 +144,7 @@
                                    Description="{x:Static uitext:UiText.AdminOverviewDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AdminOverviewCompactDescription}" />
 
-            <skeletons:SkeletonHost IsActive="{Binding IsLoading}">
+            <skeletons:SkeletonHost IsActive="{Binding ShowSkeleton}">
                 <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                     <StackPanel Classes="admin-section">
                         <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
@@ -219,8 +221,13 @@
                                 </Border>
                     </Grid>
                     <StackPanel Classes="admin-section">
-                        <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
-                                   Text="{x:Static uitext:UiText.RecentActivity}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Medium}">
+                            <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
+                                       Text="{x:Static uitext:UiText.RecentActivity}" />
+                            <Button Grid.Column="1" Classes="admin-link" IsEnabled="False" Opacity="0">
+                                <TextBlock Classes="admin-link-label" Text="{x:Static uitext:UiText.ViewAll}" />
+                            </Button>
+                        </Grid>
                         <Panel>
                             <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
                                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Three}">

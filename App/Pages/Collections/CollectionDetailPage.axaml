@@ -13,6 +13,43 @@
              x:Class="Musify.Native.Pages.Collections.CollectionDetailPage"
              x:Name="DetailPage"
              x:DataType="collections:CollectionDetailViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="WideTrackRow" x:DataType="vm:TrackViewModel">
+            <tracks:SongTableRow RemoveCommand="{Binding $parent[ItemsControl].((collections:CollectionDetailViewModel)DataContext).Library.RemoveTrackFromSelectedPlaylistCommand}"
+                                 RemoveCommandParameter="{Binding}"
+                                 IsRemoveVisible="{Binding $parent[ItemsControl].((collections:CollectionDetailViewModel)DataContext).Library.CanManageSelectedCollection}"
+                                 RemoveLabel="{x:Static uitext:UiText.RemoveFromPlaylist}" RemoveIcon="ClosePlain" />
+        </DataTemplate>
+        <DataTemplate x:Key="CompactTrackRow" x:DataType="vm:TrackViewModel">
+            <Button Classes="compact-track-row" Command="{Binding PlayCommand}" AutomationProperties.Name="{Binding Title}">
+                <Grid Classes="collection-row" ColumnDefinitions="Auto,Auto,*,Auto">
+                    <TextBlock Text="{Binding RowNumber}" Width="{StaticResource Musify.Size.Table.CompactNumberColumn}"
+                               FontSize="{StaticResource Musify.Typography.FontSize.Small}" TextAlignment="Center"
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Width="{StaticResource Musify.Size.Table.CoverSizeCompact}"
+                            Height="{StaticResource Musify.Size.Table.CoverSizeCompact}"
+                            CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True" VerticalAlignment="Center"
+                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                        <artwork:ArtworkImage Cover="{Binding Cover}" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Margin="{StaticResource Musify.Thickness.CompactRowText}" VerticalAlignment="Center"
+                                Spacing="{StaticResource Musify.Spacing.Minimal}">
+                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                                   FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ArtistName}" FontSize="{StaticResource Musify.Typography.FontSize.ExtraSmall}"
+                                   LineHeight="{StaticResource Musify.Typography.LineHeight.HeadingSmall}"
+                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding DurationText}" Margin="{StaticResource Musify.Thickness.TableCellInsetCompact}"
+                               FontSize="{StaticResource Musify.Typography.FontSize.Small}"
+                               LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
+                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.collection-play">
             <Setter Property="Width" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
@@ -172,6 +209,32 @@
             <Setter Property="CornerRadius" Value="0" />
         </Style>
         <Style Selector="Grid.collection-page.viewport-compact Grid.collection-table-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="ItemsControl.collection-track-list">
+            <Setter Property="ItemTemplate" Value="{StaticResource WideTrackRow}" />
+        </Style>
+        <Style Selector="Grid.collection-page.viewport-compact ItemsControl.collection-track-list">
+            <Setter Property="ItemTemplate" Value="{StaticResource CompactTrackRow}" />
+        </Style>
+        <Style Selector="Button.compact-track-row">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CompactRowHeight}" />
+            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableRowTrailing}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.compact-track-row:pointerover /template/ ContentPresenter,
+                         Button.compact-track-row:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.compact-track-row:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
     </UserControl.Styles>
     <Grid>
         <ScrollViewer x:Name="CollectionScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -298,19 +361,10 @@
                                    VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Grid>
                     <ScrollViewer x:Name="TracksScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
-                        <ItemsControl x:Name="TrackList" ItemsSource="{Binding DisplayedTracks}">
+                        <ItemsControl x:Name="TrackList" Classes="collection-track-list" ItemsSource="{Binding DisplayedTracks}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:TrackViewModel">
-                                    <tracks:SongTableRow behaviors:ViewportClasses.IsTracked="True"
-                                                             RemoveCommand="{Binding #DetailPage.DataContext.Library.RemoveTrackFromSelectedPlaylistCommand}"
-                                                             RemoveCommandParameter="{Binding}"
-                                                             IsRemoveVisible="{Binding #DetailPage.DataContext.Library.CanManageSelectedCollection}"
-                                                             RemoveLabel="{x:Static uitext:UiText.RemoveFromPlaylist}" RemoveIcon="Close" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
                 </Grid>

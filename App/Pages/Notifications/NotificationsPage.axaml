@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+             x:Class="Musify.Native.Pages.Notifications.NotificationsPage"
+             x:DataType="vm:MusifyViewModel">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="60" Spacing="{StaticResource Musify.Spacing.Small}">
+            <Button Classes="icon-button" Width="48" Height="48" Click="OnBackClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.BackToPreviousPage}">
+                <icons:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
+                                  RenderTransform="rotate(180deg)" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+            </Button>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Hidden">
+            <navigation:NotificationList MaxListHeight="{x:Static x:Double.PositiveInfinity}" Margin="8,0,8,24" />
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

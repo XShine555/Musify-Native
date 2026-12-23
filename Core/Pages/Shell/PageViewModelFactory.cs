@@ -82,6 +82,7 @@ namespace Musify.Native.Core.Pages.Shell
                 NativeRoute.Favorites => _viewModel,
                 NativeRoute.Music => _viewModel,
                 NativeRoute.Queue => _viewModel,
+                NativeRoute.Notifications => _viewModel,
                 NativeRoute.Library => _library,
                 NativeRoute.AlbumEditor => _library,
                 NativeRoute.PlaylistEditor => _library,

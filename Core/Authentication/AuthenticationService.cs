@@ -12,6 +12,8 @@ namespace Musify.Native.Core.Authentication
 
         static readonly TimeSpan _tokenRefreshMargin = TimeSpan.FromMinutes(1);
 
+        static readonly TimeSpan _offlineRefreshBackoff = TimeSpan.FromSeconds(15);
+
         const int MinimumTokenLifetimeSeconds = 30;
 
         readonly NativeAuthOptions _options;
@@ -30,11 +32,17 @@ namespace Musify.Native.Core.Authentication
 
         readonly UserInfoClient _userInfo;
 
+        readonly ILastUserStore _lastUsers;
+
         readonly TimeProvider _timeProvider;
 
         readonly SemaphoreSlim _tokenLock = new SemaphoreSlim(1, 1);
 
         bool _restoreAttempted;
+
+        bool _isOfflineSession;
+
+        DateTimeOffset _nextOfflineRefresh;
 
         OidcMetadata? _metadata;
 
@@ -53,6 +61,7 @@ namespace Musify.Native.Core.Authentication
             RefreshTokenStore refreshTokenStore,
             TokenEndpointClient tokenEndpoint,
             UserInfoClient userInfo,
+            ILastUserStore lastUsers,
             IAuthenticationRedirectFlow redirectFlow,
             TimeProvider timeProvider,
             ILogger<AuthenticationService> logger)
@@ -63,6 +72,7 @@ namespace Musify.Native.Core.Authentication
             _refreshTokenStore = refreshTokenStore;
             _tokenEndpoint = tokenEndpoint;
             _userInfo = userInfo;
+            _lastUsers = lastUsers;
             _redirectFlow = redirectFlow;
             _options = options;
             _logger = logger;
@@ -73,6 +83,8 @@ namespace Musify.Native.Core.Authentication
         public AuthenticatedUser? CurrentUser { get; private set; }
 
         public bool IsConfigured => true;
+
+        public bool IsOfflineSession => _isOfflineSession;
 
         public event EventHandler? CurrentUserChanged;
 
@@ -106,6 +118,7 @@ namespace Musify.Native.Core.Authentication
                 _pendingRequest = null;
 
                 await _refreshTokenStore.ClearAsync(cancellationToken);
+                await _lastUsers.ClearAsync(cancellationToken);
             }
             finally
             {
@@ -117,22 +130,39 @@ namespace Musify.Native.Core.Authentication
 
         public async ValueTask<string?> GetAccessTokenAsync(CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(_accessToken))
+            if (string.IsNullOrWhiteSpace(_accessToken) && !_isOfflineSession)
             {
                 return null;
             }
 
-            if (_accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
+            if (!string.IsNullOrWhiteSpace(_accessToken)
+                && _accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
             {
                 return _accessToken;
+            }
+
+            if (_isOfflineSession && _timeProvider.GetUtcNow() < _nextOfflineRefresh)
+            {
+                return null;
             }
 
             await _tokenLock.WaitAsync(cancellationToken);
             try
             {
-                if (_accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
+                if (!string.IsNullOrWhiteSpace(_accessToken)
+                    && _accessTokenExpiresAt > _timeProvider.GetUtcNow().Add(_tokenRefreshMargin))
                 {
                     return _accessToken;
+                }
+
+                if (string.IsNullOrWhiteSpace(_accessToken) && !_isOfflineSession)
+                {
+                    return null;
+                }
+
+                if (_isOfflineSession && _timeProvider.GetUtcNow() < _nextOfflineRefresh)
+                {
+                    return null;
                 }
 
                 if (string.IsNullOrWhiteSpace(_refreshToken))
@@ -151,12 +181,18 @@ namespace Musify.Native.Core.Authentication
 
                 ApplyTokens(refreshed);
                 await PersistRefreshTokenAsync(cancellationToken);
+                await LeaveOfflineSessionAsync(cancellationToken);
 
                 return _accessToken;
             }
             catch (OidcTokenEndpointException exception) when (exception.ErrorCode == OidcErrorCodes.InvalidGrant)
             {
                 await ClearSessionAsync(cancellationToken);
+                return null;
+            }
+            catch (Exception exception) when (CurrentUser != null && IsConnectivityFailure(exception, cancellationToken))
+            {
+                EnterOfflineSession(exception);
                 return null;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -215,6 +251,7 @@ namespace Musify.Native.Core.Authentication
                         tokens.AccessToken,
                         cancellationToken);
                     await PersistRefreshTokenAsync(cancellationToken);
+                    await _lastUsers.SaveAsync(CurrentUser, cancellationToken);
                 }
                 catch (OidcTokenEndpointException exception)
                     when (exception.ErrorCode == OidcErrorCodes.InvalidGrant
@@ -224,10 +261,22 @@ namespace Musify.Native.Core.Authentication
                     await _refreshTokenStore.ClearAsync(cancellationToken);
                     return;
                 }
+                catch (Exception exception) when (IsConnectivityFailure(exception, cancellationToken))
+                {
+                    ResetTokens();
+                    var lastUser = await _lastUsers.LoadAsync(cancellationToken);
+                    if (lastUser == null)
+                    {
+                        _logger.LogWarning(exception, "The stored sign-in could not be restored.");
+                        return;
+                    }
+
+                    _refreshToken = refreshToken;
+                    CurrentUser = lastUser;
+                    EnterOfflineSession(exception);
+                }
                 catch (Exception exception)
-                    when (exception is HttpRequestException
-                        || exception is InvalidDataException
-                        || exception is JsonException)
+                    when (exception is InvalidDataException || exception is JsonException)
                 {
                     _logger.LogWarning(exception, "The stored sign-in could not be restored and was cleared.");
                     ResetTokens();
@@ -281,6 +330,7 @@ namespace Musify.Native.Core.Authentication
                     tokens.AccessToken,
                     cancellationToken);
                 await PersistRefreshTokenAsync(cancellationToken);
+                await _lastUsers.SaveAsync(CurrentUser, cancellationToken);
             }
             catch
             {
@@ -304,12 +354,49 @@ namespace Musify.Native.Core.Authentication
         {
             ResetTokens();
             await _refreshTokenStore.ClearAsync(cancellationToken);
+            await _lastUsers.ClearAsync(cancellationToken);
 
             CurrentUserChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        static bool IsConnectivityFailure(Exception exception, CancellationToken cancellationToken) =>
+            !cancellationToken.IsCancellationRequested
+            && (exception is HttpRequestException || exception is TaskCanceledException);
+
+        void EnterOfflineSession(Exception exception)
+        {
+            _logger.LogWarning(exception, "The sign-in service is unreachable; continuing with the last known user.");
+            _accessToken = null;
+            _accessTokenExpiresAt = DateTimeOffset.MinValue;
+            _isOfflineSession = true;
+            _nextOfflineRefresh = _timeProvider.GetUtcNow().Add(_offlineRefreshBackoff);
+        }
+
+        async Task LeaveOfflineSessionAsync(CancellationToken cancellationToken)
+        {
+            if (!_isOfflineSession || _metadata == null || string.IsNullOrWhiteSpace(_accessToken))
+                return;
+
+            _isOfflineSession = false;
+
+            try
+            {
+                var user = await _userInfo.GetCurrentUserAsync(_metadata.UserInfoEndpoint, _accessToken, cancellationToken);
+                if (user.Id != CurrentUser?.Id)
+                    return;
+
+                CurrentUser = user;
+                await _lastUsers.SaveAsync(user, cancellationToken);
+            }
+            catch (Exception exception) when (IsConnectivityFailure(exception, cancellationToken))
+            {
+                _logger.LogWarning(exception, "The user profile could not be refreshed after reconnecting.");
+            }
+        }
+
         void ResetTokens()
         {
+            _isOfflineSession = false;
             _accessToken = null;
             _refreshToken = null;
             _accessTokenExpiresAt = DateTimeOffset.MinValue;

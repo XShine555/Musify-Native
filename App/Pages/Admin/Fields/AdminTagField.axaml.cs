@@ -114,7 +114,7 @@ namespace Musify.Native.Pages.Admin.Fields
                     Classes = { "admin-tag-remove" },
                     Command = RemoveCommand,
                     CommandParameter = tag.Key,
-                    Content = new MusifyIcon { Kind = "ClosePlain", Size = 14 }
+                    Content = new MusifyIcon { Kind = "Close", Size = 14 }
                 };
                 AutomationProperties.SetName(remove, string.Format(CultureInfo.InvariantCulture, _remove, tag.Label));
                 content.Children.Add(remove);

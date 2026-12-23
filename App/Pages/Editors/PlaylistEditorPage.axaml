@@ -3,9 +3,21 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Pages.Editors.PlaylistEditorPage"
              x:DataType="lib:LibraryViewModel">
     <UserControl.Styles>
+        <Style Selector="Button.playlist-compact-cancel">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="TextBlock.playlist-title"><Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingMedium}" /></Style>
         <Style Selector="TextBlock.playlist-label">
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Caption}" />
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Medium}" />
@@ -36,11 +48,21 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Background.Base}" />
         </Style>
         <Style Selector="ToggleButton.playlist-public:checked /template/ Ellipse"><Setter Property="RenderTransform" Value="translateX(20px)" /></Style>
+        <Style Selector="Grid.playlist-editor">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Modal.Backdrop}" />
+        </Style>
+        <Style Selector="StackPanel.playlist-body"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
+        <Style Selector="TextBlock.playlist-name-label"><Setter Property="Text" Value="{x:Static uitext:UiText.PLAYLISTNAME}" /></Style>
+        <Style Selector="TextBlock.playlist-description-label"><Setter Property="Text" Value="{x:Static uitext:UiText.DESCRIPTION}" /></Style>
         <Style Selector="Border.playlist-dialog">
             <Setter Property="MaxWidth" Value="840" />
             <Setter Property="MaxHeight" Value="520" />
             <Setter Property="Margin" Value="24" />
             <Setter Property="Padding" Value="24" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Large}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Grid.playlist-dialog-layout"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" /></Style>
         <Style Selector="ToggleButton.playlist-public"><Setter Property="Grid.RowSpan" Value="2" /></Style>
@@ -48,6 +70,10 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
         <Style Selector="Grid.playlist-footer"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
         <Style Selector="TextBlock.playlist-cover-hint-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="TextBlock.playlist-visibility-note"><Setter Property="Grid.Column" Value="1" /></Style>
+        <Style Selector="TextBlock.playlist-subtitle-compact, icons|MusifyIcon.playlist-cover-icon">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="StackPanel.playlist-fields"><Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Large}" /></Style>
         <Style Selector="Grid.playlist-content">
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Large}" />
             <Setter Property="RowSpacing" Value="0" />
@@ -63,12 +89,73 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
         </Style>
         <Style Selector="TextBox.playlist-name"><Setter Property="Height" Value="44" /></Style>
         <Style Selector="TextBox.playlist-description"><Setter Property="Height" Value="124" /></Style>
+        <Style Selector="TextBlock.playlist-later-note"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.playlist-editor.creating.viewport-compact">
+            <Style Selector="^ Grid.playlist-visibility"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector="^ TextBlock.playlist-later-note"><Setter Property="IsVisible" Value="True" /></Style>
+        </Style>
         <Style Selector="Grid.playlist-editor.viewport-compact, Grid.playlist-editor.viewport-short">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+            <Style Selector="^ TextBlock.playlist-label">
+                <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
+                <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+            </Style>
+            <Style Selector="^ TextBlock.playlist-name-label"><Setter Property="Text" Value="{x:Static uitext:UiText.PlaylistName}" /></Style>
+            <Style Selector="^ TextBlock.playlist-description-label"><Setter Property="Text" Value="{x:Static uitext:UiText.Description}" /></Style>
             <Style Selector="^ Border.playlist-dialog">
-                <Setter Property="MaxWidth" Value="480" />
-                <Setter Property="MaxHeight" Value="720" />
-                <Setter Property="Margin" Value="16" />
-                <Setter Property="Padding" Value="24" />
+                <Setter Property="MaxWidth" Value="Infinity" />
+                <Setter Property="MaxHeight" Value="Infinity" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="CornerRadius" Value="0" />
+                <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Base}" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+            </Style>
+            <Style Selector="^ Grid.playlist-dialog-layout">
+                <Setter Property="RowSpacing" Value="0" />
+            </Style>
+            <Style Selector="^ Button.playlist-compact-cancel">
+                <Setter Property="IsVisible" Value="True" />
+                <Setter Property="Height" Value="48" />
+                <Setter Property="Margin" Value="{StaticResource Musify.Thickness.RowInset}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style Selector="^ StackPanel.playlist-heading">
+                <Setter Property="Margin" Value="0,22" />
+            </Style>
+            <Style Selector="^ TextBlock.page-subtitle.playlist-subtitle-wide">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ TextBlock.playlist-subtitle-compact">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^ icons|MusifyIcon.playlist-cover-icon">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^ StackPanel.playlist-body">
+                <Setter Property="Margin" Value="16,24" />
+                <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Large}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style Selector="^ StackPanel.playlist-fields TextBox">
+                <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            </Style>
+            <Style Selector="^ StackPanel.playlist-actions">
+                <Setter Property="Margin" Value="16,8,16,32" />
+            </Style>
+            <Style Selector="^ Button.playlist-footer-cancel"><Setter Property="IsVisible" Value="False" /></Style>
+            <Style Selector="^ StackPanel.playlist-heading > TextBlock:nth-child(1)">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingSmall}" />
+            </Style>
+            <Style Selector="^ Button.playlist-footer-save">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="MinHeight" Value="48" />
+                <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
+                <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Navigation}" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
             <Style Selector="^ ToggleButton.playlist-public"><Setter Property="Grid.RowSpan" Value="1" /></Style>
             <Style Selector="^ Grid.playlist-visibility"><Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.ExtraExtraSmall}" /></Style>
@@ -78,107 +165,119 @@ xmlns:uitext="using:Musify.Native.Core.Localization" xmlns:lib="using:Musify.Nat
             </Style>
             <Style Selector="^ Grid.playlist-footer">
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
-                <Setter Property="behaviors:GridDefinitions.Columns" Value="*,*" />
+                <Setter Property="behaviors:GridDefinitions.Columns" Value="*" />
             </Style>
             <Style Selector="^ Grid.playlist-footer > Button"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
             <Style Selector="^ TextBlock.playlist-cover-hint-wide"><Setter Property="IsVisible" Value="False" /></Style>
             <Style Selector="^ TextBlock.playlist-cover-hint-compact"><Setter Property="IsVisible" Value="True" /></Style>
             <Style Selector="^ Grid.playlist-content">
                 <Setter Property="ColumnSpacing" Value="0" />
-                <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
+                <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Large}" />
             </Style>
             <Style Selector="^ Button.playlist-cover">
                 <Setter Property="Grid.ColumnSpan" Value="2" />
-                <Setter Property="Width" Value="120" />
-                <Setter Property="Height" Value="120" />
+                <Setter Property="Width" Value="144" />
+                <Setter Property="Height" Value="144" />
             </Style>
             <Style Selector="^ StackPanel.playlist-details">
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.Row" Value="1" />
                 <Setter Property="Grid.ColumnSpan" Value="2" />
-                <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
             </Style>
             <Style Selector="^ TextBox.playlist-name"><Setter Property="Height" Value="48" /></Style>
-            <Style Selector="^ TextBox.playlist-description"><Setter Property="Height" Value="84" /></Style>
+            <Style Selector="^ TextBox.playlist-description"><Setter Property="Height" Value="160" /></Style>
         </Style>
     </UserControl.Styles>
-    <Grid Classes="playlist-editor" behaviors:ViewportClasses.IsTracked="True" Background="{DynamicResource Musify.Brush.Modal.Backdrop}">
-        <Border x:Name="DialogSurface" Classes="playlist-dialog modal-entry" CornerRadius="{StaticResource Musify.Radius.Large}"
-                KeyboardNavigation.TabNavigation="Cycle"
-                Background="{DynamicResource Musify.Brush.Background.Surface}" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-            <Grid x:Name="DialogLayout" Classes="playlist-dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
-                <StackPanel x:Name="EditorHeading" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                    <TextBlock x:Name="EditorTitle" Text="{Binding Editor.Playlist.DialogTitle}" FontSize="{StaticResource Musify.Typography.FontSize.HeadingMedium}"
+    <Grid x:Name="EditorBackdrop" Classes="playlist-editor" Classes.creating="{Binding !Editor.Playlist.IsEditing}"
+          behaviors:ViewportClasses.IsTracked="True">
+        <Border x:Name="DialogSurface" Classes="playlist-dialog modal-entry"
+                KeyboardNavigation.TabNavigation="Cycle" Focusable="True">
+            <Grid x:Name="DialogLayout" Classes="playlist-dialog-layout" RowDefinitions="Auto,*,Auto">
+                <Button Classes="text-action playlist-compact-cancel" Content="{x:Static uitext:UiText.Cancel}"
+                        Command="{Binding Editor.CancelEditorCommand}" IsEnabled="{Binding !IsLoading}" ZIndex="1" />
+                <StackPanel x:Name="EditorHeading" Classes="playlist-heading" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                    <TextBlock x:Name="EditorTitle" Classes="playlist-title" Text="{Binding Editor.Playlist.DialogTitle}"
                                FontWeight="SemiBold" LineHeight="{StaticResource Musify.Typography.LineHeight.Size28}" LetterSpacing="-0.2" />
-                    <TextBlock x:Name="EditorSubtitle" Text="{x:Static uitext:UiText.AddACoverAndYourPlaylist}" Classes="page-subtitle" />
+                    <TextBlock x:Name="EditorSubtitle" Text="{x:Static uitext:UiText.AddACoverAndYourPlaylist}" Classes="page-subtitle playlist-subtitle-wide" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <Grid x:Name="ContentGrid" Classes="playlist-content" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                        <Button x:Name="ChooseCoverButton" Classes="playlist-cover" Click="OnChooseCoverClicked"
-                                Background="{DynamicResource Musify.Brush.Background.Raised}" BorderThickness="0"
-                                CornerRadius="14" Padding="0" HorizontalContentAlignment="Stretch"
-                                VerticalContentAlignment="Stretch" HorizontalAlignment="Center">
-                            <Grid>
-                                <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
-                                <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}"
-                                        ClipToBounds="True">
-                                    <artwork:ArtworkImage Cover="{Binding SelectedCollection.Cover}"
-                                                             CoverKind="Playlist" />
-                                </Border>
-                                <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}"
-                                            VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}"
-                                            Margin="4">
-                                    <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}"
-                                               FontSize="{StaticResource Musify.Typography.FontSize.Medium}" FontWeight="Medium" HorizontalAlignment="Center"
-                                               TextAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}"
-                                               Classes="page-subtitle playlist-cover-hint-wide"
-                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Static uitext:UiText.JPGPNG10MBMax}"
-                                               Classes="page-subtitle playlist-cover-hint-compact"
-                                               FontSize="{StaticResource Musify.Typography.FontSize.Caption}"
-                                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    <StackPanel Classes="playlist-body">
+                        <TextBlock Text="{x:Static uitext:UiText.AddACoverAndYourPlaylist}"
+                                   Classes="page-subtitle playlist-subtitle-compact" TextWrapping="Wrap" />
+                        <Grid x:Name="ContentGrid" Classes="playlist-content" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <Button x:Name="ChooseCoverButton" Classes="playlist-cover" Click="OnChooseCoverClicked"
+                                    Background="{DynamicResource Musify.Brush.Background.Raised}" BorderThickness="0"
+                                    CornerRadius="14" Padding="0" HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch" HorizontalAlignment="Center">
+                                <Grid>
+                                    <Image x:Name="SelectedCoverPreview" Stretch="UniformToFill" />
+                                    <Border x:Name="ExistingCover" IsVisible="{Binding Editor.Playlist.ShowExistingCover}"
+                                            ClipToBounds="True">
+                                        <artwork:ArtworkImage Cover="{Binding SelectedCollection.Cover}"
+                                                                 CoverKind="Playlist" />
+                                    </Border>
+                                    <StackPanel x:Name="CoverHint" IsVisible="{Binding Editor.Playlist.ShowCoverHint}"
+                                                VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}"
+                                                Margin="4">
+                                        <icons:MusifyIcon Kind="UploadCloudRounded" Classes="playlist-cover-icon"
+                                                          Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center"
+                                                          Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                        <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}"
+                                                   FontSize="{StaticResource Musify.Typography.FontSize.Medium}" FontWeight="Medium" HorizontalAlignment="Center"
+                                                   TextAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Static uitext:UiText.JPGOrPNGUpTo10}"
+                                                   Classes="page-subtitle playlist-cover-hint-wide"
+                                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Static uitext:UiText.JPGPNG10MB}"
+                                                   Classes="page-subtitle playlist-cover-hint-compact"
+                                                   FontSize="{StaticResource Musify.Typography.FontSize.Caption}"
+                                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                            <StackPanel x:Name="DetailsFields" Classes="playlist-details">
+                                <StackPanel Classes="playlist-fields">
+                                    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                        <TextBlock Classes="playlist-label playlist-name-label" />
+                                        <TextBox x:Name="NameInput" Classes="playlist-name"
+                                                 Text="{Binding Editor.Playlist.Name, Mode=TwoWay}"
+                                                 PlaceholderText="{x:Static uitext:UiText.EnterThePlaylistName}" MaxLength="50" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                        <TextBlock Classes="playlist-label playlist-description-label" />
+                                        <TextBox x:Name="DescriptionInput" Classes="playlist-description"
+                                                 Text="{Binding Editor.Playlist.Description, Mode=TwoWay}"
+                                                 PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisPlaylist}"
+                                                 MaxLength="256" AcceptsReturn="True" TextWrapping="Wrap"
+                                                 VerticalContentAlignment="Top" />
+                                    </StackPanel>
+                                    <inputs:CoAuthorField DataContext="{Binding Editor.Playlist.CoAuthors}"
+                                                              IsVisible="{Binding IsEnabled}" />
                                 </StackPanel>
-                            </Grid>
-                        </Button>
-                        <StackPanel x:Name="DetailsFields" Classes="playlist-details">
-                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                <TextBlock Text="{x:Static uitext:UiText.PLAYLISTNAME}" Classes="playlist-label" />
-                                <TextBox x:Name="NameInput" Classes="playlist-name"
-                                         Text="{Binding Editor.Playlist.Name, Mode=TwoWay}"
-                                         PlaceholderText="{x:Static uitext:UiText.EnterThePlaylistName}" MaxLength="50" />
                             </StackPanel>
-                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                <TextBlock Text="{x:Static uitext:UiText.DESCRIPTION}" Classes="playlist-label" />
-                                <TextBox x:Name="DescriptionInput" Classes="playlist-description"
-                                         Text="{Binding Editor.Playlist.Description, Mode=TwoWay}"
-                                         PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisPlaylist}"
-                                         MaxLength="256" AcceptsReturn="True" TextWrapping="Wrap"
-                                         VerticalContentAlignment="Top" />
-                            </StackPanel>
-                            <inputs:CoAuthorField DataContext="{Binding Editor.Playlist.CoAuthors}"
-                                                      IsVisible="{Binding IsEnabled}" />
-                        </StackPanel>
-                    </Grid>
+                        </Grid>
+                        <TextBlock Text="{x:Static uitext:UiText.YouCanEditTheseDetailsLater}"
+                                   Classes="page-subtitle playlist-later-note" TextWrapping="Wrap" />
+                        <Grid Classes="playlist-visibility" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                            <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
+                            <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="{StaticResource Musify.Typography.FontSize.Navigation}"
+                                       FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Classes="page-subtitle playlist-visibility-note"
+                                       Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="2" Classes="playlist-visibility" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
-                    <ToggleButton Classes="playlist-public" IsChecked="{Binding Editor.Playlist.IsPublic, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  AutomationProperties.Name="{x:Static uitext:UiText.PublicPlaylist}" />
-                    <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.PublicPlaylist}" FontSize="{StaticResource Musify.Typography.FontSize.Navigation}"
-                               FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Row="1" Classes="page-subtitle playlist-visibility-note"
-                               Text="{x:Static uitext:UiText.PublicPlaylistsAreVisibleToEveryone}" TextWrapping="Wrap" />
-                </Grid>
-                <StackPanel Grid.Row="3" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                <StackPanel Grid.Row="2" Classes="playlist-actions" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock x:Name="ValidationMessage" Text="{Binding Editor.Playlist.ValidationMessage}"
                                IsVisible="{Binding Editor.Playlist.HasValidationMessage}"
                                Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap" />
                     <Grid x:Name="FooterActions" Classes="playlist-footer" ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
-                        <Button Content="{x:Static uitext:UiText.Cancel}" Classes="secondary-action"
+                        <Button Content="{x:Static uitext:UiText.Cancel}" Classes="secondary-action playlist-footer-cancel"
                                 Command="{Binding Editor.CancelEditorCommand}" IsEnabled="{Binding !IsLoading}" />
                         <Button x:Name="SaveButton" Grid.Column="1" Content="{Binding Editor.Playlist.SaveLabel}"
-                                Command="{Binding Editor.Playlist.SaveCommand}" Classes="primary-action"
+                                Command="{Binding Editor.Playlist.SaveCommand}" Classes="primary-action playlist-footer-save"
                                 IsEnabled="{Binding !IsLoading}" />
                     </Grid>
                 </StackPanel>

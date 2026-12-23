@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
 
@@ -46,6 +47,10 @@ namespace Musify.Native.Shared.Components.Inputs
 
         readonly Flyout _menu;
 
+        IDisposable? _sizeSubscription;
+
+        bool _isSheetMode;
+
         public SearchableDropdown()
         {
             InitializeComponent();
@@ -58,6 +63,10 @@ namespace Musify.Native.Shared.Components.Inputs
             _menu.Closed += (_, _) => Trigger.Classes.Set("open", false);
             SearchInput.KeyDown += OnSearchKeyDown;
             Trigger.KeyDown += OnTriggerKeyDown;
+            Trigger.Click += OnTriggerClicked;
+            Sheet.OptionChosen += OnSheetOptionChosen;
+            Sheet.SearchTextChanged += (_, _) => SearchText = Sheet.SearchText;
+            Sheet.Closed += (_, _) => Trigger.Classes.Set("open", false);
             UpdateTriggerName();
         }
 
@@ -115,13 +124,92 @@ namespace Musify.Native.Shared.Components.Inputs
             set => SetValue(ChooseCommandProperty, value);
         }
 
-        public bool IsOpen => _menu.IsOpen;
+        public bool IsOpen => _menu.IsOpen || Sheet.IsOpen;
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            if (TopLevel.GetTopLevel(this) is not { } topLevel)
+                return;
+
+            _sizeSubscription?.Dispose();
+            _sizeSubscription = topLevel.GetObservable(BoundsProperty).Subscribe(new BoundsObserver(UpdateMode));
+            UpdateMode();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+            _sizeSubscription?.Dispose();
+            _sizeSubscription = null;
+            Sheet.Close();
+        }
+
+        // On a phone the options open as a bottom sheet, so the desktop flyout is detached from the trigger.
+        void UpdateMode()
+        {
+            var phone = OptionSheet.IsPhoneWidth(this);
+            if (phone == _isSheetMode && (phone ? Trigger.Flyout == null : Trigger.Flyout != null))
+                return;
+
+            _isSheetMode = phone;
+            if (phone)
+            {
+                _menu.Hide();
+                Trigger.Flyout = null;
+            }
+            else
+            {
+                Sheet.Close();
+                Trigger.Flyout = _menu;
+            }
+        }
+
+        void OnTriggerClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (!_isSheetMode || Sheet.IsOpen)
+                return;
+
+            Sheet.Title = Label ?? DisplayText;
+            Sheet.ShowsSearch = SearchPlaceholder != null;
+            Sheet.SearchPlaceholder = SearchPlaceholder;
+            Sheet.ShowsDone = IsMultiSelect;
+            Sheet.SetOptions(Options);
+            Sheet.SearchText = SearchText;
+            Trigger.Classes.Set("open", true);
+            Sheet.Open();
+        }
+
+        void OnSheetOptionChosen(object? sender, DropdownOption option)
+        {
+            if (ChooseCommand?.CanExecute(option) == true)
+                ChooseCommand.Execute(option);
+
+            if (!IsMultiSelect)
+                Sheet.Close();
+        }
+
+        sealed class BoundsObserver(Action changed) : IObserver<Rect>
+        {
+            public void OnCompleted()
+            {
+            }
+
+            public void OnError(Exception error)
+            {
+            }
+
+            public void OnNext(Rect value) => changed();
+        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == LabelProperty || change.Property == DisplayTextProperty)
                 UpdateTriggerName();
+
+            if (change.Property == OptionsProperty && Sheet != null && Sheet.IsOpen)
+                Sheet.SetOptions(Options);
         }
 
         void UpdateTriggerName() =>

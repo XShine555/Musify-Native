@@ -3,6 +3,7 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
              x:Class="Musify.Native.Shared.Components.Inputs.GenrePicker"
              MinHeight="{StaticResource Musify.Size.GenrePill.Height}">
     <UserControl.Resources>
@@ -17,12 +18,13 @@
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                     <TextBlock Text="{Binding Converter={x:Static inputs:GenrePicker.DisplayNameConverter}}" VerticalAlignment="Center" />
                     <Border Width="{StaticResource Musify.Size.GenrePill.RemoveTarget}" Height="{StaticResource Musify.Size.GenrePill.RemoveTarget}">
-                        <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.GenreRemove}" />
+                        <icons:MusifyIcon Kind="Close" Size="{StaticResource Musify.Size.Icon.GenreRemove}" />
                     </Border>
                 </StackPanel>
             </Button>
         </DataTemplate>
     </UserControl.Resources>
+    <Grid>
     <WrapPanel x:Name="Pills" Orientation="Horizontal"
                ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <Button x:Name="AddButton" Classes="text-action" Content="{x:Static uitext:UiText.AddGenres}"
@@ -58,4 +60,6 @@
             </Button.Flyout>
         </Button>
     </WrapPanel>
+    <dialogs:OptionSheet x:Name="Sheet" />
+    </Grid>
 </UserControl>

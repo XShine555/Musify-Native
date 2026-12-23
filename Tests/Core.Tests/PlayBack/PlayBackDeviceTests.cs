@@ -150,6 +150,19 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.True(rig.Coordinator.IsPlayBackConnectionLost);
         }
 
+        [Fact]
+        public async Task RefreshingTheDevicesReevaluatesTheConnectionWarning()
+        {
+            var server = new DeviceServer(activeDevice: _webDevice);
+            await using var rig = CreateRig(server);
+            var changed = new List<string?>();
+            rig.Coordinator.PropertyChanged += (_, eventArgs) => changed.Add(eventArgs.PropertyName);
+
+            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+
+            Assert.Contains(nameof(rig.Coordinator.IsPlayBackConnectionLost), changed);
+        }
+
         static CoordinatorRig CreateRig(DeviceServer server)
         {
             var rig = CoordinatorRig.Create(queueHandler: server.Handler, signedIn: true, dispatcher: null, server: null);

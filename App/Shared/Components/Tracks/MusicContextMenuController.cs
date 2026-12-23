@@ -15,6 +15,7 @@ using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.Tracks
@@ -40,7 +41,17 @@ namespace Musify.Native.Shared.Components.Tracks
             _viewModel = viewModel;
             _dialogService = dialogService;
             host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
-            host.AddHandler(TrackMenuButton.MenuRequestedEvent, OnMenuRequested);
+            host.AddHandler(InputElement.HoldingEvent, OnHolding);
+            host.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, true);
+            host.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, true);
+        }
+
+        static void OnPointerPressed(object? sender, PointerPressedEventArgs eventArgs) => HoldGesture.Clear();
+
+        static void OnPointerReleased(object? sender, PointerReleasedEventArgs eventArgs)
+        {
+            if (HoldGesture.IsReleaseSuppressed)
+                eventArgs.Handled = true;
         }
 
         public void Dispose()
@@ -50,7 +61,9 @@ namespace Musify.Native.Shared.Components.Tracks
 
             _disposed = true;
             _host.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
-            _host.RemoveHandler(TrackMenuButton.MenuRequestedEvent, OnMenuRequested);
+            _host.RemoveHandler(InputElement.HoldingEvent, OnHolding);
+            _host.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
+            _host.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
             _activeMenu?.Close();
             _activeMenu = null;
         }
@@ -60,20 +73,27 @@ namespace Musify.Native.Shared.Components.Tracks
             if (_disposed || eventArgs.Handled || eventArgs.Source is not Visual source)
                 return;
 
-            if (ShowMenu(source, PlacementMode.Pointer))
+            if (ShowMenu(source))
                 eventArgs.Handled = true;
         }
 
-        void OnMenuRequested(object? sender, RoutedEventArgs eventArgs)
+        void OnHolding(object? sender, HoldingRoutedEventArgs eventArgs)
         {
-            if (_disposed || eventArgs.Handled || eventArgs.Source is not Visual source)
+            if (_disposed || eventArgs.Handled || eventArgs.HoldingState != HoldingState.Started
+                || eventArgs.PointerType != PointerType.Touch || eventArgs.Source is not Visual source)
                 return;
 
-            if (ShowMenu(source, PlacementMode.BottomEdgeAlignedRight))
+            if (_activeMenu?.IsOpen == true)
+                return;
+
+            if (ShowMenu(source))
+            {
+                HoldGesture.SuppressRelease();
                 eventArgs.Handled = true;
+            }
         }
 
-        bool ShowMenu(Visual source, PlacementMode placement)
+        bool ShowMenu(Visual source)
         {
             var target = ResolveTarget(source);
             if (target == null)
@@ -83,19 +103,26 @@ namespace Musify.Native.Shared.Components.Tracks
             if (items.Count == 0)
                 return false;
 
+            if (OptionSheet.IsPhoneWidth(source))
+            {
+                if (OptionSheet.IsAnyOpen)
+                    return true;
+
+                _activeMenu?.Close();
+                OptionSheet.ShowMenuItems(source, target is TrackMenuTarget track ? track.Track.Title : ((CollectionMenuTarget)target).Collection.Title, items);
+                return true;
+            }
+
             _activeMenu?.Close();
 
-            var menu = new ContextMenu { Classes = { "musify-album-context" }, Placement = placement };
+            var menu = new ContextMenu { Classes = { "musify-album-context" }, Placement = PlacementMode.Pointer };
             foreach (var item in items)
                 menu.Items.Add(item);
 
             MenuExitMotion.Attach(menu);
 
-            SetMenuOpen(source, isOpen: true);
-
             menu.Closed += (_, _) =>
             {
-                SetMenuOpen(source, isOpen: false);
                 if (ReferenceEquals(_activeMenu, menu))
                     _activeMenu = null;
                 if (ReferenceEquals(target.Anchor.ContextMenu, menu))
@@ -123,12 +150,6 @@ namespace Musify.Native.Shared.Components.Tracks
             }
 
             return null;
-        }
-
-        static void SetMenuOpen(Visual source, bool isOpen)
-        {
-            if (source is TrackMenuButton menuButton)
-                menuButton.Classes.Set("menu-open", isOpen);
         }
 
         List<MenuItem> BuildItems(MenuTarget target) => target switch

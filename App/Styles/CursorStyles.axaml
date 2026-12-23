@@ -1,10 +1,10 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="using:Musify.Native.Shared.Components">
-    <Style Selector="Button:not(:disabled), ToggleButton:not(:disabled), RepeatButton:not(:disabled),
-                     CheckBox:not(:disabled), RadioButton:not(:disabled), ComboBox:not(:disabled),
-                     ComboBoxItem:not(:disabled), MenuItem:not(:disabled), Slider:not(:disabled),
-                     TabItem:not(:disabled), ListBoxItem:not(:disabled)">
+    <Style Selector=":is(Button):not(:disabled), :is(ToggleButton):not(:disabled), :is(RepeatButton):not(:disabled),
+                     :is(CheckBox):not(:disabled), :is(RadioButton):not(:disabled), :is(ComboBox):not(:disabled),
+                     :is(ComboBoxItem):not(:disabled), :is(MenuItem):not(:disabled), :is(Slider):not(:disabled),
+                     :is(TabItem):not(:disabled), :is(ListBoxItem):not(:disabled)">
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 </Styles>

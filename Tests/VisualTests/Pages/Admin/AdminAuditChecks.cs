@@ -8,11 +8,14 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Musify.Native.Core.Pages.Admin.Songs;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Pages.Admin.Common;
 using Musify.Native.Pages.Admin.Overview;
 using Musify.Native.Pages.Admin.Playlists;
 using Musify.Native.Pages.Admin.Songs;
+using Musify.Native.Pages.Home;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
 using Musify.Native.Shared.Components.Inputs;
 using Musify.Native.Shared.Components.Navigation;
@@ -91,6 +94,9 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-songs-{width}");
 
+            if (compact)
+                CheckCardPress(window, view, songs);
+
             songs.SearchText = "luz";
             Wait(window, () => !songs.IsLoading && songs.Items.Count == 1);
             songs.SearchText = string.Empty;
@@ -107,11 +113,15 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Wait(window, () => !songs.IsLoading && songs.Items.Count == 3);
             Require(songs.Owner.DisplayText == "Leo Park, Ava Chen", "The trigger lists the chosen owners with commas");
             Settle(window);
-            CheckDropdownMenu(ownerFilter, width);
+            CheckDropdownMenu(window, ownerFilter, width);
             VisualHarness.Capture(window, directory, $"native-admin-songs-owners-{width}");
             ChooseOwner(window, ownerFilter, "Leo Park");
             Wait(window, () => !songs.IsLoading && songs.Items.Count == 1);
-            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            if (width <= OptionSheet.PhoneMaxWidth)
+                OptionSheet.CloseActive();
+            else
+                window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
             Wait(window, () => !ownerFilter.IsOpen);
 
             songs.Genre.SearchText = "amb";
@@ -168,6 +178,9 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Wait(window, () => !albums.IsLoading && albums.Items.Count == 3);
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-albums-{width}");
+            if (compact)
+                Require(view.FindControl<BottomNavigation>("NavigationBar")!.FindControl<Button>("AdminAlbumsNavigation")!
+                    .Classes.Contains("active"), "The bottom bar marks the administration albums");
 
             Open(fixture, NativeRoute.AdminUsers);
             var users = fixture.ViewModel.Admin.Users;
@@ -181,8 +194,38 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-activity-{width}");
 
+            if (compact)
+            {
+                PageInteractionChecks.Click(window, topBar.FindControl<Button>("AdminBackButton")!);
+                Require(Page<HomePage>(view) != null, "The top bar arrow leaves administration");
+            }
+
             Close(window, view);
             Console.WriteLine($"PASS: Administration pages at {width}x{height}.");
+        }
+
+        static void CheckCardPress(Window window, MainView view, AdminSongsViewModel songs)
+        {
+            var topBar = view.FindControl<TopBar>("TopBar")!;
+            Require(topBar.FindControl<Button>("AccountButton")!.IsEffectivelyVisible,
+                "Compact administration pages keep the same account button as the rest of the app");
+
+            var card = Page<AdminSongsPage>(view).GetVisualDescendants().OfType<Border>()
+                .First(border => border.IsEffectivelyVisible && border.Classes.Contains("admin-compact-row"));
+            var point = card.TranslatePoint(new Point(card.Bounds.Width / 2, card.Bounds.Height / 2), window)!.Value;
+            var plays = 0;
+            EventHandler count = (_, _) => plays++;
+            songs.PlayCommand.CanExecuteChanged += count;
+
+            window.MouseMove(point, RawInputModifiers.None);
+            window.MouseDown(point, MouseButton.Left);
+            Pump(window);
+            Require(card.Classes.Contains("pressed"), "A pressed song card shows its pressed state");
+
+            window.MouseUp(point, MouseButton.Left);
+            Settle(window);
+            songs.PlayCommand.CanExecuteChanged -= count;
+            Require(!card.Classes.Contains("pressed") && plays > 0, "Releasing anywhere on a song card plays it");
         }
 
         static IEnumerable<Button> AdminButtons(Control root) =>
@@ -247,10 +290,20 @@ namespace Musify.Native.VisualTests.Pages.Admin
             if (!filter.IsOpen)
             {
                 PageInteractionChecks.Click(window, filter.FindControl<Button>("Trigger")!);
-                Wait(window, () => filter.IsOpen && OptionButtons(filter).Any(button => button.Bounds.Height > 0));
+                Wait(window, () => filter.IsOpen && OptionButtons(filter, window).Any(button => button.Bounds.Height > 0));
+                if (window.Width <= OptionSheet.PhoneMaxWidth)
+                {
+                    // The sheet slides in; wait until it rests before pressing an option.
+                    var settled = Environment.TickCount64 + 700;
+                    while (Environment.TickCount64 < settled)
+                    {
+                        Pump(window);
+                        Thread.Sleep(10);
+                    }
+                }
             }
 
-            var option = OptionButtons(filter).First(button => AutomationProperties.GetName(button) == name);
+            var option = OptionButtons(filter, window).First(button => AutomationProperties.GetName(button) == name);
             var root = TopLevel.GetTopLevel(option) ?? window;
             var point = option.TranslatePoint(new Point(option.Bounds.Width / 2, option.Bounds.Height / 2), root)!.Value;
             root.MouseMove(point, RawInputModifiers.None);
@@ -259,10 +312,18 @@ namespace Musify.Native.VisualTests.Pages.Admin
             Pump(window);
         }
 
-        static void CheckDropdownMenu(SearchableDropdown filter, int width)
+        static void CheckDropdownMenu(Window window, SearchableDropdown filter, int width)
         {
+            if (width <= OptionSheet.PhoneMaxWidth)
+            {
+                var sheetOptions = OptionButtons(filter, window).ToArray();
+                Require(sheetOptions.All(button => button.Bounds.Height == 56), $"Sheet options are 56 px tall at {width} px");
+                Require(sheetOptions.Count(button => button.Classes.Contains("selected")) == 2, "Both chosen owners are highlighted in the sheet");
+                return;
+            }
+
             var search = filter.FindControl<Border>("SearchBox")!;
-            var options = OptionButtons(filter).ToArray();
+            var options = OptionButtons(filter, window).ToArray();
             var icon = search.GetVisualDescendants().OfType<MusifyIcon>().Single();
             Require(Math.Abs(search.Bounds.Height - options[0].Bounds.Height) < 0.5 && search.Bounds.Height == 40,
                 $"The menu search is as tall as an option at {width} px");
@@ -285,8 +346,10 @@ namespace Musify.Native.VisualTests.Pages.Admin
                 ? brush.Color
                 : throw new InvalidOperationException($"Missing brush {key}.");
 
-        static IEnumerable<Button> OptionButtons(SearchableDropdown filter) =>
-            filter.FindControl<ItemsControl>("OptionList")!.GetVisualDescendants().OfType<Button>();
+        static IEnumerable<Button> OptionButtons(SearchableDropdown filter, Window window) =>
+            window.Width <= OptionSheet.PhoneMaxWidth
+                ? (TopLevel.GetTopLevel(filter) ?? window).GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("sheet-option"))
+                : filter.FindControl<ItemsControl>("OptionList")!.GetVisualDescendants().OfType<Button>();
 
         static void Require(bool condition, string message)
         {

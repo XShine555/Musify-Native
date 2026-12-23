@@ -35,6 +35,19 @@
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
         </Style>
+        <Style Selector="Border.queue-drag-handle">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+        <Style Selector="Border.queue-drag-line">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="2" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        </Style>
         <Style Selector="Button.queue-clear">
             <Setter Property="Padding" Value="0" />
             <Setter Property="MinHeight" Value="0" />
@@ -155,7 +168,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
-                            <Grid Classes="track-menu-host" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,0,0,12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,0,0,12">
                                 <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">
                                     <Grid ColumnDefinitions="46,*" ColumnSpacing="{StaticResource Musify.Spacing.Compact}">
                                         <Border Width="46" Height="46" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
@@ -172,7 +185,14 @@
                                         </StackPanel>
                                     </Grid>
                                 </Button>
-                                <tracks:TrackMenuButton Grid.Column="1" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Classes="queue-drag-handle" behaviors:QueueReorder.IsHandle="True"
+                                        AutomationProperties.Name="{x:Static uitext:UiText.ReorderQueueEntry}">
+                                    <StackPanel Spacing="3" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <Border Classes="queue-drag-line" />
+                                        <Border Classes="queue-drag-line" />
+                                        <Border Classes="queue-drag-line" />
+                                    </StackPanel>
+                                </Border>
                                 <Button Grid.Column="2" Classes="icon-button"
                                         Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="{x:Static uitext:UiText.RemoveFromQueue}"

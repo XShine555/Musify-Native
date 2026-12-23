@@ -55,7 +55,7 @@
                     <TextBlock Grid.Column="4" Classes="admin-heading end" Text="{x:Static uitext:UiText.Added}" />
                     <TextBlock Grid.Column="5" Classes="admin-heading end" Text="{x:Static uitext:UiText.Duration}" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+                <ItemsControl behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="songs:AdminSongRow">
                             <Border Classes="admin-row" Classes.activatable="{Binding IsPublished}" Tapped="OnRowTapped">
@@ -98,7 +98,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="songs:AdminSongRow">
                         <Border Classes="admin-compact-row" Classes.activatable="{Binding IsPublished}" Tapped="OnRowTapped">
@@ -109,14 +109,14 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.Minimal}" VerticalAlignment="Center">
                                     <TextBlock Classes="admin-compact-name" Text="{Binding Title}" />
-                                    <WrapPanel ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                        <TextBlock Classes="admin-compact-meta" Text="{Binding OwnerMetaText}" />
-                                        <StackPanel Classes="admin-status" Classes.draft="{Binding !IsPublished}">
+                                    <Grid ColumnDefinitions="*,72,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                        <TextBlock Classes="admin-compact-meta" Text="{Binding AuthorsText}" />
+                                        <StackPanel Grid.Column="1" Classes="admin-status" Classes.draft="{Binding !IsPublished}">
                                             <Ellipse />
-                                            <TextBlock Classes="admin-compact-meta" Text="{Binding StatusMetaText}" />
+                                            <TextBlock Classes="admin-compact-meta" Text="{Binding StatusText}" />
                                         </StackPanel>
-                                        <TextBlock Classes="admin-compact-meta" Text="{Binding DurationText}" />
-                                    </WrapPanel>
+                                        <TextBlock Grid.Column="2" Classes="admin-compact-meta" Text="{Binding DurationText}" />
+                                    </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
                                     <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"

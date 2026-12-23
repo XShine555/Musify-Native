@@ -73,8 +73,6 @@ namespace Musify.Native.Core.Localization
 
         public const string JPGPNG10MB = "JPG/PNG \u00B7 10 MB";
 
-        public const string JPGPNG10MBMax = "JPG/PNG \u00B7 10 MB max";
-
         public const string KeepFile = "Keep file";
 
         public const string MissingCover = "Missing cover";

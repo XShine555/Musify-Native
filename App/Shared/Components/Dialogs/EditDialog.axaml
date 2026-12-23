@@ -88,7 +88,7 @@
     </UserControl.Styles>
     <Grid behaviors:ViewportClasses.IsTracked="True">
         <Border Background="{DynamicResource Musify.Brush.Modal.Backdrop}" PointerPressed="OnBackdropPressed" />
-        <Border Classes="edit-dialog-card modal-entry">
+        <Border x:Name="DialogCard" Classes="edit-dialog-card modal-entry" Focusable="True">
             <Grid RowDefinitions="Auto,*" RowSpacing="{StaticResource Musify.Spacing.Medium}"
                   KeyboardNavigation.TabNavigation="Cycle">
                 <Grid Classes="edit-dialog-header" ColumnDefinitions="Auto,*,Auto">
@@ -100,7 +100,7 @@
                     <Button x:Name="CloseButton" Grid.Column="2" Classes="table-action edit-dialog-close"
                             Click="OnCloseClicked" IsEnabled="{Binding !IsBusy, ElementName=Dialog}"
                             AutomationProperties.Name="{x:Static uitext:UiText.Close}">
-                        <icons:MusifyIcon Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Default}" />
+                        <icons:MusifyIcon Kind="Close" Size="{StaticResource Musify.Size.Icon.Default}" />
                     </Button>
                 </Grid>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

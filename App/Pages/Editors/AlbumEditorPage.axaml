@@ -436,24 +436,21 @@
                                        TextAlignment="Center" />
                         </StackPanel></Grid>
                     </Button>
-                    <Border Background="{DynamicResource Musify.Brush.Background.Surface}"
-                            CornerRadius="{DynamicResource Musify.Radius.Large}" Padding="16">
-                        <StackPanel Spacing="{StaticResource Musify.Spacing.Large}">
-                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                <TextBlock Text="{x:Static uitext:UiText.AlbumTitle}" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
-                                         PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
-                                         Classes="album-field" Height="48" />
-                            </StackPanel>
-                            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
-                                         PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
-                                         AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
-                                         MinHeight="160" VerticalContentAlignment="Top" />
-                            </StackPanel>
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Large}">
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <TextBlock Text="{x:Static uitext:UiText.AlbumTitle}" Classes="album-field-label" />
+                            <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
+                                     PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
+                                     Classes="album-field" Height="48" />
                         </StackPanel>
-                    </Border>
+                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="album-field-label" />
+                            <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
+                                     PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
+                                     AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
+                                     MinHeight="160" VerticalContentAlignment="Top" />
+                        </StackPanel>
+                    </StackPanel>
                     <TextBlock Text="{x:Static uitext:UiText.YouCanEditTheseDetailsLater}" Classes="page-subtitle" />
                 </StackPanel>
 

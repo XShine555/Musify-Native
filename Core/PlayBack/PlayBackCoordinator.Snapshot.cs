@@ -53,6 +53,7 @@ namespace Musify.Native.Core.PlayBack
                 _lastRemoteEntryId = null;
                 _lastRemoteIsPlaying = false;
                 _ownSeekTargets.Clear();
+                StopRemoteClock();
 
                 ApplyDevices([]);
                 OnPropertyChanged(nameof(IsPlayBackOwnedByThisDevice));
@@ -197,7 +198,7 @@ namespace Musify.Native.Core.PlayBack
             else
             {
                 DurationSeconds = CurrentTrack.Track.Duration;
-                if (positionChanged)
+                if (positionChanged || !_remoteQueue.OwnsPlayBack)
                 {
                     var position = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
                     if (_remoteQueue.OwnsPlayBack && _preparedPlayBackEntryId == snapshot.State.CurrentEntryId)
@@ -219,14 +220,18 @@ namespace Musify.Native.Core.PlayBack
             RebuildDeviceList();
             CommandsChanged?.Invoke();
 
-            if (!_remoteQueue.OwnsPlayBack)
+            if (_remoteQueue.OwnsPlayBack)
             {
-                CancelCurrentPlayBack();
-                _preparedPlayBackEntryId = null;
-                Interlocked.Increment(ref _playBackRequestId);
-                StopPlayBack();
-                IsPlaying = false;
+                StopRemoteClock();
+                return;
             }
+
+            CancelCurrentPlayBack();
+            _preparedPlayBackEntryId = null;
+            Interlocked.Increment(ref _playBackRequestId);
+            StopPlayBack();
+            IsPlaying = CurrentTrack != null && snapshot.State.IsPlaying;
+            SyncRemoteClock(snapshot);
         }
 
         static bool IsRepeating(PlayBackRepeatMode mode) => mode switch

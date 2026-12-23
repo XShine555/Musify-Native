@@ -18,15 +18,6 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
     <Style Selector="Button.song-table-remove"><Setter Property="Opacity" Value="0" /></Style>
-    <Style Selector="Button.track-menu-button"><Setter Property="Opacity" Value="0" /></Style>
-    <Style Selector=".track-menu-host:pointerover Button.track-menu-button,
-                     .track-menu-host:focus-within Button.track-menu-button,
-                     Grid.song-table-row:pointerover Button.track-menu-button,
-                     Grid.song-table-row:focus-within Button.track-menu-button,
-                     Grid.music-wide-row:pointerover Button.track-menu-button,
-                     Grid.music-wide-row:focus-within Button.track-menu-button, Button.track-menu-button.menu-open">
-        <Setter Property="Opacity" Value="1" />
-    </Style>
     <Style Selector="Grid.song-table-row:pointerover Button.song-table-remove, Grid.song-table-row:focus-within Button.song-table-remove">
         <Setter Property="Opacity" Value="1" />
     </Style>

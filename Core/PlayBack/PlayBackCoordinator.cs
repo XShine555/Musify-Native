@@ -168,7 +168,7 @@ namespace Musify.Native.Core.PlayBack
 
         public bool IsSignedIn => _session.CurrentUser != null;
 
-        public bool CanControlPlayBack => !_remoteQueue.IsRemoteSession || _remoteQueue.OwnsPlayBack || !IsSignedIn;
+        public bool CanControlPlayBack => true;
 
         public bool IsPlayBackOwnedByThisDevice => !_remoteQueue.IsRemoteSession || _remoteQueue.OwnsPlayBack;
 
@@ -312,7 +312,7 @@ namespace Musify.Native.Core.PlayBack
             if (UsesRemoteQueue)
             {
                 await StartRemotePlayBackAsync(
-                    new TrackPlayBackContext(track.Id),
+                    ResolveTrackContext(track),
                     new TrackPlayBackStart(track.Id),
                     cancellationToken);
                 return;
@@ -338,6 +338,20 @@ namespace Musify.Native.Core.PlayBack
             await StartFromBeginningAsync(track, cancellationToken);
         }
 
+        PlayBackContext ResolveTrackContext(TrackViewModel track)
+        {
+            var source = _sources.Sources.FirstOrDefault(items => items.Any(item => ReferenceEquals(item, track)));
+            var trackIds = source?
+                .Where(item => item.CanPlay)
+                .Select(item => item.Id)
+                .Distinct()
+                .ToList() ?? [];
+
+            return trackIds.Count > 1 && trackIds.Contains(track.Id)
+                ? new SelectionPlayBackContext(trackIds)
+                : new TrackPlayBackContext(track.Id);
+        }
+
         public async Task PlayTracksAsync(IReadOnlyList<TrackViewModel> tracks, CancellationToken cancellationToken)
         {
             var playableTracks = tracks.Where(track => track.CanPlay).ToList();
@@ -357,11 +371,19 @@ namespace Musify.Native.Core.PlayBack
             if (UsesRemoteQueue)
             {
                 var entryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
-                if (!_remoteQueue.OwnsPlayBack || entryId == null)
+                if (entryId == null)
                     return Task.CompletedTask;
 
-                RememberOwnSeek(position);
-                SeekPlayBack(position);
+                if (_remoteQueue.OwnsPlayBack)
+                {
+                    RememberOwnSeek(position);
+                    SeekPlayBack(position);
+                }
+                else
+                {
+                    ShowRemoteSeek(position);
+                }
+
                 _background.Run(
                     token => ExecuteRemoteOperationAsync(new SeekPlayBackOperation(entryId.Value, position), token),
                     "Sync remote seek");
@@ -404,9 +426,6 @@ namespace Musify.Native.Core.PlayBack
                 return;
             }
 
-            if (!_remoteQueue.OwnsPlayBack)
-                return;
-
             await _loading.RunAsync(async token =>
             {
                 var change = new ShufflePlayBackSetting(!IsShuffle);
@@ -422,9 +441,6 @@ namespace Musify.Native.Core.PlayBack
                 return;
             }
 
-            if (!_remoteQueue.OwnsPlayBack)
-                return;
-
             await _loading.RunAsync(async token =>
             {
                 var change = new RepeatPlayBackSetting(IsRepeat ? PlayBackRepeatMode.Off : PlayBackRepeatMode.Track);
@@ -439,9 +455,6 @@ namespace Musify.Native.Core.PlayBack
 
             if (UsesRemoteQueue)
             {
-                if (!_remoteQueue.OwnsPlayBack)
-                    return;
-
                 await _loading.RunAsync(async token =>
                 {
                     if (!await ExecuteRemoteOperationAsync(new PreviousPlayBackOperation(), token))
@@ -466,7 +479,7 @@ namespace Musify.Native.Core.PlayBack
             if (UsesRemoteQueue)
             {
                 var currentEntryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
-                if (!_remoteQueue.OwnsPlayBack || currentEntryId == null)
+                if (currentEntryId == null)
                     return;
 
                 await _loading.RunAsync(
@@ -497,6 +510,7 @@ namespace Musify.Native.Core.PlayBack
         public async Task ResetPrivateStateAsync(CancellationToken cancellationToken)
         {
             _remotePollingCancellation?.Cancel();
+            StopRemoteClock();
             await _listenTracker.ResetAsync(cancellationToken);
 
             CancelCurrentPlayBack();
@@ -535,6 +549,7 @@ namespace Musify.Native.Core.PlayBack
                 _remoteQueue.ConnectionChanged -= OnRemoteConnectionChanged;
             }
 
+            StopRemoteClock();
             var pollingCancellation = _remotePollingCancellation;
             pollingCancellation?.Cancel();
             var pollingTask = _remotePollingTask;
@@ -604,9 +619,7 @@ namespace Musify.Native.Core.PlayBack
             CurrentTrack = track;
             try
             {
-                await FlushListenProgressAsync(_background.ApplicationLifetime);
-                if (requestId != Volatile.Read(ref _playBackRequestId))
-                    return;
+                _background.Run(FlushListenProgressAsync, "Flush listen progress");
 
                 StopPlayBack();
                 var anonymousLimitSeconds = 0;
@@ -670,10 +683,16 @@ namespace Musify.Native.Core.PlayBack
 
         async Task HandlePlayBackEndedAsync(CancellationToken cancellationToken)
         {
-            await FlushListenProgressAsync(cancellationToken);
+            _background.Run(FlushListenProgressAsync, "Flush listen progress");
 
             if (!UsesRemoteQueue)
             {
+                if (IsRepeat && CurrentTrack != null)
+                {
+                    await StartFromBeginningAsync(CurrentTrack, cancellationToken);
+                    return;
+                }
+
                 await PlayNextAsync(cancellationToken);
                 return;
             }
@@ -688,8 +707,26 @@ namespace Musify.Native.Core.PlayBack
         async Task ToggleRemotePlayBackAsync(TrackViewModel currentTrack, CancellationToken cancellationToken)
         {
             var entryId = _remoteQueue.Snapshot?.State.CurrentEntryId;
-            if (!_remoteQueue.OwnsPlayBack || entryId == null)
+            if (entryId == null)
                 return;
+
+            if (_remoteQueue.Snapshot?.State.ActiveDeviceId == null)
+            {
+                await TakeOverPlayBackAsync(cancellationToken);
+                if (!_remoteQueue.OwnsPlayBack)
+                    return;
+            }
+
+            if (!_remoteQueue.OwnsPlayBack)
+            {
+                var shouldPlayRemotely = !IsPlaying;
+                _background.Run(
+                    token => ExecuteRemoteOperationAsync(
+                        new SetPlayingPlayBackOperation(entryId.Value, shouldPlayRemotely),
+                        token),
+                    "Sync remote play state");
+                return;
+            }
 
             var shouldPlay = !IsPlaying;
             if (shouldPlay && _preparedPlayBackEntryId != entryId)
@@ -790,6 +827,9 @@ namespace Musify.Native.Core.PlayBack
 
         void OnPlayBackStateChanged(MediaPlayBackState state)
         {
+            if (UsesRemoteQueue && !_remoteQueue.OwnsPlayBack)
+                return;
+
             IsPlaying = state.IsPlaying;
             DurationSeconds = ResolveDurationSeconds(state);
             if (!string.IsNullOrWhiteSpace(state.Error))

@@ -37,6 +37,45 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
+    <Style Selector=".touch-input Button.recent-track:pointerover /template/ ContentPresenter,
+                     .touch-input Button.recent-track:pressed /template/ ContentPresenter,
+                     .touch-input Button.collection-shelf-card:pointerover /template/ ContentPresenter,
+                     .touch-input Button.collection-shelf-card:pressed /template/ ContentPresenter,
+                     .touch-input Button.library-gallery-card:pointerover /template/ ContentPresenter,
+                     .touch-input Button.library-gallery-card:pressed /template/ ContentPresenter,
+                     .touch-input Button.profile-card:pointerover /template/ ContentPresenter,
+                     .touch-input Button.profile-card:pressed /template/ ContentPresenter,
+                     .touch-input Button.search-song:pointerover /template/ ContentPresenter,
+                     .touch-input Button.search-song:pressed /template/ ContentPresenter,
+                     .touch-input Button.search-album:pointerover /template/ ContentPresenter,
+                     .touch-input Button.search-album:pressed /template/ ContentPresenter,
+                     .touch-input Button.track-table-row:pointerover /template/ ContentPresenter,
+                     .touch-input Button.track-table-row:pressed /template/ ContentPresenter,
+                     .touch-input Button.library-shortcut:pointerover /template/ ContentPresenter,
+                     .touch-input Button.library-shortcut:pressed /template/ ContentPresenter,
+                     .touch-input Button.music-track:pointerover /template/ ContentPresenter,
+                     .touch-input Button.music-track:pressed /template/ ContentPresenter,
+                     .touch-input Button.mobile-track-main:pointerover /template/ ContentPresenter,
+                     .touch-input Button.mobile-track-main:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
+    <Style Selector=".touch-input Border.favorite-mobile-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+    </Style>
+    <Style Selector="Button.recent-track:disabled /template/ ContentPresenter,
+                     Button.collection-shelf-card:disabled /template/ ContentPresenter,
+                     Button.library-gallery-card:disabled /template/ ContentPresenter,
+                     Button.profile-card:disabled /template/ ContentPresenter,
+                     Button.search-song:disabled /template/ ContentPresenter,
+                     Button.search-album:disabled /template/ ContentPresenter,
+                     Button.track-table-row:disabled /template/ ContentPresenter,
+                     Button.library-shortcut:disabled /template/ ContentPresenter,
+                     Button.music-track:disabled /template/ ContentPresenter,
+                     Button.mobile-track-main:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+    </Style>
     <Style Selector="Button.sidebar-item:pointerover /template/ ContentPresenter, Button.sidebar-item:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />

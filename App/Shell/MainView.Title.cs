@@ -10,7 +10,7 @@ namespace Musify.Native.Shell
     {
         void OnWindowTitleChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && NowPlayingHost.IsVisible)
+            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && NowPlayingHost.Content != null)
                 UpdateWindowTitle();
         }
 
@@ -36,12 +36,13 @@ namespace Musify.Native.Shell
                 NativeRoute.TrackEditor => UiText.EditSong,
                 NativeRoute.Collection => _viewModel.Library.SelectedCollection?.Title,
                 NativeRoute.Queue => UiText.Queue,
+                NativeRoute.Notifications => UiText.Notifications,
                 NativeRoute.Account => UiText.SignIn,
                 NativeRoute.UserProfile => _viewModel.Profile.ProfileUser?.Name,
                 _ => null
             };
 
-            if (NowPlayingHost.IsVisible)
+            if (NowPlayingHost.Content != null)
             {
                 var track = _viewModel.Player.CurrentTrack;
                 page = track == null

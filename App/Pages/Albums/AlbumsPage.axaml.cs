@@ -15,6 +15,7 @@ using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Albums
@@ -50,6 +51,19 @@ namespace Musify.Native.Pages.Albums
                 return;
 
             _activeAlbumMenu?.Close();
+
+            if (OptionSheet.IsPhoneWidth(card))
+            {
+                OptionSheet.ShowMenuItems(
+                    card,
+                    collection.Title,
+                    [
+                        SheetItem(UiText.PlayNext, "QueuePlayNext", enabled: false),
+                        SheetItem(UiText.AddToQueue, "QueueAdd", enabled: false),
+                        CreatePlaylistMenuItem(album)
+                    ]);
+                return;
+            }
 
             var contextMenu = new ContextMenu
             {
@@ -100,6 +114,13 @@ namespace Musify.Native.Pages.Albums
                 contextMenu.Items.OfType<MenuItem>().FirstOrDefault(item => item.IsEnabled)?.Focus();
             }, DispatcherPriority.Input);
         }
+
+        MenuItem SheetItem(string text, string icon, bool enabled) => new()
+        {
+            Header = CreateMenuHeader(text, "Musify.Brush.Text.Secondary"),
+            Icon = CreateMenuIcon(icon),
+            IsEnabled = enabled
+        };
 
         void OnAlbumMenuKeyDown(object? sender, KeyEventArgs eventArgs)
         {

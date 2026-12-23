@@ -12,6 +12,7 @@ using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Editors;
@@ -72,6 +73,8 @@ namespace Musify.Native.Core.Pages.Library
         LibrarySnapshot _snapshot;
 
         CollectionViewModel? _selectedCollection;
+
+        TaskCompletionSource? _partialCollectionLoad;
 
         string _albumActionMessage = string.Empty;
 
@@ -254,6 +257,17 @@ namespace Musify.Native.Core.Pages.Library
         {
             var request = Interlocked.Increment(ref _trackPlayRequest);
             var generation = _session.Generation;
+
+            var partialLoad = _partialCollectionLoad;
+            var collection = SelectedCollection;
+            if (partialLoad != null && collection != null && collection.Tracks.Contains(track))
+            {
+                await partialLoad.Task.WaitAsync(cancellationToken);
+                if (request != Volatile.Read(ref _trackPlayRequest) || generation != _session.Generation)
+                    return;
+
+                track = collection.Tracks.FirstOrDefault(item => item.Id == track.Id) ?? track;
+            }
 
             if (track.CanPlay && ShouldQueueAllOwnedTracks(track))
             {
@@ -782,47 +796,81 @@ namespace Musify.Native.Core.Pages.Library
             RemoveTrackFromSelectedPlaylistCommand.NotifyCanExecuteChanged();
         }
 
-        async Task<IReadOnlyList<Track>> LoadMixTracksAsync(Guid id, CancellationToken cancellationToken)
-        {
-            var mix = await _api.Listening.GetMixAsync(id, cancellationToken);
-
-            return await Task.WhenAll(
-                mix.Items.Select(item => _api.Tracks.GetTrackAsync(item.TrackId, cancellationToken)));
-        }
-
-        async Task<IReadOnlyList<Track>> FetchCollectionTracksAsync(
-            CollectionViewModel collection,
-            CancellationToken cancellationToken)
+        Func<int, int, CancellationToken, Task<Page<Track>>>? CreateTrackPageFetcher(CollectionViewModel collection)
         {
             var playlist = collection.Playlist;
             if (playlist != null)
-                return await PageCollector.CollectAllAsync(
-                    (pageNumber, pageSize, token) =>
-                        _api.Playlists.GetPlaylistTracksAsync(playlist.Id, pageNumber, pageSize, token),
-                    cancellationToken);
+                return (pageNumber, pageSize, token) =>
+                    _api.Playlists.GetPlaylistTracksAsync(playlist.Id, pageNumber, pageSize, token);
 
             var album = collection.Album;
             if (album != null)
-                return await PageCollector.CollectAllAsync(
-                    (pageNumber, pageSize, token) =>
-                        _api.Albums.GetAlbumTracksAsync(album.Id, pageNumber, pageSize, token),
-                    cancellationToken);
+                return (pageNumber, pageSize, token) =>
+                    _api.Albums.GetAlbumTracksAsync(album.Id, pageNumber, pageSize, token);
 
-            var mix = collection.Mix;
-            if (mix != null)
-                return await LoadMixTracksAsync(mix.Id, cancellationToken);
-
-            return [];
+            return null;
         }
 
-        async Task LoadCollectionTracksAsync(CollectionViewModel collection, SessionLease lease)
+        async Task LoadCollectionTracksAsync(CollectionViewModel collection, IDisposable pending, SessionLease lease)
         {
             lease.ThrowIfStale();
 
-            var loaded = await FetchCollectionTracksAsync(collection, lease.Token);
+            var mix = collection.Mix;
+            if (mix != null)
+            {
+                var loadedMix = await Task.Run(() => _api.Listening.GetMixAsync(mix.Id, lease.Token), lease.Token);
+                ShowCollectionTracks(collection, MixTracks.Resolve(loadedMix.Items, _snapshot), lease);
+                return;
+            }
 
+            var fetchPage = CreateTrackPageFetcher(collection);
+            if (fetchPage == null)
+            {
+                ShowCollectionTracks(collection, [], lease);
+                return;
+            }
+
+            var firstPage = await Task.Run(
+                () => PageCollector.FetchFirstPageAsync(fetchPage, lease.Token),
+                lease.Token);
+
+            if (!firstPage.HasNextPage || collection.Tracks.Count > 0)
+            {
+                await ShowRemainingTracksAsync(collection, firstPage, fetchPage, lease);
+                return;
+            }
+
+            ShowCollectionTracks(collection, firstPage.Items, lease);
+            pending.Dispose();
+
+            var partialLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _partialCollectionLoad = partialLoad;
+            try
+            {
+                await ShowRemainingTracksAsync(collection, firstPage, fetchPage, lease);
+            }
+            finally
+            {
+                partialLoad.SetResult();
+            }
+        }
+
+        async Task ShowRemainingTracksAsync(
+            CollectionViewModel collection,
+            Page<Track> firstPage,
+            Func<int, int, CancellationToken, Task<Page<Track>>> fetchPage,
+            SessionLease lease)
+        {
+            var tracks = await Task.Run(
+                () => PageCollector.CollectRemainingAsync(firstPage, fetchPage, lease.Token),
+                lease.Token);
+            ShowCollectionTracks(collection, tracks, lease);
+        }
+
+        void ShowCollectionTracks(CollectionViewModel collection, IReadOnlyList<Track> tracks, SessionLease lease)
+        {
             lease.ThrowIfStale();
-            collection.Tracks.Reconcile(_projection.ProjectTracks(collection.Tracks, loaded, _snapshot));
+            collection.Tracks.Reconcile(_projection.ProjectTracks(collection.Tracks, tracks, _snapshot));
             CollectionTracksChanged?.Invoke(collection);
         }
 
@@ -837,7 +885,7 @@ namespace Musify.Native.Core.Pages.Library
             _navigation.Navigate(NativeRoute.Collection, recordHistory: true);
             _errors.Clear();
 
-            await LoadCollectionTracksAsync(collection, lease);
+            await LoadCollectionTracksAsync(collection, pending, lease);
         }
 
         bool IsCurrentLibrary(SessionLease lease)

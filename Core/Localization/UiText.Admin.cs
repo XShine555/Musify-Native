@@ -208,8 +208,6 @@ namespace Musify.Native.Core.Localization
 
         public const string StorageUsedOfCapacityFormat = "{0} used of {1}";
 
-        public const string TrailingCommaFormat = "{0},";
-
         public const string TryAgain = "Try again";
 
         public const string UsersCouldNotBeLoaded = "Users could not be loaded";

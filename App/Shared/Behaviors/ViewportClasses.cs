@@ -113,8 +113,26 @@ namespace Musify.Native.Shared.Behaviors
             control.SetValue(_subscriptionProperty, null);
         }
 
+        /// <summary>
+        /// Smallest window width of the desktop build; keeps the desktop layout above the compact breakpoint.
+        /// </summary>
+        public const double DesktopMinWidth = CompactMaxWidth + 1;
+
+        public const double DesktopMinHeight = 600;
+
         static void Apply(Control control, double width, double height)
         {
+#if !DEBUG
+            // Release builds are locked to one layout family per platform: phones and tablets never show the
+            // desktop layout and the desktop never shrinks into the phone/tablet one.
+            if (OperatingSystem.IsAndroid())
+                width = Math.Min(width, CompactMaxWidth);
+            else
+            {
+                width = Math.Max(width, DesktopMinWidth);
+                height = Math.Max(height, DesktopMinHeight);
+            }
+#endif
             control.Classes.Set(WideClass, width > CompactMaxWidth);
             control.Classes.Set(CompactClass, width <= CompactMaxWidth);
             control.Classes.Set(LaptopClass, width <= LaptopMaxWidth);

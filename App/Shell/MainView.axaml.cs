@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,7 @@ using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Artwork;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Navigation;
 using Musify.Native.Shared.Components.PlayBack;
 using Musify.Native.Shared.Components.Tracks;
@@ -49,6 +51,11 @@ namespace Musify.Native.Shell
 
         readonly MusicContextMenuController _musicContextMenu;
 
+        readonly IPageTransition? _detailTransition = MotionSettings.ArePageTransitionsEnabled ? CompositionPageTransition.SharedAxis() : null;
+
+        readonly IPageTransition? _topLevelTransition =
+            MotionSettings.ArePageTransitionsEnabled ? CompositionPageTransition.CrossFade() : null;
+
         bool _initialized;
 
         TrackEditorPage? _activeTrackEditor;
@@ -58,6 +65,8 @@ namespace Musify.Native.Shell
         public MainView(AppComposition composition)
         {
             InitializeComponent();
+            if (OperatingSystem.IsAndroid())
+                Classes.Add("touch-input");
             _composition = composition;
             _shellServices = composition.ShellServicesFactory.Create(this);
             _viewModel = composition.ViewModel;
@@ -70,6 +79,9 @@ namespace Musify.Native.Shell
                 _viewModel.Shell);
 
             DataContext = _viewModel;
+            NowPlayingHost.PageTransition = MotionSettings.ArePageTransitionsEnabled
+                ? CompositionPageTransition.Sheet()
+                : null;
             ArtworkImage.SetLoader(this, composition.ArtworkLoader);
             _musicContextMenu = new MusicContextMenuController(this, _viewModel, _dialogService);
 
@@ -111,18 +123,70 @@ namespace Musify.Native.Shell
         void OnLoaded(object? sender, RoutedEventArgs eventArgs)
         {
             UpdateWindowTitle();
+            AttachBackRequest();
+            ApplySystemBarColor();
+            ActualThemeVariantChanged += (_, _) => ApplySystemBarColor();
 
             if (_initialized)
                 return;
 
             _initialized = true;
+            ObserveBottomBarVisibility();
             _viewModel.Background.Run(_viewModel.Session.InitializeAsync, "Native initialization");
             _viewModel.Background.Run(_viewModel.PlayBack.PrepareAudioAsync, "Prepare audio engine");
+        }
+
+        TopLevel? _backTopLevel;
+
+        void AttachBackRequest()
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel == null || ReferenceEquals(topLevel, _backTopLevel))
+                return;
+
+            if (_backTopLevel != null)
+                _backTopLevel.BackRequested -= OnBackRequested;
+
+            _backTopLevel = topLevel;
+            topLevel.BackRequested += OnBackRequested;
+        }
+
+        void OnBackRequested(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (OptionSheet.CloseActive())
+            {
+                eventArgs.Handled = true;
+                return;
+            }
+
+            if (IsConfirmationDialogOpen)
+            {
+                eventArgs.Handled = true;
+                return;
+            }
+
+            if (NowPlayingHost.Content != null)
+            {
+                CloseNowPlaying();
+                eventArgs.Handled = true;
+                return;
+            }
+
+            if (_navigation.GoBack())
+            {
+                eventArgs.Handled = true;
+                return;
+            }
+
+            if (_navigation.CurrentRoute != NativeRoute.Home)
+                eventArgs.Handled = _navigation.Navigate(NativeRoute.Home, recordHistory: false);
         }
 
         async Task DisposeServicesAsync()
         {
             _navigation.NavigationRequested -= RenderRoute;
+            if (_backTopLevel != null)
+                _backTopLevel.BackRequested -= OnBackRequested;
             _navigation.RemoveGuard(this);
             _musicContextMenu.Dispose();
 
@@ -162,8 +226,8 @@ namespace Musify.Native.Shell
 
             var page = new NowPlayingPage { DataContext = _viewModel };
             page.CloseRequested += CloseNowPlaying;
+            NowPlayingHost.IsTransitionReversed = false;
             NowPlayingHost.Content = page;
-            NowPlayingHost.IsVisible = true;
             RootGrid.Classes.Set(NowPlayingClass, true);
             UpdateWindowTitle();
             page.FocusBackButton();
@@ -175,7 +239,7 @@ namespace Musify.Native.Shell
                 return;
 
             page.CloseRequested -= CloseNowPlaying;
-            NowPlayingHost.IsVisible = false;
+            NowPlayingHost.IsTransitionReversed = true;
             NowPlayingHost.Content = null;
             RootGrid.Classes.Set(NowPlayingClass, false);
             UpdateWindowTitle();

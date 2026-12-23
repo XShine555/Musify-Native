@@ -4,7 +4,7 @@
         xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
         x:Class="Musify.Native.Styles.MotionStyles">
     <Styles.Resources>
-        <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.16"
+        <Animation x:Key="Musify.Motion.MenuEnter" x:SetterTargetType="Control" Duration="0:0:0.12"
                    Easing="{x:Static motion:MotionSettings.EaseOut}" FillMode="None">
             <KeyFrame Cue="0%">
                 <Setter Property="Opacity" Value="0" />
@@ -67,6 +67,16 @@
             </Transitions>
         </Setter>
     </Style>
+    <Style Selector="Grid.shell > playBack|QueuePanel#FullscreenQueue">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="{x:Static motion:MotionSettings.Slow}"
+                                               Easing="{x:Static motion:MotionSettings.EaseOut}" />
+                <DoubleTransition Property="Opacity" Duration="{x:Static motion:MotionSettings.Base}"
+                                  Easing="{x:Static motion:MotionSettings.Standard}" />
+            </Transitions>
+        </Setter>
+    </Style>
     <Style Selector="Grid.shell > Border.workspace-slot">
         <Setter Property="Transitions">
             <Transitions>
@@ -75,10 +85,10 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="ContentControl#PageHost ScrollViewer">
+    <Style Selector="TransitioningContentControl#PageHost ScrollViewer">
         <Setter Property="IsScrollInertiaEnabled" Value="True" />
     </Style>
-    <Style Selector="Border.row-hover, Border.album-song-row">
+    <Style Selector="Border.row-hover, Border.album-song-row, Border.admin-row, Border.admin-compact-row">
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="{x:Static motion:MotionSettings.Fast}"
@@ -86,7 +96,7 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Button.song-table-remove, Button.track-menu-button, StackPanel.music-wide-actions, StackPanel.music-compact-actions">
+    <Style Selector="Button.song-table-remove, StackPanel.music-wide-actions, StackPanel.music-compact-actions, StackPanel.admin-row-actions">
         <Setter Property="Transitions">
             <Transitions>
                 <DoubleTransition Property="Opacity" Duration="{x:Static motion:MotionSettings.Fast}"

@@ -6,6 +6,8 @@ namespace Musify.Native.Core.Services.Navigation
 
         NativeRoute? PreviousRoute { get; }
 
+        NavigationDirection LastDirection { get; }
+
         event Action<NativeRoute>? NavigationRequested;
 
         event Action? AccountRequested;

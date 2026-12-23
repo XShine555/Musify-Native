@@ -206,7 +206,7 @@ namespace Musify.Native.Core.Pages.Home
                     mix: mix,
                     playlist: null,
                     album: null,
-                    cover: null,
+                    cover: CreateMixCover(mix),
                     artistName: null)));
 
             return null;
@@ -265,6 +265,19 @@ namespace Musify.Native.Core.Pages.Home
 
         static bool IsCurrentViewer(HomeLoadRequest request, SessionLease lease) =>
             request.SessionGeneration == lease.Generation && request.UserId == lease.UserId && lease.IsCurrent;
+
+        CoverSource? CreateMixCover(Mix mix)
+        {
+            if (mix.Items.Count == 0)
+                return null;
+
+            var first = mix.Items[0];
+
+            return CoverSource.Versioned(
+                size => _api.Tracks.GetTrackCoverUri(first.TrackId, size),
+                updatedAt: null,
+                imageKey: null);
+        }
 
         void SetListeningStatsAvailable(bool isAvailable)
         {

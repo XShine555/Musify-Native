@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data.Converters;
@@ -6,6 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.ViewModels;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components.Inputs
@@ -29,15 +32,107 @@ namespace Musify.Native.Shared.Components.Inputs
 
         IReadOnlyList<AvailableGenre> _options = [];
 
+        IDisposable? _sizeSubscription;
+
+        bool _isSheetMode;
+
         public GenrePicker()
         {
             InitializeComponent();
+            _menuFlyout = (MenuFlyout)AddButton.Flyout!;
             MenuExitMotion.Attach(GenreMenu);
+            AddButton.Click += OnAddClicked;
+            Sheet.OptionChosen += OnSheetOptionChosen;
+            Sheet.SearchTextChanged += (_, _) => ShowSheetOptions();
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            if (TopLevel.GetTopLevel(this) is not { } topLevel)
+                return;
+
+            _sizeSubscription?.Dispose();
+            _sizeSubscription = topLevel.GetObservable(BoundsProperty).Subscribe(new BoundsObserver(UpdateMode));
+            UpdateMode();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+            _sizeSubscription?.Dispose();
+            _sizeSubscription = null;
+            Sheet.Close();
+        }
+
+        // On a phone the genres open as a bottom sheet, so the desktop menu is detached from the button.
+        void UpdateMode()
+        {
+            var phone = OptionSheet.IsPhoneWidth(this);
+            if (phone == _isSheetMode && (phone ? AddButton.Flyout == null : AddButton.Flyout != null))
+                return;
+
+            _isSheetMode = phone;
+            if (phone)
+            {
+                GenreMenu.Hide();
+                AddButton.Flyout = null;
+            }
+            else
+            {
+                Sheet.Close();
+                AddButton.Flyout = _menuFlyout;
+            }
+        }
+
+        void OnAddClicked(object? sender, RoutedEventArgs eventArgs)
+        {
+            if (!_isSheetMode || Sheet.IsOpen)
+                return;
+
+            Sheet.Title = UiText.AddGenres;
+            Sheet.ShowsSearch = true;
+            Sheet.SearchPlaceholder = UiText.SearchGenres;
+            Sheet.ShowsDone = false;
+            Sheet.SearchText = string.Empty;
+            ShowSheetOptions();
+            Sheet.Open();
+        }
+
+        void ShowSheetOptions()
+        {
+            var search = Sheet.SearchText.Trim();
+            Sheet.SetOptions(_options
+                .Where(option => DisplayName(option.Genre).Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Select(option => new DropdownOption(option.Genre, DisplayName(option.Genre), CanAdd(option.Genre), IsSelected: false)));
+        }
+
+        void OnSheetOptionChosen(object? sender, DropdownOption option)
+        {
+            if (option.Value != null)
+                AddGenre(option.Value);
+
+            Sheet.Close();
+        }
+
+        sealed class BoundsObserver(Action changed) : IObserver<Rect>
+        {
+            public void OnCompleted()
+            {
+            }
+
+            public void OnError(Exception error)
+            {
+            }
+
+            public void OnNext(Rect value) => changed();
         }
 
         public event EventHandler? SelectionChanged;
 
-        MenuFlyout GenreMenu => (MenuFlyout)AddButton.Flyout!;
+        readonly MenuFlyout _menuFlyout;
+
+        MenuFlyout GenreMenu => _menuFlyout;
 
         public IReadOnlyList<string> SelectedGenres => _selected.ToArray();
 

@@ -108,8 +108,8 @@
     <x:Double x:Key="Musify.Size.Icon.ProfileMenu">18</x:Double>
 
     <x:Double x:Key="Musify.Size.Window.CaptionHeight">32</x:Double>
-    <x:Double x:Key="Musify.Size.Window.CaptionControlsWidth">138</x:Double>
-    <Thickness x:Key="Musify.Thickness.WindowCaptionEdge">0,0,40,0</Thickness>
+    <x:Double x:Key="Musify.Size.Window.CaptionControlsWidth">128</x:Double>
+    <Thickness x:Key="Musify.Thickness.WindowCaptionEdge">0,0,24,0</Thickness>
     <x:Double x:Key="Musify.Size.Shell.SidebarWidth">272</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeight">94</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeightResponsive">72</x:Double>
@@ -121,10 +121,13 @@
     <x:Double x:Key="Musify.Size.Shell.QueueWidth">285</x:Double>
     <TransformOperations x:Key="Musify.Transform.ShellQueueClosed">translateX(293px)</TransformOperations>
     <TransformOperations x:Key="Musify.Transform.ShellQueueOpen">translateX(0px)</TransformOperations>
+    <TransformOperations x:Key="Musify.Transform.FullscreenQueueClosed">translateX(56px)</TransformOperations>
+    <TransformOperations x:Key="Musify.Transform.FullscreenQueueOpen">translateX(0px)</TransformOperations>
     <Thickness x:Key="Musify.Thickness.ShellPanel">0,0,8,8</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellQueueInset">0,0,293,0</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellPlayerCompact">8,0,8,0</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellBottomNavigation">0,8,0,0</Thickness>
+    <Thickness x:Key="Musify.Thickness.OfflineNotice">16,6</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBar">24,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarCompact">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarIntegrated">24,0,0,0</Thickness>
@@ -159,6 +162,7 @@
     <Thickness x:Key="Musify.Thickness.SelectFieldPadding">16,8</Thickness>
     <Thickness x:Key="Musify.Thickness.LibraryGalleryCardPadding">10,10,10,40</Thickness>
     <Thickness x:Key="Musify.Thickness.CollectionShelfCardPadding">10,10,10,12</Thickness>
+    <Thickness x:Key="Musify.Thickness.AlbumRowPadding">8</Thickness>
     <Thickness x:Key="Musify.Thickness.RecentTrackPadding">12</Thickness>
     <Thickness x:Key="Musify.Thickness.TextActionPadding">8,4</Thickness>
     <Thickness x:Key="Musify.Thickness.IconButtonPadding">0</Thickness>
@@ -175,7 +179,9 @@
     <Thickness x:Key="Musify.Thickness.TableRowTrailing">0,0,0,12</Thickness>
     <Thickness x:Key="Musify.Thickness.TableCellInset">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TableCellInsetCompact">12,0</Thickness>
+    <Thickness x:Key="Musify.Thickness.CompactRowText">12,0,0,0</Thickness>
     <x:Double x:Key="Musify.Size.SearchChip">32</x:Double>
+    <x:Double x:Key="Musify.Size.SearchChipMinWidth">72</x:Double>
     <Thickness x:Key="Musify.Thickness.NowPlayingScreen">24</Thickness>
     <Thickness x:Key="Musify.Thickness.NowPlayingStageCompact">0,24,0,0</Thickness>
     <x:Double x:Key="Musify.Spacing.NowPlayingStage">20</x:Double>
@@ -210,12 +216,8 @@
     <x:Double x:Key="Musify.Size.SearchSong.CoverCompact">48</x:Double>
     <x:Double x:Key="Musify.Size.SearchSong.MinWidth">389</x:Double>
     <Thickness x:Key="Musify.Thickness.SearchSongPadding">12</Thickness>
-    <Thickness x:Key="Musify.Thickness.SearchSongMenuInset">0,0,36,0</Thickness>
-    <Thickness x:Key="Musify.Thickness.SearchSongMenuButton">0,0,12,0</Thickness>
     <Thickness x:Key="Musify.Thickness.SearchAlbumPadding">10,10,10,24</Thickness>
     <x:Double x:Key="Musify.Size.SearchAlbum.TextMinHeight">55</x:Double>
-    <x:Double x:Key="Musify.Size.SearchChipSongsCompact">38</x:Double>
-    <x:Double x:Key="Musify.Size.SearchFiltersSongsCompact">84</x:Double>
     <x:Double x:Key="Musify.Spacing.AlbumEditorTabletGap">20</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletCover">178</x:Double>
     <x:Double x:Key="Musify.Size.AlbumEditorTabletSongPanel">294</x:Double>

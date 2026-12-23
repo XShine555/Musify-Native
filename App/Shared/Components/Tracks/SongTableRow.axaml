@@ -3,7 +3,6 @@
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
-             xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Shared.Components.Tracks.SongTableRow"
@@ -33,33 +32,8 @@
             <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Label}" />
             <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size17}" />
         </Style>
-
-        <Style Selector="tracks|SongTableRow.viewport-compact Grid#RowGrid">
-            <Setter Property="behaviors:GridDefinitions.Columns" Value="Auto,*,0,Auto,0" />
-            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CompactRowHeight}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact Border.song-table-number-cell">
-            <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CompactNumberColumn}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact TextBlock.song-table-number,
-                         tracks|SongTableRow.viewport-compact TextBlock.song-table-duration">
-            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact TextBlock.song-table-duration">
-            <Setter Property="Margin" Value="{StaticResource Musify.Thickness.TableCellInsetCompact}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact TextBlock#AlbumText"><Setter Property="IsVisible" Value="False" /></Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact Button#TitleButton"><Setter Property="Margin" Value="0" /></Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact Grid#IdentityGrid">
-            <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Small}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact Border#CoverFrame">
-            <Setter Property="Width" Value="{StaticResource Musify.Size.Table.CoverSizeCompact}" />
-            <Setter Property="Height" Value="{StaticResource Musify.Size.Table.CoverSizeCompact}" />
-        </Style>
-        <Style Selector="tracks|SongTableRow.viewport-compact TextBlock#ArtistText">
-            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.ExtraSmall}" />
-            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.HeadingSmall}" />
+        <Style Selector="Grid#RowGrid.row-pressed > Border.row-hover">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         </Style>
     </UserControl.Styles>
     <Grid x:Name="RowGrid" Classes="song-table-row collection-row" Background="Transparent">
@@ -96,12 +70,11 @@
                    VerticalAlignment="Center" HorizontalAlignment="Center" />
         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
-            <tracks:TrackMenuButton VerticalAlignment="Center" />
             <Button x:Name="RemoveButton" Classes="table-action song-table-remove"
                     Command="{Binding #RowRoot.RemoveCommand}" CommandParameter="{Binding #RowRoot.RemoveCommandParameter}"
                     IsVisible="{Binding #RowRoot.IsRemoveVisible}"
                     AutomationProperties.Name="{Binding #RowRoot.RemoveLabel}">
-                <icons:MusifyIcon x:Name="RemoveIconControl" Kind="Close" Size="{StaticResource Musify.Size.Icon.Small}" />
+                <icons:MusifyIcon x:Name="RemoveIconControl" Kind="ClosePlain" Size="{StaticResource Musify.Size.Icon.Small}" />
             </Button>
         </StackPanel>
     </Grid>

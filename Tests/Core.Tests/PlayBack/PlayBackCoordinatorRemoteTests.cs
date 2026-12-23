@@ -45,8 +45,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.True(coordinator.IsPlayingOnAnotherDevice);
             Assert.True(coordinator.CanTakeOver);
             Assert.False(coordinator.IsPlayBackOwnedByThisDevice);
-            Assert.False(coordinator.CanSeek);
-            Assert.False(coordinator.IsPlaying);
+            Assert.True(coordinator.CanSeek);
+            Assert.True(coordinator.IsPlaying);
             Assert.Empty(rig.PlayBack.PlayedUris);
         }
 

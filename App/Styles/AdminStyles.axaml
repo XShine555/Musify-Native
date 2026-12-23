@@ -2,7 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="using:Musify.Native.Shared.Components.Icons"
         xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
-        xmlns:common="using:Musify.Native.Pages.Admin.Common">
+        xmlns:common="using:Musify.Native.Pages.Admin.Common"
+        xmlns:behaviors="using:Musify.Native.Shared.Behaviors">
     <Style Selector="StackPanel.admin-page">
         <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
         <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />
@@ -103,10 +104,16 @@
         <Setter Property="Padding" Value="12" />
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
     </Style>
     <Style Selector="Border.admin-compact-row.activatable">
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.admin-row.activatable, Border.admin-compact-row.activatable">
+        <Setter Property="behaviors:PressFeedback.IsTracked" Value="True" />
+    </Style>
+    <Style Selector="Border.admin-row.activatable.pressed, Border.admin-compact-row.activatable.pressed">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
     </Style>
     <Style Selector="TextBlock.admin-compact-name">
         <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Small}" />
@@ -211,6 +218,7 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
     </Style>
     <Style Selector="Border.admin-search.viewport-compact">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
         <Setter Property="Width" Value="NaN" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
@@ -220,6 +228,13 @@
     </Style>
     <Style Selector="inputs|SearchableDropdown.admin-filter">
         <Setter Property="Width" Value="200" />
+    </Style>
+    <Style Selector="StackPanel.admin-page.viewport-compact inputs|SearchableDropdown.admin-filter Button.searchable-dropdown-trigger">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+    </Style>
+    <Style Selector="StackPanel.admin-page.viewport-compact inputs|SearchableDropdown.admin-filter Button.searchable-dropdown-trigger:pointerover /template/ ContentPresenter,
+                     StackPanel.admin-page.viewport-compact inputs|SearchableDropdown.admin-filter Button.searchable-dropdown-trigger:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
     </Style>
     <Style Selector="inputs|SearchableDropdown.edit-owner TextBlock.searchable-dropdown-value">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />

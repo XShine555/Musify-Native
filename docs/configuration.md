@@ -1,6 +1,6 @@
 # Configuration
 
-Settings use the standard .NET configuration system with two layers: the embedded `Musify.Settings.json`, then environment variables with the `MUSIFY_` prefix, which win. Nested keys use a double underscore, so `Api:BaseAddress` is `MUSIFY_Api__BaseAddress`. The app never chooses a service host or client registration: an unset value is unconfigured.
+Settings use the standard .NET configuration system with three layers: the embedded `Musify.Settings.json`, then an optional `Musify.Settings.Local.json` next to the executable (not embedded, ignored by git, same shape, for example to follow a rotating Quick Tunnel address without rebuilding), then environment variables with the `MUSIFY_` prefix, which win. Nested keys use a double underscore, so `Api:BaseAddress` is `MUSIFY_Api__BaseAddress`. The app never chooses a service host or client registration: an unset value is unconfigured.
 
 ```json
 {
@@ -15,6 +15,7 @@ Each section binds to an options class (`MusifyApiOptions`, `NativeAuthOptions`)
 ## API
 
 - `Api:BaseAddress` (`MUSIFY_Api__BaseAddress`): the deployment's API base URL, an absolute HTTP(S) URL without user info. Desktop builds set it in the launch environment, Android builds in the embedded settings.
+- Behind the Cloudflare Quick Tunnel the API is served under `/musify-api/` on the same origin as the issuer, so the value is `https://<tunnel host>/musify-api`.
 - A missing or invalid value shows the setup screen with the reason. Nothing else starts until it is fixed.
 - Use an HTTPS API and issuer on devices. The default Android network policy does not allow cleartext traffic.
 

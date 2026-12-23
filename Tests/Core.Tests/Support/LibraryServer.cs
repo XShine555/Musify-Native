@@ -3,6 +3,7 @@ using System.Text.Json;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
 
@@ -20,6 +21,8 @@ namespace Musify.Native.Core.Tests.Support
 
         public Dictionary<Guid, Task> StreamGates { get; } = [];
         public Task? TrackSearchGate { get; set; }
+
+        public Func<int, Task<Page<Track>>>? PlaylistPage { get; set; }
 
         public Dictionary<string, Task> PathGates { get; } = [];
 
@@ -81,6 +84,15 @@ namespace Musify.Native.Core.Tests.Support
             var intercepted = Intercept?.Invoke(request);
             if (intercepted != null)
                 return intercepted;
+
+            if (PlaylistPage != null
+                && path.StartsWith("/api/playlists/", StringComparison.Ordinal)
+                && path.EndsWith("/tracks", StringComparison.Ordinal))
+            {
+                var page = await PlaylistPage(ReadPageNumber(request.RequestUri.Query));
+
+                return TestResponses.Json(page, statusCode: HttpStatusCode.OK);
+            }
 
             if (path == "/api/tracks" && TrackSearchGate != null)
                 await TrackSearchGate.WaitAsync(cancellationToken);

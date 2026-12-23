@@ -167,7 +167,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                         <StackPanel Grid.Column="6" Classes="music-wide-actions"
                                                     Orientation="Horizontal" HorizontalAlignment="Center"
                                                     VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                            <tracks:TrackMenuButton VerticalAlignment="Center" />
                                             <Button Classes="table-action music-row-action"
                                                     Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}"
                                                     CommandParameter="{Binding}"
@@ -217,7 +216,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     CornerRadius="{StaticResource Musify.Radius.Large}" Padding="24" MinHeight="504">
                 <layout:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
                                        Description="{x:Static uitext:UiText.UploadSongsToStartBuildingYour}"
-                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
+                                       IconKind="Search" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
                                        ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" />
             </Border>
@@ -242,12 +241,11 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
-                        <Border MinHeight="64" Margin="0,0,0,12" CornerRadius="{StaticResource Musify.Radius.Medium}" Background="{DynamicResource Musify.Brush.Background.Raised}">
-                            <Grid Classes="track-menu-host">
-                            <Button Classes="music-track" Padding="12" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                        <Border MinHeight="64" Margin="0,0,0,12" CornerRadius="{StaticResource Musify.Radius.Medium}" Background="{DynamicResource Musify.Brush.Background.Surface}">
+                                                        <Button Classes="music-track" Padding="12" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
                                     Command="{Binding #MusicRoot.DataContext.Library.Editor.EditTrackCommand}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding Title}">
-                                <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,0,36,0">
+                                <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                     <Border Width="32" Height="32" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <artwork:ArtworkImage Cover="{Binding Cover}" />
@@ -261,8 +259,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                 </Grid>
                             </Button>
-                            <tracks:TrackMenuButton HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            </Grid>
                         </Border>
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -280,7 +276,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     CornerRadius="{StaticResource Musify.Radius.Large}" Padding="{StaticResource Musify.Thickness.EmptyStateCompact}">
                 <layout:EmptyState Title="{x:Static uitext:UiText.NoSongsYet}"
                                        Description="{x:Static uitext:UiText.UploadSongsToStartBuildingYour}"
-                                       IconKind="SearchOutlined" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
+                                       IconKind="Search" ActionLabel="{x:Static uitext:UiText.UploadSongs}"
                                        ActionCommand="{Binding Library.Editor.UploadCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" ActionAlignment="Stretch" />
             </Border>

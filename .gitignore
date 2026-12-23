@@ -437,3 +437,6 @@ App/Properties/launchSettings.json
 /.artifacts/
 
 App/Properties/environment.android.txt
+
+# Per-machine overrides of the embedded settings
+App/Musify.Settings.Local.json

@@ -34,6 +34,28 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style Selector="ToggleButton.now-playing-transport:checked">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+        </Style>
+        <Style Selector="ToggleButton.now-playing-transport:checked /template/ ContentPresenter,
+                         ToggleButton.now-playing-transport:checked:pointerover /template/ ContentPresenter,
+                         ToggleButton.now-playing-transport:checked:pressed /template/ ContentPresenter,
+                         ToggleButton.now-playing-transport:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.queue-drag-handle">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+        <Style Selector="Border.queue-drag-line">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="2" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
+        </Style>
         <Style Selector="Border.now-playing-screen">
             <Setter Property="Padding" Value="{StaticResource Musify.Thickness.NowPlayingScreen}" />
         </Style>
@@ -94,13 +116,13 @@
             <Border x:Name="ScreenPanel" Classes="now-playing-screen" behaviors:ViewportClasses.IsTracked="True">
             <Grid Classes="now-playing-layout">
                 <Grid x:Name="BackRow" Height="48" ColumnDefinitions="Auto,*,Auto">
-                    <Button x:Name="BackButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
+                    <Button x:Name="BackButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24" Margin="-12,0,0,0"
                             Click="OnBackClicked" AutomationProperties.Name="{x:Static uitext:UiText.GoBack}" ToolTip.Tip="{x:Static uitext:UiText.GoBack}">
                         <icons:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
                                                RenderTransform="rotate(180deg)"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
-                    <playBack:PlayBackDeviceButton Grid.Column="2" />
+                    <playBack:PlayBackDeviceButton Grid.Column="2" Margin="0,0,-12,0" />
                 </Grid>
 
                 <artwork:ArtworkStagePanel x:Name="StagePanel" Grid.Row="1" HorizontalAlignment="Stretch"
@@ -199,24 +221,36 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
-                                <Grid Classes="track-menu-host" Height="72" ColumnDefinitions="48,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0">
-                                    <Border Grid.Column="0" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
-                                            Margin="8,0,0,0"
-                                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <artwork:ArtworkImage Cover="{Binding Cover}" />
+                                <Grid Height="72" ColumnDefinitions="*,Auto">
+                                    <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0"
+                                            HorizontalContentAlignment="Stretch">
+                                        <Grid ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                                            <Border Grid.Column="0" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
+                                                    Margin="8,0,0,0"
+                                                    Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                                                <artwork:ArtworkImage Cover="{Binding Cover}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}" Margin="8,0,8,0">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
+                                                           LineHeight="{DynamicResource Musify.Typography.LineHeight.Size21}"
+                                                           FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding ArtistName}"
+                                                           FontSize="{DynamicResource Musify.Typography.FontSize.Label}"
+                                                           LineHeight="{DynamicResource Musify.Typography.LineHeight.Size17}"
+                                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                    <Border Grid.Column="1" Classes="queue-drag-handle" behaviors:QueueReorder.IsHandle="True"
+                                            AutomationProperties.Name="{x:Static uitext:UiText.ReorderQueueEntry}">
+                                        <StackPanel Spacing="3" VerticalAlignment="Center" IsHitTestVisible="False">
+                                            <Border Classes="queue-drag-line" />
+                                            <Border Classes="queue-drag-line" />
+                                            <Border Classes="queue-drag-line" />
+                                        </StackPanel>
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}" Margin="8,0,8,0">
-                                        <TextBlock Text="{Binding Title}"
-                                                   FontSize="{DynamicResource Musify.Typography.FontSize.Medium}"
-                                                   LineHeight="{DynamicResource Musify.Typography.LineHeight.Size21}"
-                                                   FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding ArtistName}"
-                                                   FontSize="{DynamicResource Musify.Typography.FontSize.Label}"
-                                                   LineHeight="{DynamicResource Musify.Typography.LineHeight.Size17}"
-                                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <tracks:TrackMenuButton Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

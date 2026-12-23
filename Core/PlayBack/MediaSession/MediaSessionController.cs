@@ -79,7 +79,7 @@ namespace Musify.Native.Core.PlayBack.MediaSession
             var state = new MediaSessionState(
                 track.Title,
                 track.ArtistName,
-                track.Cover?.Medium,
+                track.Cover?.Large,
                 _playBack.DurationSeconds,
                 _playBack.PositionSeconds,
                 _playBack.IsPlaying,

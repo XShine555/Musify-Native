@@ -5,10 +5,10 @@ using Android.Media;
 using Android.Media.Session;
 using Android.OS;
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
 using AndroidApplication = Android.App.Application;
-using Musify.Native.Core.PlayBack.MediaSession;
 
 namespace Musify.Native.Platforms.Android
 {
@@ -90,7 +90,7 @@ namespace Musify.Native.Platforms.Android
             _isStarted = true;
             _session.Active = true;
 
-            if (previous?.CoverAddress != state.CoverAddress)
+            if (previous == null || previous.CoverAddress != state.CoverAddress)
                 LoadCover(state.CoverAddress);
 
             Publish(state);
@@ -102,7 +102,7 @@ namespace Musify.Native.Platforms.Android
             _isStarted = false;
             _isForeground = false;
             _coverLoad?.Cancel();
-            _cover = null;
+            _cover = EmptyCoverArtwork.Bitmap;
 
             if (_isDisposed)
                 return;
@@ -230,7 +230,7 @@ namespace Musify.Native.Platforms.Android
             _coverLoad?.Cancel();
             _coverLoad?.Dispose();
             _coverLoad = null;
-            _cover = null;
+            _cover = EmptyCoverArtwork.Bitmap;
 
             if (address == null)
                 return;

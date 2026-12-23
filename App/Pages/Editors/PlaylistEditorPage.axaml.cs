@@ -9,6 +9,7 @@ using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Pages.Editors
 {
@@ -33,7 +34,7 @@ namespace Musify.Native.Pages.Editors
 
             AttachedToVisualTree += (_, _) =>
             {
-                NameInput.Focus();
+                FocusInitialElement();
                 ViewModel?.Editor.Playlist.CoAuthors.LoadCommand.Execute(null);
             };
 
@@ -55,6 +56,14 @@ namespace Musify.Native.Pages.Editors
                     eventArgs.Handled = true;
                 }
             };
+        }
+
+        void FocusInitialElement()
+        {
+            if (OptionSheet.IsPhoneWidth(this))
+                DialogSurface.Focus();
+            else
+                NameInput.Focus();
         }
 
         void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)

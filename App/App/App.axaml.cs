@@ -21,6 +21,8 @@ namespace Musify.Native.App
 
         public bool AreAnimationsEnabled { get; } = MotionSettings.ReadSystemPreference();
 
+        public virtual bool ArePageTransitionsEnabled => AreAnimationsEnabled;
+
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);

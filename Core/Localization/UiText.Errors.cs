@@ -20,6 +20,8 @@ namespace Musify.Native.Core.Localization
 
         public const string ServiceUnavailable = "The Musify service is not available right now. Try again later.";
 
+        public const string OfflineNotice = "You are offline. Showing saved content.";
+
         public const string ServiceUnreachable = "Musify could not be reached. Check your connection and try again.";
 
         public const string SessionExpired = "Your session has expired. Sign in again.";

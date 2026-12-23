@@ -52,6 +52,8 @@ namespace Musify.Native.Core.Localization
 
         public const string Description = "Description";
 
+        public const string Done = "Done";
+
         public const string Duration = "Duration";
 
         public const string DurationHoursMinutesFormat = "{0}h {1}m";
@@ -129,6 +131,8 @@ namespace Musify.Native.Core.Localization
         public const string RemoveFromPlaylist = "Remove from playlist";
 
         public const string RemoveFromQueue = "Remove from queue";
+
+        public const string ReorderQueueEntry = "Reorder queue entry";
 
         public const string RemoveTagFormat = "Remove {0}";
 

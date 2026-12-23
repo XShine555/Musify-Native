@@ -122,6 +122,21 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task EndOfTrackReplaysTheCurrentTrackWhenRepeatIsOn()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
+            await rig.Coordinator.PlayTracksAsync([first, second], TestContext.Current.CancellationToken);
+            await rig.Coordinator.ToggleRepeatAsync(TestContext.Current.CancellationToken);
+
+            rig.PlayBack.RaiseEnded();
+            await rig.PlayBack.WaitForPlayCountAsync(2);
+
+            Assert.Same(first, rig.Coordinator.CurrentTrack);
+        }
+
+        [Fact]
         public async Task StaleStreamResponseCannotReplaceANewerTrack()
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

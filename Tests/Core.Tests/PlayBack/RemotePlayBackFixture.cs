@@ -39,12 +39,14 @@ namespace Musify.Native.Core.Tests.PlayBack
                 "Restoring a shared queue displays its track without starting audio");
             Check(
                 viewModel.Player.TakeOverPlayBackCommand.CanExecute(null)
-                    && !viewModel.Player.PlayPauseCommand.CanExecute(null),
-                "A different active device requires explicit playback takeover");
+                    && viewModel.Player.PlayPauseCommand.CanExecute(null),
+                "A different active device can be controlled and taken over");
 
             await viewModel.Player.SeekAsync(90, cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(backend.SeekRequests == 0 && audio.SeekCalls == 0, "Seeking cannot change another device's playback");
+            Check(
+                backend.SeekRequests == 1 && audio.SeekCalls == 0,
+                "Seeking another device's playback sends the command without moving local audio");
 
             await viewModel.Player.TakeOverPlayBackCommand.ExecuteAsync(null);
 
@@ -59,7 +61,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 backend.SeekEntryMismatches == 0 && backend.SeekRequests >= 1,
                 "Seeking is bound to the current queue entry");
             Check(
-                backend.SeekRequests == 1
+                backend.SeekRequests == 2
                     && remote.Snapshot?.State.PositionSeconds == 34
                     && viewModel.Player.PositionSeconds == 34,
                 "Owned seeking updates the authoritative queue and the visible position");

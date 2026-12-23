@@ -7,6 +7,7 @@ using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Notifications;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Navigation;
@@ -89,11 +90,27 @@ namespace Musify.Native.Shell
                 return;
             }
 
+            ApplyPageTransition(pageRoute);
             ShowPage(_pageViews.Create(pageRoute));
 
             NavigationBar.SetActivePage(pageRoute);
             DesktopNavigation.SetActivePage(pageRoute);
         }
+
+        void ApplyPageTransition(NativeRoute pageRoute)
+        {
+            var isBack = _navigation.LastDirection == NavigationDirection.Back;
+
+            PageHost.IsTransitionReversed = isBack;
+            PageHost.PageTransition = !isBack && IsTopLevelRoute(pageRoute) ? _topLevelTransition : _detailTransition;
+        }
+
+        static bool IsTopLevelRoute(NativeRoute route) =>
+            route == NativeRoute.Home
+            || route == NativeRoute.Search
+            || route == NativeRoute.Library
+            || route == NativeRoute.Albums
+            || route.IsAdministration();
 
         void ShowPage(Control page)
         {
@@ -114,6 +131,9 @@ namespace Musify.Native.Shell
 
             if (page is LibraryPage libraryPage)
                 libraryPage.PageRequested += RequestNavigation;
+
+            if (page is NotificationsPage notificationsPage)
+                notificationsPage.CloseRequested += CloseQueuePage;
         }
 
         void ReleasePage()
@@ -129,6 +149,9 @@ namespace Musify.Native.Shell
 
             if (PageHost.Content is LibraryPage libraryPage)
                 libraryPage.PageRequested -= RequestNavigation;
+
+            if (PageHost.Content is NotificationsPage notificationsPage)
+                notificationsPage.CloseRequested -= CloseQueuePage;
         }
 
         void OnProfilePagePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

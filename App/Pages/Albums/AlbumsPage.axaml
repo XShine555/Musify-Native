@@ -41,7 +41,7 @@
             <Grid>
             <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewportClasses.IsTracked="True"
                         Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" VerticalAlignment="Top">
-            <Button x:Name="DesktopCreateCard" Classes="library-gallery-card"
+            <Button x:Name="DesktopCreateCard" Classes="library-gallery-card album-gallery-card"
                     Background="{DynamicResource Musify.Brush.Background.Raised}"
                     Command="{Binding Library.Editor.CreateAlbumCommand}" Width="205"
                     AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
@@ -66,7 +66,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionViewModel">
-                        <Button Classes="library-gallery-card" Width="205" Margin="0,0,16,0" Click="OnAlbumCardClicked"
+                        <Button Classes="library-gallery-card album-gallery-card" Width="205" Margin="0,0,16,0" Click="OnAlbumCardClicked"
                                 KeyDown="OnAlbumCardKeyDown" ContextRequested="OnAlbumCardContextRequested"
                                 Background="{DynamicResource Musify.Brush.Background.Raised}">
                             <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
@@ -91,7 +91,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:Int32">
-                            <Button Classes="library-gallery-card" Width="205"
+                            <Button Classes="library-gallery-card album-gallery-card" Width="205"
                                     Background="{DynamicResource Musify.Brush.Background.Raised}">
                                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                     <skeletons:SkeletonBone Width="185" Height="185" CornerRadius="13" />
@@ -111,8 +111,8 @@
                     <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:Int32">
-                                <Button Classes="library-gallery-card mobile-album-card" HorizontalAlignment="Stretch" Padding="8"
-                                        MinHeight="88" Margin="0,0,0,8" CornerRadius="{DynamicResource Musify.Radius.Medium}">
+                                <Button Classes="library-gallery-card mobile-album-card" HorizontalAlignment="Stretch"
+                                        Margin="0,0,0,8" CornerRadius="{DynamicResource Musify.Radius.Medium}">
                                     <Grid ColumnDefinitions="64,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                         <skeletons:SkeletonBone Width="64" Height="64" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.Minimal}">
@@ -134,7 +134,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionViewModel">
                         <Button Classes="library-gallery-card mobile-album-card" Command="{Binding OpenCommand}"
-                                HorizontalAlignment="Stretch" Padding="8" MinHeight="88" Margin="0,0,0,8"
+                                HorizontalAlignment="Stretch" Margin="0,0,0,8"
                                 CornerRadius="{DynamicResource Musify.Radius.Medium}">
                             <Grid ColumnDefinitions="64,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                         <Border Classes="mobile-album-cover" Width="64" Height="64" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"

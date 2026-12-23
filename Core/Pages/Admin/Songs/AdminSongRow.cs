@@ -30,9 +30,7 @@ namespace Musify.Native.Core.Pages.Admin.Songs
 
         public string DurationText { get; } = DurationFormatter.TotalMinutesClock(track.Duration);
 
-        public string OwnerMetaText => UiTextFormatter.Format(UiText.TrailingCommaFormat, Owner);
-
-        public string StatusMetaText => UiTextFormatter.Format(UiText.TrailingCommaFormat, StatusText);
+        public string AuthorsText { get; } = string.Join(", ", new[] { track.OwnerName }.Concat(track.CoAuthors.Select(coAuthor => coAuthor.Name)));
 
         public string EditLabel { get; } = AdminDisplayFormat.EditLabel(track.Title);
 

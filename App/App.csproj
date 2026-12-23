@@ -55,6 +55,10 @@
     <PackageReference Include="Avalonia.Android" />
     <Compile Remove="Platforms/Desktop/**/*.cs" />
     <AndroidResource Include="Platforms/Android/Resources/drawable/musify.xml" Link="Resources/drawable/musify.xml" />
+    <AndroidResource Include="Platforms/Android/Resources/drawable/ic_launcher_background.xml" Link="Resources/drawable/ic_launcher_background.xml" />
+    <AndroidResource Include="Platforms/Android/Resources/drawable/ic_launcher_foreground.xml" Link="Resources/drawable/ic_launcher_foreground.xml" />
+    <AndroidResource Include="Platforms/Android/Resources/mipmap/ic_launcher.xml" Link="Resources/mipmap/ic_launcher.xml" />
+    <AndroidResource Include="Platforms/Android/Resources/mipmap-anydpi-v26/ic_launcher.xml" Link="Resources/mipmap-anydpi-v26/ic_launcher.xml" />
     <AndroidResource Include="Platforms/Android/Resources/xml/network_security_config.xml" Link="Resources/xml/network_security_config.xml" />
     <AndroidEnvironment Include="Properties/environment.android.txt" Condition="Exists('Properties/environment.android.txt')" />
   </ItemGroup>
@@ -66,5 +70,11 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release'">
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <TrimMode>full</TrimMode>
+    <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
   </PropertyGroup>
 </Project>

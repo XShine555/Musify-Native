@@ -137,6 +137,7 @@
                                                 />
                 </Border>
                 <StackPanel x:Name="CurrentDetails" Classes="player-details" Grid.Column="1" VerticalAlignment="Center"
+                            Cursor="Hand" Background="Transparent" PointerReleased="OnCoverPointerReleased"
                             Spacing="{StaticResource Musify.Spacing.Minimal}" behaviors:ViewportClasses.IsTracked="True">
                     <TextBlock Classes="player-title" Text="{Binding Player.CurrentTrack.Title}" FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
                                TextTrimming="CharacterEllipsis" />

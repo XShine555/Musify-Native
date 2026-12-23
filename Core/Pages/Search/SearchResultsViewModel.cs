@@ -49,6 +49,8 @@ namespace Musify.Native.Core.Pages.Search
 
         bool _songsHeadingVisible;
 
+        bool _allCategoryVisible = true;
+
         bool _songsCategoryVisible;
 
         bool _albumsCategoryVisible;
@@ -190,6 +192,12 @@ namespace Musify.Native.Core.Pages.Search
             private set => SetProperty(ref _songsHeadingVisible, value);
         }
 
+        public bool AllCategoryVisible
+        {
+            get => _allCategoryVisible;
+            private set => SetProperty(ref _allCategoryVisible, value);
+        }
+
         public bool SongsCategoryVisible
         {
             get => _songsCategoryVisible;
@@ -289,15 +297,21 @@ namespace Musify.Native.Core.Pages.Search
                 return;
 
             var query = _search.Query.Trim();
-            var category = _category;
+            var allCount = _search.TrackResultCount + _search.AlbumResultCount + _search.UserResultCount;
 
-            var count = category switch
+            if (_category != SearchCategory.All
+                && string.IsNullOrWhiteSpace(_search.SelectedGenre)
+                && CategoryCount(_category) == 0)
             {
-                SearchCategory.Songs => _search.TrackResultCount,
-                SearchCategory.Albums => _search.AlbumResultCount,
-                SearchCategory.Users => _search.UserResultCount,
-                _ => _search.TrackResultCount + _search.AlbumResultCount + _search.UserResultCount,
-            };
+                _category = SearchCategory.All;
+                OnPropertyChanged(nameof(Category));
+                OnPropertyChanged(nameof(IsAllCategory));
+                OnPropertyChanged(nameof(IsSongsCategory));
+                NotifyLoadingState();
+            }
+
+            var category = _category;
+            var count = category == SearchCategory.All ? allCount : CategoryCount(category);
 
             HeaderTitle = category switch
             {
@@ -308,6 +322,7 @@ namespace Musify.Native.Core.Pages.Search
             };
             HeaderSubtitle = CreateHeaderSubtitle(category, query, count);
 
+            AllCategoryVisible = allCount > 0;
             SongsCategoryVisible = category == SearchCategory.Songs || _search.TrackResultCount > 0;
             AlbumsCategoryVisible = category == SearchCategory.Albums || _search.AlbumResultCount > 0;
             UsersCategoryVisible = category == SearchCategory.Users || _search.UserResultCount > 0;
@@ -348,6 +363,14 @@ namespace Musify.Native.Core.Pages.Search
             AlbumCountText = CountLabel(SearchCategory.Albums, _search.AlbumResultCount);
             UserCountText = CountLabel(SearchCategory.Users, _search.UserResultCount);
         }
+
+        int CategoryCount(SearchCategory category) => category switch
+        {
+            SearchCategory.Songs => _search.TrackResultCount,
+            SearchCategory.Albums => _search.AlbumResultCount,
+            SearchCategory.Users => _search.UserResultCount,
+            _ => 0
+        };
 
         string CreateHeaderSubtitle(SearchCategory category, string query, int count)
         {

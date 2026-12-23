@@ -91,12 +91,12 @@
                     <TextBlock Text="{x:Static uitext:UiText.Playlists}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button x:Name="AdminBackNavigation" Grid.Column="3" Classes="bottom-navigation-item"
-                    Tag="{x:Static routes:NativeRoute.Home}" Click="OnNavigationClicked"
-                    AutomationProperties.Name="{x:Static uitext:UiText.GoBack}">
+            <Button x:Name="AdminAlbumsNavigation" Grid.Column="3" Classes="bottom-navigation-item"
+                    Tag="{x:Static routes:NativeRoute.AdminAlbums}" Click="OnNavigationClicked"
+                    AutomationProperties.Name="{x:Static uitext:UiText.Albums}">
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
-                    <icons:MusifyIcon Kind="ArrowBack" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{x:Static uitext:UiText.GoBack}" HorizontalAlignment="Center" />
+                    <icons:MusifyIcon Kind="AlbumRounded" Size="{StaticResource Musify.Size.Icon.Default}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Static uitext:UiText.Albums}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Button>
         </Grid>

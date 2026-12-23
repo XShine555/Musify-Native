@@ -1,7 +1,12 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.ViewModels;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components.Tracks
 {
@@ -17,7 +22,7 @@ namespace Musify.Native.Shared.Components.Tracks
             AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveLabel), UiText.Remove);
 
         public static readonly StyledProperty<string> RemoveIconProperty =
-            AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveIcon), "Close");
+            AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveIcon), "ClosePlain");
 
         public static readonly StyledProperty<bool> IsRemoveVisibleProperty =
             AvaloniaProperty.Register<SongTableRow, bool>(nameof(IsRemoveVisible), true);
@@ -25,6 +30,39 @@ namespace Musify.Native.Shared.Components.Tracks
         public SongTableRow()
         {
             InitializeComponent();
+            RowGrid.AddHandler(PointerPressedEvent, OnRowPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
+            RowGrid.AddHandler(PointerReleasedEvent, OnRowPointerEnded, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
+            RowGrid.PointerCaptureLost += OnRowPointerEnded;
+            RowGrid.PointerExited += OnRowPointerEnded;
+            RowGrid.Tapped += OnRowTapped;
+        }
+
+        void OnRowPointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (e.Source is Visual source && IsInsideAction(source, includeTitle: false))
+                return;
+            RowGrid.Classes.Set("row-pressed", true);
+        }
+
+        void OnRowPointerEnded(object? sender, RoutedEventArgs e) => RowGrid.Classes.Set("row-pressed", false);
+
+        // The whole card is the hit target; the title button and remove button keep their own behavior.
+        void OnRowTapped(object? sender, TappedEventArgs e)
+        {
+            if (HoldGesture.IsReleaseSuppressed)
+                return;
+            if (e.Source is Visual source && IsInsideAction(source, includeTitle: true))
+                return;
+            if (DataContext is TrackViewModel { PlayCommand: { } play } && play.CanExecute(null))
+                play.Execute(null);
+        }
+
+        bool IsInsideAction(Visual source, bool includeTitle)
+        {
+            for (Visual? current = source; current != null && !ReferenceEquals(current, RowGrid); current = current.GetVisualParent())
+                if (current is Button button && (includeTitle || !ReferenceEquals(button, TitleButton)))
+                    return true;
+            return false;
         }
 
         public ICommand? RemoveCommand

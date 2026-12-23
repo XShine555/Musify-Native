@@ -4,7 +4,9 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Core.Localization;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.PlayBack
@@ -52,9 +54,32 @@ namespace Musify.Native.Shared.Components.PlayBack
 
         void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs)
         {
+            if (OptionSheet.IsPhoneWidth(this) && eventArgs is CancelEventArgs cancel && _observedViewModel != null)
+            {
+                cancel.Cancel = true;
+                _observedViewModel.Player.RefreshDevicesCommand.Execute(null);
+                ShowDeviceSheet(_observedViewModel.Player);
+                return;
+            }
+
             _isFlyoutOpen = true;
             UpdateTone();
             _observedViewModel?.Player.RefreshDevicesCommand.Execute(null);
+        }
+
+        void ShowDeviceSheet(PlayerViewModel player)
+        {
+            var actions = player.OtherDevices
+                .Select(device => new SheetAction(
+                    device.Name,
+                    device.Icon,
+                    true,
+                    () => player.TransferPlayBackCommand.Execute(device)))
+                .ToArray();
+            if (actions.Length == 0)
+                actions = [new SheetAction(UiText.NoOtherDevicesAvailable, null, false, null)];
+
+            OptionSheet.ShowActionList(DeviceButton, UiText.ConnectToADevice, actions);
         }
 
         void OnDeviceFlyoutClosed(object? sender, EventArgs eventArgs)

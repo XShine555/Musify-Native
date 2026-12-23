@@ -72,7 +72,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
         <Style Selector="Border.favorite-mobile-row">
-            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
         </Style>
         <Style Selector="Border.favorite-mobile-row:pointerover">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
@@ -150,7 +150,7 @@
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <tracks:SongTableRow RemoveCommand="{Binding ToggleLikeCommand}"
                                                          RemoveCommandParameter="{x:Null}"
-                                                         RemoveLabel="{x:Static uitext:UiText.RemoveFromFavorites}" RemoveIcon="Close" />
+                                                         RemoveLabel="{x:Static uitext:UiText.RemoveFromFavorites}" RemoveIcon="ClosePlain" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -248,10 +248,9 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Border Classes="favorite-mobile-row" MinHeight="64" Margin="0,0,0,12" CornerRadius="{StaticResource Musify.Radius.Medium}">
-                                <Grid Classes="track-menu-host">
-                                <Button Classes="mobile-track-main" Command="{Binding PlayCommand}" Padding="12" HorizontalAlignment="Stretch"
+                                                                <Button Classes="mobile-track-main" Command="{Binding PlayCommand}" Padding="12" HorizontalAlignment="Stretch"
                                         VerticalAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
-                                    <Grid ColumnDefinitions="28,32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,0,36,0">
+                                    <Grid ColumnDefinitions="28,32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                         <TextBlock Text="{Binding RowNumber}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" TextAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                         <Border Grid.Column="1" Width="32" Height="32" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
@@ -268,8 +267,6 @@
                                                    Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
                                     </Grid>
                                 </Button>
-                                <tracks:TrackMenuButton HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

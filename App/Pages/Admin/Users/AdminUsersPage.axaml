@@ -16,6 +16,21 @@
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style Selector="Border.admin-user-row">
+            <Setter Property="Height" Value="{StaticResource Musify.Size.SearchSong.HeightCompact}" />
+            <Setter Property="Padding" Value="{StaticResource Musify.Thickness.SearchSongPadding}" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+        </Style>
+        <Style Selector="Border.admin-user-row Border.admin-tile">
+            <Setter Property="Width" Value="{StaticResource Musify.Size.SearchSong.CoverCompact}" />
+            <Setter Property="Height" Value="{StaticResource Musify.Size.SearchSong.CoverCompact}" />
+        </Style>
+        <Style Selector="Border.admin-user-row TextBlock.admin-compact-name">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+            <Setter Property="LineHeight" Value="{StaticResource Musify.Typography.LineHeight.Size21}" />
+        </Style>
     </UserControl.Styles>
     <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewportClasses.IsTracked="True">
@@ -38,7 +53,7 @@
                     <TextBlock Grid.Column="1" Classes="admin-heading end" Text="{x:Static uitext:UiText.Account}" />
                     <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Role}" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+                <ItemsControl behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="users:AdminUserRow">
                             <Border Classes="admin-row">
@@ -59,12 +74,12 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" ItemsSource="{Binding Items}" IsVisible="{Binding !IsPending}">
+            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="users:AdminUserRow">
-                        <Border Classes="admin-compact-row">
-                            <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
-                                <Border Classes="admin-tile compact round" VerticalAlignment="Center">
+                        <Border Classes="admin-user-row">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                <Border Classes="admin-tile round" VerticalAlignment="Center">
                                     <artwork:ArtworkImage CoverKind="User"
                                                              PlaceholderForeground="{DynamicResource Musify.Brush.Text.Primary}" />
                                 </Border>

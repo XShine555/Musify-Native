@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewmodels="using:Musify.Native.Core.ViewModels"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             x:Class="Musify.Native.Shared.Components.Dialogs.OptionSheet">
+    <UserControl.Styles>
+        <Style Selector="Button.sheet-option">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="{StaticResource Musify.Radius.Medium}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Medium}" />
+        </Style>
+        <Style Selector="Button.sheet-option:pointerover /template/ ContentPresenter,
+                         Button.sheet-option:disabled /template/ ContentPresenter,
+                         Button.sheet-option.selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        </Style>
+        <Style Selector="Button.sheet-option:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
+        </Style>
+        <Style Selector="Button.sheet-option.selected">
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.sheet-option:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+    </UserControl.Styles>
+    <Popup x:Name="SheetPopup" Placement="AnchorAndGravity" PlacementAnchor="TopLeft" PlacementGravity="BottomRight"
+           IsLightDismissEnabled="False">
+        <Grid x:Name="SheetRoot" Focusable="True" KeyDown="OnSheetKeyDown">
+            <Border x:Name="Scrim" Background="#99000000" Opacity="0" Tapped="OnScrimTapped" />
+            <Border x:Name="Panel" VerticalAlignment="Bottom" CornerRadius="20,20,0,0" Padding="8,12,8,16"
+                    Background="{DynamicResource Musify.Brush.Background.Dropdown}">
+                <StackPanel Spacing="4">
+                    <StackPanel Background="Transparent" PointerPressed="OnDragPressed" PointerMoved="OnDragMoved"
+                                PointerReleased="OnDragReleased" PointerCaptureLost="OnDragCaptureLost">
+                        <Border Width="36" Height="4" CornerRadius="2" HorizontalAlignment="Center" Margin="0,0,0,8" Opacity="0.5"
+                                Background="{DynamicResource Musify.Brush.Text.Secondary}" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,0" MinHeight="40">
+                            <Button x:Name="BackButton" Classes="icon-button" IsVisible="False" Click="OnBackClicked" Margin="0,0,8,0"
+                                    AutomationProperties.Name="{x:Static uitext:UiText.GoBack}">
+                                <icons:MusifyIcon Kind="ArrowBack" Size="{StaticResource Musify.Size.Icon.Default}" />
+                            </Button>
+                            <TextBlock x:Name="TitleText" Grid.Column="1" FontSize="{StaticResource Musify.Typography.FontSize.Medium}" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <Button x:Name="DoneButton" Grid.Column="2" Classes="text-action" IsVisible="False" Content="{x:Static uitext:UiText.Done}"
+                                    Click="OnDoneClicked" Foreground="{DynamicResource Musify.Brush.Accent.Primary}" />
+                        </Grid>
+                    </StackPanel>
+                    <Border x:Name="SearchBox" Classes="searchable-dropdown-search" Height="48" IsVisible="False" Margin="0,0,0,4">
+                        <Grid ColumnDefinitions="16,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                            <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Small}" Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                            <TextBox x:Name="SearchInput" Grid.Column="1" Classes="search-field searchable-dropdown-input"
+                                     Padding="0" Background="Transparent" VerticalContentAlignment="Center"
+                                     TextChanged="OnSearchTextChanged" />
+                        </Grid>
+                    </Border>
+                    <ScrollViewer x:Name="OptionScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                        <ItemsControl x:Name="ActionList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dialogs:SheetAction">
+                                    <Button Classes="sheet-option" IsEnabled="{Binding IsEnabled}" Click="OnActionClicked"
+                                            AutomationProperties.Name="{Binding Label}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                            <icons:MusifyIcon Kind="{Binding Icon, TargetNullValue=Music}" Size="{StaticResource Musify.Size.Icon.Default}"
+                                                              IsVisible="{Binding HasIcon}"
+                                                              Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <icons:MusifyIcon Grid.Column="2" Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}"
+                                                              IsVisible="{Binding HasChildren}"
+                                                              Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl x:Name="OptionList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:DropdownOption">
+                                    <Button Classes="sheet-option" Classes.selected="{Binding IsSelected}"
+                                            IsEnabled="{Binding IsEnabled}" Click="OnOptionClicked"
+                                            AutomationProperties.Name="{Binding Label}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <icons:MusifyIcon Grid.Column="1" Kind="Check" Size="{StaticResource Musify.Size.Icon.Default}"
+                                                              IsVisible="{Binding IsSelected}"
+                                                              Foreground="{DynamicResource Musify.Brush.Accent.Primary}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Popup>
+</UserControl>

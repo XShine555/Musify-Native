@@ -27,6 +27,11 @@ namespace Musify.Native.Core.Pages.Queue
                     ? _playBack.MoveQueueEntryAsync(request, cancellationToken)
                     : Task.CompletedTask,
                 request => request != null && _playBack.CanControlPlayBack);
+            MoveUpcomingCommand = new AsyncRelayCommand<UpcomingMoveRequest>(
+                (request, cancellationToken) => request != null
+                    ? MoveUpcomingAsync(request, cancellationToken)
+                    : Task.CompletedTask,
+                request => request != null && _playBack.CanControlPlayBack);
             PlayNextCommand = new AsyncRelayCommand<TrackViewModel>(
                 (track, cancellationToken) => track != null
                     ? PlayNextAsync(track, cancellationToken)
@@ -81,6 +86,8 @@ namespace Musify.Native.Core.Pages.Queue
 
         public AsyncRelayCommand<QueueEntryMoveRequest> MoveQueueEntryCommand { get; }
 
+        public AsyncRelayCommand<UpcomingMoveRequest> MoveUpcomingCommand { get; }
+
         public AsyncRelayCommand<TrackViewModel> PlayNextCommand { get; }
 
         public AsyncRelayCommand<TrackViewModel> AddToQueueCommand { get; }
@@ -90,6 +97,25 @@ namespace Musify.Native.Core.Pages.Queue
         public AsyncRelayCommand<CollectionViewModel> AddCollectionToQueueCommand { get; }
 
         public AsyncRelayCommand ClearUpcomingCommand { get; }
+
+        Task MoveUpcomingAsync(UpcomingMoveRequest request, CancellationToken cancellationToken)
+        {
+            var fromIndex = Upcoming.IndexOf(request.Track);
+            var toIndex = Math.Clamp(request.TargetIndex, 0, Upcoming.Count - 1);
+            if (fromIndex < 0 || fromIndex == toIndex || request.Track.QueueEntryId == null)
+                return Task.CompletedTask;
+
+            if (toIndex == Upcoming.Count - 1)
+                return _playBack.MoveQueueEntryToEndAsync(request.Track, cancellationToken);
+
+            var beforeTrack = fromIndex < toIndex ? Upcoming[toIndex + 1] : Upcoming[toIndex];
+            if (beforeTrack.QueueEntryId == null)
+                return Task.CompletedTask;
+
+            return _playBack.MoveQueueEntryAsync(
+                new QueueEntryMoveRequest(request.Track.QueueEntryId.Value, beforeTrack.QueueEntryId.Value),
+                cancellationToken);
+        }
 
         Task PlayNextAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
             ? _playBack.MoveQueueEntryNextAsync(track, cancellationToken)
@@ -130,6 +156,7 @@ namespace Musify.Native.Core.Pages.Queue
         {
             RemoveQueueEntryCommand.NotifyCanExecuteChanged();
             MoveQueueEntryCommand.NotifyCanExecuteChanged();
+            MoveUpcomingCommand.NotifyCanExecuteChanged();
             PlayNextCommand.NotifyCanExecuteChanged();
             AddToQueueCommand.NotifyCanExecuteChanged();
             PlayCollectionNextCommand.NotifyCanExecuteChanged();

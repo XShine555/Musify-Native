@@ -66,7 +66,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.Pump(window);
             Check(fixture.Composition.NavigationService.CurrentRoute == NativeRoute.Albums &&
-                  view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage && !fullscreenQueue.IsVisible,
+                  view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage && !fullscreenQueue.IsHitTestVisible,
                 "Closing the compact queue restores the previous typed route");
 
             var disposedRequest = view.DialogService.ConfirmAsync(

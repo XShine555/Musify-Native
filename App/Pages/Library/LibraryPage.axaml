@@ -8,6 +8,7 @@
               xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
               xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
               xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
               xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Pages.Library.LibraryPage"
              x:Name="LibraryRoot"
@@ -21,9 +22,6 @@
         </ItemsPanelTemplate>
     </UserControl.Resources>
     <UserControl.Styles>
-        <Style Selector="Button.library-gallery-card">
-            <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-        </Style>
         <Style Selector="StackPanel.library-content">
             <Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" />
             <Setter Property="Spacing" Value="{StaticResource Musify.Spacing.Medium}" />

@@ -82,8 +82,8 @@ namespace Musify.Native.VisualTests.Pages.Albums
         {
             var desktopCreateCard = page.FindControl<Button>("DesktopCreateCard");
             Require(desktopCreateCard != null && desktopCreateCard.Bounds.Width == 205
-                && desktopCreateCard.Bounds.Height >= 282,
-                "Desktop create tile is 205 by at least 282 pixels");
+                && desktopCreateCard.Bounds.Height < 260,
+                "Desktop create tile is 205 wide and fits its content");
             var createCover = page.FindControl<Button>("DesktopCreateCard")!.GetVisualDescendants().OfType<Border>()
                 .Single(border => border.Classes.Contains("library-gallery-cover"));
             Require(createCover.Bounds.Width == 185 && createCover.Bounds.Height == 185,
@@ -108,8 +108,8 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Require(scroll.Offset.X >= scroll.Extent.Width - scroll.Viewport.Width - 1,
                 "Horizontal wheel reaches the last desktop album card");
             var lastCard = FindAlbumCard(gallery, "Parity album 8");
-            Require(lastCard.Bounds.Width == 205 && lastCard.Bounds.Height >= 282,
-                "Desktop album card keeps the WebApp card dimensions");
+            Require(lastCard.Bounds.Width == 205 && lastCard.Bounds.Height < 260,
+                "Desktop album card is 205 wide and fits its content");
             var titleAndArtist = lastCard.GetVisualDescendants().OfType<TextBlock>().ToArray();
             Require(titleAndArtist.Any(text => text.Text == "Parity album 8") &&
                     titleAndArtist.Any(text => text.Text == "Artist 8"),
@@ -138,7 +138,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Require(scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 1,
                 "Vertical wheel reaches the last mobile album row");
             var lastCard = FindAlbumCard(gallery, "Parity album 8");
-            Require(lastCard.Bounds.Height == 88, "Mobile album row is 88 pixels tall");
+            Require(lastCard.Bounds.Height == 80, "Mobile album row pads its cover evenly");
             var cover = lastCard.GetVisualDescendants().OfType<Border>()
                 .Single(border => border.Classes.Contains("mobile-album-cover"));
             Require(cover.Bounds.Width == 64 && cover.Bounds.Height == 64,

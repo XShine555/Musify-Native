@@ -70,7 +70,7 @@ namespace Musify.Native.Core.PlayBack
 
         public async Task SelectRemoteQueueEntryAsync(Guid entryId, CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayBack)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             await _loading.RunAsync(async token =>
@@ -92,7 +92,7 @@ namespace Musify.Native.Core.PlayBack
         {
             var entryId = track.QueueEntryId;
 
-            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayBack || entryId == null)
+            if (!_remoteQueue.IsRemoteSession || entryId == null)
                 return;
 
             await _loading.RunAsync(async token =>
@@ -115,7 +115,7 @@ namespace Musify.Native.Core.PlayBack
 
         public async Task MoveQueueEntryAsync(QueueEntryMoveRequest request, CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayBack)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             await _loading.RunAsync(async token =>
@@ -179,7 +179,7 @@ namespace Musify.Native.Core.PlayBack
         {
             var entryId = track.QueueEntryId;
 
-            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayBack || entryId == null)
+            if (!_remoteQueue.IsRemoteSession || entryId == null)
                 return;
 
             await _loading.RunAsync(async token =>
@@ -196,7 +196,7 @@ namespace Musify.Native.Core.PlayBack
 
         public async Task ClearUpcomingQueueAsync(CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession || !_remoteQueue.OwnsPlayBack)
+            if (!_remoteQueue.IsRemoteSession)
                 return;
 
             await _loading.RunAsync(async token =>
@@ -280,6 +280,9 @@ namespace Musify.Native.Core.PlayBack
             bool startAtBeginning,
             CancellationToken cancellationToken)
         {
+            if (!_remoteQueue.OwnsPlayBack)
+                return;
+
             if (snapshot == null || snapshot.State.CurrentEntryId == null)
             {
                 _preparedPlayBackEntryId = null;

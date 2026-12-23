@@ -26,6 +26,7 @@ using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
+using Musify.Native.Core.Services.Caching;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -42,6 +43,12 @@ namespace Musify.Native.App
     public sealed class AppComposition : IAsyncDisposable
     {
         static readonly TimeSpan _httpConnectionLifetime = TimeSpan.FromMinutes(2);
+
+        static readonly TimeSpan _apiRequestTimeout = TimeSpan.FromSeconds(30);
+
+        const long ApiCacheMaximumBytes = 64L * 1024 * 1024;
+
+        const long ArtworkCacheMaximumBytes = 256L * 1024 * 1024;
 
         readonly ServiceProvider _services;
 
@@ -125,6 +132,11 @@ namespace Musify.Native.App
         public static void AddViewModelServices(IServiceCollection services)
         {
             services.AddSingleton<SessionState>();
+            services.AddSingleton<ApiConnectivity>();
+            services.AddSingleton<ConnectivityViewModel>();
+            services.AddSingleton<IConnectivityProbe, ApiConnectivityProbe>();
+            services.AddSingleton<ISessionRefresh>(provider => provider.GetRequiredService<SessionCoordinator>());
+            services.AddSingleton<ReconnectionRefresher>();
             services.AddSingleton<LibraryStore>();
             services.AddSingleton<TrackLibraryService>();
             services.AddSingleton<PlaylistLibraryService>();
@@ -173,6 +185,13 @@ namespace Musify.Native.App
                 services.AddSingleton<RefreshTokenStore>();
                 services.AddSingleton<TokenEndpointClient>();
                 services.AddSingleton<UserInfoClient>();
+                services.AddSingleton<ILastUserStore>(provider => new FileLastUserStore(
+                    Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "Musify",
+                        "session",
+                        "last-user.json"),
+                    provider.GetRequiredService<ILogger<FileLastUserStore>>()));
                 services.AddSingleton<AuthenticationService>();
                 services.AddSingleton<IAuthenticationSession>(provider =>
                     provider.GetRequiredService<AuthenticationService>());
@@ -187,7 +206,14 @@ namespace Musify.Native.App
             services.AddSingleton<IAccessTokenProvider>(provider =>
                 provider.GetRequiredService<IAuthenticationSession>());
 
-            services.AddSingleton<MusifyApiClient>();
+            services.AddSingleton(provider => new CachedApiHttpClient(CreateCachedApiClient(provider)));
+            services.AddSingleton(provider => new ArtworkHttpClient(CreateArtworkClient(provider)));
+            services.AddSingleton(provider => new MusifyApiClient(
+                provider.GetRequiredService<CachedApiHttpClient>().Client,
+                provider.GetRequiredService<StorageHttpClient>(),
+                provider.GetRequiredService<MusifyApiOptions>(),
+                provider.GetRequiredService<IAccessTokenProvider>(),
+                provider.GetRequiredService<ILoggerFactory>()));
             services.AddSingleton<IMusifyApi>(provider => provider.GetRequiredService<MusifyApiClient>());
             services.AddSingleton(provider => PlayBackDeviceIdentityFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
@@ -200,6 +226,9 @@ namespace Musify.Native.App
                 provider.GetRequiredService<TimeProvider>()));
 
             AddViewModelServices(services);
+            services.AddSingleton(provider => new ArtworkDownloader(
+                provider.GetRequiredService<ArtworkHttpClient>().Client,
+                provider.GetRequiredService<ILogger<ArtworkDownloader>>()));
         }
 
         static void AddApiOptions(IServiceCollection services, IConfiguration configuration)
@@ -234,15 +263,53 @@ namespace Musify.Native.App
             services.AddSingleton(provider => provider.GetRequiredService<IOptions<NativeAuthOptions>>().Value);
         }
 
-        static HttpClient CreateHttpClient()
+        static HttpClient CreateHttpClient() => new HttpClient(CreateSocketsHandler());
+
+        static SocketsHttpHandler CreateSocketsHandler() => new SocketsHttpHandler
         {
-            var handler = new SocketsHttpHandler
+            PooledConnectionLifetime = _httpConnectionLifetime
+        };
+
+        static HttpClient CreateCachedApiClient(IServiceProvider provider)
+        {
+            var handler = new ApiCachingHandler(
+                CreateResponseStore(provider, "api", ApiCacheMaximumBytes),
+                provider.GetRequiredService<SessionState>(),
+                provider.GetRequiredService<ApiConnectivity>(),
+                provider.GetRequiredService<MusifyApiOptions>().BaseAddress,
+                provider.GetRequiredService<ILogger<ApiCachingHandler>>())
             {
-                PooledConnectionLifetime = _httpConnectionLifetime
+                InnerHandler = CreateSocketsHandler()
+            };
+
+            return new HttpClient(handler) { Timeout = _apiRequestTimeout };
+        }
+
+        static HttpClient CreateArtworkClient(IServiceProvider provider)
+        {
+            var handler = new ArtworkCachingHandler(CreateResponseStore(provider, "artwork", ArtworkCacheMaximumBytes))
+            {
+                InnerHandler = new ArtworkAuthorizationHandler(
+                    provider.GetRequiredService<IAccessTokenProvider>(),
+                    provider.GetRequiredService<MusifyApiOptions>())
+                {
+                    InnerHandler = CreateSocketsHandler()
+                }
             };
 
             return new HttpClient(handler);
         }
+
+        static FileResponseStore CreateResponseStore(IServiceProvider provider, string name, long maximumBytes) =>
+            new FileResponseStore(
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Musify",
+                    "cache",
+                    name),
+                maximumBytes,
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<ILogger<FileResponseStore>>());
 
         static void AddSharedState(IServiceCollection services)
         {
@@ -353,6 +420,7 @@ namespace Musify.Native.App
                 container.GetRequiredService<HttpClient>();
 
                 container.GetRequiredService<MediaSessionController>();
+                container.GetRequiredService<ReconnectionRefresher>();
 
                 var composition = new AppComposition(
                     container,

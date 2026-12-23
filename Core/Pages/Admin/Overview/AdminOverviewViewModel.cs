@@ -37,11 +37,11 @@ namespace Musify.Native.Core.Pages.Admin.Overview
         public partial IReadOnlyList<AdminActivityItem> RecentActivity { get; private set; } = [];
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsReady))]
+        [NotifyPropertyChangedFor(nameof(IsReady), nameof(ShowSkeleton))]
         public partial AdminStorageSummary? Storage { get; private set; }
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasNoActivity), nameof(IsReady))]
+        [NotifyPropertyChangedFor(nameof(HasNoActivity), nameof(IsReady), nameof(ShowSkeleton))]
         public partial bool IsLoading { get; private set; }
 
         [ObservableProperty]
@@ -51,7 +51,10 @@ namespace Musify.Native.Core.Pages.Admin.Overview
         [ObservableProperty]
         public partial string LoadError { get; private set; } = string.Empty;
 
-        public bool IsReady => !IsLoading && !HasLoadError && Storage != null;
+        // Data from an earlier visit stays on screen while a refresh runs, so reopening the page does not flash a skeleton.
+        public bool IsReady => !HasLoadError && Storage != null;
+
+        public bool ShowSkeleton => IsLoading && Storage == null;
 
         public bool HasNoActivity => IsReady && RecentActivity.Count == 0;
 
@@ -81,6 +84,7 @@ namespace Musify.Native.Core.Pages.Admin.Overview
             _request = request;
             IsLoading = true;
             HasLoadError = false;
+            LoadError = string.Empty;
 
             try
             {

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -19,6 +20,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
         {
             VerifyPlaylistAtShortDesktopHeight();
             VerifyPlaylistCreation();
+            VerifyMobilePlaylistEditorMatchesAlbumEditor(directory);
             VerifyAlbumFitsNarrowDesktop();
             VerifyTrackEditorStateAcrossResponsiveModes(directory);
             VerifyUploadDraftEditorCanBeCancelled();
@@ -63,6 +65,52 @@ namespace Musify.Native.VisualTests.Pages.Editors
             view.DisposeAsync().CompleteSynchronously();
         }
 
+        static void VerifyMobilePlaylistEditorMatchesAlbumEditor(string directory)
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            var view = new MainView(fixture.Composition);
+            var window = new Window { Width = 390, Height = 844, Content = view };
+            window.Show();
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+
+            PageInteractionChecks.Navigate(window, view, 390, "Library");
+            var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
+            view.TryFindResource("Musify.Brush.Background.Surface", view.ActualThemeVariant, out var surface);
+            view.TryFindResource("Musify.Brush.Background.Base", view.ActualThemeVariant, out var pageBackground);
+            var shortcuts = library.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("library-shortcut")).ToArray();
+            Check(shortcuts.Length == 4 && shortcuts.All(button => Equals(button.Background, surface)),
+                "Mobile library shortcuts use the surface color");
+
+            Click(window, library.FindControl<Button>("MobileCreate")!);
+            VisualHarness.Pump(window);
+            var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
+            Check(Equals(editor.FindControl<Grid>("EditorBackdrop")!.Background, pageBackground),
+                "The mobile playlist editor covers the page without a modal backdrop");
+
+            var labels = editor.GetVisualDescendants().OfType<TextBlock>()
+                .Where(label => label.Classes.Contains("playlist-label")).Select(label => label.Text).ToArray();
+            Check(labels.SequenceEqual(new[] { UiText.PlaylistName, UiText.Description }),
+                "The mobile playlist editor uses the album editor label casing");
+
+            var publicSwitch = editor.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(toggle => toggle.Classes.Contains("playlist-public"));
+            Check(!publicSwitch.IsEffectivelyVisible,
+                "Creating a playlist on mobile only asks for the cover, name and description");
+
+            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
+            fixture.ViewModel.Library.Editor.EditPlaylistCommand.Execute(fixture.ViewModel.Library.Playlists[0]);
+            VisualHarness.Pump(window);
+            var existing = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
+            Check(existing.GetVisualDescendants().OfType<ToggleButton>()
+                    .Single(toggle => toggle.Classes.Contains("playlist-public")).IsEffectivelyVisible,
+                "Editing a playlist on mobile keeps the public switch");
+            VisualHarness.Capture(window, directory, "native-playlist-edit-390");
+
+            window.Close();
+            view.DisposeAsync().CompleteSynchronously();
+        }
+
         static void VerifyPlaylistAtShortDesktopHeight()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
@@ -74,7 +122,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
 
             var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
-            Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 120,
+            Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 144,
                 "The playlist editor stacks its cover and fields at short desktop heights");
 
             var name = editor.FindControl<TextBox>("NameInput")!;

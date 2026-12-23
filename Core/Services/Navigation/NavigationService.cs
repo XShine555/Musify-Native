@@ -12,6 +12,8 @@ namespace Musify.Native.Core.Services.Navigation
 
         public NativeRoute? PreviousRoute => _history.TryPeek(out var previous) ? previous : null;
 
+        public NavigationDirection LastDirection { get; private set; } = NavigationDirection.Forward;
+
         public event Action<NativeRoute>? NavigationRequested;
 
         public event Action? AccountRequested;
@@ -47,6 +49,7 @@ namespace Musify.Native.Core.Services.Navigation
                 _baseRoute = route;
             }
 
+            LastDirection = NavigationDirection.Forward;
             CurrentRoute = route;
             NavigationRequested?.Invoke(route);
 
@@ -59,6 +62,7 @@ namespace Musify.Native.Core.Services.Navigation
                 return false;
 
             _history.Pop();
+            LastDirection = NavigationDirection.Back;
             CurrentRoute = previous;
             _baseRoute = previous;
             NavigationRequested?.Invoke(previous);

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
@@ -36,6 +37,14 @@
         <Style Selector="Grid.shell > navigation|BottomNavigation"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.shell > navigation|SideBar"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="Grid.shell > playBack|QueuePanel#FullscreenQueue"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.shell.viewport-compact > playBack|QueuePanel#FullscreenQueue">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="{StaticResource Musify.Transform.FullscreenQueueClosed}" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+        </Style>
 
         <Style Selector="Grid.shell.viewport-wide > navigation|SideBar"><Setter Property="IsVisible" Value="True" /></Style>
         <Style Selector="Grid.shell.has-player > playBack|PlayerBar"><Setter Property="IsVisible" Value="True" /></Style>
@@ -66,7 +75,11 @@
             <Setter Property="Margin" Value="0" />
         </Style>
         <Style Selector="Grid.shell.viewport-compact.queue-page > playBack|QueuePanel#FullscreenQueue">
-            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="{StaticResource Musify.Transform.FullscreenQueueOpen}" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Content" />
         </Style>
 
         <Style Selector="Grid.shell.viewport-wide.has-player.signed-in.queue-docked:not(.now-playing) > Border.workspace-slot,
@@ -115,8 +128,15 @@
         <navigation:TopBar x:Name="TopBar" Classes="shell-chrome" Grid.Row="0" Grid.ColumnSpan="2" />
         <Border x:Name="WorkspaceSlot" Classes="workspace-slot shell-surface" Grid.Column="1">
             <Border x:Name="Workspace" Classes="workspace" ClipToBounds="True">
-                <Grid>
-                    <ContentControl x:Name="PageHost" ClipToBounds="True" />
+                <Grid RowDefinitions="Auto,*">
+                    <Border x:Name="OfflineNotice" IsVisible="{Binding Connectivity.IsOffline}"
+                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}"
+                            Padding="{StaticResource Musify.Thickness.OfflineNotice}">
+                        <TextBlock Text="{x:Static uitext:UiText.OfflineNotice}" HorizontalAlignment="Center"
+                                   FontSize="{StaticResource Musify.Typography.FontSize.Caption}"
+                                   Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+                    </Border>
+                    <TransitioningContentControl x:Name="PageHost" Grid.Row="1" ClipToBounds="True" />
                 </Grid>
             </Border>
         </Border>
@@ -125,7 +145,7 @@
         <playBack:PlayerBar x:Name="PlayerBar" Classes="shell-chrome" Grid.Column="1" Grid.Row="2" />
         <navigation:BottomNavigation x:Name="NavigationBar" Classes="shell-chrome" Grid.Column="1" Grid.Row="3" />
         <playBack:QueuePanel x:Name="FullscreenQueue" Grid.RowSpan="4" Grid.ColumnSpan="2" />
-        <ContentControl x:Name="NowPlayingHost" Grid.RowSpan="4" Grid.ColumnSpan="2" IsVisible="False" />
+        <TransitioningContentControl x:Name="NowPlayingHost" Grid.RowSpan="4" Grid.ColumnSpan="2" />
         <ContentControl x:Name="DialogHost" Grid.RowSpan="4" Grid.ColumnSpan="2" IsVisible="False" />
         <ContentControl x:Name="UploadDialogHost" Grid.RowSpan="4" Grid.ColumnSpan="2"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

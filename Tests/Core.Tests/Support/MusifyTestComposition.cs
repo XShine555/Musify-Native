@@ -19,6 +19,7 @@ using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
+using Musify.Native.Core.Services.Caching;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -84,6 +85,8 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<AdminViewModel>();
             services.AddSingleton<SessionCoordinator>();
             services.AddSingleton<AccountViewModel>();
+            services.AddSingleton<ApiConnectivity>();
+            services.AddSingleton<ConnectivityViewModel>();
             services.AddSingleton<MusifyViewModel>();
             services.AddSingleton<ShellLayoutViewModel>();
             services.AddSingleton<PageViewModelFactory>();
