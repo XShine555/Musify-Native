@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:admin="using:Musify.Native.Pages.Admin.Common"
         xmlns:icons="using:Musify.Native.Shared.Components.Icons"
         xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
         xmlns:common="using:Musify.Native.Pages.Admin.Common"
@@ -77,10 +78,10 @@
     <Style Selector="Border.admin-row.activatable">
         <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="Border.admin-row StackPanel.admin-row-actions">
+    <Style Selector="Border.admin-row admin|AdminRowActions.admin-row-actions">
         <Setter Property="Opacity" Value="0" />
     </Style>
-    <Style Selector="Border.admin-row:pointerover StackPanel.admin-row-actions, Border.admin-row:focus-within StackPanel.admin-row-actions">
+    <Style Selector="Border.admin-row:pointerover admin|AdminRowActions.admin-row-actions, Border.admin-row:focus-within admin|AdminRowActions.admin-row-actions">
         <Setter Property="Opacity" Value="1" />
     </Style>
 

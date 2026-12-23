@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:admin="using:Musify.Native.Pages.Admin.Common"
         xmlns:motion="using:Musify.Native.Shared.Behaviors"
         xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
         x:Class="Musify.Native.Styles.MotionStyles">
@@ -96,7 +97,7 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Button.song-table-remove, StackPanel.music-wide-actions, StackPanel.music-compact-actions, StackPanel.admin-row-actions">
+    <Style Selector="Button.song-table-remove, StackPanel.music-wide-actions, admin|AdminRowActions.admin-row-actions">
         <Setter Property="Transitions">
             <Transitions>
                 <DoubleTransition Property="Opacity" Duration="{x:Static motion:MotionSettings.Fast}"

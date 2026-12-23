@@ -12,16 +12,4 @@
         <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.TextActionPadding}" />
         <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.NavigationRow.MinHeight}" />
     </Style>
-    <Style Selector="Button.neutral-rounded">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
-        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
-        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonNeutralPadding}" />
-    </Style>
-    <Style Selector="Button.neutral-rounded:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" />
-    </Style>
 </Styles>

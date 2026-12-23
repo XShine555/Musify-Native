@@ -19,7 +19,7 @@
                 CornerRadius="{DynamicResource Musify.Radius.Large}"
                 Background="{DynamicResource Musify.Brush.Background.Surface}"
                 BoxShadow="{DynamicResource Musify.Elevation.Floating}">
-            <DockPanel x:Name="NavigationRoot" Classes="sidebar">
+            <DockPanel x:Name="NavigationRoot">
                 <Grid DockPanel.Dock="Top" Classes="sidebar-header" ColumnDefinitions="*,Auto">
                     <TextBlock x:Name="SideBarTitle" Classes="sidebar-title" Text="{x:Static uitext:UiText.YourLibrary}" />
                     <Button x:Name="CollapseButton" Grid.Column="1" Classes="sidebar-toggle" Click="OnCollapseClicked">
@@ -101,7 +101,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CollectionViewModel">
-                                        <Button Classes="sidebar-item sidebar-playlist" Click="OnPlaylistClicked"
+                                        <Button Classes="sidebar-item" Click="OnPlaylistClicked"
                                                 Tag="{Binding}" AutomationProperties.Name="{Binding Title}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Border Classes="sidebar-tile cover">
@@ -129,7 +129,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="x:Int32">
-                                                <Button Classes="sidebar-item sidebar-playlist">
+                                                <Button Classes="sidebar-item">
                                                     <StackPanel Orientation="Horizontal">
                                                         <Border Classes="sidebar-tile cover" Background="Transparent">
                                                             <skeletons:SkeletonBone CornerRadius="6" />

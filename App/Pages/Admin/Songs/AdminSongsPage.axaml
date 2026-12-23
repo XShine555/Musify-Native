@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:common="using:Musify.Native.Pages.Admin.Common"
              xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
@@ -11,6 +12,14 @@
              x:Class="Musify.Native.Pages.Admin.Songs.AdminSongsPage"
              x:Name="SongsRoot"
              x:DataType="songs:AdminSongsViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="WideSkeletonRow" x:DataType="x:Int32">
+            <skeletons:TableRowSkeleton Columns="22*,16*,17*,13*,12*,10*,10*" EmptyColumnCount="1" AlignsEnd="True" />
+        </DataTemplate>
+        <DataTemplate x:Key="CompactSkeletonRow" x:DataType="x:Int32">
+            <skeletons:CompactRowSkeleton ActionCount="2" />
+        </DataTemplate>
+    </UserControl.Resources>
     <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="PageContent" Classes="admin-page" behaviors:ViewportClasses.IsTracked="True">
             <navigation:PageHeader Title="{x:Static uitext:UiText.Songs}"
@@ -78,19 +87,10 @@
                                     </StackPanel>
                                     <TextBlock Grid.Column="4" Classes="admin-cell end" Text="{Binding AddedText}" />
                                     <TextBlock Grid.Column="5" Classes="admin-cell end" Text="{Binding DurationText}" />
-                                    <StackPanel Grid.Column="6" Classes="admin-row-actions" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
-                                                Command="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).EditCommand}"
-                                                CommandParameter="{Binding}">
-                                            <icons:MusifyIcon Kind="Edit" Size="{StaticResource Musify.Size.Icon.Small}" />
-                                        </Button>
-                                        <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
-                                                Command="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).RequestDeleteCommand}"
-                                                CommandParameter="{Binding}">
-                                            <icons:MusifyIcon Kind="Trash" Size="{StaticResource Musify.Size.Icon.Small}" />
-                                        </Button>
-                                    </StackPanel>
+                                    <common:AdminRowActions Grid.Column="6" Classes="admin-row-actions" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                            EditLabel="{Binding EditLabel}" DeleteLabel="{Binding DeleteLabel}"
+                                                            EditCommand="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).EditCommand}"
+                                                            DeleteCommand="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).RequestDeleteCommand}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -118,18 +118,10 @@
                                         <TextBlock Grid.Column="2" Classes="admin-compact-meta" Text="{Binding DurationText}" />
                                     </Grid>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
-                                    <Button Classes="admin-row-action" AutomationProperties.Name="{Binding EditLabel}"
-                                            Command="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).EditCommand}"
-                                            CommandParameter="{Binding}">
-                                        <icons:MusifyIcon Kind="Edit" Size="{StaticResource Musify.Size.Icon.Small}" />
-                                    </Button>
-                                    <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding DeleteLabel}"
-                                            Command="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).RequestDeleteCommand}"
-                                            CommandParameter="{Binding}">
-                                        <icons:MusifyIcon Kind="Trash" Size="{StaticResource Musify.Size.Icon.Small}" />
-                                    </Button>
-                                </StackPanel>
+                                <common:AdminRowActions Grid.Column="2" VerticalAlignment="Center"
+                                                        EditLabel="{Binding EditLabel}" DeleteLabel="{Binding DeleteLabel}"
+                                                        EditCommand="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).EditCommand}"
+                                                        DeleteCommand="{Binding #SongsRoot.((songs:AdminSongsViewModel)DataContext).RequestDeleteCommand}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -137,52 +129,11 @@
             </ItemsControl>
 
             <TextBlock Classes="admin-empty" IsVisible="{Binding IsEmpty}" Text="{x:Static uitext:UiText.NoSongsMatchTheseFilters}" />
-            <skeletons:SkeletonHost IsActive="{Binding IsPending}">
-                <Panel>
-                    <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
-                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32">
-                                <skeletons:TableRowSkeleton Columns="22*,16*,17*,13*,12*,10*,10*" EmptyColumnCount="1"
-                                                             AlignsEnd="True" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
-                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32"><skeletons:CompactRowSkeleton ActionCount="2" /></DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </StackPanel>
-                </Panel>
-            </skeletons:SkeletonHost>
-            <skeletons:SkeletonHost IsActive="{Binding IsLoadingMore}">
-                <Panel>
-                    <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
-                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Two}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32">
-                                <skeletons:TableRowSkeleton Columns="22*,16*,17*,13*,12*,10*,10*" EmptyColumnCount="1"
-                                                             AlignsEnd="True" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
-                        <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Two}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:Int32"><skeletons:CompactRowSkeleton ActionCount="2" /></DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </StackPanel>
-                </Panel>
-            </skeletons:SkeletonHost>
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center" IsVisible="{Binding HasLoadError}">
-                <TextBlock Classes="admin-empty" Margin="0" VerticalAlignment="Center" Text="{x:Static uitext:UiText.MoreResultsCouldNotBeLoaded}" />
-                <Button Classes="text-action" Content="{x:Static uitext:UiText.TryAgain}" Command="{Binding RetryCommand}" />
-            </StackPanel>
+            <common:AdminListSkeleton IsActive="{Binding IsPending}" Rows="{x:Static skeletons:SkeletonRows.Eight}"
+                                      WideRow="{StaticResource WideSkeletonRow}" CompactRow="{StaticResource CompactSkeletonRow}" />
+            <common:AdminListSkeleton IsActive="{Binding IsLoadingMore}" Rows="{x:Static skeletons:SkeletonRows.Two}"
+                                      WideRow="{StaticResource WideSkeletonRow}" CompactRow="{StaticResource CompactSkeletonRow}" />
+            <common:AdminListRetry IsVisible="{Binding HasLoadError}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

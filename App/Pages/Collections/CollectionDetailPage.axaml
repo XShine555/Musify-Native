@@ -313,7 +313,7 @@
             </Grid>
             <Grid x:Name="CollectionControls" Classes="collection-controls" Grid.Row="1" ColumnDefinitions="*,Auto"
                   RowDefinitions="Auto,Auto" IsVisible="{Binding ShowControls}">
-                <StackPanel Classes="collection-actions" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                 <Button x:Name="CollectionPlayButton" Classes="collection-play icon-button"
                         Command="{Binding Library.SelectedCollection.PlayCommand}" IsVisible="{Binding HasTracks}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayCollection}">
@@ -388,7 +388,7 @@
                         </StackPanel>
                     </Grid>
                     <Grid Classes="collection-controls" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                        <StackPanel Classes="collection-actions" Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <skeletons:SkeletonBone Classes="circle collection-play-bone" />
                         </StackPanel>
                         <Border Classes="collection-search" Background="Transparent" VerticalAlignment="Center">

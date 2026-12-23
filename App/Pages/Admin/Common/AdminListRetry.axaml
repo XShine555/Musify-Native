@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:lists="using:Musify.Native.Core.Pages.Admin.Lists"
+             x:Class="Musify.Native.Pages.Admin.Common.AdminListRetry"
+             x:DataType="lists:IAdminListViewModel">
+    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" HorizontalAlignment="Center">
+        <TextBlock Classes="admin-empty" Margin="0" VerticalAlignment="Center" Text="{x:Static uitext:UiText.MoreResultsCouldNotBeLoaded}" />
+        <Button Classes="text-action" Content="{x:Static uitext:UiText.TryAgain}" Command="{Binding RetryCommand}" />
+    </StackPanel>
+</UserControl>

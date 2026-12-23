@@ -39,7 +39,7 @@
     <Popup x:Name="SheetPopup" Placement="AnchorAndGravity" PlacementAnchor="TopLeft" PlacementGravity="BottomRight"
            IsLightDismissEnabled="False">
         <Grid x:Name="SheetRoot" Focusable="True" KeyDown="OnSheetKeyDown">
-            <Border x:Name="Scrim" Background="#99000000" Opacity="0" Tapped="OnScrimTapped" />
+            <Border x:Name="Scrim" Background="{StaticResource Musify.Brush.Sheet.Scrim}" Opacity="0" Tapped="OnScrimTapped" />
             <Border x:Name="Panel" VerticalAlignment="Bottom" CornerRadius="20,20,0,0" Padding="8,12,8,16"
                     Background="{DynamicResource Musify.Brush.Background.Dropdown}">
                 <StackPanel Spacing="4">

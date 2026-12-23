@@ -111,17 +111,6 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
-    <Style Selector="Button.musify-button">
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
-        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Label}" />
-        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Musify.Size.Button.HeightDefault}" />
-        <Setter Property="Padding" Value="{DynamicResource Musify.Thickness.ButtonDefaultPadding}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Musify.Radius.FullyRounded}" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-
     <Style Selector="Button.primary-action">
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />

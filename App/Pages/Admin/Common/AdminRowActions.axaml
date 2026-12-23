@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             x:Class="Musify.Native.Pages.Admin.Common.AdminRowActions"
+             x:Name="ActionsRoot"
+             x:DataType="x:Object">
+    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+        <Button Classes="admin-row-action" AutomationProperties.Name="{Binding #ActionsRoot.EditLabel}"
+                Command="{Binding #ActionsRoot.EditCommand}" CommandParameter="{Binding}">
+            <icons:MusifyIcon Kind="Edit" Size="{StaticResource Musify.Size.Icon.Small}" />
+        </Button>
+        <Button Classes="admin-row-action delete" AutomationProperties.Name="{Binding #ActionsRoot.DeleteLabel}"
+                Command="{Binding #ActionsRoot.DeleteCommand}" CommandParameter="{Binding}">
+            <icons:MusifyIcon Kind="Trash" Size="{StaticResource Musify.Size.Icon.Small}" />
+        </Button>
+    </StackPanel>
+</UserControl>

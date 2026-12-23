@@ -10,6 +10,31 @@
              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
              x:Class="Musify.Native.Pages.Home.HomePage"
              x:DataType="vm:HomeViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ShelfCard" x:DataType="core:CollectionViewModel">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                <layout:SquareBox>
+                    <Border Classes="collection-shelf-cover"
+                            CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}"
+                            ClipToBounds="True"
+                            Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
+                        <artwork:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
+                    </Border>
+                </layout:SquareBox>
+                <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="ShelfCardSkeleton" x:DataType="x:Int32">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
+                <layout:SquareBox>
+                    <skeletons:SkeletonBone CornerRadius="13" />
+                </layout:SquareBox>
+                <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
+                <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Border.home-hero">
             <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Raised}" />
@@ -251,7 +276,7 @@
                         <DataTemplate x:DataType="core:TrackViewModel">
                                                         <Button Classes="recent-track" Command="{Binding PlayCommand}"
                                     AutomationProperties.Name="{x:Static uitext:UiText.PlayTrack}">
-                                <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                     <Border Classes="recent-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
                                         <artwork:ArtworkImage Cover="{Binding Cover}" />
@@ -280,20 +305,8 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
-                            <Button Classes="collection-shelf-card mix" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                    <layout:SquareBox>
-                                        <Border Classes="collection-shelf-cover"
-                                                CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}"
-                                                ClipToBounds="True"
-                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                            <artwork:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
-                                        </Border>
-                                    </layout:SquareBox>
-                                    <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Button>
+                            <Button Classes="collection-shelf-card mix" Command="{Binding OpenCommand}"
+                                    Content="{Binding}" ContentTemplate="{StaticResource ShelfCard}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -310,20 +323,8 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="core:CollectionViewModel">
-                            <Button Classes="collection-shelf-card playlist" Command="{Binding OpenCommand}">
-                                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                    <layout:SquareBox>
-                                        <Border Classes="collection-shelf-cover"
-                                                CornerRadius="{StaticResource Musify.Radius.CollectionShelfCover}"
-                                                ClipToBounds="True"
-                                                Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                            <artwork:ArtworkImage Cover="{Binding Cover}" CoverKind="Playlist" />
-                                        </Border>
-                                    </layout:SquareBox>
-                                    <TextBlock Text="{Binding Title}" Classes="collection-card-title" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Subtitle}" Classes="collection-card-subtitle" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Button>
+                            <Button Classes="collection-shelf-card playlist" Command="{Binding OpenCommand}"
+                                    Content="{Binding}" ContentTemplate="{StaticResource ShelfCard}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -344,7 +345,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="recent-track">
-                                        <Grid Classes="recent-identity" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                             <Border Classes="recent-cover">
                                                 <skeletons:SkeletonBone />
                                             </Border>
@@ -369,15 +370,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
-                                    <Button Classes="collection-shelf-card mix">
-                                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                            <layout:SquareBox>
-                                                <skeletons:SkeletonBone CornerRadius="13" />
-                                            </layout:SquareBox>
-                                            <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
-                                            <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
-                                        </StackPanel>
-                                    </Button>
+                                    <Button Classes="collection-shelf-card mix"
+                                    Content="{Binding}" ContentTemplate="{StaticResource ShelfCardSkeleton}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -393,15 +387,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
-                                    <Button Classes="collection-shelf-card playlist">
-                                        <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                                            <layout:SquareBox>
-                                                <skeletons:SkeletonBone CornerRadius="13" />
-                                            </layout:SquareBox>
-                                            <skeletons:SkeletonBone Classes="line title" Height="{StaticResource Musify.Typography.LineHeight.Size21}" />
-                                            <skeletons:SkeletonBone Classes="line name" Height="{StaticResource Musify.Typography.LineHeight.Medium}" />
-                                        </StackPanel>
-                                    </Button>
+                                    <Button Classes="collection-shelf-card playlist"
+                                    Content="{Binding}" ContentTemplate="{StaticResource ShelfCardSkeleton}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

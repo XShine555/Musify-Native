@@ -225,7 +225,7 @@
                             <TextBlock Classes="admin-section-title" behaviors:ViewportClasses.IsTracked="True"
                                        Text="{x:Static uitext:UiText.RecentActivity}" />
                             <Button Grid.Column="1" Classes="admin-link" IsEnabled="False" Opacity="0">
-                                <TextBlock Classes="admin-link-label" Text="{x:Static uitext:UiText.ViewAll}" />
+                                <TextBlock Text="{x:Static uitext:UiText.ViewAll}" />
                             </Button>
                         </Grid>
                         <Panel>
@@ -308,9 +308,9 @@
                                    Text="{x:Static uitext:UiText.RecentActivity}" />
                         <Button x:Name="ViewActivityButton" Grid.Column="1" Classes="admin-link" Command="{Binding ViewActivityCommand}">
                             <Panel>
-                                <TextBlock Classes="admin-link-label wide-only" behaviors:ViewportClasses.IsTracked="True"
+                                <TextBlock Classes="wide-only" behaviors:ViewportClasses.IsTracked="True"
                                            Text="{x:Static uitext:UiText.ViewAll}" />
-                                <TextBlock Classes="admin-link-label compact-only" behaviors:ViewportClasses.IsTracked="True"
+                                <TextBlock Classes="compact-only" behaviors:ViewportClasses.IsTracked="True"
                                            Text="{x:Static uitext:UiText.ViewActivity}" />
                             </Panel>
                         </Button>

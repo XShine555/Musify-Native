@@ -86,18 +86,26 @@
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>
 
-    <Style Selector="Button.primary-action:pointerover /template/ ContentPresenter, Button.primary-action:pressed /template/ ContentPresenter,
-                    Button.secondary-action:pointerover /template/ ContentPresenter, Button.secondary-action:pressed /template/ ContentPresenter,
-                    Button.icon-button:pointerover /template/ ContentPresenter, Button.icon-button:pressed /template/ ContentPresenter,
-                    Button.text-action:pointerover /template/ ContentPresenter, Button.text-action:pressed /template/ ContentPresenter,
-                    Button.player-icon-button:pointerover /template/ ContentPresenter, Button.player-icon-button:pressed /template/ ContentPresenter,
-                    ToggleButton.player-icon-button:pointerover /template/ ContentPresenter,
-                    ToggleButton.player-icon-button:pressed /template/ ContentPresenter,
-                    Button.mobile-header-action:pointerover /template/ ContentPresenter, Button.mobile-header-action:pressed /template/ ContentPresenter,
-                    Button.album-cover-picker:pointerover /template/ ContentPresenter, Button.album-cover-picker:pressed /template/ ContentPresenter,
-                    Button.album-song-action:pointerover /template/ ContentPresenter, Button.album-song-action:pressed /template/ ContentPresenter,
-                    Button.empty-state-action:pointerover /template/ ContentPresenter, Button.empty-state-action:pressed /template/ ContentPresenter,
-                    Button.library-mobile-create:pointerover /template/ ContentPresenter, Button.library-mobile-create:pressed /template/ ContentPresenter">
+    <Style Selector="Button.primary-action:pointerover /template/ ContentPresenter,
+                     Button.primary-action:pressed /template/ ContentPresenter,
+                     Button.secondary-action:pointerover /template/ ContentPresenter,
+                     Button.secondary-action:pressed /template/ ContentPresenter,
+                     Button.icon-button:pointerover /template/ ContentPresenter,
+                     Button.icon-button:pressed /template/ ContentPresenter,
+                     Button.text-action:pointerover /template/ ContentPresenter,
+                     Button.text-action:pressed /template/ ContentPresenter,
+                     Button.player-icon-button:pointerover /template/ ContentPresenter,
+                     Button.player-icon-button:pressed /template/ ContentPresenter,
+                     ToggleButton.player-icon-button:pointerover /template/ ContentPresenter,
+                     ToggleButton.player-icon-button:pressed /template/ ContentPresenter,
+                     Button.mobile-header-action:pointerover /template/ ContentPresenter,
+                     Button.mobile-header-action:pressed /template/ ContentPresenter,
+                     Button.album-cover-picker:pointerover /template/ ContentPresenter,
+                     Button.album-cover-picker:pressed /template/ ContentPresenter,
+                     Button.empty-state-action:pointerover /template/ ContentPresenter,
+                     Button.empty-state-action:pressed /template/ ContentPresenter,
+                     Button.library-mobile-create:pointerover /template/ ContentPresenter,
+                     Button.library-mobile-create:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
         <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
         <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
@@ -116,12 +124,11 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
 
-    <Style Selector="Button.primary-action:focus-visible, Button.secondary-action:focus-visible,
-                    Button.icon-button:focus-visible, Button.text-action:focus-visible,
-                    Button.neutral-rounded:focus-visible, Button.player-icon-button:focus-visible,
-                    ToggleButton.player-icon-button:focus-visible, Button.mobile-header-action:focus-visible,
-                    Button.album-cover-picker:focus-visible, Button.album-song-action:focus-visible,
-                    Button.empty-state-action:focus-visible, Button.library-mobile-create:focus-visible">
+    <Style Selector="Button.primary-action:focus-visible, Button.secondary-action:focus-visible, Button.icon-button:focus-visible,
+                     Button.text-action:focus-visible, Button.player-icon-button:focus-visible,
+                     ToggleButton.player-icon-button:focus-visible, Button.mobile-header-action:focus-visible,
+                     Button.album-cover-picker:focus-visible, Button.empty-state-action:focus-visible,
+                     Button.library-mobile-create:focus-visible">
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />
     </Style>
     <Style Selector="Button.primary-action:pointerover:not(:disabled) /template/ ContentPresenter">

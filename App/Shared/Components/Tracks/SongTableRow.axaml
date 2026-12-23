@@ -38,7 +38,7 @@
     </UserControl.Styles>
     <Grid x:Name="RowGrid" Classes="song-table-row collection-row" Background="Transparent">
         <Border Classes="row-hover" Grid.ColumnSpan="5" IsHitTestVisible="False" />
-        <Border Classes="song-table-number-cell">
+        <Border>
             <TextBlock x:Name="NumberText" Classes="song-table-number" Text="{Binding RowNumber}"
                        Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" />

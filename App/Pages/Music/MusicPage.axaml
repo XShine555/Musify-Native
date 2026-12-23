@@ -27,7 +27,6 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
-        <Style Selector="Border.row-pill"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.OnRaised}" /></Style>
         <Style Selector="Border.row-cover"><Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.ImagePlaceholder}" /></Style>
         <Style Selector="Button.music-track:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
         <Style Selector="Button.music-track">
@@ -67,7 +66,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                             Command="{Binding Library.Editor.UploadCommand}" IsVisible="{Binding Music.HasTracks}" />
                 </navigation:PageHeader.Actions>
             </navigation:PageHeader>
-            <Border x:Name="DesktopTrackLibrary" Classes="music-library"
+            <Border x:Name="DesktopTrackLibrary"
                     behaviors:ContainerWidthClass.ClassName="music-table-wide"
                     behaviors:ContainerWidthClass.AtLeastWidth="977" Grid.Row="1"
                     IsVisible="{Binding Music.ShowsLibrary}"
@@ -110,14 +109,14 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         <TextBlock Grid.Column="4" Classes="music-table-heading" Text="{x:Static uitext:UiText.Added}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="5" Classes="music-table-heading" Text="{x:Static uitext:UiText.Duration}" TextTrimming="CharacterEllipsis" />
                     </Grid>
-                        <ItemsControl x:Name="DesktopTracks" Classes="music-tracks" Grid.Row="3" Margin="0,12,0,0"
+                        <ItemsControl x:Name="DesktopTracks" Grid.Row="3" Margin="0,12,0,0"
                                       ItemsSource="{Binding Music.DisplayedTracks}"
                                       IsVisible="{Binding !Music.IsPending}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><VirtualizingStackPanel CacheLength="0.5" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
-                                <Grid x:Name="MusicTrackRow" Classes="music-track-row"
+                                <Grid x:Name="MusicTrackRow"
                                       MinHeight="{StaticResource Musify.Size.TableRow}"
                                       Margin="{StaticResource Musify.Thickness.TableRowTrailing}">
                                     <Grid x:Name="MusicTrackWideSummary" Grid.Row="0" Classes="music-wide-row"

@@ -8,29 +8,16 @@
     <x:Double x:Key="Musify.Spacing.Medium">16</x:Double>
     <x:Double x:Key="Musify.Spacing.Large">24</x:Double>
     <x:Double x:Key="Musify.Spacing.ExtraLarge">32</x:Double>
-    <x:Double x:Key="Musify.Spacing.ExtraLargePlus">40</x:Double>
-    <x:Double x:Key="Musify.Spacing.ExtraExtraLarge">48</x:Double>
-    <x:Double x:Key="Musify.Spacing.TripleExtraLarge">64</x:Double>
-    <x:Double x:Key="Musify.Spacing.QuadrupleExtraLarge">80</x:Double>
-    <x:Double x:Key="Musify.Spacing.QuintupleExtraLarge">96</x:Double>
     <x:Double x:Key="Musify.Spacing.Compact">10</x:Double>
-    <x:Double x:Key="Musify.Spacing.BadgeVertical">7</x:Double>
-    <x:Double x:Key="Musify.Spacing.IconButtonInset">9</x:Double>
 
     <CornerRadius x:Key="Musify.Radius.Small">8</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.Medium">12</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.Large">16</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.ExtraLarge">22</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.FullyRounded">1000</CornerRadius>
-    <x:Double x:Key="Musify.RadiusValue.Small">8</x:Double>
     <x:Double x:Key="Musify.RadiusValue.Medium">12</x:Double>
     <x:Double x:Key="Musify.RadiusValue.CollectionShelfCover">13</x:Double>
 
-    <x:Double x:Key="Musify.Size.Table.HeaderHeight">45</x:Double>
-    <x:Double x:Key="Musify.Size.Table.RowHeight">68</x:Double>
-    <x:Double x:Key="Musify.Size.Table.RowGap">0</x:Double>
-    <x:Double x:Key="Musify.Size.Table.PlaylistHeaderHeight">40</x:Double>
-    <x:Double x:Key="Musify.Size.Table.ComfortableRowHeight">80</x:Double>
     <x:Double x:Key="Musify.Size.Table.CompactRowHeight">64</x:Double>
     <x:Double x:Key="Musify.Size.Table.CoverSize">48</x:Double>
     <Thickness x:Key="Musify.Thickness.RowInset">16,0</Thickness>
@@ -38,12 +25,9 @@
     <x:Double x:Key="Musify.Size.Table.CompactNumberColumn">52</x:Double>
 
     <x:Double x:Key="Musify.Size.Button.HeightDefault">40</x:Double>
-    <x:Double x:Key="Musify.Size.Button.HeightLarge">44</x:Double>
-    <x:Double x:Key="Musify.Size.Button.HeightCompact">34</x:Double>
     <x:Double x:Key="Musify.Size.Button.HeightTouch">48</x:Double>
     <CornerRadius x:Key="Musify.Radius.ButtonSecondary">10</CornerRadius>
     <x:Double x:Key="Musify.Size.SearchField.HeightDefault">46</x:Double>
-    <x:Double x:Key="Musify.Size.SearchField.HeightCompact">44</x:Double>
     <CornerRadius x:Key="Musify.Radius.SearchFieldDefault">23</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.CollectionShelfCard">15</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.CollectionShelfCover">13</CornerRadius>
@@ -59,28 +43,16 @@
     <x:Double x:Key="Musify.Size.CollectionShelfCard.Height">258</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCard.HeightCompact">250</x:Double>
     <x:Double x:Key="Musify.Size.CollectionShelfCard.PlaylistHeightCompact">218</x:Double>
-    <x:Double x:Key="Musify.Size.CollectionShelfCover">185</x:Double>
     <x:Double x:Key="Musify.Size.LibraryGalleryCard.MinHeight">282</x:Double>
     <x:Double x:Key="Musify.Size.LibraryShortcut.Height">48</x:Double>
     <x:Double x:Key="Musify.Size.LibraryMobileCreate">56</x:Double>
     <x:Double x:Key="Musify.Size.EmptyState.Height">480</x:Double>
     <x:Double x:Key="Musify.Size.EmptyState.Gap">20</x:Double>
     <x:Double x:Key="Musify.Size.EmptyState.Badge">56</x:Double>
-    <x:Double x:Key="Musify.Size.AvatarDefault">42</x:Double>
     <x:Double x:Key="Musify.Size.NavigationRow.MinHeight">40</x:Double>
-    <x:Double x:Key="Musify.Spacing.NavigationRowPaddingBlock">6</x:Double>
     <x:Double x:Key="Musify.Size.MenuItemHeight">40</x:Double>
     <x:Double x:Key="Musify.Size.MusicDropdown.MenuMaxHeight">416</x:Double>
 
-    <x:Double x:Key="Musify.Size.IconButton.Inline">24</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.Notification">42</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.Play">48</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.Collection">40</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.CollectionPlay">48</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.Playlist">40</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.PlayerTransport">20</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.PlayerPlay">40</x:Double>
-    <x:Double x:Key="Musify.Size.IconButton.PlayerCompactTarget">48</x:Double>
     <x:Double x:Key="Musify.Size.Icon.Default">24</x:Double>
     <x:Double x:Key="Musify.Size.Icon.Small">16</x:Double>
     <x:Double x:Key="Musify.Size.IconButton.Minimum">24</x:Double>
@@ -95,26 +67,19 @@
     <Thickness x:Key="Musify.Thickness.EditDialogMargin">24</Thickness>
     <Thickness x:Key="Musify.Thickness.EditDialogPadding">32</Thickness>
     <Thickness x:Key="Musify.Thickness.EditDialogCompactPadding">24,16,24,24</Thickness>
-    <x:Double x:Key="Musify.Size.Icon.SearchTable">20</x:Double>
-    <x:Double x:Key="Musify.Size.Icon.PlayerTransport">16</x:Double>
-    <x:Double x:Key="Musify.Size.Icon.PlayerPlay">20</x:Double>
     <x:Double x:Key="Musify.Size.Icon.SelectChevron">14</x:Double>
     <x:Double x:Key="Musify.Size.GenrePill.Height">30</x:Double>
     <x:Double x:Key="Musify.Size.GenrePill.RemoveTarget">22</x:Double>
     <x:Double x:Key="Musify.Size.Icon.GenreRemove">14</x:Double>
     <Thickness x:Key="Musify.Thickness.GenrePill">12,0,4,0</Thickness>
     <Thickness x:Key="Musify.Thickness.GenreAdd">4,0</Thickness>
-    <x:Double x:Key="Musify.Size.Icon.Navigation">24</x:Double>
-    <x:Double x:Key="Musify.Size.Icon.ProfileMenu">18</x:Double>
 
     <x:Double x:Key="Musify.Size.Window.CaptionHeight">32</x:Double>
     <x:Double x:Key="Musify.Size.Window.CaptionControlsWidth">128</x:Double>
     <Thickness x:Key="Musify.Thickness.WindowCaptionEdge">0,0,24,0</Thickness>
-    <x:Double x:Key="Musify.Size.Shell.SidebarWidth">272</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeight">94</x:Double>
     <x:Double x:Key="Musify.Size.Shell.TopBarHeightResponsive">72</x:Double>
     <x:Double x:Key="Musify.Size.Shell.PlayerHeightDesktop">112</x:Double>
-    <x:Double x:Key="Musify.Size.Shell.PlayerHeightTablet">96</x:Double>
     <x:Double x:Key="Musify.Size.Shell.PlayerHeightCompact">72</x:Double>
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightTablet">80</x:Double>
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightCompact">72</x:Double>
@@ -140,11 +105,6 @@
     <CornerRadius x:Key="Musify.Radius.ShellQueue">19</CornerRadius>
     <CornerRadius x:Key="Musify.Radius.PlayerCover">10</CornerRadius>
 
-    <x:Double x:Key="Musify.Size.FocusRing.Width">2</x:Double>
-    <x:Double x:Key="Musify.Size.FocusRing.Offset">2</x:Double>
-    <x:Double x:Key="Musify.Size.FocusRing.ArtworkOffset">3</x:Double>
-
-    <Thickness x:Key="Musify.Thickness.Footer">16,20,16,28</Thickness>
     <Thickness x:Key="Musify.Thickness.PageContent">10</Thickness>
     <Thickness x:Key="Musify.Thickness.PageContentCollection">10,10,10,0</Thickness>
     <Thickness x:Key="Musify.Thickness.PageContentCompact">16,16,16,24</Thickness>
@@ -153,10 +113,7 @@
     <x:Double x:Key="Musify.Spacing.PageHeaderDescriptionGap">6</x:Double>
     <Thickness x:Key="Musify.Thickness.CardPadding">24</Thickness>
     <Thickness x:Key="Musify.Thickness.HomeEmpty">48</Thickness>
-    <Thickness x:Key="Musify.Thickness.NavigationBar">16,8</Thickness>
-    <Thickness x:Key="Musify.Thickness.NavigationItemPadding">8,4</Thickness>
     <Thickness x:Key="Musify.Thickness.ButtonDefaultPadding">16,10</Thickness>
-    <Thickness x:Key="Musify.Thickness.ButtonNeutralPadding">12,8</Thickness>
     <Thickness x:Key="Musify.Thickness.SearchFieldPadding">16,12</Thickness>
     <Thickness x:Key="Musify.Thickness.InputFieldPadding">16,10</Thickness>
     <Thickness x:Key="Musify.Thickness.SelectFieldPadding">16,8</Thickness>

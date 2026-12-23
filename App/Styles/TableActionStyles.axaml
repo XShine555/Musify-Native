@@ -17,17 +17,11 @@
     <Style Selector="Button.table-action icons|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
     </Style>
-    <Style Selector="Button.table-action.save-action icons|MusifyIcon">
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
-    </Style>
     <Style Selector="Button.table-action.delete-action icons|MusifyIcon">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />
     </Style>
     <Style Selector="Button.table-action:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="Button.table-action.save-action">
-        <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Accent.Primary}" />
     </Style>
     <Style Selector="Button.table-action.delete-action">
         <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Status.Error}" />

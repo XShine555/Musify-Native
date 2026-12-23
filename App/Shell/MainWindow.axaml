@@ -83,11 +83,11 @@
         </Style>
         <Style Selector="Button.window-close:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                          Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#C42B1C" />
+            <Setter Property="Background" Value="{StaticResource Musify.Brush.Window.CloseHover}" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.window-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#B22A1D" />
+            <Setter Property="Background" Value="{StaticResource Musify.Brush.Window.ClosePressed}" />
         </Style>
     </Window.Styles>
     <Grid x:Name="WindowLayout" RowDefinitions="Auto,*" Background="{DynamicResource Musify.Brush.Background.Base}"

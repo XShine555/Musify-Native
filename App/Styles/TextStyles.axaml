@@ -39,15 +39,6 @@
         <Setter Property="FontFamily" Value="{DynamicResource Musify.Typography.FontFamily}" />
     </Style>
 
-    <Style Selector="TextBlock.page-title">
-        <Setter Property="Padding" Value="0,0,0,8" />
-        <Setter Property="Margin" Value="0,0,0,-8" />
-        <Setter Property="RenderTransform" Value="translate(0px,-5px)" />
-        <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.PageTitle}" />
-        <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.PageTitle}" />
-        <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.SemiBold}" />
-    </Style>
-
     <Style Selector="TextBlock.page-subtitle">
         <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
         <Setter Property="LineHeight" Value="{DynamicResource Musify.Typography.LineHeight.Large}" />

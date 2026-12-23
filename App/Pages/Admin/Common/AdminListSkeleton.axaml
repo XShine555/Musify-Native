@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
+             x:Class="Musify.Native.Pages.Admin.Common.AdminListSkeleton"
+             x:Name="SkeletonRoot">
+    <skeletons:SkeletonHost IsActive="{Binding #SkeletonRoot.IsActive}">
+        <Panel>
+            <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">
+                <ItemsControl Classes="skeleton-rows" ItemsSource="{Binding #SkeletonRoot.Rows}"
+                              ItemTemplate="{Binding #SkeletonRoot.WideRow}" />
+            </StackPanel>
+            <StackPanel Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True">
+                <ItemsControl Classes="skeleton-rows" ItemsSource="{Binding #SkeletonRoot.Rows}"
+                              ItemTemplate="{Binding #SkeletonRoot.CompactRow}" />
+            </StackPanel>
+        </Panel>
+    </skeletons:SkeletonHost>
+</UserControl>
