@@ -110,8 +110,7 @@ namespace Musify.Native.Shared.Components.Artwork
                 context,
                 CoverKind,
                 new Rect((Bounds.Width - size) / 2, (Bounds.Height - size) / 2, size, size),
-                PlaceholderForeground,
-                artworkScale: null);
+                PlaceholderForeground);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

@@ -4,7 +4,11 @@ namespace Musify.Native.Core.Services.Ui
     {
         public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(250);
 
+        public static readonly TimeSpan NavigationDelay = TimeSpan.FromMilliseconds(400);
+
         readonly IUiDispatcher _dispatcher;
+
+        readonly TimeSpan _delay;
 
         readonly Action _refresh;
 
@@ -14,9 +18,10 @@ namespace Musify.Native.Core.Services.Ui
 
         bool _isDisposed;
 
-        public SearchDebouncer(TimeProvider time, IUiDispatcher dispatcher, Action refresh)
+        public SearchDebouncer(TimeProvider time, IUiDispatcher dispatcher, TimeSpan delay, Action refresh)
         {
             _dispatcher = dispatcher;
+            _delay = delay;
             _refresh = refresh;
             _timer = time.CreateTimer(OnTimerElapsed, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
@@ -27,7 +32,7 @@ namespace Musify.Native.Core.Services.Ui
                 return;
 
             Interlocked.Increment(ref _generation);
-            _timer.Change(SearchDelay, Timeout.InfiniteTimeSpan);
+            _timer.Change(_delay, Timeout.InfiniteTimeSpan);
         }
 
         public void Cancel()

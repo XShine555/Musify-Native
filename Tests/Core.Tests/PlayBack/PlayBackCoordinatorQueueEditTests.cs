@@ -19,7 +19,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             var row = CreateRow(3);
 
-            await rig.Coordinator.InsertTracksAsync([row], PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
+            await rig.Coordinator.InsertTrackAsync(row, PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
 
             using var operation = Operation(bodies.Single());
             Assert.Equal("Insert", operation.RootElement.GetProperty("type").GetString());
@@ -34,7 +34,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
-        public async Task AddingSeveralTracksToTheQueueSendsASelectionAtTheEnd()
+        public async Task AddingACollectionWithoutAServerContextSendsASelectionAtTheEnd()
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
@@ -43,7 +43,22 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             var rows = new[] { CreateRow(2), CreateRow(3) };
 
-            await rig.Coordinator.InsertTracksAsync(rows, PlayBackQueuePlacement.End, TestContext.Current.CancellationToken);
+            var collection = new CollectionViewModel(
+                "Selection",
+                string.Empty,
+                rows.Length,
+                new InertViewModelActions(),
+                mix: null,
+                playlist: null,
+                album: null,
+                cover: null,
+                artistName: null);
+            collection.Tracks.ReplaceAll(rows);
+
+            await rig.Coordinator.InsertCollectionAsync(
+                collection,
+                PlayBackQueuePlacement.End,
+                TestContext.Current.CancellationToken);
 
             using var operation = Operation(bodies.Single());
             Assert.Equal("End", operation.RootElement.GetProperty("placement").GetString());
@@ -162,7 +177,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
 
-            await rig.Coordinator.InsertTracksAsync([CreateRow(1)], PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
+            await rig.Coordinator.InsertTrackAsync(CreateRow(1), PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
 
             Assert.Empty(rig.Coordinator.CurrentQueue);
             Assert.Empty(rig.PlayBack.PlayedUris);

@@ -20,6 +20,7 @@ using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Audio;
 using Musify.Native.Core.PlayBack.Hub;
 using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.PlayBack.Queues;
@@ -141,7 +142,6 @@ namespace Musify.Native.App
             services.AddSingleton<TrackLibraryService>();
             services.AddSingleton<PlaylistLibraryService>();
             services.AddSingleton<AlbumLibraryService>();
-            services.AddSingleton<ArtworkDownloader>();
             services.AddSingleton<ArtworkLoader>();
             AddSharedState(services);
             AddPlayBackServices(services);
@@ -166,7 +166,7 @@ namespace Musify.Native.App
             AddAppearanceOptions(services, configuration);
 
             services.AddSingleton(_ => CreateHttpClient());
-            services.AddSingleton(_ => new StorageHttpClient(CreateHttpClient()));
+            services.AddSingleton(_ => new StorageHttpClient(CreateStorageClient()));
 
             services.AddSingleton(provider => SecureSessionStoreFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
@@ -175,6 +175,10 @@ namespace Musify.Native.App
 
             services.AddSingleton<ILayoutPreferences>(provider => FileLayoutPreferences.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
+            services.AddSingleton<IAudioPreferencesStore>(provider => new FileAudioPreferencesStore(
+                AppDataPaths.AudioPreferences,
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<ILogger<FileAudioPreferencesStore>>()));
 
             if (isSignInConfigured)
             {
@@ -186,11 +190,7 @@ namespace Musify.Native.App
                 services.AddSingleton<TokenEndpointClient>();
                 services.AddSingleton<UserInfoClient>();
                 services.AddSingleton<ILastUserStore>(provider => new FileLastUserStore(
-                    Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "Musify",
-                        "session",
-                        "last-user.json"),
+                    AppDataPaths.LastUser,
                     provider.GetRequiredService<ILogger<FileLastUserStore>>()));
                 services.AddSingleton<AuthenticationService>();
                 services.AddSingleton<IAuthenticationSession>(provider =>
@@ -265,6 +265,9 @@ namespace Musify.Native.App
 
         static HttpClient CreateHttpClient() => new HttpClient(CreateSocketsHandler());
 
+        static HttpClient CreateStorageClient() =>
+            new HttpClient(CreateSocketsHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+
         static SocketsHttpHandler CreateSocketsHandler() => new SocketsHttpHandler
         {
             PooledConnectionLifetime = _httpConnectionLifetime
@@ -273,11 +276,10 @@ namespace Musify.Native.App
         static HttpClient CreateCachedApiClient(IServiceProvider provider)
         {
             var handler = new ApiCachingHandler(
-                CreateResponseStore(provider, "api", ApiCacheMaximumBytes),
+                CreateResponseStore(provider, AppDataPaths.ApiCache, ApiCacheMaximumBytes),
                 provider.GetRequiredService<SessionState>(),
                 provider.GetRequiredService<ApiConnectivity>(),
-                provider.GetRequiredService<MusifyApiOptions>().BaseAddress,
-                provider.GetRequiredService<ILogger<ApiCachingHandler>>())
+                provider.GetRequiredService<MusifyApiOptions>().BaseAddress)
             {
                 InnerHandler = CreateSocketsHandler()
             };
@@ -287,7 +289,8 @@ namespace Musify.Native.App
 
         static HttpClient CreateArtworkClient(IServiceProvider provider)
         {
-            var handler = new ArtworkCachingHandler(CreateResponseStore(provider, "artwork", ArtworkCacheMaximumBytes))
+            var handler = new ArtworkCachingHandler(
+                CreateResponseStore(provider, AppDataPaths.ArtworkCache, ArtworkCacheMaximumBytes))
             {
                 InnerHandler = new ArtworkAuthorizationHandler(
                     provider.GetRequiredService<IAccessTokenProvider>(),
@@ -300,13 +303,9 @@ namespace Musify.Native.App
             return new HttpClient(handler);
         }
 
-        static FileResponseStore CreateResponseStore(IServiceProvider provider, string name, long maximumBytes) =>
+        static FileResponseStore CreateResponseStore(IServiceProvider provider, string directory, long maximumBytes) =>
             new FileResponseStore(
-                Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Musify",
-                    "cache",
-                    name),
+                directory,
                 maximumBytes,
                 provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<FileResponseStore>>());
@@ -417,8 +416,6 @@ namespace Musify.Native.App
 
             try
             {
-                container.GetRequiredService<HttpClient>();
-
                 container.GetRequiredService<MediaSessionController>();
                 container.GetRequiredService<ReconnectionRefresher>();
 

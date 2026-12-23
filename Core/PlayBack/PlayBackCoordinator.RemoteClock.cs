@@ -37,8 +37,7 @@ namespace Musify.Native.Core.PlayBack
 
         void ShowRemoteSeek(double positionSeconds)
         {
-            PositionSeconds = positionSeconds;
-            SeekPositionSeconds = positionSeconds;
+            ShowPosition(positionSeconds);
             _remoteClockBaseSeconds = positionSeconds;
             _remoteClockStartedAt = _timeProvider.GetTimestamp();
         }
@@ -61,8 +60,7 @@ namespace Musify.Native.Core.PlayBack
 
             var elapsedSeconds = _timeProvider.GetElapsedTime(_remoteClockStartedAt).TotalSeconds;
             var position = Math.Clamp(_remoteClockBaseSeconds + elapsedSeconds, 0, DurationSeconds);
-            PositionSeconds = position;
-            SeekPositionSeconds = position;
+            ShowPosition(position);
 
             if (position >= DurationSeconds)
                 StopRemoteClock();

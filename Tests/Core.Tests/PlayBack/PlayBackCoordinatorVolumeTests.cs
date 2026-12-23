@@ -1,3 +1,5 @@
+using Musify.Native.Core.PlayBack.Audio;
+
 namespace Musify.Native.Core.Tests.PlayBack
 {
     public sealed class PlayBackCoordinatorVolumeTests
@@ -41,6 +43,17 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.False(rig.Coordinator.IsMuted);
             Assert.Equal(0.3, rig.Coordinator.Volume);
             Assert.Equal(0.3, rig.PlayBack.Volumes[^1]);
+        }
+
+        [Fact]
+        public async Task TheChosenVolumeAndMuteAreRemembered()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+
+            rig.Coordinator.Volume = 0.6;
+            rig.Coordinator.ToggleMute();
+
+            Assert.Equal(new AudioPreferences(0.6, IsMuted: true), rig.Harness.AudioPreferences.Current);
         }
 
         [Fact]

@@ -3,6 +3,8 @@ using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Shell
 {
@@ -23,6 +25,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
                 probe,
                 refresh,
                 background,
+                new ImmediateUiDispatcher(),
                 time,
                 NullLogger<ReconnectionRefresher>.Instance);
 
@@ -32,6 +35,31 @@ namespace Musify.Native.Core.Tests.Pages.Shell
 
             Assert.Equal(1, refresh.Calls);
             Assert.True(probe.Calls >= 1);
+        }
+
+        [Fact]
+        public async Task ReturningOnlineRefreshesThroughTheDispatcher()
+        {
+            await using var background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
+            var connectivity = new ApiConnectivity();
+            var dispatcher = new QueuedDispatcher();
+            var refresh = new FakeRefresh();
+            _ = new ReconnectionRefresher(
+                connectivity,
+                new FakeProbe(connectivity) { IsReachable = false },
+                refresh,
+                background,
+                dispatcher,
+                new FakeTimeProvider(),
+                NullLogger<ReconnectionRefresher>.Instance);
+
+            connectivity.ReportUnreachable();
+            connectivity.ReportReachable();
+            Assert.Equal(0, refresh.Calls);
+
+            dispatcher.RunPending();
+
+            Assert.Equal(1, refresh.Calls);
         }
 
         [Fact]
@@ -47,6 +75,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
                 probe,
                 refresh,
                 background,
+                new ImmediateUiDispatcher(),
                 time,
                 NullLogger<ReconnectionRefresher>.Instance);
 

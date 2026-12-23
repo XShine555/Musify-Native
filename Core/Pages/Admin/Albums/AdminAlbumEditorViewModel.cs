@@ -8,7 +8,7 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Albums
 {
-    public sealed partial class AdminAlbumEditorViewModel : ObservableObject
+    public sealed partial class AdminAlbumEditorViewModel : ObservableObject, IAdminEditor
     {
         public AdminAlbumEditorViewModel(
             AdminAlbumRow album,

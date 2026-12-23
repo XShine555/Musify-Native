@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Authentication
 {
@@ -20,19 +21,13 @@ namespace Musify.Native.Core.Authentication
                     LastUserJsonContext.Default.AuthenticatedUser,
                     cancellationToken);
             }
-            catch (IOException exception)
-            {
-                logger.LogWarning(exception, "The last signed-in user could not be read.");
-
-                return null;
-            }
             catch (JsonException exception)
             {
                 logger.LogWarning(exception, "The last signed-in user file is not valid.");
 
                 return null;
             }
-            catch (UnauthorizedAccessException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
                 logger.LogWarning(exception, "The last signed-in user could not be read.");
 
@@ -52,11 +47,7 @@ namespace Musify.Native.Core.Authentication
                     LastUserJsonContext.Default.AuthenticatedUser,
                     cancellationToken);
             }
-            catch (IOException exception)
-            {
-                logger.LogWarning(exception, "The last signed-in user could not be saved.");
-            }
-            catch (UnauthorizedAccessException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
                 logger.LogWarning(exception, "The last signed-in user could not be saved.");
             }
@@ -68,11 +59,7 @@ namespace Musify.Native.Core.Authentication
             {
                 File.Delete(path);
             }
-            catch (IOException exception)
-            {
-                logger.LogWarning(exception, "The last signed-in user could not be cleared.");
-            }
-            catch (UnauthorizedAccessException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
                 logger.LogWarning(exception, "The last signed-in user could not be cleared.");
             }

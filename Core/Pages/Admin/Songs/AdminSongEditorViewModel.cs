@@ -6,7 +6,7 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Songs
 {
-    public sealed partial class AdminSongEditorViewModel : ObservableObject
+    public sealed partial class AdminSongEditorViewModel : ObservableObject, IAdminEditor
     {
         public AdminSongEditorViewModel(
             AdminSongRow song,

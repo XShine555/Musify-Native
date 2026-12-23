@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:player="using:Musify.Native.Core.Pages.Player"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Shared.Components.PlayBack.PlayBackDeviceButton"
              x:DataType="vm:MusifyViewModel">
@@ -14,51 +14,7 @@
         <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="4" FlyoutPresenterClasses="profile-menu device-menu"
                     Opening="OnDeviceFlyoutOpening" Closed="OnDeviceFlyoutClosed">
-                <StackPanel Spacing="{StaticResource Musify.Spacing.Small}">
-                    <TextBlock Text="{x:Static uitext:UiText.ConnectToADevice}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.HeadingSmall}"
-                               Foreground="{DynamicResource Musify.Brush.Text.Primary}" Margin="8,0" />
-                    <TextBlock Text="{x:Static uitext:UiText.PlayBackConnectionLost}" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" LineHeight="{StaticResource Musify.Typography.LineHeight.Medium}" Margin="8,0"
-                               TextWrapping="Wrap" IsVisible="{Binding Player.IsPlayBackConnectionLost}"
-                               Foreground="{DynamicResource Musify.Brush.Status.Error}" />
-                    <Border CornerRadius="{DynamicResource Musify.Radius.Small}" Padding="12"
-                            Background="{DynamicResource Musify.Brush.Background.Raised}">
-                        <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.Medium}">
-                            <icons:MusifyIcon Kind="DeviceEqualizer" Size="{StaticResource Musify.Size.Icon.Default}" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource Musify.Brush.Icon.Accent}" />
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="{x:Static uitext:UiText.CurrentDevice}" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" LineHeight="{StaticResource Musify.Typography.LineHeight.Medium}"
-                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                                <TextBlock Text="{Binding Player.ActiveDeviceName}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" FontWeight="Medium" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource Musify.Brush.Accent.Primary}" />
-                                <TextBlock Text="{Binding Player.ActiveDeviceDetail}" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" LineHeight="{StaticResource Musify.Typography.LineHeight.Medium}"
-                                           IsVisible="{Binding Player.HasActiveDevice}" TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                    <ItemsControl ItemsSource="{Binding Player.OtherDevices}" IsVisible="{Binding Player.HasOtherDevices}"
-                                  AutomationProperties.Name="{x:Static uitext:UiText.OtherDevices}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="player:PlayBackDeviceViewModel">
-                                <Button Classes="profile-menu-item device-menu-item" Click="OnDeviceClicked">
-                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}">
-                                        <icons:MusifyIcon Kind="{Binding Icon}" Size="{StaticResource Musify.Size.Icon.Default}"
-                                                               Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Detail}" FontSize="{StaticResource Musify.Typography.FontSize.Caption}" LineHeight="{StaticResource Musify.Typography.LineHeight.Medium}" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="{x:Static uitext:UiText.NoOtherDevicesAvailable}" FontSize="{StaticResource Musify.Typography.FontSize.Small}" LineHeight="{StaticResource Musify.Typography.LineHeight.Large}" Margin="8,4"
-                               IsVisible="{Binding !Player.HasOtherDevices}"
-                               Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                </StackPanel>
+                <playBack:PlayBackDeviceMenu DeviceChosen="OnDeviceChosen" />
             </Flyout>
         </Button.Flyout>
     </Button>

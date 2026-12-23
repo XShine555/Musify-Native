@@ -27,9 +27,9 @@ namespace Musify.Native.Core.Pages.Admin
             LibraryViewModel library)
         {
             var actions = new AdminCatalogActions(library, api);
-            var editors = new AdminEditorFactory(api, session, background, time);
-            Overview = new AdminOverviewViewModel(api, session, background, navigation, errors);
-            Songs = new AdminSongsViewModel(api, session, background, time, errors, actions);
+            var editors = new AdminEditorFactory(api, session, background, time, errors);
+            Overview = new AdminOverviewViewModel(api, session, background, navigation, errors, time);
+            Songs = new AdminSongsViewModel(api, session, background, time, errors, actions, editors);
             Playlists = new AdminPlaylistsViewModel(api, session, background, time, errors, actions, editors);
             Albums = new AdminAlbumsViewModel(api, session, background, time, errors, actions, editors);
             Users = new AdminUsersViewModel(api, session, background, time, errors);

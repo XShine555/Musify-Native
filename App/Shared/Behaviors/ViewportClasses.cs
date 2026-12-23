@@ -19,9 +19,9 @@ namespace Musify.Native.Shared.Behaviors
 
         public const string ShortClass = "viewport-short";
 
-        const double CompactMaxWidth = 1024;
+        public const double PhoneMaxWidth = 767;
 
-        const double PhoneMaxWidth = 767;
+        const double CompactMaxWidth = 1024;
 
         const double NarrowMaxWidth = 600;
 
@@ -44,6 +44,13 @@ namespace Musify.Native.Shared.Behaviors
         static ViewportClasses()
         {
             IsTrackedProperty.Changed.AddClassHandler<Control>(OnIsTrackedChanged);
+        }
+
+        public static bool IsPhone(Visual visual)
+        {
+            var topLevel = TopLevel.GetTopLevel(visual);
+
+            return topLevel != null && topLevel.Bounds.Width <= PhoneMaxWidth;
         }
 
         public static bool IsWide(Control control) => control.Classes.Contains(WideClass);

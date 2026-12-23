@@ -7,43 +7,102 @@ namespace Musify.Native.Core.Shared
         public static void Reconcile<T>(this ObservableCollection<T> target, IReadOnlyList<T> next)
             where T : notnull
         {
-            var ahead = new Dictionary<T, int>();
-            foreach (var item in target)
-                ahead[item] = ahead.GetValueOrDefault(item) + 1;
-
-            for (var index = 0; index < next.Count; index++)
+            if (target.Count == 0 && target is BatchedObservableCollection<T> batched)
             {
-                var item = next[index];
-                if (index < target.Count && EqualityComparer<T>.Default.Equals(target[index], item))
+                batched.AppendRange(next);
+                return;
+            }
+
+            new Reconciliation<T>(target, next).Apply();
+        }
+
+        sealed class Reconciliation<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+            where T : notnull
+        {
+            readonly Dictionary<T, int> _remainingInTarget = CountOccurrences(target);
+
+            readonly Dictionary<T, int> _remainingInNext = CountOccurrences(next);
+
+            readonly Dictionary<T, int> _lastIndexInNext = FindLastIndexes(next);
+
+            public void Apply()
+            {
+                for (var index = 0; index < next.Count; index++)
                 {
-                    ahead[item]--;
-                    continue;
+                    Place(index, next[index]);
+                    _remainingInNext[next[index]]--;
                 }
 
-                if (ahead.GetValueOrDefault(item) > 0)
-                {
-                    var found = index + 1;
-                    while (!EqualityComparer<T>.Default.Equals(target[found], item))
-                        found++;
+                while (target.Count > next.Count)
+                    target.RemoveAt(target.Count - 1);
+            }
 
-                    target.Move(found, index);
-                    ahead[item]--;
-                    continue;
+            void Place(int index, T wanted)
+            {
+                var isAhead = _remainingInTarget.GetValueOrDefault(wanted) > 0;
+                while (isAhead && IsSurplus(index))
+                {
+                    _remainingInTarget[target[index]]--;
+                    target.RemoveAt(index);
                 }
 
-                if (index < target.Count)
+                if (isAhead)
                 {
-                    ahead[target[index]]--;
-                    target[index] = item;
+                    BringForward(index, wanted);
+                    _remainingInTarget[wanted]--;
+                }
+                else if (IsSurplus(index))
+                {
+                    _remainingInTarget[target[index]]--;
+                    target[index] = wanted;
                 }
                 else
                 {
-                    target.Add(item);
+                    target.Insert(index, wanted);
                 }
             }
 
-            while (target.Count > next.Count)
-                target.RemoveAt(target.Count - 1);
+            void BringForward(int index, T wanted)
+            {
+                if (AreEqual(target[index], wanted))
+                    return;
+
+                if (AreEqual(target[index + 1], wanted))
+                {
+                    target.Move(index, Math.Min(_lastIndexInNext[target[index]], target.Count - 1));
+                    return;
+                }
+
+                var found = index + 2;
+                while (!AreEqual(target[found], wanted))
+                    found++;
+
+                target.Move(found, index);
+            }
+
+            bool IsSurplus(int index) =>
+                index < target.Count
+                && _remainingInTarget[target[index]] > _remainingInNext.GetValueOrDefault(target[index]);
+
+            static bool AreEqual(T left, T right) => EqualityComparer<T>.Default.Equals(left, right);
+
+            static Dictionary<T, int> CountOccurrences(IEnumerable<T> items)
+            {
+                var counts = new Dictionary<T, int>();
+                foreach (var item in items)
+                    counts[item] = counts.GetValueOrDefault(item) + 1;
+
+                return counts;
+            }
+
+            static Dictionary<T, int> FindLastIndexes(IReadOnlyList<T> items)
+            {
+                var indexes = new Dictionary<T, int>();
+                for (var index = 0; index < items.Count; index++)
+                    indexes[items[index]] = index;
+
+                return indexes;
+            }
         }
     }
 }

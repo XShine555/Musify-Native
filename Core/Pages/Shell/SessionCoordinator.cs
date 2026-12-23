@@ -20,7 +20,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    public sealed class SessionCoordinator : ISessionRefresh, IAsyncDisposable
+    public sealed class SessionCoordinator : ISessionRefresh, IDisposable
     {
         readonly SessionState _session;
 
@@ -59,13 +59,9 @@ namespace Musify.Native.Core.Pages.Shell
         readonly Channel<PendingSessionChange> _sessionChanges = Channel.CreateUnbounded<PendingSessionChange>(
             new UnboundedChannelOptions { SingleReader = true });
 
-        readonly Lock _disposeLock = new Lock();
-
         string? _loadedAccountId;
 
-        Task? _disposeTask;
-
-        int _isDisposing;
+        volatile bool _isDisposed;
 
         public SessionCoordinator(
             SessionState session,
@@ -105,7 +101,6 @@ namespace Musify.Native.Core.Pages.Shell
             _playBack.RemoteSessionReset += OnRemoteSessionReset;
             _home.SignInRequested += OnSignInRequested;
             _notifications.PlaylistInvitationAccepted += OnPlaylistInvitationAccepted;
-            _search.UserProfileRequested += OnUserProfileRequested;
             _navigation.AccountRequested += OnAccountRequested;
             _session.Changed += OnSessionChanged;
             _background.Failed += OnBackgroundFailed;
@@ -117,64 +112,27 @@ namespace Musify.Native.Core.Pages.Shell
         public async Task InitializeAsync(CancellationToken cancellationToken)
         {
             _errors.Clear();
-            var privateDataLoadErrors = new List<Exception>();
-            HomeLoadRequest? homeLoadRequest = null;
 
             await _loading.RunAsync(async token =>
             {
                 using var pendingHome = _home.ContentLoad.Begin(hasContent: _home.HasHomeContent);
                 using var pendingLibrary = _library.ContentLoad.Begin(hasContent: _library.IsContentLoaded);
-
-                if (_session.IsConfigured && _session.CurrentUser == null && !_transition.IsOwnTransition)
-                {
-                    using var restoring = _transition.Begin(SessionTransition.Restoring);
-                    await _session.RestoreSessionAsync(token);
-                }
+                await RestoreSessionAsync(token);
 
                 using var lease = _session.Capture(AuthRequirement.Optional, token);
-                var currentUser = lease.User;
+                _loadedAccountId = lease.UserId;
 
-                if (currentUser != null)
-                {
-                    _loadedAccountId = currentUser.Id;
-                    homeLoadRequest = _home.BeginLoad(lease);
-                    await RestoreRemoteQueueAsync(lease);
+                var searchTask = _search.SearchAsync(lease.Token);
+                var genresTask = _search.LoadGenresAsync(lease.Token);
+                var queueTask = RestoreRemoteQueueAsync(lease);
+                var contentTask = LoadContentAsync(lease, pendingHome, pendingLibrary);
+                await Task.WhenAll(searchTask, genresTask, queueTask, contentTask);
 
-                    var libraryError = await _library.RefreshAsync(lease);
-                    if (libraryError != null)
-                        privateDataLoadErrors.Add(libraryError);
-
-                    if (!lease.IsCurrent)
-                        return;
-
-                    var mixesError = await _home.LoadMixesAsync(homeLoadRequest.Value, lease);
-                    if (!lease.IsCurrent)
-                        return;
-
-                    if (mixesError != null)
-                        privateDataLoadErrors.Add(mixesError);
-                }
-                else
-                {
-                    _loadedAccountId = null;
-                    _home.ClearForAnonymousInitialization();
-                    pendingHome.Dispose();
-                    var libraryError = await _library.RefreshAsync(lease);
-                    if (libraryError != null)
-                        privateDataLoadErrors.Add(libraryError);
-                }
-
-                pendingLibrary.Dispose();
-                await _search.LoadGenresAsync(lease.Token);
-                await _search.SearchAsync(lease.Token);
-
-                if (homeLoadRequest != null && lease.UserId != null && lease.IsCurrent)
-                    privateDataLoadErrors.AddRange(await _home.LoadListeningDataAsync(homeLoadRequest.Value, lease));
-
-                if (privateDataLoadErrors.Count > 0)
+                var loadErrors = await contentTask;
+                if (loadErrors.Count > 0 && lease.IsCurrent)
                     _errors.Report(new UserMessageException(
                         UiText.SomeSignedInDataNotLoaded,
-                        new AggregateException(privateDataLoadErrors)));
+                        new AggregateException(loadErrors)));
             }, cancellationToken);
 
             NotifyAccountChanged();
@@ -245,13 +203,64 @@ namespace Musify.Native.Core.Pages.Shell
             NotifyAccountChanged();
         }
 
-        public ValueTask DisposeAsync()
+        public void Dispose()
         {
-            Task disposeTask;
-            lock (_disposeLock)
-                disposeTask = _disposeTask ??= DisposeCoreAsync();
+            if (_isDisposed)
+                return;
 
-            return new ValueTask(disposeTask);
+            _isDisposed = true;
+            _sessionChanges.Writer.TryComplete();
+            _profile.InvalidatePendingRequests();
+            _home.InvalidatePendingRequests();
+            _session.Changed -= OnSessionChanged;
+            _background.Failed -= OnBackgroundFailed;
+            _playBack.RemoteSessionReset -= OnRemoteSessionReset;
+            _home.SignInRequested -= OnSignInRequested;
+            _notifications.PlaylistInvitationAccepted -= OnPlaylistInvitationAccepted;
+            _navigation.AccountRequested -= OnAccountRequested;
+        }
+
+        async Task RestoreSessionAsync(CancellationToken cancellationToken)
+        {
+            if (!_session.IsConfigured || _session.CurrentUser != null || _transition.IsOwnTransition)
+                return;
+
+            using var restoring = _transition.Begin(SessionTransition.Restoring);
+            await _session.RestoreSessionAsync(cancellationToken);
+        }
+
+        async Task<IReadOnlyList<Exception>> LoadContentAsync(
+            SessionLease lease,
+            IDisposable pendingHome,
+            IDisposable pendingLibrary)
+        {
+            if (lease.UserId == null)
+            {
+                _home.ClearForAnonymousInitialization();
+                pendingHome.Dispose();
+            }
+
+            var homeTask = LoadHomeAsync(lease);
+            var libraryError = await _library.RefreshAsync(lease);
+            pendingLibrary.Dispose();
+
+            var homeErrors = await homeTask;
+            pendingHome.Dispose();
+
+            return homeErrors.Append(libraryError).OfType<Exception>().ToArray();
+        }
+
+        async Task<IReadOnlyList<Exception?>> LoadHomeAsync(SessionLease lease)
+        {
+            if (lease.UserId == null)
+                return [];
+
+            var request = _home.BeginLoad(lease);
+            var mixesTask = _home.LoadMixesAsync(request, lease);
+            var listeningTask = _home.LoadListeningDataAsync(request, lease);
+            await Task.WhenAll(mixesTask, listeningTask);
+
+            return [await mixesTask, .. await listeningTask];
         }
 
         async Task RestoreRemoteQueueAsync(SessionLease lease)
@@ -275,23 +284,6 @@ namespace Musify.Native.Core.Pages.Shell
                 _logger.LogError(exception, "Remote queue could not be restored.");
                 _errors.Report(exception);
             }
-        }
-
-        Task DisposeCoreAsync()
-        {
-            Interlocked.Exchange(ref _isDisposing, 1);
-            _sessionChanges.Writer.TryComplete();
-            _profile.InvalidatePendingRequests();
-            _home.InvalidatePendingRequests();
-            _session.Changed -= OnSessionChanged;
-            _background.Failed -= OnBackgroundFailed;
-            _playBack.RemoteSessionReset -= OnRemoteSessionReset;
-            _home.SignInRequested -= OnSignInRequested;
-            _notifications.PlaylistInvitationAccepted -= OnPlaylistInvitationAccepted;
-            _search.UserProfileRequested -= OnUserProfileRequested;
-            _navigation.AccountRequested -= OnAccountRequested;
-
-            return Task.CompletedTask;
         }
 
         void NotifyAccountChanged()
@@ -319,11 +311,6 @@ namespace Musify.Native.Core.Pages.Shell
 
         void OnPlaylistInvitationAccepted() => _background.Run(RefreshUserDataAsync, "Refresh accepted playlists");
 
-        void OnUserProfileRequested(object? sender, UserProfileRequestEventArgs request) =>
-            _background.Run(
-                token => _profile.LoadUserProfileAsync(request.UserId, token),
-                "Load user profile");
-
         void OnRemoteSessionReset()
         {
             _profile.InvalidatePendingRequests();
@@ -331,7 +318,8 @@ namespace Musify.Native.Core.Pages.Shell
             _search.InvalidateSessionRequests();
         }
 
-        void OnBackgroundFailed(BackgroundFailure failure) => _errors.Report(failure.Exception);
+        void OnBackgroundFailed(BackgroundFailure failure) =>
+            _uiDispatcher.Post(() => _errors.Report(failure.Exception));
 
         void OnSessionChanged(SessionChange change)
         {
@@ -342,14 +330,14 @@ namespace Musify.Native.Core.Pages.Shell
             _home.InvalidatePendingRequests();
             _search.InvalidateSessionRequests();
             if (change.IdentityChanged)
-            {
-                _search.ClearViewerState();
                 _playBack.OnIdentityChanged();
-            }
 
             var isOwnTransition = _transition.IsOwnTransition;
             _uiDispatcher.Post(() =>
             {
+                if (change.IdentityChanged)
+                    _search.ClearViewerState();
+
                 if (change.Generation != _session.Generation)
                     return;
 
@@ -362,7 +350,7 @@ namespace Musify.Native.Core.Pages.Shell
         {
             await foreach (var pending in _sessionChanges.Reader.ReadAllAsync(cancellationToken))
             {
-                if (Volatile.Read(ref _isDisposing) == 1)
+                if (_isDisposed)
                     break;
 
                 if (pending.Change.Generation != _session.Generation)

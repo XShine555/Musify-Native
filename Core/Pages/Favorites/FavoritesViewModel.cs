@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Favorites
@@ -18,7 +17,7 @@ namespace Musify.Native.Core.Pages.Favorites
         public FavoritesViewModel(LibraryViewModel library)
         {
             _library = library;
-            _searchDebouncer = library.CreateSearchDebouncer(Refresh);
+            _searchDebouncer = library.CreateSearchDebouncer(SearchDebouncer.SearchDelay, Refresh);
             _library.FavoritesChanged += Refresh;
             Refresh();
         }
@@ -41,17 +40,6 @@ namespace Musify.Native.Core.Pages.Favorites
             _searchDebouncer.Dispose();
         }
 
-        void Refresh()
-        {
-            var query = SearchText.Trim();
-            var tracks = _library.FavoriteTracks.Where(track =>
-                string.IsNullOrEmpty(query) ||
-                ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
-
-            DisplayedTracks.Reconcile(tracks);
-
-            for (var index = 0; index < DisplayedTracks.Count; index++)
-                DisplayedTracks[index].RowNumber = index + 1;
-        }
+        void Refresh() => DisplayedTracks.ShowMatches(_library.FavoriteTracks, SearchText);
     }
 }

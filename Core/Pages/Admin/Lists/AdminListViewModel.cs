@@ -1,10 +1,9 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Session;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
@@ -18,15 +17,13 @@ namespace Musify.Native.Core.Pages.Admin.Lists
 
         readonly BackgroundWork _background;
 
-        readonly TimeProvider _time;
+        readonly LatestRequest _request;
 
         readonly string _operation;
 
-        CancellationTokenSource? _request;
+        readonly IErrorReporter _errors;
 
         int _nextPage = 1;
-
-        readonly IErrorReporter _errors;
 
         bool _isActive;
 
@@ -44,12 +41,12 @@ namespace Musify.Native.Core.Pages.Admin.Lists
             _session = session;
             _errors = errors;
             _background = background;
-            _time = time;
+            _request = new LatestRequest(session, time);
             _operation = operation;
             Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         }
 
-        public ObservableCollection<TRow> Items { get; } = [];
+        public BatchedObservableCollection<TRow> Items { get; } = [];
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsEmpty))]
@@ -82,7 +79,7 @@ namespace Musify.Native.Core.Pages.Admin.Lists
                     return;
 
                 _isQueryChanged = true;
-                ScheduleReload(debounce: true);
+                ScheduleReload(_searchDelay);
             }
         }
 
@@ -97,7 +94,7 @@ namespace Musify.Native.Core.Pages.Admin.Lists
             SetProperty(ref _searchText, string.Empty, nameof(SearchText));
             OnActivated();
             _isQueryChanged = true;
-            ScheduleReload(debounce: false);
+            ScheduleReload(TimeSpan.Zero);
         }
 
         public void Deactivate()
@@ -110,17 +107,17 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         public void RequestNextPage()
         {
             if (_isActive && !IsLoading && !HasLoadError && HasMore)
-                _background.Run(token => LoadPageAsync(debounce: false, token), _operation);
+                _background.Run(token => LoadPageAsync(TimeSpan.Zero, token), _operation);
         }
 
         [RelayCommand]
         Task RetryAsync(CancellationToken cancellationToken) =>
-            IsLoading ? Task.CompletedTask : LoadPageAsync(debounce: false, cancellationToken);
+            IsLoading ? Task.CompletedTask : LoadPageAsync(TimeSpan.Zero, cancellationToken);
 
         protected void ReloadForNewQuery()
         {
             _isQueryChanged = true;
-            ScheduleReload(debounce: false);
+            ScheduleReload(TimeSpan.Zero);
         }
 
         protected void ReplaceItem(TRow current, TRow changed)
@@ -142,85 +139,72 @@ namespace Musify.Native.Core.Pages.Admin.Lists
 
         protected abstract Task<AdminRowPage<TRow>> ReadPageAsync(int pageNumber, CancellationToken cancellationToken);
 
-        protected void ScheduleReload(bool debounce)
+        void ScheduleReload(TimeSpan delay)
         {
             if (_isActive)
-                _background.Run(token => ReloadAsync(debounce, token), _operation);
+                _background.Run(token => ReloadAsync(delay, token), _operation);
         }
 
-        Task ReloadAsync(bool debounce, CancellationToken cancellationToken)
+        Task ReloadAsync(TimeSpan delay, CancellationToken cancellationToken)
         {
             CancelRequest();
             _nextPage = 1;
             HasMore = false;
-            return LoadPageAsync(debounce, cancellationToken);
+
+            return LoadPageAsync(delay, cancellationToken);
         }
 
         void CancelRequest()
         {
-            var request = _request;
-            _request = null;
-            request?.Cancel();
+            _request.Cancel();
+            ShowIdle();
+        }
+
+        void ShowIdle()
+        {
             IsLoading = false;
             IsPending = false;
             IsLoadingMore = false;
         }
 
-        async Task LoadPageAsync(bool debounce, CancellationToken cancellationToken)
+        async Task LoadPageAsync(TimeSpan delay, CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.User?.IsAdministrator != true)
+            if (_session.CurrentUser?.IsAdministrator != true)
                 return;
 
-            var pageNumber = _nextPage;
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _request = request;
             IsLoading = true;
             HasLoadError = false;
 
-            try
-            {
-                if (debounce)
-                    await Task.Delay(_searchDelay, _time, request.Token);
+            var result = await _request.RunAsync((_, token) => ShowNextPageAsync(token), delay, cancellationToken);
+            if (!result.IsLatest)
+                return;
 
-                IsPending = pageNumber == 1 && (_isQueryChanged || Items.Count == 0);
-                IsLoadingMore = pageNumber > 1;
-                var page = await ReadPageAsync(pageNumber, request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                lease.ThrowIfStale();
+            ShowIdle();
+            if (result.Error == null)
+                return;
 
-                if (pageNumber == 1)
-                    Items.Clear();
+            _errors.Record(result.Error, _operation);
+            LoadError = UserFacingError.Describe(result.Error);
+            HasLoadError = true;
+        }
 
-                foreach (var row in page.Rows)
-                    Items.Add(row);
+        async Task ShowNextPageAsync(CancellationToken cancellationToken)
+        {
+            var pageNumber = _nextPage;
+            IsPending = pageNumber == 1 && (_isQueryChanged || Items.Count == 0);
+            IsLoadingMore = pageNumber > 1;
 
-                _nextPage = pageNumber + 1;
-                _isQueryChanged = false;
-                HasMore = page.HasNextPage;
-            }
-            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
-            {
-            }
-            catch (Exception exception)
-            {
-                if (!request.IsCancellationRequested && lease.IsCurrent)
-                {
-                    _errors.Record(exception, _operation);
-                    LoadError = UserFacingError.Describe(exception);
-                    HasLoadError = true;
-                }
-            }
-            finally
-            {
-                if (ReferenceEquals(_request, request))
-                {
-                    _request = null;
-                    IsLoading = false;
-                    IsPending = false;
-                    IsLoadingMore = false;
-                }
-            }
+            var page = await ReadPageAsync(pageNumber, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (pageNumber == 1)
+                Items.ReplaceAll(page.Rows);
+            else
+                Items.AppendRange(page.Rows);
+
+            _nextPage = pageNumber + 1;
+            _isQueryChanged = false;
+            HasMore = page.HasNextPage;
         }
     }
 }

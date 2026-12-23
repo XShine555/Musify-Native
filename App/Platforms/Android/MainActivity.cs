@@ -11,7 +11,15 @@ namespace Musify.Native.Platforms.Android
         Theme = "@style/Theme.AppCompat.NoActionBar",
         MainLauncher = true,
         LaunchMode = LaunchMode.SingleTop,
-        ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+        ConfigurationChanges = ConfigChanges.Orientation
+            | ConfigChanges.ScreenSize
+            | ConfigChanges.SmallestScreenSize
+            | ConfigChanges.ScreenLayout
+            | ConfigChanges.Density
+            | ConfigChanges.Keyboard
+            | ConfigChanges.KeyboardHidden
+            | ConfigChanges.Navigation
+            | ConfigChanges.UiMode)]
     [IntentFilter(new[] { Intent.ActionView },
         Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
         DataScheme = "com.musify.app", DataHost = "oauth", DataPath = "/callback")]

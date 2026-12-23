@@ -16,7 +16,9 @@ namespace Musify.Native.Services
             return new AndroidKeystoreSessionStore(loggerFactory.CreateLogger<AndroidKeystoreSessionStore>());
 #else
             if (OperatingSystem.IsWindows())
-                return new WindowsDpapiSessionStore(path: null, loggerFactory.CreateLogger<WindowsDpapiSessionStore>());
+                return new WindowsDpapiSessionStore(
+                    AppDataPaths.Session,
+                    loggerFactory.CreateLogger<WindowsDpapiSessionStore>());
             if (OperatingSystem.IsMacOS())
                 return new MacKeychainSessionStore(loggerFactory.CreateLogger<MacKeychainSessionStore>());
             if (OperatingSystem.IsLinux())

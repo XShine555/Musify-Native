@@ -17,6 +17,7 @@ using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Audio;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
@@ -62,6 +63,7 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<TrackLikes>();
             services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
             services.AddSingleton<IRandomSource, SystemRandomSource>();
+            services.AddSingleton<IAudioPreferencesStore, MemoryAudioPreferencesStore>();
             services.AddSingleton<PlayBackSources>();
             services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();

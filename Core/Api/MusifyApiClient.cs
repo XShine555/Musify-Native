@@ -7,8 +7,6 @@ namespace Musify.Native.Core.Api
 {
     public sealed class MusifyApiClient : IMusifyApi
     {
-        readonly MusifyApiHttp _http;
-
         public MusifyApiClient(
             HttpClient httpClient,
             StorageHttpClient storage,
@@ -16,25 +14,23 @@ namespace Musify.Native.Core.Api
             IAccessTokenProvider tokenProvider,
             ILoggerFactory loggerFactory)
         {
-            _http = new MusifyApiHttp(
+            var http = new MusifyApiHttp(
                 httpClient,
                 storage,
                 options,
                 tokenProvider,
                 loggerFactory.CreateLogger<MusifyApiHttp>());
 
-            Tracks = new TracksApi(_http);
-            Albums = new AlbumsApi(_http);
-            Playlists = new PlaylistsApi(_http, Albums);
-            Users = new UsersApi(_http);
-            Listening = new ListeningApi(_http);
-            Uploads = new UploadsApi(_http);
-            CoAuthors = new CoAuthorsApi(_http);
-            Notifications = new NotificationsApi(_http);
-            Admin = new AdminApi(_http);
+            Tracks = new TracksApi(http);
+            Albums = new AlbumsApi(http);
+            Playlists = new PlaylistsApi(http, Albums);
+            Users = new UsersApi(http);
+            Listening = new ListeningApi(http);
+            Uploads = new UploadsApi(http);
+            CoAuthors = new CoAuthorsApi(http);
+            Notifications = new NotificationsApi(http);
+            Admin = new AdminApi(http);
         }
-
-        public Uri BaseAddress => _http.BaseAddress;
 
         public ITracksApi Tracks { get; }
 

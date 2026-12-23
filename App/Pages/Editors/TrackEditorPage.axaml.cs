@@ -1,8 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
@@ -12,23 +10,16 @@ using Musify.Native.Shared.Components.Inputs;
 
 namespace Musify.Native.Pages.Editors
 {
-    public sealed partial class TrackEditorPage : View<LibraryViewModel>, IDisposable
+    public sealed partial class TrackEditorPage : View<LibraryViewModel>, ICoverPickerTarget, IDisposable
     {
-        readonly IFilePickerService _filePicker;
+        readonly CoverPicker _cover;
 
         readonly BackgroundWork _background;
 
-        readonly IErrorReporter _errors;
-
-        Bitmap? _preview;
-
-        CancellationTokenSource? _filePickerCancellation;
-
         public TrackEditorPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
-            _filePicker = filePicker;
             _background = background;
-            _errors = errors;
+            _cover = CoverPicker.Create(this, filePicker, background, errors, ImagePickerPurpose.TrackCover);
             InitializeComponent();
             DataContextChanged += (_, _) => InitializeFields();
 
@@ -39,7 +30,7 @@ namespace Musify.Native.Pages.Editors
             };
             DetachedFromVisualTree += (_, _) =>
             {
-                _filePickerCancellation?.Cancel();
+                _cover.Cancel();
                 ViewModel?.Editor.Track.CoAuthors.LoadCommand.Cancel();
                 ViewModel?.Editor.Track.CoAuthors.SearchCommand.Cancel();
             };
@@ -55,65 +46,19 @@ namespace Musify.Native.Pages.Editors
             SongGenres.SetOptions(library.AvailableGenres);
         }
 
-        public void Dispose()
-        {
-            _filePickerCancellation?.Cancel();
+        public void Dispose() => _cover.Clear();
 
-            CoverPreview.Source = null;
-            _preview?.Dispose();
-            _preview = null;
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs) => _cover.Choose();
+
+        void ICoverPickerTarget.ShowCover(PickedCover cover)
+        {
+            CoverPreview.Source = cover.Preview;
+            ViewModel?.Editor.Track.SetCover(cover.Asset);
         }
 
-        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)
-        {
-            _background.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
-        }
+        void ICoverPickerTarget.ClearCover() => CoverPreview.Source = null;
 
-        async Task ChooseCoverAsync()
-        {
-            var viewModel = ViewModel;
-            if (viewModel == null)
-                return;
-
-            _filePickerCancellation?.Cancel();
-            using var pickerCancellation = new CancellationTokenSource();
-            _filePickerCancellation = pickerCancellation;
-            try
-            {
-                var selectedAsset = await _filePicker.PickImageAsync(
-                    ImagePickerPurpose.TrackCover,
-                    pickerCancellation.Token);
-                if (selectedAsset != null && !pickerCancellation.IsCancellationRequested)
-                {
-                    var preview = await CoverPreviewLoader.LoadAsync(selectedAsset, pickerCancellation.Token);
-
-                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
-                    {
-                        preview.Dispose();
-                        return;
-                    }
-
-                    viewModel.Editor.Track.SetCover(selectedAsset);
-                    CoverPreview.Source = preview;
-                    _preview?.Dispose();
-                    _preview = preview;
-                }
-            }
-            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                _errors.Record(exception, "Open track cover image");
-                viewModel.Editor.Track.ShowValidation(
-                    UiTextFormatter.Format(UiText.UnableToOpenCoverImageFormat, UserFacingError.Describe(exception)));
-            }
-            finally
-            {
-                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
-                    _filePickerCancellation = null;
-            }
-        }
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.Track.ShowValidation(message);
 
         void InitializeFields()
         {
@@ -123,10 +68,7 @@ namespace Musify.Native.Pages.Editors
 
             var editor = viewModel.Editor.Track;
             SongGenres.SetSelected(editor.Tags);
-
-            CoverPreview.Source = null;
-            _preview?.Dispose();
-            _preview = null;
+            _cover.Clear();
         }
 
         void OnGenresChanged(object? sender, EventArgs eventArgs)

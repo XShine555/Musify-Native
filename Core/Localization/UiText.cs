@@ -84,8 +84,6 @@ namespace Musify.Native.Core.Localization
 
         public const string MetadataPairFormat = "{0} · {1}";
 
-        public const string MoreActions = "More actions";
-
         public const string Music = "Music";
 
         public const string NoGenresMatchThisSearch = "No genres match this search";

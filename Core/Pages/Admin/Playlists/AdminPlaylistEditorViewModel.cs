@@ -10,7 +10,7 @@ using Musify.Native.Core.Pages.Admin.Users;
 
 namespace Musify.Native.Core.Pages.Admin.Playlists
 {
-    public sealed partial class AdminPlaylistEditorViewModel : ObservableObject
+    public sealed partial class AdminPlaylistEditorViewModel : ObservableObject, IAdminEditor
     {
         public AdminPlaylistEditorViewModel(
             AdminPlaylistRow playlist,

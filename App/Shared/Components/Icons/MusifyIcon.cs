@@ -16,6 +16,8 @@ namespace Musify.Native.Shared.Components.Icons
 
         const double BrandHeight = 27;
 
+        static readonly Vector _naturalScale = new Vector(1, 1);
+
         static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons =
             new Lazy<IReadOnlyDictionary<string, IconData>>(LoadIcons);
 
@@ -30,7 +32,7 @@ namespace Musify.Native.Shared.Components.Icons
             AvaloniaProperty.Register<MusifyIcon, double>(nameof(Size), 24);
 
         public static readonly StyledProperty<Vector> ArtworkScaleProperty =
-            AvaloniaProperty.Register<MusifyIcon, Vector>(nameof(ArtworkScale), new Vector(1, 1));
+            AvaloniaProperty.Register<MusifyIcon, Vector>(nameof(ArtworkScale), _naturalScale);
 
         static readonly Geometry _brandPlay =
             Geometry.Parse("M24.25 8.02C24.25 6.37 26.13 5.45 27.42 6.46L34.37 11.91C35.4 12.72 35.4 14.28 34.37 15.09L27.42 20.54C26.13 21.55 24.25 20.63 24.25 18.98V8.02Z");
@@ -88,12 +90,15 @@ namespace Musify.Native.Shared.Components.Icons
                 ArtworkScale);
         }
 
-        internal static void Draw(
+        internal static void Draw(DrawingContext context, string kind, Rect bounds, IBrush? foreground) =>
+            Draw(context, kind, bounds, foreground, _naturalScale);
+
+        static void Draw(
             DrawingContext context,
             string kind,
             Rect bounds,
             IBrush? foreground,
-            Vector? artworkScale)
+            Vector artworkScale)
         {
             if (kind == "Brand")
             {
@@ -108,11 +113,13 @@ namespace Musify.Native.Shared.Components.Icons
             {
                 foreach (var geometry in icon.Paths)
                 {
-                    var center = geometry.Bounds.Center;
-                    var pathScale = artworkScale ?? new Vector(1, 1);
+                    if (artworkScale == _naturalScale)
+                    {
+                        context.DrawGeometry(foreground, null, geometry);
+                        continue;
+                    }
 
-                    using (context.PushTransform(Matrix.CreateTranslation(-center.X, -center.Y) *
-                        Matrix.CreateScale(pathScale.X, pathScale.Y) * Matrix.CreateTranslation(center.X, center.Y)))
+                    using (context.PushTransform(CreateScaleAround(geometry.Bounds.Center, artworkScale)))
                         context.DrawGeometry(foreground, null, geometry);
                 }
             }
@@ -129,6 +136,11 @@ namespace Musify.Native.Shared.Components.Icons
                 context.DrawGeometry(foreground, null, _brandPlay);
             }
         }
+
+        static Matrix CreateScaleAround(Point center, Vector scale) =>
+            Matrix.CreateTranslation(-center.X, -center.Y)
+            * Matrix.CreateScale(scale.X, scale.Y)
+            * Matrix.CreateTranslation(center.X, center.Y);
 
         static Matrix CreateFitTransform(Rect bounds, double width, double height)
         {

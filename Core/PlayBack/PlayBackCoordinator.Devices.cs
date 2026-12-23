@@ -1,10 +1,10 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Operations;
 using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.PlayBack
 {
@@ -18,7 +18,7 @@ namespace Musify.Native.Core.PlayBack
 
         bool _hasActiveDevice;
 
-        public ObservableCollection<PlayBackDeviceViewModel> OtherDevices { get; } = [];
+        public BatchedObservableCollection<PlayBackDeviceViewModel> OtherDevices { get; } = [];
 
         public bool CanChoosePlayBackDevice => IsSignedIn && _remoteQueue.IsRemoteSession;
 
@@ -97,7 +97,6 @@ namespace Musify.Native.Core.PlayBack
                 if (!await _remoteQueue.ExecuteAsync(new TransferPlayBackOperation(deviceId), token))
                 {
                     await ReportFailedTransferAsync(deviceId, token);
-
                     return;
                 }
 
@@ -158,11 +157,16 @@ namespace Musify.Native.Core.PlayBack
             ActiveDeviceName = activeDevice != null ? DescribeDeviceName(activeDevice) : UiText.NoActiveDevice;
             ActiveDeviceDetail = activeDevice != null ? DescribeDeviceDetail(activeDevice) : string.Empty;
 
-            OtherDevices.Clear();
-
-            foreach (var device in _devices.Where(device => device.Id != activeDeviceId))
-                OtherDevices.Add(new PlayBackDeviceViewModel(
-                    device.Id, DescribeDeviceName(device), DescribeDeviceDetail(device), device.Type));
+            var otherDevices = _devices
+                .Where(device => device.Id != activeDeviceId)
+                .Select(device => new PlayBackDeviceViewModel(
+                    device.Id,
+                    DescribeDeviceName(device),
+                    DescribeDeviceDetail(device),
+                    device.Type))
+                .ToArray();
+            if (!OtherDevices.SequenceEqual(otherDevices))
+                OtherDevices.ReplaceAll(otherDevices);
 
             OnPropertyChanged(nameof(HasOtherDevices));
             OnPropertyChanged(nameof(CanChoosePlayBackDevice));

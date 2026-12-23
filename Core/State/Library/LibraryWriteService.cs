@@ -14,8 +14,8 @@ namespace Musify.Native.Core.State.Library
         protected LibraryWriteService(IMusifyApi api, SessionState session, LibraryStore library)
         {
             _api = api;
-            _session = session ?? throw new ArgumentNullException(nameof(session));
-            Library = library ?? throw new ArgumentNullException(nameof(library));
+            _session = session;
+            Library = library;
         }
 
         protected LibraryStore Library { get; }
@@ -24,8 +24,6 @@ namespace Musify.Native.Core.State.Library
 
         protected void EnsureWriteLease(SessionLease lease)
         {
-            ArgumentNullException.ThrowIfNull(lease);
-            lease.ThrowIfStale();
             if (!ReferenceEquals(lease.Owner, _session))
                 throw new InvalidOperationException("The session lease belongs to a different SessionState.");
             if (string.IsNullOrWhiteSpace(lease.UserId))

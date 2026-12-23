@@ -15,6 +15,8 @@ namespace Musify.Native.VisualTests.Controls
 {
     static class CompactHoverChecks
     {
+        const string WholeRowClass = "compact-track-row";
+
         public static void Run()
         {
             foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
@@ -109,7 +111,8 @@ namespace Musify.Native.VisualTests.Controls
             var host = view.FindControl<ContentControl>("PageHost")!;
             var buttons = host.GetVisualDescendants().OfType<Button>()
                 .Where(button => button.IsEffectivelyVisible && button.Bounds.Width > 80 && button.Bounds.Height > 30 &&
-                                 (button.Classes.Contains("mobile-track-main") || button.Classes.Contains("music-track") ||
+                                 (button.Classes.Contains("mobile-track-main") || button.Classes.Contains(WholeRowClass) ||
+                                  button.Classes.Contains("music-track") ||
                                   (button.Classes.Contains("track-table-row") && button.Classes.Contains("in-row"))))
                 .ToArray();
             if (buttons.Length == 0)
@@ -124,11 +127,21 @@ namespace Musify.Native.VisualTests.Controls
                 throw new InvalidOperationException($"The headless pointer did not hover the {page} row at {width}px.");
 
             var presenter = target.GetVisualDescendants().OfType<ContentPresenter>().First();
-            if (presenter.Background is ISolidColorBrush brush && brush.Color.A != 0)
+            if (target.Classes.Contains(WholeRowClass))
+                CheckWholeRow(target, width, page);
+            else if (presenter.Background is ISolidColorBrush brush && brush.Color.A != 0)
                 throw new InvalidOperationException($"{page} at {width}px paints a hover background {brush.Color} on its title button.");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
+        }
+
+        static void CheckWholeRow(Button row, int width, string page)
+        {
+            var container = row.GetVisualAncestors().OfType<ContentPresenter>().First();
+            var rowWidth = row.Bounds.Width + row.Margin.Left + row.Margin.Right;
+            if (Math.Abs(rowWidth - container.Bounds.Width) > 1)
+                throw new InvalidOperationException($"{page} at {width}px highlights only part of the row.");
         }
     }
 }

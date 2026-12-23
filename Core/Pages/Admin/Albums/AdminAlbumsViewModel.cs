@@ -20,106 +20,42 @@ namespace Musify.Native.Core.Pages.Admin.Albums
         IErrorReporter errors,
         IAdminCatalogActions actions,
         AdminEditorFactory editors)
-        : AdminListViewModel<AdminAlbumRow>(session, background, time, errors, "Load administration albums"),
-            IAdminDeletionHost
+        : AdminCatalogViewModel<AdminAlbumRow, AdminAlbumEditorViewModel>(
+            session,
+            background,
+            time,
+            errors,
+            "Load administration albums")
     {
-        AdminAlbumRow? _deletedRow;
-
-        [ObservableProperty]
-        public partial AdminAlbumEditorViewModel? Editor { get; private set; }
-
-        public AdminActionState Action { get; } = new AdminActionState(session, errors);
-
-        [ObservableProperty]
-        public partial AdminDeletionViewModel? Deletion { get; private set; }
-
-        [RelayCommand]
-        void Edit(AdminAlbumRow? row)
-        {
-            if (row == null)
-                return;
-
-            CloseEditor();
-            var editor = new AdminAlbumEditorViewModel(
-                row,
-                editors.CreateOwnerPicker(AdminUserSelection.One),
-                editors.CreateCollectionSongs(AdminCollectionKind.Album, row.Album.Id));
-            Editor = editor;
-            editor.Open();
-        }
-
-        [RelayCommand]
-        void CloseEditor()
-        {
-            Editor?.Close();
-            Editor = null;
-        }
-
-        [RelayCommand]
-        Task SaveAsync(CancellationToken cancellationToken)
-        {
-            var editor = Editor;
-            if (editor == null || !editor.CanSave)
-                return Task.CompletedTask;
-
-            var request = editor.ToRequest();
-            return Action.RunAsync(
-                async token =>
-                {
-                    var changed = await api.Admin.ChangeAlbumAsync(editor.Album.Album.Id, request, token);
-                    ReplaceItem(editor.Album, CreateRow(changed));
-                    if (ReferenceEquals(Editor, editor))
-                        CloseEditor();
-                },
-                cancellationToken);
-        }
-
-        [RelayCommand]
-        void RequestDelete(AdminAlbumRow? row)
-        {
-            if (row == null)
-                return;
-
-            _deletedRow = row;
-            Deletion = new AdminDeletionViewModel(row.Title, UiText.AlbumLowercase);
-        }
-
-        [RelayCommand]
-        void CancelDelete()
-        {
-            _deletedRow = null;
-            Deletion = null;
-        }
-
-        [RelayCommand]
-        Task ConfirmDeleteAsync(CancellationToken cancellationToken)
-        {
-            var row = _deletedRow;
-            var deletion = Deletion;
-            if (row == null || deletion == null || !deletion.HasReason)
-                return Task.CompletedTask;
-
-            var request = new AdminDeletionRequest(deletion.Reason.Trim());
-            return Action.RunAsync(
-                async token =>
-                {
-                    await api.Admin.DeleteAlbumAsync(row.Album.Id, request, token);
-                    RemoveItem(row);
-                    if (ReferenceEquals(Deletion, deletion))
-                        CancelDelete();
-                },
-                cancellationToken);
-        }
-
-        protected override void OnDeactivated()
-        {
-            CloseEditor();
-            CancelDelete();
-        }
-
         [RelayCommand]
         Task OpenAsync(AdminAlbumRow? row, CancellationToken cancellationToken) =>
             row == null ? Task.CompletedTask : actions.OpenAlbumAsync(row.Album.Id, cancellationToken);
+
+        protected override AdminAlbumEditorViewModel CreateEditor(AdminAlbumRow row) =>
+            new AdminAlbumEditorViewModel(
+                row,
+                editors.CreateUserPicker(AdminUserSelection.One),
+                editors.CreateCollectionSongs(AdminCollectionKind.Album, row.Album.Id));
+
+        protected override Func<CancellationToken, Task> PrepareSave(AdminAlbumEditorViewModel editor)
+        {
+            var request = editor.ToRequest();
+
+            return async token =>
+            {
+                var changed = await api.Admin.ChangeAlbumAsync(editor.Album.Album.Id, request, token);
+                ReplaceItem(editor.Album, CreateRow(changed));
+            };
+        }
+
+        protected override AdminDeletionViewModel CreateDeletion(AdminAlbumRow row) =>
+            new AdminDeletionViewModel(row.Title, UiText.AlbumLowercase);
+
+        protected override Task DeleteAsync(
+            AdminAlbumRow row,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken) =>
+            api.Admin.DeleteAlbumAsync(row.Album.Id, request, cancellationToken);
 
         protected override async Task<AdminRowPage<AdminAlbumRow>> ReadPageAsync(
             int pageNumber,
@@ -133,6 +69,9 @@ namespace Musify.Native.Core.Pages.Admin.Albums
         AdminAlbumRow CreateRow(AdminAlbum album) =>
             new AdminAlbumRow(
                 album,
-                AdminCoverSources.Create(size => api.Albums.GetAlbumCoverUri(album.Id, size), album.UpdatedAt));
+                CoverSource.Versioned(
+                    size => api.Albums.GetAlbumCoverUri(album.Id, size),
+                    album.UpdatedAt,
+                    imageKey: null));
     }
 }

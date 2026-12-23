@@ -18,6 +18,8 @@ namespace Musify.Native.Core.PlayBack.Listening
 
         const double FlushIntervalSeconds = 30;
 
+        const double MaximumTickGapSeconds = 2.5;
+
         readonly List<Session> _sessions = [];
 
         readonly SemaphoreSlim _flushLock = new SemaphoreSlim(1, 1);
@@ -72,7 +74,7 @@ namespace Musify.Native.Core.PlayBack.Listening
                 var elapsed = state.PositionSeconds - _previousPosition.Value;
                 var wallTime = now - _previousObservation;
 
-                if (elapsed > 0 && elapsed <= 2.5)
+                if (elapsed > 0 && elapsed <= MaximumTickGapSeconds)
                 {
                     _current.PlayedSeconds += Math.Min(elapsed, wallTime);
                 }

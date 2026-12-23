@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
+using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Core.Pages.Shell
 {
@@ -16,6 +17,8 @@ namespace Musify.Native.Core.Pages.Shell
 
         readonly BackgroundWork _background;
 
+        readonly IUiDispatcher _dispatcher;
+
         readonly TimeProvider _time;
 
         readonly ILogger<ReconnectionRefresher> _logger;
@@ -27,6 +30,7 @@ namespace Musify.Native.Core.Pages.Shell
             IConnectivityProbe probe,
             ISessionRefresh refresh,
             BackgroundWork background,
+            IUiDispatcher dispatcher,
             TimeProvider time,
             ILogger<ReconnectionRefresher> logger)
         {
@@ -34,6 +38,7 @@ namespace Musify.Native.Core.Pages.Shell
             _probe = probe;
             _refresh = refresh;
             _background = background;
+            _dispatcher = dispatcher;
             _time = time;
             _logger = logger;
             _connectivity.OfflineChanged += OnOfflineChanged;
@@ -43,7 +48,7 @@ namespace Musify.Native.Core.Pages.Shell
         {
             if (!isOffline)
             {
-                _background.Run(_refresh.RefreshAsync, "Refresh after reconnecting");
+                _dispatcher.Post(() => _background.Run(_refresh.RefreshAsync, "Refresh after reconnecting"));
                 return;
             }
 

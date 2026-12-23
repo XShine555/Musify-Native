@@ -1,12 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Errors;
+using Musify.Native.Core.Services.Background;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Services.Artwork;
 
 namespace Musify.Native.Pages.Admin.Fields
 {
-    public partial class AdminCoverField : UserControl
+    public partial class AdminCoverField : UserControl, ICoverPickerTarget
     {
         public static readonly StyledProperty<CoverSource?> CoverProperty =
             AvaloniaProperty.Register<AdminCoverField, CoverSource?>(nameof(Cover));
@@ -14,20 +17,13 @@ namespace Musify.Native.Pages.Admin.Fields
         public static readonly StyledProperty<string> CoverKindProperty =
             AvaloniaProperty.Register<AdminCoverField, string>(nameof(CoverKind), "Song");
 
-        Bitmap? _preview;
+        CoverPicker? _picker;
 
         public AdminCoverField()
         {
             InitializeComponent();
-            DetachedFromVisualTree += (_, _) =>
-            {
-                CoverPreview.Source = null;
-                _preview?.Dispose();
-                _preview = null;
-            };
+            DetachedFromVisualTree += (_, _) => _picker?.Clear();
         }
-
-        public event Action? ChooseRequested;
 
         public CoverSource? Cover
         {
@@ -41,22 +37,29 @@ namespace Musify.Native.Pages.Admin.Fields
             set => SetValue(CoverKindProperty, value);
         }
 
-        public void ShowPreview(Bitmap preview)
+        public void EnableSelection(
+            IFilePickerService filePicker,
+            BackgroundWork background,
+            IErrorReporter errors,
+            ImagePickerPurpose purpose) =>
+            _picker = CoverPicker.Create(this, filePicker, background, errors, purpose);
+
+        void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
-            CoverPreview.Source = preview;
-            _preview?.Dispose();
-            _preview = preview;
+            CoverPreview.Source = cover.Preview;
             CurrentCover.IsVisible = false;
             CoverPlaceholder.IsVisible = false;
             CoverError.IsVisible = false;
         }
 
-        public void ShowError(string message)
+        void ICoverPickerTarget.ClearCover() => CoverPreview.Source = null;
+
+        void ICoverPickerTarget.ShowCoverError(string message)
         {
             CoverError.Text = message;
             CoverError.IsVisible = true;
         }
 
-        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs) => ChooseRequested?.Invoke();
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs) => _picker?.Choose();
     }
 }

@@ -64,7 +64,6 @@ namespace Musify.Native.Core.PlayBack
         }
 
         async Task CheckpointRemotePlayBackAsync(
-            IRemoteQueue remoteQueue,
             Guid entryId,
             MediaPlayBackState state,
             CancellationToken cancellationToken)
@@ -73,11 +72,11 @@ namespace Musify.Native.Core.PlayBack
 
             try
             {
-                await remoteQueue.CheckpointAsync(
+                await _remoteQueue.CheckpointAsync(
                     entryId,
                     state.PositionSeconds,
                     state.IsPlaying,
-                    cancellationToken: cancellationToken);
+                    cancellationToken);
             }
             catch (Exception exception)
             {
@@ -191,9 +190,7 @@ namespace Musify.Native.Core.PlayBack
             if (CurrentTrack == null)
             {
                 DurationSeconds = 0;
-                PositionSeconds = 0;
-                _seekPositionSeconds = 0;
-                OnPropertyChanged(nameof(SeekPositionSeconds));
+                ShowPosition(0);
             }
             else
             {
@@ -204,10 +201,7 @@ namespace Musify.Native.Core.PlayBack
                     if (_remoteQueue.OwnsPlayBack && _preparedPlayBackEntryId == snapshot.State.CurrentEntryId)
                         SeekPlayBack(position);
                     else
-                    {
-                        PositionSeconds = position;
-                        SeekPositionSeconds = position;
-                    }
+                        ShowPosition(position);
                 }
             }
 

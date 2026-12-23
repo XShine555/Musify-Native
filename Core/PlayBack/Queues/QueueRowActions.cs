@@ -4,8 +4,6 @@ namespace Musify.Native.Core.PlayBack.Queues
 {
     sealed class QueueRowActions(PlayBackCoordinator playBack, ITrackLikes likes) : ITrackActions
     {
-        public bool CanSelectQueueEntry => playBack.CanControlPlayBack;
-
         public Task PlayAsync(TrackViewModel track, CancellationToken cancellationToken) =>
             playBack.PlayTrackAsync(track, cancellationToken);
 

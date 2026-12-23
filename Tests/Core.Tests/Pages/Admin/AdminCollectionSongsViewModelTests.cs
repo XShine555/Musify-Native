@@ -69,7 +69,13 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                 new TestAuthentication(administrator),
                 NullLoggerFactory.Instance);
             var songs = new AdminCollectionSongsViewModel(
-                api, session, _background, new FakeTimeProvider(), AdminCollectionKind.Playlist, _playlistId);
+                api,
+                session,
+                _background,
+                new FakeTimeProvider(),
+                new RecordingErrorReporter(),
+                AdminCollectionKind.Playlist,
+                _playlistId);
 
             songs.Open();
             await WhenAsync(songs, () => songs.HasSongs && songs.AddOptions.Count == 2);

@@ -116,11 +116,10 @@ namespace Musify.Native.Core.State.Library
         {
             EnsureWriteLease(lease);
 
-            var snapshot = Library.Snapshot;
-            if (!Library.IsCurrentSnapshot(snapshot)
-                || snapshot.AccountId != lease.UserId
-                || snapshot.SessionGeneration != lease.Generation)
+            if (!Library.IsCurrentFor(lease))
                 throw new UserMessageException(UiText.LibraryChangedBeforeAlbumAdded);
+
+            var snapshot = Library.Snapshot;
             if (snapshot.Albums.All(album => album.Id != albumId))
                 throw new UserMessageException(UiText.AlbumNoLongerInLibrary);
             if (!snapshot.Playlists.Any(item => item.Playlist.Id == playlistId && item.Playlist.Role != ResourceRole.None))

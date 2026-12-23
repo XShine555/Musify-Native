@@ -16,8 +16,6 @@ namespace Musify.Native.Core.Api.Endpoints
             CancellationToken cancellationToken
         );
 
-        Task<Track> GetTrackAsync(Guid trackId, CancellationToken cancellationToken);
-
         Task<Page<Track>> GetUserTracksAsync(
             string userId,
             int pageNumber,

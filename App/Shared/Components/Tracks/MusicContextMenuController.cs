@@ -1,13 +1,9 @@
 using System.Globalization;
 using System.Text;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
@@ -16,7 +12,6 @@ using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
-using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.Tracks
 {
@@ -31,6 +26,8 @@ namespace Musify.Native.Shared.Components.Tracks
 
         readonly IDialogService _dialogService;
 
+        readonly MusicMenuItemFactory _items;
+
         ContextMenu? _activeMenu;
 
         bool _disposed;
@@ -40,6 +37,7 @@ namespace Musify.Native.Shared.Components.Tracks
             _host = host;
             _viewModel = viewModel;
             _dialogService = dialogService;
+            _items = new MusicMenuItemFactory(host);
             host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
             host.AddHandler(InputElement.HoldingEvent, OnHolding);
             host.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, true);
@@ -103,13 +101,13 @@ namespace Musify.Native.Shared.Components.Tracks
             if (items.Count == 0)
                 return false;
 
-            if (OptionSheet.IsPhoneWidth(source))
+            if (ViewportClasses.IsPhone(source))
             {
                 if (OptionSheet.IsAnyOpen)
                     return true;
 
                 _activeMenu?.Close();
-                OptionSheet.ShowMenuItems(source, target is TrackMenuTarget track ? track.Track.Title : ((CollectionMenuTarget)target).Collection.Title, items);
+                OptionSheet.ShowMenuItems(source, target.Title, items);
                 return true;
             }
 
@@ -145,7 +143,7 @@ namespace Musify.Native.Shared.Components.Tracks
                 if (control.DataContext is TrackViewModel track)
                     return new TrackMenuTarget(control, track);
 
-                if (control.DataContext is CollectionViewModel collection && collection.IsAlbum == false)
+                if (control.DataContext is CollectionViewModel collection && !collection.IsAlbum)
                     return new CollectionMenuTarget(control, collection);
             }
 
@@ -164,13 +162,13 @@ namespace Musify.Native.Shared.Components.Tracks
             var queue = _viewModel.Queue;
             var items = new List<MenuItem>
             {
-                Action(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
-                Action(
+                _items.CreateAction(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
+                _items.CreateAction(
                     UiText.PlayNext,
                     "QueuePlayNext",
                     queue.PlayNextCommand.CanExecute(track),
                     () => queue.PlayNextCommand.Execute(track)),
-                Action(
+                _items.CreateAction(
                     UiText.AddToQueue,
                     "QueueAdd",
                     queue.AddToQueueCommand.CanExecute(track),
@@ -179,16 +177,16 @@ namespace Musify.Native.Shared.Components.Tracks
 
             if (_viewModel.Account.IsSignedIn)
             {
-                items.Add(Action(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", enabled: true,
+                items.Add(_items.CreateAction(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", isEnabled: true,
                     () => track.ToggleLikeCommand.Execute(null)));
                 items.Add(BuildPlaylistPicker(track));
             }
 
             if (track.QueueEntryId != null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
-                items.Add(Action(
+                items.Add(_items.CreateAction(
                     UiText.RemoveFromQueue,
                     "TrashOutlined",
-                    enabled: true,
+                    isEnabled: true,
                     () => _viewModel.Queue.RemoveQueueEntryCommand.Execute(track)));
 
             var selected = _viewModel.Library.SelectedCollection;
@@ -198,10 +196,10 @@ namespace Musify.Native.Shared.Components.Tracks
                 && playlist != null
                 && selected.Tracks.Any(item => item.Id == track.Id))
             {
-                items.Add(Action(
+                items.Add(_items.CreateAction(
                     UiText.RemoveFromPlaylist,
                     "TrashOutlined",
-                    enabled: true,
+                    isEnabled: true,
                     () => _viewModel.Background.Run(
                         token => _viewModel.Library.RemoveTrackFromPlaylistAsync(
                             playlist.Id,
@@ -215,37 +213,19 @@ namespace Musify.Native.Shared.Components.Tracks
 
         MenuItem BuildPlaylistPicker(TrackViewModel track)
         {
-            var playlists = _viewModel.Library.Playlists.Where(item => item.Playlist != null).ToArray();
-            var parent = new MenuItem
-            {
-                Header = Header(UiText.AddToPlaylist, "Musify.Brush.Text.Secondary"),
-                Icon = Icon("Playlist"),
-                IsEnabled = playlists.Length > 0,
-                Classes = { "musify-album-context-item" }
-            };
+            var playlists = _viewModel.Library.Playlists
+                .Select(collection => collection.Playlist)
+                .OfType<Playlist>()
+                .Select(playlist => _items.CreatePlaylist(
+                    playlist.Name,
+                    () => _viewModel.Background.Run(
+                        token => _viewModel.Library.AddTrackToPlaylistAsync(playlist.Id, track.Id, token),
+                        "Add track to playlist")))
+                .ToArray();
+            var picker = _items.CreateSubmenu(UiText.AddToPlaylist, playlists);
+            picker.Icon = _items.CreateIcon("Playlist");
 
-            foreach (var collection in playlists)
-            {
-                var playlist = collection.Playlist;
-                if (playlist == null)
-                    continue;
-
-                var item = new MenuItem
-                {
-                    Header = Header(playlist.Name, "Musify.Brush.Text.Primary"),
-                    Classes = { "musify-album-playlist-item" }
-                };
-                AutomationProperties.SetName(item, playlist.Name);
-                item.Click += (_, _) => _viewModel.Background.Run(
-                    token => _viewModel.Library.AddTrackToPlaylistAsync(
-                        playlist.Id,
-                        track.Id,
-                        token),
-                    "Add track to playlist");
-                parent.Items.Add(item);
-            }
-
-            return parent;
+            return picker;
         }
 
         List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
@@ -256,17 +236,17 @@ namespace Musify.Native.Shared.Components.Tracks
             var canQueue = hasTracks && (collection.Playlist != null || collection.Mix != null);
             var items = new List<MenuItem>
             {
-                Action(
+                _items.CreateAction(
                     collection.IsMix ? UiText.PlayMix : UiText.PlayPlaylist,
                     "PlayOutlined",
                     hasTracks,
                     () => collection.PlayCommand.Execute(null)),
-                Action(
+                _items.CreateAction(
                     UiText.PlayNext,
                     "QueuePlayNext",
                     canQueue && queue.PlayCollectionNextCommand.CanExecute(collection),
                     () => queue.PlayCollectionNextCommand.Execute(collection)),
-                Action(
+                _items.CreateAction(
                     UiText.AddToQueue,
                     "QueueAdd",
                     canQueue && queue.AddCollectionToQueueCommand.CanExecute(collection),
@@ -276,18 +256,16 @@ namespace Musify.Native.Shared.Components.Tracks
             var playlist = collection.Playlist;
 
             if (playlist != null)
-                items.Add(Action(UiText.SharePlaylist, "ShareAltOutlined", enabled: false, () =>
-                {
-                }));
+                items.Add(_items.CreateUnavailable(UiText.SharePlaylist, "ShareAltOutlined"));
 
             if (playlist != null
                 && _viewModel.Account.IsSignedIn
                 && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
             {
-                items.Add(Action(
+                items.Add(_items.CreateAction(
                     UiText.DeletePlaylist,
                     "TrashOutlined",
-                    enabled: true,
+                    isEnabled: true,
                     () => _viewModel.Background.Run(
                         token => ConfirmPlaylistDeletionAsync(playlist, token),
                         "Delete playlist")));
@@ -314,45 +292,11 @@ namespace Musify.Native.Shared.Components.Tracks
             }
         }
 
-        MenuItem Action(string header, string icon, bool enabled, Action invoke)
-        {
-            var item = new MenuItem
-            {
-                Header = Header(header, "Musify.Brush.Text.Secondary"),
-                Icon = Icon(icon),
-                IsEnabled = enabled,
-                Classes = { "musify-album-context-item" }
-            };
-            if (!enabled)
-                item.Classes.Add("unavailable");
-            item.Click += (_, _) => invoke();
-            return item;
-        }
+        abstract record MenuTarget(Control Anchor, string Title);
 
-        MusifyIcon Icon(string kind)
-        {
-            var icon = new MusifyIcon { Kind = kind, Size = 18 };
-            icon.Bind(TemplatedControl.ForegroundProperty, _host.GetResourceObservable("Musify.Brush.Icon.Secondary"));
-            return icon;
-        }
+        sealed record TrackMenuTarget(Control Anchor, TrackViewModel Track) : MenuTarget(Anchor, Track.Title);
 
-        TextBlock Header(string text, string foregroundResource)
-        {
-            var header = new TextBlock
-            {
-                Text = text,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            header.Bind(TextBlock.ForegroundProperty, _host.GetResourceObservable(foregroundResource));
-            AutomationProperties.SetName(header, text);
-            return header;
-        }
-
-        abstract record MenuTarget(Control Anchor);
-
-        sealed record TrackMenuTarget(Control Anchor, TrackViewModel Track) : MenuTarget(Anchor);
-
-        sealed record CollectionMenuTarget(Control Anchor, CollectionViewModel Collection) : MenuTarget(Anchor);
+        sealed record CollectionMenuTarget(Control Anchor, CollectionViewModel Collection)
+            : MenuTarget(Anchor, Collection.Title);
     }
 }

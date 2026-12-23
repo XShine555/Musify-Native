@@ -104,7 +104,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
             host.ViewModel.Player.Volume = 0.25;
             host.ViewModel.Player.Volume = 9;
 
-            Assert.Equal(new double[] { 0.25, 1 }, host.PlayBack.Volumes);
+            Assert.Equal(new double[] { 1, 0.25, 1 }, host.PlayBack.Volumes);
             Assert.Equal(1, host.ViewModel.Player.Volume);
         }
 

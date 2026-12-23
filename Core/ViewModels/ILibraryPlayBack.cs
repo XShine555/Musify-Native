@@ -5,8 +5,6 @@ namespace Musify.Native.Core.ViewModels
 {
     public interface ILibraryPlayBack
     {
-        bool CanControlPlayBack { get; }
-
         bool HasRemoteQueue { get; }
 
         bool UsesRemoteQueue { get; }

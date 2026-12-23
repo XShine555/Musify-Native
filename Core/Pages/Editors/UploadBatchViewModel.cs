@@ -72,63 +72,66 @@ namespace Musify.Native.Core.Pages.Editors
 
             try
             {
-                var pending = Drafts
-                    .Where(draft => draft.IsReady)
-                    .Select(draft => (
-                        Draft: draft,
-                        Title: draft.Title.Trim(),
-                        Tags: (IReadOnlyList<string>)draft.Tags.ToArray(),
-                        draft.IsExplicit,
-                        draft.Cover))
-                    .ToArray();
-
-                foreach (var item in pending)
+                foreach (var reviewed in Drafts.Where(draft => draft.IsReady).Select(CaptureReviewed).ToArray())
                 {
-                    var draft = item.Draft;
-                    var cover = item.Cover;
-                    if (cover == null)
-                        continue;
-
-                    draft.Stage = UploadStage.Processing;
-
-                    try
-                    {
-                        await using var audioStream = await draft.Audio.OpenRead();
-                        await using var coverStream = await cover.OpenRead();
-
-                        var failure = await uploader.UploadAsync(
-                            new TrackUploadRequest(
-                                item.Title,
-                                item.Tags,
-                                item.IsExplicit,
-                                cover.FileType,
-                                cover.ContentType,
-                                cover.SizeBytes,
-                                coverStream,
-                                draft.Audio.FileType,
-                                draft.Audio.ContentType,
-                                draft.Audio.SizeBytes,
-                                audioStream),
-                            cancellationToken);
-
-                        draft.Error = failure;
-                        draft.Stage = failure == null ? UploadStage.Uploaded : UploadStage.Error;
-                        if (failure != null)
-                            break;
-                    }
-                    catch (Exception exception)
-                    {
-                        errors.Record(exception, "Upload track");
-                        draft.Error = UserFacingError.Describe(exception);
-                        draft.Stage = UploadStage.Error;
+                    if (!await TryUploadAsync(reviewed, cancellationToken))
                         break;
-                    }
                 }
             }
             finally
             {
                 IsBusy = false;
             }
+        }
+
+        static ReviewedDraft CaptureReviewed(UploadDraftViewModel draft) => new ReviewedDraft(
+            draft,
+            draft.Title.Trim(),
+            draft.Tags.ToArray(),
+            draft.IsExplicit,
+            draft.Cover ?? throw new InvalidOperationException("A ready draft has no cover."));
+
+        async Task<bool> TryUploadAsync(ReviewedDraft reviewed, CancellationToken cancellationToken)
+        {
+            var draft = reviewed.Draft;
+            draft.Stage = UploadStage.Processing;
+
+            try
+            {
+                draft.Error = await UploadAsync(reviewed, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                errors.Record(exception, "Upload track");
+                draft.Error = UserFacingError.Describe(exception);
+            }
+
+            draft.Stage = draft.Error == null ? UploadStage.Uploaded : UploadStage.Error;
+
+            return draft.Error == null;
+        }
+
+        async Task<string?> UploadAsync(ReviewedDraft reviewed, CancellationToken cancellationToken)
+        {
+            var audio = reviewed.Draft.Audio;
+            var cover = reviewed.Cover;
+            await using var audioStream = await audio.OpenRead();
+            await using var coverStream = await cover.OpenRead();
+
+            return await uploader.UploadAsync(
+                new TrackUploadRequest(
+                    reviewed.Title,
+                    reviewed.Tags,
+                    reviewed.IsExplicit,
+                    cover.FileType,
+                    cover.ContentType,
+                    cover.SizeBytes,
+                    coverStream,
+                    audio.FileType,
+                    audio.ContentType,
+                    audio.SizeBytes,
+                    audioStream),
+                cancellationToken);
         }
 
         void NotifySummary()
@@ -140,5 +143,12 @@ namespace Musify.Native.Core.Pages.Editors
             OnPropertyChanged(nameof(CanAddFiles));
             OnPropertyChanged(nameof(UploadButtonText));
         }
+
+        sealed record ReviewedDraft(
+            UploadDraftViewModel Draft,
+            string Title,
+            IReadOnlyList<string> Tags,
+            bool IsExplicit,
+            UploadAsset Cover);
     }
 }

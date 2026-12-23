@@ -6,6 +6,8 @@ namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class UploadDraftViewModel(UploadAsset audio) : ObservableObject
     {
+        public const int MaximumTitleLength = 200;
+
         string _title = Path.GetFileNameWithoutExtension(audio.Name);
 
         UploadAsset? _cover;
@@ -87,21 +89,29 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool IsReady =>
             IsEditable
-            && !string.IsNullOrWhiteSpace(Title)
-            && Title.Length <= 200
+            && !HasNoTitle
+            && Title.Length <= MaximumTitleLength
             && Cover != null
             && Tags.Count > 0;
 
         public string Status => Stage == UploadStage.Draft ? DraftStatus : StageStatus;
 
-        string DraftStatus =>
-            string.IsNullOrWhiteSpace(Title)
-                ? UiText.MissingTitle
-                : Cover == null
-                    ? UiText.MissingCover
-                    : Tags.Count == 0
-                        ? UiText.MissingGenres
-                        : UiText.Ready;
+        string DraftStatus
+        {
+            get
+            {
+                if (HasNoTitle)
+                    return UiText.MissingTitle;
+
+                if (Title.Length > MaximumTitleLength)
+                    return UiText.TitleTooLong;
+
+                if (Cover == null)
+                    return UiText.MissingCover;
+
+                return Tags.Count == 0 ? UiText.MissingGenres : UiText.Ready;
+            }
+        }
 
         string StageStatus => Stage switch
         {

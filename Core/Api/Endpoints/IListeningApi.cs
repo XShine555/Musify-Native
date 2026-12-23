@@ -17,8 +17,6 @@ namespace Musify.Native.Core.Api.Endpoints
 
         Task<ListeningStats> GetListeningStatsAsync(string userId, CancellationToken cancellationToken);
 
-        Task<Track> GetLastListenedTrackAsync(string userId, CancellationToken cancellationToken);
-
         Task RecordListeningProgressAsync(
             Guid listenId,
             double playedSeconds,

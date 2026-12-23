@@ -12,9 +12,9 @@ namespace Musify.Native.Core.Tests.Pages.Music
         {
             await using var host = await CreateHostAsync();
 
-            var options = host.ViewModel.Music.GenreOptions;
+            var options = host.ViewModel.Music.GenreFilter.Options;
 
-            Assert.Equal(new string?[] { null, "Jazz", "Pop", "Rock" }, options.ToArray());
+            Assert.Equal(new string?[] { null, "Jazz", "Pop", "Rock" }, options.Select(option => option.Value).ToArray());
         }
 
         [Theory]

@@ -34,7 +34,7 @@ namespace Musify.Native.Core.Pages.Library
             _rows = rows;
         }
 
-        public TrackViewModel CreateTrack(LibrarySnapshot snapshot, Track track, Guid? queueEntryId)
+        public TrackViewModel CreateTrack(LibrarySnapshot snapshot, Track track)
         {
             var row = new TrackViewModel(
                 track,
@@ -45,7 +45,7 @@ namespace Musify.Native.Core.Pages.Library
                         size => _api.Tracks.GetTrackCoverUri(track.Id, size),
                         track.UpdatedAt,
                         imageKey: null),
-                    QueueEntryId: queueEntryId));
+                    QueueEntryId: null));
             _rows.Add(row);
 
             return row;
@@ -79,107 +79,97 @@ namespace Musify.Native.Core.Pages.Library
             mix: null,
             artistName: null);
 
-        public IReadOnlyList<TrackViewModel> ProjectTracks(ObservableCollection<TrackViewModel> current,
-            IEnumerable<Track> tracks, LibrarySnapshot snapshot)
+        public IReadOnlyList<TrackViewModel> ProjectTracks(
+            IEnumerable<TrackViewModel> current,
+            IEnumerable<Track> tracks,
+            LibrarySnapshot snapshot)
         {
-            var existing = current.ToDictionary(row => row.Id);
+            var existing = current.DistinctBy(row => row.Id).ToDictionary(row => row.Id);
 
-            return tracks.Select(track =>
-            {
-                if (existing.TryGetValue(track.Id, out var row) && SameTrack(row.Track, track))
-                    return row;
-
-                var replacement = CreateTrack(snapshot, track, queueEntryId: null);
-                if (existing.TryGetValue(track.Id, out row))
-                    replacement.IsAlbumTrackSelected = row.IsAlbumTrackSelected;
-
-                return replacement;
-            }).ToArray();
+            return tracks
+                .DistinctBy(track => track.Id)
+                .Select(track => ProjectTrack(existing.GetValueOrDefault(track.Id), track, snapshot))
+                .ToArray();
         }
 
-        public CollectionViewModel[] ProjectPlaylists(ObservableCollection<CollectionViewModel> current,
+        public CollectionViewModel[] ProjectPlaylists(
+            IEnumerable<CollectionViewModel> current,
             IEnumerable<PlaylistSummary> summaries)
         {
-            var existingById = new Dictionary<Guid, CollectionViewModel>();
-            foreach (var item in current)
-            {
-                if (item.Playlist != null)
-                    existingById.TryAdd(item.Playlist.Id, item);
-            }
+            var existingById = IndexBy(current, item => item.Playlist?.Id);
 
-            return summaries.Select(summary =>
-                existingById.TryGetValue(summary.Playlist.Id, out var existing)
-                && existing.Playlist != null
-                && SamePlaylist(existing.Playlist, summary.Playlist)
-                && existing.TrackCount == summary.TrackCount
-                    ? existing
-                    : CreatePlaylist(summary.Playlist, summary.TrackCount)).ToArray();
+            return summaries
+                .Select(summary =>
+                    existingById.TryGetValue(summary.Playlist.Id, out var existing)
+                    && existing.Playlist != null
+                    && SamePlaylist(existing.Playlist, summary.Playlist)
+                    && existing.TrackCount == summary.TrackCount
+                        ? existing
+                        : CreatePlaylist(summary.Playlist, summary.TrackCount))
+                .ToArray();
         }
 
-        public CollectionViewModel[] ProjectAlbums(ObservableCollection<CollectionViewModel> current,
-            IEnumerable<Album> albums)
+        public CollectionViewModel[] ProjectAlbums(IEnumerable<CollectionViewModel> current, IEnumerable<Album> albums)
         {
-            var existingById = new Dictionary<Guid, CollectionViewModel>();
-            foreach (var item in current)
-            {
-                if (item.Album != null)
-                    existingById.TryAdd(item.Album.Id, item);
-            }
+            var existingById = IndexBy(current, item => item.Album?.Id);
 
-            return albums.Select(album =>
-            {
-                var artistName = _artistNames.ArtistNameFor(album.OwnerUserId) ?? string.Empty;
-
-                return existingById.TryGetValue(album.Id, out var existing)
+            return albums
+                .Select(album =>
+                    existingById.TryGetValue(album.Id, out var existing)
                     && existing.Album != null
                     && SameAlbum(existing.Album, album)
-                    && existing.ArtistName == artistName
+                    && existing.ArtistName == (_artistNames.ArtistNameFor(album.OwnerUserId) ?? string.Empty)
                         ? existing
-                        : CreateAlbum(album);
-            }).ToArray();
+                        : CreateAlbum(album))
+                .ToArray();
+        }
+
+        static Dictionary<Guid, CollectionViewModel> IndexBy(
+            IEnumerable<CollectionViewModel> items,
+            Func<CollectionViewModel, Guid?> readId)
+        {
+            var itemsById = new Dictionary<Guid, CollectionViewModel>();
+            foreach (var item in items)
+            {
+                var id = readId(item);
+                if (id.HasValue)
+                    itemsById.TryAdd(id.Value, item);
+            }
+
+            return itemsById;
+        }
+
+        TrackViewModel ProjectTrack(TrackViewModel? existing, Track track, LibrarySnapshot snapshot)
+        {
+            if (existing != null && SameTrack(existing.Track, track))
+                return existing;
+
+            var row = CreateTrack(snapshot, track);
+            row.IsAlbumTrackSelected = existing?.IsAlbumTrackSelected == true;
+
+            return row;
         }
 
         static bool SameTrack(Track left, Track right) =>
-            left.Id == right.Id
-            && left.Title == right.Title
-            && left.Artist == right.Artist
-            && left.AudioStatus == right.AudioStatus
-            && left.Duration == right.Duration
-            && left.ListensCount == right.ListensCount
-            && left.CreatedAt == right.CreatedAt
-            && left.UpdatedAt == right.UpdatedAt
-            && left.OwnerUserId == right.OwnerUserId
-            && left.IsExplicit == right.IsExplicit
-            && left.Role == right.Role
-            && left.CoAuthors.SequenceEqual(right.CoAuthors)
-            && left.Tags.SequenceEqual(right.Tags);
+            ReferenceEquals(left, right)
+            || (WithoutLists(left) == WithoutLists(right)
+                && left.CoAuthors.SequenceEqual(right.CoAuthors)
+                && left.Tags.SequenceEqual(right.Tags));
 
         static bool SamePlaylist(Playlist left, Playlist right) =>
-            left.Id == right.Id
-            && left.Name == right.Name
-            && left.Description == right.Description
-            && left.SmallImageKeyName == right.SmallImageKeyName
-            && left.MediumImageKeyName == right.MediumImageKeyName
-            && left.LargeImageKeyName == right.LargeImageKeyName
-            && left.Visibility == right.Visibility
-            && left.Role == right.Role
-            && left.CoAuthors.SequenceEqual(right.CoAuthors)
-            && left.CreatedAt == right.CreatedAt
-            && left.UpdatedAt == right.UpdatedAt
-            && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds);
+            ReferenceEquals(left, right)
+            || (WithoutLists(left) == WithoutLists(right)
+                && left.CoAuthors.SequenceEqual(right.CoAuthors)
+                && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds));
 
         static bool SameAlbum(Album left, Album right) =>
-            left.Id == right.Id
-            && left.Title == right.Title
-            && left.Description == right.Description
-            && left.ReleaseYear == right.ReleaseYear
-            && left.OwnerUserId == right.OwnerUserId
-            && left.TrackCount == right.TrackCount
-            && left.SmallImageKeyName == right.SmallImageKeyName
-            && left.MediumImageKeyName == right.MediumImageKeyName
-            && left.LargeImageKeyName == right.LargeImageKeyName
-            && left.CreatedAt == right.CreatedAt
-            && left.UpdatedAt == right.UpdatedAt
-            && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds);
+            ReferenceEquals(left, right)
+            || (left with { CoverTrackIds = right.CoverTrackIds } == right
+                && left.CoverTrackIds.SequenceEqual(right.CoverTrackIds));
+
+        static Track WithoutLists(Track track) => track with { Tags = [], CoAuthors = [] };
+
+        static Playlist WithoutLists(Playlist playlist) =>
+            playlist with { CoverTrackIds = [], CoAuthors = [], TrackCount = null };
     }
 }

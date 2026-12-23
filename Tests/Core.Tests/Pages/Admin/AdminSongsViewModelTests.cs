@@ -7,6 +7,7 @@ using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Pages.Admin.Editing;
 using Musify.Native.Core.Pages.Admin.Lists;
 using Musify.Native.Core.Pages.Admin.Songs;
 using Musify.Native.Core.Services.Background;
@@ -471,7 +472,10 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                 new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
                 new TestAuthentication(Administrator()),
                 NullLoggerFactory.Instance);
-            return new AdminSongsViewModel(api, session, _background, _time, new RecordingErrorReporter(), _actions);
+            var errors = new RecordingErrorReporter();
+            var editors = new AdminEditorFactory(api, session, _background, _time, errors);
+
+            return new AdminSongsViewModel(api, session, _background, _time, errors, _actions, editors);
         }
 
         static string[] OwnerIds(Uri request) =>

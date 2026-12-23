@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Musify.Native.Core.Services.Background
 {
-    public sealed class BackgroundWork(ILogger<BackgroundWork> logger) : IAsyncDisposable
+    public sealed class BackgroundWork(ILogger<BackgroundWork> logger) : IAsyncDisposable, IDisposable
     {
         static readonly TimeSpan _shutdownTimeout = TimeSpan.FromSeconds(5);
 
@@ -48,6 +48,19 @@ namespace Musify.Native.Core.Services.Background
                 if (_starting == 0)
                     _startsDrained?.TrySetResult();
             }
+        }
+
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                if (_isDisposing)
+                    return;
+
+                _isDisposing = true;
+            }
+
+            _lifetime.Cancel();
         }
 
         public async ValueTask DisposeAsync()

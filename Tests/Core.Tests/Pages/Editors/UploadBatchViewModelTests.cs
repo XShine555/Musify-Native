@@ -217,8 +217,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.Equal("0 files · 0 ready · 0 to fix · 0 processing", batch.Summary);
         }
 
-        [Fact(
-            Skip = "Known gap: a title longer than 200 characters shows Ready but is excluded from uploads. Reported in the phase 8B notes.")]
+        [Fact]
         public void OverlongTitleIsNotReportedAsReady()
         {
             var batch = new UploadBatchViewModel(new DelegateTrackUploader((_, _) => Task.FromResult<string?>(null)), new RecordingErrorReporter());
@@ -228,7 +227,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             draft.Title = new string('t', 201);
 
             Assert.False(draft.IsReady);
-            Assert.NotEqual("Ready", draft.Status);
+            Assert.Equal("Title too long", draft.Status);
         }
 
         static void MakeReady(UploadDraftViewModel draft)

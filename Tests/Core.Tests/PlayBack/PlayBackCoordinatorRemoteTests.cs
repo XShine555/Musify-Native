@@ -50,7 +50,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Empty(rig.PlayBack.PlayedUris);
         }
 
-        [Fact(Skip = "Known gap: stopping the engine for a non-owned queue resets the displayed position to 0. Reported in the phase 8B notes.")]
+        [Fact]
         public async Task SharedQueueKeepsTheRemotePositionWhileNotOwned()
         {
             var handler = new RemoteQueueHandler
@@ -322,7 +322,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
-        public async Task ConflictingNextReloadsOnceAndReportsTheChangeWithoutReplaying()
+        public async Task ConflictingNextRetriesOnceAndReportsTheChange()
         {
             var posts = 0;
             var handler = new RemoteQueueHandler();
@@ -356,7 +356,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Coordinator.PlayNextAsync(TestContext.Current.CancellationToken);
 
-            Assert.Equal(1, posts);
+            Assert.Equal(2, posts);
             Assert.Contains("changed", Assert.Single(rig.Harness.Errors).Message, StringComparison.Ordinal);
             Assert.Empty(rig.PlayBack.PlayedUris);
         }

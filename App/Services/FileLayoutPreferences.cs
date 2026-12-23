@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Services
 {
@@ -23,25 +24,15 @@ namespace Musify.Native.Services
 
                 File.WriteAllBytes(path, []);
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
-                LogSaveFailure(exception);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                LogSaveFailure(exception);
+                logger.LogWarning(exception, "The sidebar preference could not be saved.");
             }
         }
 
-        void LogSaveFailure(Exception exception) =>
-            logger.LogWarning(exception, "The sidebar preference could not be saved.");
-
         public static FileLayoutPreferences Create(ILoggerFactory loggerFactory) =>
             new FileLayoutPreferences(
-                Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Musify",
-                    "sidebar-collapsed"),
+                AppDataPaths.SidebarState,
                 loggerFactory.CreateLogger<FileLayoutPreferences>());
     }
 }

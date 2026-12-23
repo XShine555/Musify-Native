@@ -105,6 +105,7 @@ namespace Musify.Native.Shell
             AttachAdminEditors();
             _viewModel.Player.PropertyChanged += OnWindowTitleChanged;
             Loaded += OnLoaded;
+            ActualThemeVariantChanged += (_, _) => ApplySystemBarColor();
 
             RenderRoute(_navigation.CurrentRoute);
             DetachedFromVisualTree += OnDetachedFromVisualTree;
@@ -125,7 +126,6 @@ namespace Musify.Native.Shell
             UpdateWindowTitle();
             AttachBackRequest();
             ApplySystemBarColor();
-            ActualThemeVariantChanged += (_, _) => ApplySystemBarColor();
 
             if (_initialized)
                 return;

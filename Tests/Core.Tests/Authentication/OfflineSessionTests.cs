@@ -81,6 +81,42 @@ namespace Musify.Native.Core.Tests.Authentication
         }
 
         [Fact]
+        public async Task ARotatedRefreshTokenIsKeptWhenTheProfileCannotBeRead()
+        {
+            var rig = await CreateRigAsync(isOnline: true, lastUser: new AuthenticatedUser("user-1", "Test User"));
+            rig.Network.UnreachablePath = "/userinfo";
+
+            await rig.Service.RestoreSessionAsync(TestContext.Current.CancellationToken);
+
+            Assert.True(rig.Service.IsOfflineSession);
+            Assert.EndsWith("refresh-2", await rig.Store.LoadAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task ARotatedRefreshTokenIsKeptWhenTheCallerGivesUpDuringTheExchange()
+        {
+            var rig = await CreateRigAsync(isOnline: true, lastUser: null);
+            using var caller = new CancellationTokenSource();
+            rig.Network.CancelledDuringTokenExchange = caller;
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => rig.Service.RestoreSessionAsync(caller.Token));
+
+            Assert.EndsWith("refresh-2", await rig.Store.LoadAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task DisposingTwiceIsHarmless()
+        {
+            var rig = await CreateRigAsync(isOnline: true, lastUser: null);
+            rig.Service.Dispose();
+
+            var secondDisposal = Record.Exception(rig.Service.Dispose);
+
+            Assert.Null(secondDisposal);
+        }
+
+        [Fact]
         public async Task SigningOutForgetsTheLastUser()
         {
             var rig = await CreateRigAsync(isOnline: true, lastUser: null);
@@ -132,10 +168,24 @@ namespace Musify.Native.Core.Tests.Authentication
         {
             public bool IsOnline { get; set; }
 
-            protected override Task<HttpResponseMessage> SendAsync(
+            public string? UnreachablePath { get; set; }
+
+            public CancellationTokenSource? CancelledDuringTokenExchange { get; set; }
+
+            protected override async Task<HttpResponseMessage> SendAsync(
                 HttpRequestMessage request,
-                CancellationToken cancellationToken) =>
-                IsOnline ? base.SendAsync(request, cancellationToken) : throw new HttpRequestException("offline");
+                CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var path = request.RequestUri?.AbsolutePath;
+                if (!IsOnline || path == UnreachablePath)
+                    throw new HttpRequestException("offline");
+
+                if (path == "/token" && CancelledDuringTokenExchange != null)
+                    await CancelledDuringTokenExchange.CancelAsync();
+
+                return await base.SendAsync(request, cancellationToken);
+            }
         }
     }
 }

@@ -100,7 +100,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             host.Host.Time.Advance(TimeSpan.FromMilliseconds(1));
 
             Assert.Equal(new[] { "Beta" }, host.Detail.DisplayedTracks.Select(track => track.Title).ToArray());
-            Assert.Equal(2, changes);
+            Assert.Equal(1, changes);
         }
 
         [Fact]

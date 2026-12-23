@@ -277,7 +277,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             rig.Coordinator.Volume = 2;
             rig.Coordinator.Volume = -3;
 
-            Assert.Equal(new double[] { 0.5, 1, 0 }, rig.PlayBack.Volumes);
+            Assert.Equal(new double[] { 1, 0.5, 1, 0 }, rig.PlayBack.Volumes);
             Assert.Equal(0, rig.Coordinator.Volume);
         }
     }

@@ -40,13 +40,15 @@ namespace Musify.Native.Shared.Behaviors
 
             var maxOffsetY = viewer.Extent.Height - viewer.Viewport.Height;
             var state = _states.GetValue(viewer, _ => new ScrollState());
-            var baseOffsetY = state.IsAnimating ? state.TargetOffsetY : viewer.Offset.Y;
+            var isContinuing = state.IsAnimating && state.TryFollow(viewer);
+            var baseOffsetY = isContinuing ? state.TargetOffsetY : viewer.Offset.Y;
             var targetOffsetY = Math.Clamp(baseOffsetY - e.Delta.Y * PixelsPerWheelNotch, 0, maxOffsetY);
             if (Math.Abs(targetOffsetY - viewer.Offset.Y) < SettleDistancePixels && !state.IsAnimating)
                 return;
 
             e.Handled = true;
             state.TargetOffsetY = targetOffsetY;
+            state.Remember(viewer);
             var topLevel = TopLevel.GetTopLevel(viewer);
             if (state.IsAnimating || topLevel == null)
                 return;
@@ -60,7 +62,16 @@ namespace Musify.Native.Shared.Behaviors
         {
             var elapsedSeconds = state.LastFrame == TimeSpan.Zero ? 1.0 / 60 : (frame - state.LastFrame).TotalSeconds;
             state.LastFrame = frame;
+            if (!state.TryFollow(viewer))
+            {
+                state.IsAnimating = false;
+                return;
+            }
 
+            state.TargetOffsetY = Math.Clamp(
+                state.TargetOffsetY,
+                0,
+                Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height));
             var remaining = state.TargetOffsetY - viewer.Offset.Y;
             if (Math.Abs(remaining) < SettleDistancePixels)
             {
@@ -71,6 +82,7 @@ namespace Musify.Native.Shared.Behaviors
 
             var progress = 1 - Math.Exp(-Math.Max(elapsedSeconds, 0) / SmoothingTimeSeconds);
             viewer.Offset = new Vector(viewer.Offset.X, viewer.Offset.Y + remaining * progress);
+            state.Remember(viewer);
             topLevel.RequestAnimationFrame(next => Step(viewer, state, topLevel, next));
         }
 
@@ -81,6 +93,31 @@ namespace Musify.Native.Shared.Behaviors
             public bool IsAnimating;
 
             public TimeSpan LastFrame;
+
+            double _appliedOffsetY;
+
+            double _extentHeight;
+
+            public void Remember(ScrollViewer viewer)
+            {
+                _appliedOffsetY = viewer.Offset.Y;
+                _extentHeight = viewer.Extent.Height;
+            }
+
+            public bool TryFollow(ScrollViewer viewer)
+            {
+                var externalShift = viewer.Offset.Y - _appliedOffsetY;
+                if (externalShift == 0)
+                    return true;
+
+                if (viewer.Extent.Height == _extentHeight)
+                    return false;
+
+                TargetOffsetY += externalShift;
+                Remember(viewer);
+
+                return true;
+            }
         }
     }
 }

@@ -81,6 +81,8 @@ namespace Musify.Native.Core.Localization
 
         public const string MissingTitle = "Missing title";
 
+        public const string TitleTooLong = "Title too long";
+
         public const string NoFilesAddedYet = "No files added yet";
 
         public const string NoUsersFound = "No users found.";
@@ -90,8 +92,6 @@ namespace Musify.Native.Core.Localization
         public const string PendingCoAuthorFormat = "{0} · Pending";
 
         public const string PLAYLISTNAME = "PLAYLIST NAME";
-
-        public const string PlusAdd = "+ Add";
 
         public const string Ready = "Ready";
 

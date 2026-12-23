@@ -10,225 +10,107 @@ namespace Musify.Native.Core.PlayBack
 {
     public sealed partial class PlayBackCoordinator
     {
+        static readonly TimeSpan _remotePollingInterval = TimeSpan.FromSeconds(5);
+
         public async Task StartRemotePlayBackAsync(
             PlayBackContext context,
             PlayBackStart start,
             CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
-
-            var activeDeviceId = _remoteQueue.Snapshot?.State.ActiveDeviceId;
-
-            if (!_remoteQueue.OwnsPlayBack && activeDeviceId != null)
+            if (IsPlayingOnAnotherDevice)
             {
                 _errors.Report(new UserMessageException(UiText.PlayBackActiveOnAnotherDevice));
                 return;
             }
 
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new StartPlayBackOperation(context, start, IsShuffle), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-                if (snapshot == null)
-                    return;
-
-                ApplyRemoteSnapshot(snapshot);
-
-                if (!_remoteQueue.OwnsPlayBack)
+            await RunRemoteOperationAsync(
+                new StartPlayBackOperation(context, start, IsShuffle),
+                async (snapshot, token) =>
                 {
-                    _errors.Report(new UserMessageException(UiText.DeviceDidNotBecomeActive));
-                    return;
-                }
+                    if (!_remoteQueue.OwnsPlayBack)
+                    {
+                        _errors.Report(new UserMessageException(UiText.DeviceDidNotBecomeActive));
+                        return;
+                    }
 
-                await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken);
+                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
+                },
+                cancellationToken);
         }
 
-        public async Task TakeOverPlayBackAsync(CancellationToken cancellationToken)
+        public Task TakeOverPlayBackAsync(CancellationToken cancellationToken) =>
+            RunRemoteOperationAsync(
+                new TakeOverPlayBackOperation(),
+                (snapshot, token) => StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: false, token),
+                cancellationToken);
+
+        public Task SelectRemoteQueueEntryAsync(Guid entryId, CancellationToken cancellationToken) =>
+            RunRemoteOperationAsync(
+                new SelectPlayBackOperation(entryId),
+                (snapshot, token) => StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token),
+                cancellationToken);
+
+        public Task RemoveQueueEntryAsync(TrackViewModel track, CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
+            if (!track.QueueEntryId.HasValue)
+                return Task.CompletedTask;
 
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new TakeOverPlayBackOperation(), token))
-                    return;
+            var previousEntryId = CurrentRemoteEntryId;
 
-                var snapshot = _remoteQueue.Snapshot;
-                if (snapshot == null)
-                    return;
-
-                ApplyRemoteSnapshot(snapshot);
-
-                if (_remoteQueue.OwnsPlayBack)
-                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: false, token);
-            }, cancellationToken);
+            return RunRemoteOperationAsync(
+                new RemovePlayBackOperation(track.QueueEntryId.Value),
+                (snapshot, token) => snapshot.State.CurrentEntryId == previousEntryId
+                    ? Task.CompletedTask
+                    : StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token),
+                cancellationToken);
         }
 
-        public async Task SelectRemoteQueueEntryAsync(Guid entryId, CancellationToken cancellationToken)
-        {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
+        public Task MoveQueueEntryAsync(QueueEntryMoveRequest request, CancellationToken cancellationToken) =>
+            RunRemoteOperationAsync(
+                new MovePlayBackOperation(request.EntryId, request.BeforeEntryId),
+                cancellationToken);
 
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new SelectPlayBackOperation(entryId), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-                if (snapshot == null)
-                    return;
-
-                ApplyRemoteSnapshot(snapshot);
-
-                await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken);
-        }
-
-        public async Task RemoveQueueEntryAsync(TrackViewModel track, CancellationToken cancellationToken)
+        public Task MoveQueueEntryNextAsync(TrackViewModel track, CancellationToken cancellationToken)
         {
             var entryId = track.QueueEntryId;
+            if (!entryId.HasValue || _queueIndex < 0 || _queueIndex + 1 >= _queue.Count)
+                return Task.CompletedTask;
 
-            if (!_remoteQueue.IsRemoteSession || entryId == null)
-                return;
+            var nextEntryId = _queue[_queueIndex + 1].QueueEntryId;
+            if (!nextEntryId.HasValue || nextEntryId == entryId)
+                return Task.CompletedTask;
 
-            await _loading.RunAsync(async token =>
-            {
-                var previousCurrent = _remoteQueue.Snapshot?.State.CurrentEntryId;
-
-                if (!await ExecuteRemoteOperationAsync(new RemovePlayBackOperation(entryId.Value), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-                if (snapshot == null)
-                    return;
-
-                ApplyRemoteSnapshot(snapshot);
-
-                if (snapshot.State.CurrentEntryId != previousCurrent)
-                    await StartRemoteSnapshotCurrentAsync(snapshot, startAtBeginning: true, token);
-            }, cancellationToken);
+            return MoveQueueEntryAsync(new QueueEntryMoveRequest(entryId.Value, nextEntryId.Value), cancellationToken);
         }
 
-        public async Task MoveQueueEntryAsync(QueueEntryMoveRequest request, CancellationToken cancellationToken)
-        {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
+        public Task MoveQueueEntryToEndAsync(TrackViewModel track, CancellationToken cancellationToken) =>
+            track.QueueEntryId.HasValue
+                ? RunRemoteOperationAsync(new MoveToEndPlayBackOperation(track.QueueEntryId.Value), cancellationToken)
+                : Task.CompletedTask;
 
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(
-                        new MovePlayBackOperation(request.EntryId, request.BeforeEntryId),
-                        token))
-                    return;
+        public Task ClearUpcomingQueueAsync(CancellationToken cancellationToken) =>
+            RunRemoteOperationAsync(new ClearPlayBackOperation(), cancellationToken);
 
-                var snapshot = _remoteQueue.Snapshot;
-
-                if (snapshot != null)
-                    ApplyRemoteSnapshot(snapshot);
-            }, cancellationToken);
-        }
-
-        public async Task InsertTracksAsync(
-            IReadOnlyList<TrackViewModel> tracks,
+        public Task InsertTrackAsync(
+            TrackViewModel track,
             PlayBackQueuePlacement placement,
-            CancellationToken cancellationToken)
-        {
-            var trackIds = tracks
-                .Where(track => track.CanPlay)
-                .Select(track => track.Id)
-                .ToArray();
-            if (trackIds.Length == 0)
-                return;
+            CancellationToken cancellationToken) =>
+            track.CanPlay
+                ? RunRemoteOperationAsync(
+                    new InsertPlayBackOperation(new TrackPlayBackContext(track.Id), placement),
+                    cancellationToken)
+                : Task.CompletedTask;
 
-            PlayBackContext context = trackIds.Length == 1
-                ? new TrackPlayBackContext(trackIds[0])
-                : new SelectionPlayBackContext(trackIds);
-
-            await InsertRemoteContextAsync(context, placement, cancellationToken);
-        }
-
-        public async Task InsertCollectionAsync(
+        public Task InsertCollectionAsync(
             CollectionViewModel collection,
             PlayBackQueuePlacement placement,
             CancellationToken cancellationToken)
         {
-            if (!TryGetPlayBackContext(collection, out var context))
-                return;
+            var context = collection.ToPlayBackContext();
 
-            await InsertRemoteContextAsync(context, placement, cancellationToken);
-        }
-
-        public async Task MoveQueueEntryNextAsync(TrackViewModel track, CancellationToken cancellationToken)
-        {
-            var entryId = track.QueueEntryId;
-            if (entryId == null || _queueIndex < 0 || _queueIndex + 1 >= _queue.Count)
-                return;
-
-            var nextEntryId = _queue[_queueIndex + 1].QueueEntryId;
-            if (nextEntryId == null || nextEntryId == entryId)
-                return;
-
-            await MoveQueueEntryAsync(new QueueEntryMoveRequest(entryId.Value, nextEntryId.Value), cancellationToken);
-        }
-
-        public async Task MoveQueueEntryToEndAsync(TrackViewModel track, CancellationToken cancellationToken)
-        {
-            var entryId = track.QueueEntryId;
-
-            if (!_remoteQueue.IsRemoteSession || entryId == null)
-                return;
-
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new MoveToEndPlayBackOperation(entryId.Value), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-
-                if (snapshot != null)
-                    ApplyRemoteSnapshot(snapshot);
-            }, cancellationToken);
-        }
-
-        public async Task ClearUpcomingQueueAsync(CancellationToken cancellationToken)
-        {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
-
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new ClearPlayBackOperation(), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-
-                if (snapshot != null)
-                    ApplyRemoteSnapshot(snapshot);
-            }, cancellationToken);
-        }
-
-        async Task InsertRemoteContextAsync(
-            PlayBackContext context,
-            PlayBackQueuePlacement placement,
-            CancellationToken cancellationToken)
-        {
-            if (!_remoteQueue.IsRemoteSession || !IsSignedIn)
-                return;
-
-            await _loading.RunAsync(async token =>
-            {
-                if (!await ExecuteRemoteOperationAsync(new InsertPlayBackOperation(context, placement), token))
-                    return;
-
-                var snapshot = _remoteQueue.Snapshot;
-
-                if (snapshot != null)
-                    ApplyRemoteSnapshot(snapshot);
-            }, cancellationToken);
+            return context == null
+                ? Task.CompletedTask
+                : RunRemoteOperationAsync(new InsertPlayBackOperation(context, placement), cancellationToken);
         }
 
         public void StartRemotePolling(CancellationToken cancellationToken)
@@ -240,91 +122,85 @@ namespace Musify.Native.Core.PlayBack
             _remotePollingCancellation?.Dispose();
 
             _remotePollingCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            _remotePollingTask = _remoteQueue.StartPollingAsync(TimeSpan.FromSeconds(5), _remotePollingCancellation.Token);
+            _remotePollingTask = _remoteQueue.StartPollingAsync(_remotePollingInterval, _remotePollingCancellation.Token);
         }
 
-        internal static bool TryGetPlayBackContext(CollectionViewModel collection, out PlayBackContext context)
+        Guid? CurrentRemoteEntryId => _remoteQueue.Snapshot?.State.CurrentEntryId;
+
+        Task RunRemoteOperationAsync(PlayBackOperation operation, CancellationToken cancellationToken) =>
+            RunRemoteOperationAsync(operation, (_, _) => Task.CompletedTask, cancellationToken);
+
+        async Task RunRemoteOperationAsync(
+            PlayBackOperation operation,
+            Func<PlayBackSnapshot, CancellationToken, Task> onApplied,
+            CancellationToken cancellationToken)
         {
-            var playlist = collection.Playlist;
-            if (playlist != null)
+            if (!UsesRemoteQueue)
+                return;
+
+            await _loading.RunAsync(async token =>
             {
-                context = new PlaylistPlayBackContext(playlist.Id);
-                return true;
-            }
+                if (!await ExecuteRemoteOperationAsync(operation, token))
+                    return;
 
-            var album = collection.Album;
-            if (album != null)
-            {
-                context = new AlbumPlayBackContext(album.Id);
-                return true;
-            }
+                var snapshot = _remoteQueue.Snapshot;
+                if (snapshot == null)
+                    return;
 
-            var mix = collection.Mix;
-            if (mix != null)
-            {
-                context = new MixPlayBackContext(mix.Id);
-                return true;
-            }
-
-            context = new SelectionPlayBackContext(
-                collection.Tracks
-                    .Where(track => track.CanPlay)
-                    .Select(track => track.Id)
-                    .ToArray());
-
-            return collection.Tracks.Any(track => track.CanPlay);
+                ApplyRemoteSnapshot(snapshot);
+                await onApplied(snapshot, token);
+            }, cancellationToken);
         }
+
+        async Task<bool> ExecuteRemoteOperationAsync(PlayBackOperation operation, CancellationToken cancellationToken)
+        {
+            if (await _remoteQueue.ExecuteAsync(operation, cancellationToken))
+                return true;
+
+            _errors.Report(new UserMessageException(UiText.RemoteQueueChanged));
+
+            return false;
+        }
+
+        void SyncRemoteOperation(PlayBackOperation operation, string description) =>
+            _background.Run(token => ExecuteRemoteOperationAsync(operation, token), description);
 
         async Task StartRemoteSnapshotCurrentAsync(
-            PlayBackSnapshot? snapshot,
+            PlayBackSnapshot snapshot,
             bool startAtBeginning,
             CancellationToken cancellationToken)
         {
             if (!_remoteQueue.OwnsPlayBack)
                 return;
 
-            if (snapshot == null || snapshot.State.CurrentEntryId == null)
+            if (snapshot.State.CurrentEntryId == null)
             {
                 _preparedPlayBackEntryId = null;
                 StopAndInterruptListening();
                 return;
             }
 
-            var entryId = snapshot.State.CurrentEntryId.Value;
-
-            var track = Queue.FirstOrDefault(item => item.QueueEntryId == entryId);
+            var track = _queue.FirstOrDefault(item => item.QueueEntryId == snapshot.State.CurrentEntryId);
             if (track == null)
                 return;
 
             if (!snapshot.State.IsPlaying)
             {
-                _preparedPlayBackEntryId = null;
-                StopPlayBack();
-
-                IsPlaying = false;
-                DurationSeconds = track.Track.Duration;
-                PositionSeconds = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
-                SeekPositionSeconds = PositionSeconds;
+                ShowPausedTrack(track, snapshot.State.PositionSeconds);
                 return;
             }
 
-            var position = startAtBeginning ? 0 : snapshot.State.PositionSeconds;
-
-            await StartTrackAsync(track, position, shouldPlay: true, cancellationToken: cancellationToken);
+            await StartTrackAsync(track, startAtBeginning ? 0 : snapshot.State.PositionSeconds, cancellationToken);
         }
 
-        async Task<bool> ExecuteRemoteOperationAsync(
-            PlayBackOperation operation,
-            CancellationToken cancellationToken)
+        void ShowPausedTrack(TrackViewModel track, double positionSeconds)
         {
-            if (!_remoteQueue.IsRemoteSession)
-                return false;
+            _preparedPlayBackEntryId = null;
+            StopPlayBack();
 
-            if (await _remoteQueue.ExecuteAsync(operation, cancellationToken))
-                return true;
-
-            _errors.Report(new UserMessageException(UiText.RemoteQueueChanged));
-            return false;
+            IsPlaying = false;
+            DurationSeconds = track.Track.Duration;
+            ShowPosition(Math.Clamp(positionSeconds, 0, DurationSeconds));
         }
     }
 }

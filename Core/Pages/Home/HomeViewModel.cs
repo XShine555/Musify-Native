@@ -8,6 +8,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Ui;
@@ -20,6 +21,10 @@ namespace Musify.Native.Core.Pages.Home
     public sealed class HomeViewModel : ObservableObject
     {
         const int HomePlaylistCount = 3;
+
+        const int HomeMixCount = 6;
+
+        const int RecentTrackCount = 10;
 
         readonly IMusifyApi _api;
 
@@ -152,8 +157,6 @@ namespace Musify.Native.Core.Pages.Home
             OnPropertyChanged(nameof(EmptyStateActionCommand));
         }
 
-        void ShowLibraryPlaylists() => HomePlaylists.ReplaceAll(_library.Playlists.Take(HomePlaylistCount));
-
         public void ClearForAnonymousInitialization()
         {
             InvalidatePendingRequests();
@@ -178,15 +181,50 @@ namespace Musify.Native.Core.Pages.Home
             SetListeningStatsAvailable(isAvailable: false);
         }
 
-        public async Task<Exception?> LoadMixesAsync(HomeLoadRequest request, SessionLease lease)
+        public async Task<Exception?> LoadMixesAsync(HomeLoadRequest request, SessionLease lease) =>
+            IsCurrentViewer(request, lease)
+                ? await LoadPartAsync(() => _api.Listening.GetMixesAsync(lease.Token), ShowMixes, request, lease)
+                : null;
+
+        public async Task<IReadOnlyList<Exception>> LoadListeningDataAsync(HomeLoadRequest request, SessionLease lease)
         {
             if (!IsCurrentViewer(request, lease))
-                return null;
+                return [];
 
-            IReadOnlyList<Mix> mixes;
+            if (IsLatestRequest(request, lease))
+                SetListeningStatsAvailable(isAvailable: false);
+
+            var historyTask = LoadPartAsync(
+                () => _api.Listening.GetListeningHistoryAsync(request.UserId, lease.Token),
+                ShowRecentTracks,
+                request,
+                lease);
+            var statsTask = LoadPartAsync(
+                () => _api.Listening.GetListeningStatsAsync(request.UserId, lease.Token),
+                ShowListeningStats,
+                request,
+                lease);
+
+            var errors = await Task.WhenAll(historyTask, statsTask);
+
+            return errors.OfType<Exception>().ToArray();
+        }
+
+        void ShowLibraryPlaylists() => HomePlaylists.ReplaceAll(_library.Playlists.Take(HomePlaylistCount));
+
+        async Task<Exception?> LoadPartAsync<T>(
+            Func<Task<T>> fetch,
+            Action<T> show,
+            HomeLoadRequest request,
+            SessionLease lease)
+        {
             try
             {
-                mixes = await _api.Listening.GetMixesAsync(lease.Token);
+                var result = await fetch();
+                if (IsLatestRequest(request, lease))
+                    show(result);
+
+                return null;
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {
@@ -196,68 +234,34 @@ namespace Musify.Native.Core.Pages.Home
             {
                 return IsCurrentViewer(request, lease) ? error : null;
             }
-
-            if (IsLatestRequest(request, lease))
-                Mixes.ReplaceAll(mixes.Take(6).Select(mix => new CollectionViewModel(
-                    mix.Title,
-                    mix.Subtitle,
-                    mix.ItemCount,
-                    _library,
-                    mix: mix,
-                    playlist: null,
-                    album: null,
-                    cover: CreateMixCover(mix),
-                    artistName: null)));
-
-            return null;
         }
 
-        public async Task<IReadOnlyList<Exception>> LoadListeningDataAsync(HomeLoadRequest request, SessionLease lease)
+        void ShowMixes(IReadOnlyList<Mix> mixes) =>
+            Mixes.ReplaceAll(mixes.Take(HomeMixCount).Select(mix => new CollectionViewModel(
+                mix.Title,
+                mix.Subtitle,
+                mix.ItemCount,
+                _library,
+                mix: mix,
+                playlist: null,
+                album: null,
+                cover: CreateMixCover(mix),
+                artistName: null)));
+
+        void ShowRecentTracks(IReadOnlyList<Track> tracks) =>
+            RecentTracks.ReplaceAll(tracks.Take(RecentTrackCount).Select(_trackFactory.CreateTrack));
+
+        void ShowListeningStats(ListeningStats stats)
         {
-            var errors = new List<Exception>(2);
-            if (!IsCurrentViewer(request, lease))
-                return errors;
+            ListeningTracksThisWeek = stats.TracksThisWeek;
+            ListeningSecondsThisWeek = stats.SecondsThisWeek;
+            ListeningStreakDays = stats.StreakDays;
+            SetListeningStatsAvailable(isAvailable: true);
 
-            if (IsLatestRequest(request, lease))
-                SetListeningStatsAvailable(isAvailable: false);
-
-            var historyResult = await TryLoadAsync(
-                () => _api.Listening.GetListeningHistoryAsync(request.UserId, lease.Token),
-                lease.Token);
-            if (!IsCurrentViewer(request, lease))
-                return errors;
-
-            if (historyResult.Error != null)
-                errors.Add(historyResult.Error);
-            else if (historyResult.Value != null && IsLatestRequest(request, lease))
-                RecentTracks.ReplaceAll(historyResult.Value.Take(10).Select(_trackFactory.CreateTrack));
-
-            var statsResult = await TryLoadAsync(
-                () => _api.Listening.GetListeningStatsAsync(request.UserId, lease.Token),
-                lease.Token);
-            if (!IsCurrentViewer(request, lease))
-                return errors;
-
-            if (statsResult.Error != null)
-            {
-                errors.Add(statsResult.Error);
-                return errors;
-            }
-
-            if (statsResult.Value != null && IsLatestRequest(request, lease))
-            {
-                ListeningTracksThisWeek = statsResult.Value.TracksThisWeek;
-                ListeningSecondsThisWeek = statsResult.Value.SecondsThisWeek;
-                ListeningStreakDays = statsResult.Value.StreakDays;
-                SetListeningStatsAvailable(isAvailable: true);
-
-                OnPropertyChanged(nameof(ListeningTracksThisWeek));
-                OnPropertyChanged(nameof(ListeningSecondsThisWeek));
-                OnPropertyChanged(nameof(ListeningStreakDays));
-                NotifyPresentation();
-            }
-
-            return errors;
+            OnPropertyChanged(nameof(ListeningTracksThisWeek));
+            OnPropertyChanged(nameof(ListeningSecondsThisWeek));
+            OnPropertyChanged(nameof(ListeningStreakDays));
+            NotifyPresentation();
         }
 
         bool IsLatestRequest(HomeLoadRequest request, SessionLease lease) =>
@@ -301,24 +305,6 @@ namespace Musify.Native.Core.Pages.Home
             OnPropertyChanged(nameof(HomeNewSongsText));
             OnPropertyChanged(nameof(HomeListeningTimeText));
             OnPropertyChanged(nameof(HomeStreakText));
-        }
-
-        static async Task<HomeLoadResult<T>> TryLoadAsync<T>(
-            Func<Task<T>> action,
-            CancellationToken cancellationToken)
-        {
-            try
-            {
-                return new HomeLoadResult<T>(await action(), null);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception error)
-            {
-                return new HomeLoadResult<T>(default, error);
-            }
         }
     }
 }

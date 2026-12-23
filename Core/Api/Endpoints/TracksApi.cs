@@ -6,13 +6,9 @@ using Musify.Native.Core.Models.Tracks;
 
 namespace Musify.Native.Core.Api.Endpoints
 {
-    public sealed class TracksApi : ITracksApi
+    sealed class TracksApi(MusifyApiHttp http) : ITracksApi
     {
-        readonly MusifyApiHttp _http;
-
-        internal TracksApi(MusifyApiHttp http) => _http = http;
-
-        public Uri GetTrackCoverUri(Guid trackId, CoverSize size) => _http.GetCoverUri("tracks", trackId, size);
+        public Uri GetTrackCoverUri(Guid trackId, CoverSize size) => http.GetCoverUri("tracks", trackId, size);
 
         public async Task<Page<Track>> SearchTracksAsync(
             string? name,
@@ -27,29 +23,20 @@ namespace Musify.Native.Core.Api.Endpoints
                 new QueryParameter("pageNumber", pageNumber),
                 new QueryParameter("pageSize", pageSize));
 
-            var path = $"tracks?{query}";
+            var result = await http.GetAsync<Page<TrackSearchItem>>(
+                $"tracks?{query}",
+                AuthRequirement.Optional,
+                cancellationToken);
 
-            var result = await _http.GetAsync<TrackSearchPage>(path, AuthRequirement.Optional, cancellationToken);
-
-            return new Page<Track>(
-                result.Items.Select(item => item.Track).ToArray(),
-                result.PageNumber,
-                result.PageSize,
-                result.PageCount,
-                result.TotalItemCount,
-                result.HasPreviousPage,
-                result.HasNextPage);
+            return result.Map(item => item.Track);
         }
-
-        public Task<Track> GetTrackAsync(Guid trackId, CancellationToken cancellationToken) =>
-            _http.GetAsync<Track>($"tracks/{trackId:D}", AuthRequirement.Optional, cancellationToken);
 
         public Task<Page<Track>> GetUserTracksAsync(
             string userId,
             int pageNumber,
             int pageSize,
             CancellationToken cancellationToken) =>
-            GetUserTracksAsync(userId, pageNumber, pageSize, new UserTrackFilters(null, null, null), cancellationToken);
+            GetUserTracksAsync(userId, pageNumber, pageSize, UserTrackFilters.None, cancellationToken);
 
         public Task<Page<Track>> GetUserTracksAsync(
             string userId,
@@ -65,7 +52,7 @@ namespace Musify.Native.Core.Api.Endpoints
                 new QueryParameter("genre", filters.Genre),
                 new QueryParameter("audioStatus", filters.AudioStatus?.ToString()));
 
-            return _http.GetAsync<Page<Track>>(
+            return http.GetAsync<Page<Track>>(
                 $"tracks/users/{Uri.EscapeDataString(userId)}?{query}",
                 AuthRequirement.Optional,
                 cancellationToken);
@@ -73,7 +60,7 @@ namespace Musify.Native.Core.Api.Endpoints
 
         public async Task<TrackStream> GetTrackStreamAsync(Guid trackId, CancellationToken cancellationToken)
         {
-            var stream = await _http.GetAsync<TrackStream>(
+            var stream = await http.GetAsync<TrackStream>(
                 $"tracks/{trackId:D}/stream",
                 AuthRequirement.Optional,
                 cancellationToken);
@@ -96,7 +83,7 @@ namespace Musify.Native.Core.Api.Endpoints
             Guid trackId,
             ChangeTrackRequest request,
             CancellationToken cancellationToken) =>
-            _http.PutAsync<Track, ChangeTrackRequest>(
+            http.PutAsync<Track, ChangeTrackRequest>(
                 $"tracks/{trackId:D}",
                 request,
                 AuthRequirement.Required,
@@ -106,22 +93,22 @@ namespace Musify.Native.Core.Api.Endpoints
             Guid trackId,
             ChangeTrackImageRequest request,
             CancellationToken cancellationToken) =>
-            _http.PatchAsync<Track, ChangeTrackImageRequest>(
+            http.PatchAsync<Track, ChangeTrackImageRequest>(
                 $"tracks/{trackId:D}/image",
                 request,
                 AuthRequirement.Required,
                 cancellationToken);
 
         public Task DeleteTrackAsync(Guid trackId, CancellationToken cancellationToken) =>
-            _http.DeleteAsync($"tracks/{trackId:D}", AuthRequirement.Required, cancellationToken);
+            http.DeleteAsync($"tracks/{trackId:D}", AuthRequirement.Required, cancellationToken);
 
         public Task<IReadOnlyList<AvailableGenre>> GetAvailableGenresAsync(CancellationToken cancellationToken) =>
-            _http.GetAsync<IReadOnlyList<AvailableGenre>>(
+            http.GetAsync<IReadOnlyList<AvailableGenre>>(
                 "genres/available",
                 AuthRequirement.Optional,
                 cancellationToken);
 
         public Task<IReadOnlyList<PopulatedGenre>> GetPopulatedGenresAsync(CancellationToken cancellationToken) =>
-            _http.GetAsync<IReadOnlyList<PopulatedGenre>>("genres", AuthRequirement.Optional, cancellationToken);
+            http.GetAsync<IReadOnlyList<PopulatedGenre>>("genres", AuthRequirement.Optional, cancellationToken);
     }
 }

@@ -77,13 +77,7 @@ namespace Musify.Native.Shared.Components.PlayBack
             DeviceActionIcon.SetTone(ToTone(_isDeviceFlyoutOpen || isHost));
         }
 
-        void OnDeviceClicked(object? sender, RoutedEventArgs eventArgs)
-        {
-            if (sender is Button button && button.DataContext is PlayBackDeviceViewModel device)
-                ViewModel?.Player.TransferPlayBackCommand.Execute(device);
-
-            DeviceButton.Flyout?.Hide();
-        }
+        void OnDeviceChosen(object? sender, EventArgs eventArgs) => DeviceButton.Flyout?.Hide();
 
         void OnQueueClicked(object? sender, RoutedEventArgs eventArgs) => QueueRequested?.Invoke();
 

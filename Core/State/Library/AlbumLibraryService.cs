@@ -92,81 +92,12 @@ namespace Musify.Native.Core.State.Library
             return new AlbumCreateResult(album, false, addTrackError, refreshError);
         }
 
-        public async Task<Album> ChangeAsync(SessionLease lease, Guid albumId, ChangeAlbumRequest request)
-        {
-            EnsureWriteLease(lease);
-
-            var album = await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token);
-            lease.ThrowIfStale();
-
-            await RefreshAsync(lease);
-
-            return album;
-        }
-
-        public async Task<Album> ChangeWithCoverAsync(
-            SessionLease lease,
-            Guid albumId,
-            ChangeAlbumRequest request,
-            PictureUploadRequest picture,
-            Stream content)
-        {
-            var reservation = await UploadPictureAsync(
-                lease,
-                picture,
-                content,
-                Api.Uploads.ReserveAlbumPictureAsync);
-            lease.ThrowIfStale();
-
-            await Api.Albums.ChangeAlbumAsync(albumId, request, lease.Token);
-            lease.ThrowIfStale();
-
-            var album = await Api.Albums.ChangeAlbumImageAsync(
-                albumId,
-                new ChangeAlbumImageRequest(reservation.IntentId),
-                lease.Token);
-            lease.ThrowIfStale();
-
-            await RefreshAsync(lease);
-
-            return album;
-        }
-
-        public async Task DeleteAsync(SessionLease lease, Guid albumId)
-        {
-            EnsureWriteLease(lease);
-
-            await Api.Albums.DeleteAlbumAsync(albumId, lease.Token);
-            lease.ThrowIfStale();
-
-            await RefreshAsync(lease);
-        }
-
-        public async Task AddTrackAsync(SessionLease lease, Guid albumId, Guid trackId)
-        {
-            EnsureWriteLease(lease);
-
-            await Api.Albums.AddTrackToAlbumAsync(albumId, trackId, lease.Token);
-            lease.ThrowIfStale();
-        }
-
-        public async Task RemoveTrackAsync(SessionLease lease, Guid albumId, Guid trackId)
-        {
-            EnsureWriteLease(lease);
-
-            await Api.Albums.RemoveTrackFromAlbumAsync(albumId, trackId, lease.Token);
-            lease.ThrowIfStale();
-        }
-
         IReadOnlyList<Guid> ValidateSelectedTracks(SessionLease lease, IReadOnlyCollection<Guid>? selectedTrackIds)
         {
-            var snapshot = Library.Snapshot;
-            if (!Library.IsCurrentSnapshot(snapshot)
-                || snapshot.AccountId != lease.UserId
-                || snapshot.SessionGeneration != lease.Generation)
+            if (!Library.IsCurrentFor(lease))
                 throw new UserMessageException(UiText.LibraryChangedBeforeAlbumCreated);
 
-            var ownedTracks = snapshot.OwnedTracks
+            var ownedTracks = Library.Snapshot.OwnedTracks
                 .Where(track => track.OwnerUserId == lease.UserId)
                 .Select(track => track.Id)
                 .ToHashSet();

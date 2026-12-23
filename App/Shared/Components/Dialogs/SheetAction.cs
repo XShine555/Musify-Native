@@ -4,11 +4,21 @@ namespace Musify.Native.Shared.Components.Dialogs
         string Label,
         string? Icon,
         bool IsEnabled,
-        Action? Invoke,
-        IReadOnlyList<SheetAction>? Children = null)
+        Action Invoke,
+        IReadOnlyList<SheetAction> Children)
     {
+        public SheetAction(string label, string? icon, bool isEnabled, Action invoke)
+            : this(label, icon, isEnabled, invoke, [])
+        {
+        }
+
         public bool HasIcon => Icon != null;
 
-        public bool HasChildren => Children is { Count: > 0 };
+        public bool HasChildren => Children.Count > 0;
+
+        public static SheetAction Notice(string label) =>
+            new SheetAction(label, icon: null, isEnabled: false, () =>
+            {
+            });
     }
 }

@@ -1,8 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
@@ -12,35 +10,25 @@ using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Editors
 {
-    public partial class AlbumEditorPage : View<LibraryViewModel>
+    public partial class AlbumEditorPage : View<LibraryViewModel>, ICoverPickerTarget
     {
-        readonly IFilePickerService _filePicker;
+        readonly CoverPicker _cover;
 
         readonly BackgroundWork _background;
-
-        readonly IErrorReporter _errors;
-
-        Bitmap? _preview;
-
-        CancellationTokenSource? _filePickerCancellation;
 
         CancellationTokenSource? _tracksRequest;
 
         public AlbumEditorPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
         {
-            _filePicker = filePicker;
             _background = background;
-            _errors = errors;
+            _cover = CoverPicker.Create(this, filePicker, background, errors, ImagePickerPurpose.AlbumCover);
             InitializeComponent();
             AttachedToVisualTree += (_, _) => _background.Run(LoadTracksAsync, "Load album editor tracks");
 
             DetachedFromVisualTree += (_, _) =>
             {
-                _filePickerCancellation?.Cancel();
                 _tracksRequest?.Cancel();
-                DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
-                _preview?.Dispose();
-                _preview = null;
+                _cover.Clear();
             };
         }
 
@@ -75,57 +63,16 @@ namespace Musify.Native.Pages.Editors
                 ViewModel.Editor.Album.RemoveSong(track);
         }
 
-        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs) => _cover.Choose();
+
+        void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
-            _background.Run(_ => ChooseCoverAsync(), nameof(OnChooseCoverClicked));
+            DesktopCoverPreview.Source = MobileCoverPreview.Source = cover.Preview;
+            ViewModel?.Editor.Album.SetCover(cover.Asset);
         }
 
-        async Task ChooseCoverAsync()
-        {
-            var viewModel = ViewModel;
-            if (viewModel == null)
-                return;
+        void ICoverPickerTarget.ClearCover() => DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
 
-            _filePickerCancellation?.Cancel();
-            using var pickerCancellation = new CancellationTokenSource();
-            _filePickerCancellation = pickerCancellation;
-            try
-            {
-                var selectedAsset = await _filePicker.PickImageAsync(
-                    ImagePickerPurpose.AlbumCover,
-                    pickerCancellation.Token);
-                if (selectedAsset != null
-                    && !pickerCancellation.IsCancellationRequested
-                    && TopLevel.GetTopLevel(this) != null)
-                {
-                    var preview = await CoverPreviewLoader.LoadAsync(selectedAsset, pickerCancellation.Token);
-
-                    if (pickerCancellation.IsCancellationRequested || TopLevel.GetTopLevel(this) == null)
-                    {
-                        preview.Dispose();
-                        return;
-                    }
-
-                    viewModel.Editor.Album.SetCover(selectedAsset);
-                    DesktopCoverPreview.Source = MobileCoverPreview.Source = preview;
-                    _preview?.Dispose();
-                    _preview = preview;
-                }
-            }
-            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                _errors.Record(exception, "Open album cover image");
-                viewModel.Editor.Album.ShowValidation(
-                    UiTextFormatter.Format(UiText.UnableToOpenCoverImageFormat, UserFacingError.Describe(exception)));
-            }
-            finally
-            {
-                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
-                    _filePickerCancellation = null;
-            }
-        }
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.Album.ShowValidation(message);
     }
 }

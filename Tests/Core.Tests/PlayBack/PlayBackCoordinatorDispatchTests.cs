@@ -1,4 +1,5 @@
 using System.Net;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Tests.Support;
@@ -130,7 +131,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 server: null);
 
-            var error = await Assert.ThrowsAsync<HttpRequestException>(
+            var error = await Assert.ThrowsAsync<MusifyApiException>(
                 () => rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken));
 
             Assert.Empty(rig.Harness.Errors);

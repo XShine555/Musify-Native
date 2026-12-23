@@ -1,21 +1,25 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Pages.Admin.Lists;
 using Musify.Native.Core.Pages.Admin.Songs;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Session;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Admin.Editing
 {
     public sealed partial class AdminCollectionSongsViewModel : ObservableObject
     {
+        const string LoadSongsOperation = "Load administration collection songs";
+
+        const string SearchCandidatesOperation = "Search administration songs to add";
+
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
 
         static readonly CompositeFormat _songsCount = CompositeFormat.Parse(UiText.AdminCollectionSongsCountFormat);
@@ -34,15 +38,15 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         readonly BackgroundWork _background;
 
-        readonly TimeProvider _time;
+        readonly IErrorReporter _errors;
 
         readonly AdminCollectionKind _kind;
 
         readonly Guid _collectionId;
 
-        CancellationTokenSource? _songsRequest;
+        readonly LatestRequest _songsRequest;
 
-        CancellationTokenSource? _candidatesRequest;
+        readonly LatestRequest _candidatesRequest;
 
         IReadOnlyList<AdminCollectionSong> _candidates = [];
 
@@ -57,13 +61,16 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             SessionState session,
             BackgroundWork background,
             TimeProvider time,
+            IErrorReporter errors,
             AdminCollectionKind kind,
             Guid collectionId)
         {
             _api = api;
             _session = session;
             _background = background;
-            _time = time;
+            _errors = errors;
+            _songsRequest = new LatestRequest(session, time);
+            _candidatesRequest = new LatestRequest(session, time);
             _kind = kind;
             _collectionId = collectionId;
             Songs.CollectionChanged += (_, _) =>
@@ -76,7 +83,7 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             AddOptions = BuildAddOptions();
         }
 
-        public ObservableCollection<AdminCollectionSong> Songs { get; } = [];
+        public BatchedObservableCollection<AdminCollectionSong> Songs { get; } = [];
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(LabelText), nameof(IsEmpty), nameof(IsLoading), nameof(HasLoadError), nameof(HasSongs))]
@@ -129,7 +136,7 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             set
             {
                 if (SetProperty(ref _candidateSearch, value ?? string.Empty))
-                    _background.Run(token => SearchCandidatesAsync(debounce: true, token), "Search administration songs to add");
+                    _background.Run(token => SearchCandidatesAsync(_searchDelay, token), SearchCandidatesOperation);
             }
         }
 
@@ -152,14 +159,14 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         public void Open()
         {
-            _background.Run(LoadSongsAsync, "Load administration collection songs");
-            _background.Run(token => SearchCandidatesAsync(debounce: false, token), "Search administration songs to add");
+            _background.Run(LoadSongsAsync, LoadSongsOperation);
+            _background.Run(token => SearchCandidatesAsync(TimeSpan.Zero, token), SearchCandidatesOperation);
         }
 
         public void Close()
         {
-            _songsRequest?.Cancel();
-            _candidatesRequest?.Cancel();
+            _songsRequest.Cancel();
+            _candidatesRequest.Cancel();
         }
 
         [RelayCommand]
@@ -171,89 +178,70 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         async Task LoadSongsAsync(CancellationToken cancellationToken)
         {
-            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.User?.IsAdministrator != true)
+            if (_session.CurrentUser?.IsAdministrator != true)
                 return;
 
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _songsRequest = request;
             SongsState = AdminLoadState.Loading;
 
-            try
-            {
-                var tracks = _kind == AdminCollectionKind.Album
-                    ? await _api.Admin.GetAlbumTracksAsync(_collectionId, request.Token)
-                    : await _api.Admin.GetPlaylistTracksAsync(_collectionId, request.Token);
-                lease.ThrowIfStale();
-
-                Songs.Clear();
-                foreach (var track in tracks.Tracks)
-                    Songs.Add(CreateSong(track.Id, track.Title, track.OwnerName, track.Duration));
-
-                SongsState = AdminLoadState.Ready;
-                NotifyVisibleSongs();
-            }
-            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
-            {
-            }
-            catch (Exception)
-            {
-                if (!request.IsCancellationRequested && lease.IsCurrent)
-                    SongsState = AdminLoadState.Failed;
-            }
-            finally
-            {
-                if (ReferenceEquals(_songsRequest, request))
-                    _songsRequest = null;
-            }
-        }
-
-        async Task SearchCandidatesAsync(bool debounce, CancellationToken cancellationToken)
-        {
-            _candidatesRequest?.Cancel();
-            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.User?.IsAdministrator != true)
+            var result = await _songsRequest.RunAsync(
+                (_, token) => ShowSongsAsync(token),
+                TimeSpan.Zero,
+                cancellationToken);
+            if (!result.IsLatest || result.Error == null)
                 return;
 
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _candidatesRequest = request;
+            _errors.Record(result.Error, LoadSongsOperation);
+            SongsState = AdminLoadState.Failed;
+        }
+
+        async Task ShowSongsAsync(CancellationToken cancellationToken)
+        {
+            var tracks = _kind == AdminCollectionKind.Album
+                ? await _api.Admin.GetAlbumTracksAsync(_collectionId, cancellationToken)
+                : await _api.Admin.GetPlaylistTracksAsync(_collectionId, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Songs.ReplaceAll(tracks.Tracks.Select(track =>
+                CreateSong(track.Id, track.Title, track.OwnerName, track.Duration)));
+            SongsState = AdminLoadState.Ready;
+            NotifyVisibleSongs();
+        }
+
+        async Task SearchCandidatesAsync(TimeSpan delay, CancellationToken cancellationToken)
+        {
+            if (_session.CurrentUser?.IsAdministrator != true)
+                return;
+
+            var result = await _candidatesRequest.RunAsync(
+                (_, token) => ShowCandidatesAsync(token),
+                delay,
+                cancellationToken);
+            if (!result.IsLatest || result.Error == null)
+                return;
+
+            _errors.Record(result.Error, SearchCandidatesOperation);
+            SetCandidatesState(AdminLoadState.Failed);
+        }
+
+        async Task ShowCandidatesAsync(CancellationToken cancellationToken)
+        {
             var search = _candidateSearch.Trim();
+            SetCandidatesState(AdminLoadState.Loading);
+            var page = await _api.Admin.GetTracksAsync(
+                new AdminTrackQuery(
+                    search.Length == 0 ? null : search,
+                    OwnerUserIds: [],
+                    Genre: null,
+                    Status: null,
+                    PageNumber: 1,
+                    AdminListViewModel<AdminSongRow>.PageSize),
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
-            try
-            {
-                if (debounce)
-                    await Task.Delay(_searchDelay, _time, request.Token);
-
-                SetCandidatesState(AdminLoadState.Loading);
-                var page = await _api.Admin.GetTracksAsync(
-                    new AdminTrackQuery(
-                        search.Length == 0 ? null : search,
-                        OwnerUserIds: [],
-                        Genre: null,
-                        Status: null,
-                        PageNumber: 1,
-                        AdminListViewModel<AdminSongRow>.PageSize),
-                    request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                lease.ThrowIfStale();
-                _candidates = page.Items
-                    .Select(track => CreateSong(track.Id, track.Title, track.OwnerName, track.Duration))
-                    .ToArray();
-                SetCandidatesState(AdminLoadState.Ready);
-            }
-            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
-            {
-            }
-            catch (Exception)
-            {
-                if (!request.IsCancellationRequested && lease.IsCurrent)
-                    SetCandidatesState(AdminLoadState.Failed);
-            }
-            finally
-            {
-                if (ReferenceEquals(_candidatesRequest, request))
-                    _candidatesRequest = null;
-            }
+            _candidates = page.Items
+                .Select(track => CreateSong(track.Id, track.Title, track.OwnerName, track.Duration))
+                .ToArray();
+            SetCandidatesState(AdminLoadState.Ready);
         }
 
         AdminCollectionSong CreateSong(Guid id, string title, string artist, double durationSeconds) =>

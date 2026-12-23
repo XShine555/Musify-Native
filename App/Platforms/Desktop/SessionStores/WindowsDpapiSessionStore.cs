@@ -16,11 +16,10 @@ namespace Musify.Native.Platforms.Desktop.SessionStores
 
         readonly ILogger<WindowsDpapiSessionStore> _logger;
 
-        public WindowsDpapiSessionStore(string? path, ILogger<WindowsDpapiSessionStore> logger)
+        public WindowsDpapiSessionStore(string path, ILogger<WindowsDpapiSessionStore> logger)
         {
             _logger = logger;
-            _path = path ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Musify", "session.bin");
+            _path = path;
         }
 
         public async ValueTask<string?> LoadAsync(CancellationToken cancellationToken)

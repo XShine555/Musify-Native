@@ -1,10 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Services.Caching
 {
-    public sealed class FileResponseStore
+    public sealed class FileResponseStore(
+        string directory,
+        long maximumBytes,
+        TimeProvider time,
+        ILogger<FileResponseStore> logger)
     {
         const int WritesPerPrune = 32;
 
@@ -12,88 +17,55 @@ namespace Musify.Native.Core.Services.Caching
 
         const int HashCharacters = 32;
 
-        readonly string _directory;
+        int _writeCount;
 
-        readonly long _maximumBytes;
-
-        readonly TimeProvider _time;
-
-        readonly ILogger<FileResponseStore> _logger;
-
-        readonly Lock _sync = new Lock();
-
-        int _writesSincePrune;
-
-        public FileResponseStore(
-            string directory,
-            long maximumBytes,
-            TimeProvider time,
-            ILogger<FileResponseStore> logger)
+        public async Task<byte[]?> ReadAsync(CacheKey key, CancellationToken cancellationToken)
         {
-            _directory = directory;
-            _maximumBytes = maximumBytes;
-            _time = time;
-            _logger = logger;
-        }
-
-        public async Task<byte[]?> ReadAsync(string scope, string key, CancellationToken cancellationToken)
-        {
-            var path = PathFor(scope, key);
+            var path = PathFor(key);
 
             try
             {
                 if (!File.Exists(path))
                     return null;
 
-                var body = await File.ReadAllBytesAsync(path, cancellationToken);
-                File.SetLastWriteTimeUtc(path, _time.GetUtcNow().UtcDateTime);
+                var body = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+                File.SetLastWriteTimeUtc(path, time.GetUtcNow().UtcDateTime);
 
                 return body;
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
-                _logger.LogWarning(exception, "A cached response could not be read.");
-
-                return null;
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                _logger.LogWarning(exception, "A cached response could not be read.");
+                logger.LogWarning(exception, "A cached response could not be read.");
 
                 return null;
             }
         }
 
-        public async Task WriteAsync(string scope, string key, byte[] body, CancellationToken cancellationToken)
+        public async Task WriteAsync(CacheKey key, byte[] body, CancellationToken cancellationToken)
         {
-            if (body.Length > _maximumBytes)
+            if (body.Length > maximumBytes)
                 return;
 
-            var path = PathFor(scope, key);
+            var path = PathFor(key);
             var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
 
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? _directory);
-                await File.WriteAllBytesAsync(temporaryPath, body, cancellationToken);
+                Directory.CreateDirectory(ScopeDirectory(key.Scope));
+                await File.WriteAllBytesAsync(temporaryPath, body, cancellationToken).ConfigureAwait(false);
                 File.Move(temporaryPath, path, overwrite: true);
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
-                _logger.LogWarning(exception, "A response could not be cached.");
-                DeleteQuietly(temporaryPath);
-
-                return;
+                logger.LogWarning(exception, "A response could not be cached.");
             }
-            catch (UnauthorizedAccessException exception)
+            finally
             {
-                _logger.LogWarning(exception, "A response could not be cached.");
-                DeleteQuietly(temporaryPath);
-
-                return;
+                TryDelete(temporaryPath);
             }
 
-            PruneWhenDue();
+            if (Interlocked.Increment(ref _writeCount) % WritesPerPrune == 0)
+                Prune();
         }
 
         public void DeleteScope(string scope)
@@ -105,81 +77,60 @@ namespace Musify.Native.Core.Services.Caching
                 if (Directory.Exists(path))
                     Directory.Delete(path, recursive: true);
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
-                _logger.LogWarning(exception, "A cache scope could not be deleted.");
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                _logger.LogWarning(exception, "A cache scope could not be deleted.");
+                logger.LogWarning(exception, "A cache scope could not be deleted.");
             }
         }
 
         static string Hash(string value) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..HashCharacters];
 
-        static void DeleteQuietly(string path)
-        {
-            try
-            {
-                File.Delete(path);
-            }
-            catch (IOException)
-            {
-                return;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return;
-            }
-        }
+        string ScopeDirectory(string scope) => Path.Combine(directory, Hash(scope));
 
-        string ScopeDirectory(string scope) => Path.Combine(_directory, Hash(scope));
-
-        string PathFor(string scope, string key) => Path.Combine(ScopeDirectory(scope), $"{Hash(key)}.bin");
-
-        void PruneWhenDue()
-        {
-            lock (_sync)
-            {
-                if (++_writesSincePrune < WritesPerPrune)
-                    return;
-
-                _writesSincePrune = 0;
-            }
-
-            Prune();
-        }
+        string PathFor(CacheKey key) => Path.Combine(ScopeDirectory(key.Scope), $"{Hash(key.Name)}.bin");
 
         void Prune()
         {
             try
             {
-                var files = new DirectoryInfo(_directory)
-                    .EnumerateFiles("*.bin", SearchOption.AllDirectories)
+                var files = new DirectoryInfo(directory)
+                    .EnumerateFiles("*", SearchOption.AllDirectories)
                     .OrderBy(file => file.LastWriteTimeUtc)
                     .ToList();
                 var totalBytes = files.Sum(file => file.Length);
-                if (totalBytes <= _maximumBytes)
+                if (totalBytes <= maximumBytes)
                     return;
 
-                var targetBytes = (long)(_maximumBytes * PruneTargetRatio);
+                var targetBytes = (long)(maximumBytes * PruneTargetRatio);
                 foreach (var file in files)
                 {
                     if (totalBytes <= targetBytes)
-                        break;
+                        return;
 
-                    totalBytes -= file.Length;
-                    file.Delete();
+                    if (TryDelete(file.FullName))
+                        totalBytes -= file.Length;
                 }
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
-                _logger.LogWarning(exception, "The response cache could not be trimmed.");
+                logger.LogWarning(exception, "The response cache could not be trimmed.");
             }
-            catch (UnauthorizedAccessException exception)
+        }
+
+        bool TryDelete(string path)
+        {
+            try
             {
-                _logger.LogWarning(exception, "The response cache could not be trimmed.");
+                File.Delete(path);
+
+                return true;
+            }
+            catch (Exception exception) when (exception.IsFileAccessFailure())
+            {
+                logger.LogDebug(exception, "A cache file could not be deleted.");
+
+                return false;
             }
         }
     }

@@ -1,15 +1,16 @@
-using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Services.Caching
 {
-    public sealed class ApiCachingHandler : DelegatingHandler
+    public sealed class ApiCachingHandler : CachingHandler
     {
         const string AnonymousScope = "anonymous";
 
         const string JsonMediaType = "application/json";
 
         const string StreamSuffix = "/stream";
+
+        const long MaximumBodyBytes = 16L * 1024 * 1024;
 
         readonly FileResponseStore _store;
 
@@ -19,69 +20,44 @@ namespace Musify.Native.Core.Services.Caching
 
         readonly Uri _apiBaseAddress;
 
-        readonly ILogger<ApiCachingHandler> _logger;
-
         public ApiCachingHandler(
             FileResponseStore store,
             SessionState session,
             ApiConnectivity connectivity,
-            Uri apiBaseAddress,
-            ILogger<ApiCachingHandler> logger)
+            Uri apiBaseAddress)
+            : base(store, JsonMediaType, MaximumBodyBytes)
         {
             _store = store;
             _session = session;
             _connectivity = connectivity;
             _apiBaseAddress = apiBaseAddress;
-            _logger = logger;
             _session.Changed += OnSessionChanged;
         }
 
-        protected override async Task<HttpResponseMessage> SendAsync(
+        protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            if (!IsCacheable(request))
-                return await base.SendAsync(request, cancellationToken);
+            var uri = request.RequestUri;
+            if (uri == null || !IsCacheable(request.Method, uri))
+                return base.SendAsync(request, cancellationToken);
 
-            var scope = _session.AccountId ?? AnonymousScope;
-            var key = request.RequestUri?.PathAndQuery ?? string.Empty;
+            var key = new CacheKey(_session.AccountId ?? AnonymousScope, uri.PathAndQuery);
 
-            HttpResponseMessage response;
-            try
-            {
-                response = await base.SendAsync(request, cancellationToken);
-            }
-            catch (Exception exception) when (CachedResponses.IsConnectivityFailure(exception, cancellationToken))
-            {
-                var stale = await ServeStaleAsync(request, scope, key, cancellationToken);
-                if (stale == null)
-                    throw;
-
-                return stale;
-            }
-
-            if (CachedResponses.IsGatewayFailure(response.StatusCode))
-            {
-                var stale = await ServeStaleAsync(request, scope, key, cancellationToken);
-                if (stale == null)
-                    return response;
-
-                response.Dispose();
-
-                return stale;
-            }
-
-            _connectivity.ReportReachable();
-
-            var isAccountResponse = scope == AnonymousScope || request.Headers.Authorization != null;
-            if (response.IsSuccessStatusCode && isAccountResponse && IsJson(response))
-            {
-                var body = await CachedResponses.BufferAsync(response, cancellationToken);
-                await _store.WriteAsync(scope, key, body, cancellationToken);
-            }
-
-            return response;
+            return SendWithFallbackAsync(request, key, cancellationToken);
         }
+
+        protected override bool CanStore(CacheKey key, HttpRequestMessage request, HttpResponseMessage response)
+        {
+            var isAccountResponse = key.Scope == AnonymousScope || request.Headers.Authorization != null;
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+
+            return isAccountResponse && string.Equals(mediaType, JsonMediaType, StringComparison.OrdinalIgnoreCase);
+        }
+
+        protected override void OnReachable() => _connectivity.ReportReachable();
+
+        protected override void OnUnreachable() => _connectivity.ReportUnreachable();
 
         protected override void Dispose(bool disposing)
         {
@@ -91,34 +67,10 @@ namespace Musify.Native.Core.Services.Caching
             base.Dispose(disposing);
         }
 
-        static bool IsJson(HttpResponseMessage response) =>
-            string.Equals(response.Content.Headers.ContentType?.MediaType, JsonMediaType, StringComparison.OrdinalIgnoreCase);
-
-        bool IsCacheable(HttpRequestMessage request)
-        {
-            var uri = request.RequestUri;
-            if (request.Method != HttpMethod.Get || uri == null)
-                return false;
-
-            return _apiBaseAddress.IsBaseOf(uri) && !uri.AbsolutePath.EndsWith(StreamSuffix, StringComparison.Ordinal);
-        }
-
-        async Task<HttpResponseMessage?> ServeStaleAsync(
-            HttpRequestMessage request,
-            string scope,
-            string key,
-            CancellationToken cancellationToken)
-        {
-            _connectivity.ReportUnreachable();
-
-            var body = await _store.ReadAsync(scope, key, cancellationToken);
-            if (body == null)
-                return null;
-
-            _logger.LogInformation("Serving a cached response for {RequestPath} while the API is unreachable.", request.RequestUri?.AbsolutePath);
-
-            return CachedResponses.Create(body, JsonMediaType, request);
-        }
+        bool IsCacheable(HttpMethod method, Uri uri) =>
+            method == HttpMethod.Get
+            && _apiBaseAddress.IsBaseOf(uri)
+            && !uri.AbsolutePath.EndsWith(StreamSuffix, StringComparison.Ordinal);
 
         void OnSessionChanged(SessionChange change)
         {

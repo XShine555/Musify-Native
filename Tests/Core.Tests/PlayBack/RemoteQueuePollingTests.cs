@@ -1,19 +1,20 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.Tests.Support;
-using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
-using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.PlayBack.Hub;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.Tests.Support;
+using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
     public sealed class RemoteQueuePollingTests
     {
         [Fact]
-        public async Task PollingReportsFailuresAndKeepsReloadingUntilCancelled()
+        public async Task PollingReportsAnOutageOnceAndKeepsReloadingUntilCancelled()
         {
             var requests = 0;
             var reachedFour = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,8 +61,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await cancellation.CancelAsync();
             await polling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-            Assert.Equal(2, errors.Count);
-            Assert.All(errors, error => Assert.IsType<HttpRequestException>(error));
+            Assert.IsType<MusifyApiException>(Assert.Single(errors));
             Assert.NotNull(remote.Snapshot);
         }
 
@@ -85,6 +85,38 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task TheSharedHttpClientIsNotReconfigured()
+        {
+            var requested = new List<Uri?>();
+            var handler = new RemoteQueueHandler
+            {
+                Handle = (request, _, _) =>
+                {
+                    requested.Add(request.RequestUri);
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+                }
+            };
+            using var http = new HttpClient(handler);
+            await using var remote = CreateRemote(http, new AuthenticatedUser("owner", "Owner"));
+
+            await Assert.ThrowsAsync<MusifyApiException>(
+                () => remote.ReloadAsync(TestContext.Current.CancellationToken));
+
+            Assert.Null(http.BaseAddress);
+            Assert.Equal(new Uri("https://musify.test/api/playback/queue"), Assert.Single(requested));
+        }
+
+        [Fact]
+        public async Task ReloadingWhileSignedOutAsksToSignIn()
+        {
+            using var http = new HttpClient(new RemoteQueueHandler());
+            await using var remote = CreateRemote(http, user: null);
+
+            await Assert.ThrowsAsync<SignInRequiredException>(
+                () => remote.ReloadAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
         public async Task ExecutingNullOperationIsRejected()
         {
             var http = new HttpClient(new RemoteQueueHandler());
@@ -102,5 +134,13 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             http.Dispose();
         }
+
+        static RemoteQueueClient CreateRemote(HttpClient http, AuthenticatedUser? user) => new RemoteQueueClient(
+            http,
+            new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+            new TestAuthentication(user),
+            TestDevice.Create(),
+            new NoPlayBackPresence(),
+            NullLogger<RemoteQueueClient>.Instance);
     }
 }

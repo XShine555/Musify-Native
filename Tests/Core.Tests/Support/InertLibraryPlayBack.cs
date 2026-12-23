@@ -6,8 +6,6 @@ namespace Musify.Native.Core.Tests.Support
 {
     public sealed class InertLibraryPlayBack : ILibraryPlayBack
     {
-        public bool CanControlPlayBack => true;
-
         public bool HasRemoteQueue => false;
 
         public bool UsesRemoteQueue => false;

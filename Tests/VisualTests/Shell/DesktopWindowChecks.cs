@@ -32,15 +32,16 @@ namespace Musify.Native.VisualTests.Shell
                 var maximize = window.FindControl<Button>("MaximizeButton")!;
                 var minimize = window.FindControl<Button>("MinimizeButton")!;
                 var close = window.FindControl<Button>("CloseButton")!;
+                var captionButtons = window.FindControl<StackPanel>("CaptionButtons")!;
                 Check(
-                    window.WindowDecorations == WindowDecorations.BorderOnly && window.ExtendClientAreaToDecorationsHint,
+                    window.WindowDecorations == WindowDecorations.None && window.ExtendClientAreaToDecorationsHint,
                     "Desktop uses an app-owned titlebar");
                 Check(
                     WindowDecorationProperties.GetElementRole(titleBar) == WindowDecorationsElementRole.TitleBar,
                     "The titlebar delegates dragging and double-click handling to the window system");
                 Check(
-                    WindowDecorationProperties.GetElementRole(maximize) == WindowDecorationsElementRole.MaximizeButton,
-                    "The maximize target supports native non-client hit testing");
+                    WindowDecorationProperties.GetElementRole(captionButtons) == WindowDecorationsElementRole.User,
+                    "Caption buttons receive pointer input instead of dragging the window");
 
                 var topBar = view.FindControl<TopBar>("TopBar")!;
                 var searchSurface = topBar.FindControl<Border>("SearchSurface")!;
@@ -69,8 +70,8 @@ namespace Musify.Native.VisualTests.Shell
                 var captionLeft = minimize.TranslatePoint(default, window)!.Value.X;
                 var captionRight = close.TranslatePoint(new Point(close.Bounds.Width, 0), window)!.Value.X;
                 Check(
-                    Math.Abs(captionLeft - actionsRight - 16) < 1 && Math.Abs(window.Bounds.Width - captionRight - 40) < 1,
-                    "Caption controls keep 16 px after the header actions and the 40 px page edge after the group");
+                    Math.Abs(captionLeft - actionsRight) < 1 && Math.Abs(window.Bounds.Width - captionRight - 24) < 1,
+                    "Caption controls follow the header actions and keep 24 px to the window edge");
                 Check(
                     maximize.Bounds.Height == 32 && minimize.Bounds.Height == 32 && close.Bounds.Height == 32,
                     "Caption button backgrounds remain compact within the header");

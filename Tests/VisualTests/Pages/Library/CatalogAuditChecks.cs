@@ -42,8 +42,8 @@ namespace Musify.Native.VisualTests.Pages.Library
                                   && !fixture.ViewModel.Shell.IsLoading);
 
                 var page = (SearchPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-                Check(!page.FindControl<Button>("AlbumsCategory")!.IsEnabled,
-                    "Album filters remain visible but disabled like the WebApp");
+                Check(page.FindControl<Button>("AlbumsCategory")!.IsEnabled,
+                    "Album results can be filtered like in the WebApp");
                 var songs = page.FindControl<Button>("SongsCategory")!;
                 Click(window, songs);
                 Check(page.FindControl<ScrollViewer>("ResultsScroll")!.Extent.Height

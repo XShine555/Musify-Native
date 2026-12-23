@@ -3,7 +3,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Models.CoAuthors;
@@ -17,6 +17,8 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 {
     public sealed partial class AdminContributorPickerViewModel : ObservableObject
     {
+        const string SearchOperation = "Search administration contributors";
+
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(250);
 
         static readonly CompositeFormat _restore = CompositeFormat.Parse(UiText.RestoreContributorFormat);
@@ -27,7 +29,9 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         readonly BackgroundWork _background;
 
-        readonly TimeProvider _time;
+        readonly IErrorReporter _errors;
+
+        readonly LatestRequest _request;
 
         readonly AdminTrack _track;
 
@@ -41,8 +45,6 @@ namespace Musify.Native.Core.Pages.Admin.Editing
 
         AdminLoadState _loadState = AdminLoadState.Loading;
 
-        CancellationTokenSource? _request;
-
         string? _viewerId;
 
         string _searchText = string.Empty;
@@ -54,12 +56,14 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             SessionState session,
             BackgroundWork background,
             TimeProvider time,
+            IErrorReporter errors,
             AdminTrack track)
         {
             _api = api;
             _session = session;
             _background = background;
-            _time = time;
+            _errors = errors;
+            _request = new LatestRequest(session, time);
             _track = track;
             Tags = BuildTags();
             Options = BuildOptions();
@@ -86,24 +90,22 @@ namespace Musify.Native.Core.Pages.Admin.Editing
                     return;
 
                 Options = BuildOptions();
-                ScheduleSearch(debounce: true);
+                ScheduleSearch(_searchDelay);
             }
         }
 
         public void Open()
         {
-            using var lease = _session.Capture(AuthRequirement.Optional, CancellationToken.None);
-            _viewerId = lease.User?.Id;
+            _viewerId = _session.AccountId;
             _isActive = true;
             Options = BuildOptions();
-            ScheduleSearch(debounce: false);
+            ScheduleSearch(TimeSpan.Zero);
         }
 
         public void Close()
         {
             _isActive = false;
-            _request?.Cancel();
-            _request = null;
+            _request.Cancel();
         }
 
         [RelayCommand]
@@ -151,60 +153,44 @@ namespace Musify.Native.Core.Pages.Admin.Editing
             Options = BuildOptions();
         }
 
-        void ScheduleSearch(bool debounce)
+        void ScheduleSearch(TimeSpan delay)
         {
             if (_isActive && CanInvite)
-                _background.Run(token => SearchAsync(debounce, token), "Search administration contributors");
+                _background.Run(token => SearchAsync(delay, token), SearchOperation);
         }
 
-        async Task SearchAsync(bool debounce, CancellationToken cancellationToken)
+        async Task SearchAsync(TimeSpan delay, CancellationToken cancellationToken)
         {
-            _request?.Cancel();
-            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.User?.IsAdministrator != true)
+            if (_session.CurrentUser?.IsAdministrator != true)
                 return;
 
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _request = request;
+            var result = await _request.RunAsync((_, token) => ShowMatchesAsync(token), delay, cancellationToken);
+            if (!result.IsLatest || result.Error == null)
+                return;
+
+            _errors.Record(result.Error, SearchOperation);
+            SetLoadState(AdminLoadState.Failed);
+        }
+
+        async Task ShowMatchesAsync(CancellationToken cancellationToken)
+        {
             var search = _searchText.Trim();
+            SetLoadState(AdminLoadState.Loading);
+            if (_memberIds == null)
+            {
+                var members = await _api.CoAuthors.GetMembersAsync(CoAuthorResource.Track, _track.Id, cancellationToken);
+                _memberIds = members.Select(member => member.UserId).ToHashSet(StringComparer.Ordinal);
+            }
 
-            try
-            {
-                if (debounce)
-                    await Task.Delay(_searchDelay, _time, request.Token);
+            var page = await _api.Admin.GetUsersAsync(
+                search.Length == 0 ? null : search,
+                pageNumber: 1,
+                AdminListViewModel<AdminUserRow>.PageSize,
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
-                SetLoadState(AdminLoadState.Loading);
-                if (_memberIds == null)
-                {
-                    var members = await _api.CoAuthors.GetMembersAsync(CoAuthorResource.Track, _track.Id, request.Token);
-                    _memberIds = members.Select(member => member.UserId).ToHashSet(StringComparer.Ordinal);
-                }
-
-                var page = await _api.Admin.GetUsersAsync(
-                    search.Length == 0 ? null : search,
-                    pageNumber: 1,
-                    AdminListViewModel<AdminUserRow>.PageSize,
-                    request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                lease.ThrowIfStale();
-                _results = page.Items
-                    .Select(user => new AdminUserOption(user.Id, user.Name))
-                    .ToArray();
-                SetLoadState(AdminLoadState.Ready);
-            }
-            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
-            {
-            }
-            catch (Exception)
-            {
-                if (!request.IsCancellationRequested && lease.IsCurrent)
-                    SetLoadState(AdminLoadState.Failed);
-            }
-            finally
-            {
-                if (ReferenceEquals(_request, request))
-                    _request = null;
-            }
+            _results = page.Items.Select(user => new AdminUserOption(user.Id, user.Name)).ToArray();
+            SetLoadState(AdminLoadState.Ready);
         }
 
         void SetLoadState(AdminLoadState state)

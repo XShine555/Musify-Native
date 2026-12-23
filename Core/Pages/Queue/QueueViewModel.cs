@@ -21,17 +21,17 @@ namespace Musify.Native.Core.Pages.Queue
                 (track, cancellationToken) => track != null
                     ? _playBack.RemoveQueueEntryAsync(track, cancellationToken)
                     : Task.CompletedTask,
-                track => track != null && track.QueueEntryId != null && _playBack.CanControlPlayBack);
+                track => track != null && track.QueueEntryId != null);
             MoveQueueEntryCommand = new AsyncRelayCommand<QueueEntryMoveRequest>(
                 (request, cancellationToken) => request != null
                     ? _playBack.MoveQueueEntryAsync(request, cancellationToken)
                     : Task.CompletedTask,
-                request => request != null && _playBack.CanControlPlayBack);
+                request => request != null);
             MoveUpcomingCommand = new AsyncRelayCommand<UpcomingMoveRequest>(
                 (request, cancellationToken) => request != null
                     ? MoveUpcomingAsync(request, cancellationToken)
                     : Task.CompletedTask,
-                request => request != null && _playBack.CanControlPlayBack);
+                request => request != null);
             PlayNextCommand = new AsyncRelayCommand<TrackViewModel>(
                 (track, cancellationToken) => track != null
                     ? PlayNextAsync(track, cancellationToken)
@@ -54,7 +54,7 @@ namespace Musify.Native.Core.Pages.Queue
                 CanQueueCollection);
             ClearUpcomingCommand = new AsyncRelayCommand(
                 _playBack.ClearUpcomingQueueAsync,
-                () => HasUpcoming && _playBack.HasRemoteQueue && _playBack.CanControlPlayBack);
+                () => HasUpcoming && _playBack.HasRemoteQueue);
 
             _playBack.CommandsChanged += NotifyCommandsChanged;
             _playBack.PropertyChanged += (_, eventArgs) => OnPlayBackPropertyChanged(eventArgs.PropertyName);
@@ -119,17 +119,16 @@ namespace Musify.Native.Core.Pages.Queue
 
         Task PlayNextAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
             ? _playBack.MoveQueueEntryNextAsync(track, cancellationToken)
-            : _playBack.InsertTracksAsync([track], PlayBackQueuePlacement.Next, cancellationToken);
+            : _playBack.InsertTrackAsync(track, PlayBackQueuePlacement.Next, cancellationToken);
 
         Task AddToQueueAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
             ? _playBack.MoveQueueEntryToEndAsync(track, cancellationToken)
-            : _playBack.InsertTracksAsync([track], PlayBackQueuePlacement.End, cancellationToken);
+            : _playBack.InsertTrackAsync(track, PlayBackQueuePlacement.End, cancellationToken);
 
         bool CanQueueTrack(TrackViewModel? track) => track != null
             && track.CanPlay
             && _playBack.IsSignedIn
-            && _playBack.HasRemoteQueue
-            && (track.QueueEntryId == null || _playBack.CanControlPlayBack);
+            && _playBack.HasRemoteQueue;
 
         bool CanQueueCollection(CollectionViewModel? collection) => collection != null
             && _playBack.IsSignedIn
@@ -142,7 +141,7 @@ namespace Musify.Native.Core.Pages.Queue
             var currentIndex = current != null ? queue.IndexOf(current) : -1;
             var hadUpcoming = HasUpcoming;
 
-            Upcoming.ReplaceAll(queue.Skip(currentIndex + 1));
+            Upcoming.Reconcile(queue.Skip(currentIndex + 1).ToArray());
             OnPropertyChanged(nameof(UpcomingSummary));
 
             if (hadUpcoming != HasUpcoming)

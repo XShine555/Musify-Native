@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.PlayBack
 {
@@ -42,7 +43,7 @@ namespace Musify.Native.Core.PlayBack
                 _logger.LogWarning("The stored playback device id is invalid and is replaced.");
                 return null;
             }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
                 _logger.LogWarning(exception, "The stored playback device id could not be read.");
                 return null;
@@ -60,7 +61,7 @@ namespace Musify.Native.Core.PlayBack
 
                 File.WriteAllText(_path, id.ToString("D"));
             }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            catch (Exception exception) when (exception.IsFileAccessFailure())
             {
                 _logger.LogWarning(exception, "The playback device id could not be saved; it lasts for this launch only.");
             }

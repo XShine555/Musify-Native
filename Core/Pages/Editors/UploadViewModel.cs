@@ -32,13 +32,6 @@ namespace Musify.Native.Core.Pages.Editors
             };
             UploadCommand = new AsyncRelayCommand(UploadAsync);
             RequestRemovalCommand = new RelayCommand<UploadDraftViewModel?>(RequestRemoval);
-
-            library.PropertyChanged += (_, eventArgs) =>
-            {
-                if (string.IsNullOrEmpty(eventArgs.PropertyName)
-                    || eventArgs.PropertyName == nameof(LibraryViewModel.AccountName))
-                    OnPropertyChanged(nameof(AccountName));
-            };
         }
 
         public LibraryViewModel Library { get; }
@@ -50,8 +43,6 @@ namespace Musify.Native.Core.Pages.Editors
         public IAsyncRelayCommand UploadCommand { get; }
 
         public IRelayCommand<UploadDraftViewModel?> RequestRemovalCommand { get; }
-
-        public string AccountName => Library.AccountName;
 
         public string ErrorMessage
         {

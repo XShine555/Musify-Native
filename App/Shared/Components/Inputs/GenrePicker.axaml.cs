@@ -8,8 +8,8 @@ using Avalonia.Threading;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shared.Components.Inputs
 {
@@ -32,62 +32,27 @@ namespace Musify.Native.Shared.Components.Inputs
 
         IReadOnlyList<AvailableGenre> _options = [];
 
-        IDisposable? _sizeSubscription;
+        readonly MenuFlyout _menu;
 
-        bool _isSheetMode;
+        readonly PhoneSheetMode _sheetMode;
 
         public GenrePicker()
         {
             InitializeComponent();
-            _menuFlyout = (MenuFlyout)AddButton.Flyout!;
-            MenuExitMotion.Attach(GenreMenu);
+            if (AddButton.Flyout is not MenuFlyout menu)
+                throw new InvalidOperationException("The genre button needs its menu flyout.");
+
+            _menu = menu;
+            _sheetMode = new PhoneSheetMode(AddButton, menu, Sheet);
+            MenuExitMotion.Attach(menu);
             AddButton.Click += OnAddClicked;
             Sheet.OptionChosen += OnSheetOptionChosen;
             Sheet.SearchTextChanged += (_, _) => ShowSheetOptions();
         }
 
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            if (TopLevel.GetTopLevel(this) is not { } topLevel)
-                return;
-
-            _sizeSubscription?.Dispose();
-            _sizeSubscription = topLevel.GetObservable(BoundsProperty).Subscribe(new BoundsObserver(UpdateMode));
-            UpdateMode();
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            _sizeSubscription?.Dispose();
-            _sizeSubscription = null;
-            Sheet.Close();
-        }
-
-        // On a phone the genres open as a bottom sheet, so the desktop menu is detached from the button.
-        void UpdateMode()
-        {
-            var phone = OptionSheet.IsPhoneWidth(this);
-            if (phone == _isSheetMode && (phone ? AddButton.Flyout == null : AddButton.Flyout != null))
-                return;
-
-            _isSheetMode = phone;
-            if (phone)
-            {
-                GenreMenu.Hide();
-                AddButton.Flyout = null;
-            }
-            else
-            {
-                Sheet.Close();
-                AddButton.Flyout = _menuFlyout;
-            }
-        }
-
         void OnAddClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (!_isSheetMode || Sheet.IsOpen)
+            if (!_sheetMode.IsActive || Sheet.IsOpen)
                 return;
 
             Sheet.Title = UiText.AddGenres;
@@ -104,7 +69,11 @@ namespace Musify.Native.Shared.Components.Inputs
             var search = Sheet.SearchText.Trim();
             Sheet.SetOptions(_options
                 .Where(option => DisplayName(option.Genre).Contains(search, StringComparison.OrdinalIgnoreCase))
-                .Select(option => new DropdownOption(option.Genre, DisplayName(option.Genre), CanAdd(option.Genre), IsSelected: false)));
+                .Select(option => new DropdownOption(
+                    option.Genre,
+                    DisplayName(option.Genre),
+                    CanAdd(option.Genre),
+                    IsSelected: false)));
         }
 
         void OnSheetOptionChosen(object? sender, DropdownOption option)
@@ -115,24 +84,7 @@ namespace Musify.Native.Shared.Components.Inputs
             Sheet.Close();
         }
 
-        sealed class BoundsObserver(Action changed) : IObserver<Rect>
-        {
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
-            public void OnNext(Rect value) => changed();
-        }
-
         public event EventHandler? SelectionChanged;
-
-        readonly MenuFlyout _menuFlyout;
-
-        MenuFlyout GenreMenu => _menuFlyout;
 
         public IReadOnlyList<string> SelectedGenres => _selected.ToArray();
 
@@ -143,16 +95,16 @@ namespace Musify.Native.Shared.Components.Inputs
             _options = options.ToArray();
 
             foreach (var item in _optionItems)
-                GenreMenu.Items.Remove(item);
+                _menu.Items.Remove(item);
 
             _optionItems.Clear();
-            var index = GenreMenu.Items.IndexOf(NoMatchItem);
+            var index = _menu.Items.IndexOf(NoMatchItem);
             foreach (var option in _options)
             {
                 var item = new MenuItem { Header = DisplayName(option.Genre), Tag = option.Genre };
                 item.Click += (_, _) => AddGenre(option.Genre);
                 _optionItems.Add(item);
-                GenreMenu.Items.Insert(index++, item);
+                _menu.Items.Insert(index++, item);
             }
 
             UpdateAvailability();
@@ -174,7 +126,7 @@ namespace Musify.Native.Shared.Components.Inputs
 
         void OnRemoveClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Control { DataContext: string genre })
+            if (sender is not Control pill || pill.DataContext is not string genre)
                 return;
 
             _selected.Remove(genre);

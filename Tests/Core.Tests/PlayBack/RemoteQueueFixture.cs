@@ -1,16 +1,16 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Operations;
 using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.PlayBack.Hub;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.PlayBack.RemoteQueueSnapshots;
-using Musify.Native.Core.Api.Http;
-using Musify.Native.Core.PlayBack.Hub;
-using Musify.Native.Core.PlayBack.Queues;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
@@ -77,26 +77,43 @@ namespace Musify.Native.Core.Tests.PlayBack
                 new NextPlayBackOperation(EntryId),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(!nextAccepted && postCount == 1 && client.Snapshot?.Version == 3,
-                "Conflicted queue advancement reloads without replaying the mutation");
+            Check(!nextAccepted && postCount == 2 && client.Snapshot?.Version == 3,
+                "Queue advancement retries once when only the progress changed");
 
             postCount = 0;
             handler.Handle = (request, _, _) =>
             {
                 if (request.Method == HttpMethod.Get)
-                    return Task.FromResult(Respond(Create(4, client.DeviceId)));
+                    return Task.FromResult(Respond(Create(4, deviceId: null)));
+
+                postCount++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict));
+            };
+
+            var movedNextAccepted = await client.ExecuteAsync(
+                new NextPlayBackOperation(EntryId),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Check(!movedNextAccepted && postCount == 1 && client.Snapshot?.Version == 4,
+                "Conflicted queue advancement is not replayed when another device took over");
+
+            postCount = 0;
+            handler.Handle = (request, _, _) =>
+            {
+                if (request.Method == HttpMethod.Get)
+                    return Task.FromResult(Respond(Create(5, client.DeviceId)));
 
                 return Task.FromResult(
                     postCount++ == 0
                         ? new HttpResponseMessage(HttpStatusCode.Conflict)
-                        : Respond(Create(5, client.DeviceId)));
+                        : Respond(Create(6, client.DeviceId)));
             };
 
             var seekAccepted = await client.ExecuteAsync(
                 new SeekPlayBackOperation(EntryId, 10),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(seekAccepted && postCount == 2 && client.Snapshot?.Version == 5,
+            Check(seekAccepted && postCount == 2 && client.Snapshot?.Version == 6,
                 "Absolute playback controls retry once against refreshed state");
 
             postCount = 0;
@@ -107,7 +124,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 if (postCount++ == 0)
                     throw new TaskCanceledException("Simulated HTTP timeout without caller cancellation.");
 
-                return Respond(Create(6, client.DeviceId));
+                return Respond(Create(7, client.DeviceId));
             };
 
             var timeoutRecovered = await client.ExecuteAsync(

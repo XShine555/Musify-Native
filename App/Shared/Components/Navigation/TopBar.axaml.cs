@@ -11,6 +11,7 @@ using Avalonia.Styling;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
@@ -20,13 +21,11 @@ namespace Musify.Native.Shared.Components.Navigation
 {
     public partial class TopBar : View<MusifyViewModel>
     {
-        const double CaptionLeadingSpacing = 0;
-
         NativeRoute _page = NativeRoute.Home;
 
         string? _createdSongsCreatorName;
 
-        CancellationTokenSource? _searchDebounce;
+        SearchDebouncer? _searchDebouncer;
 
         public event Action<NativeRoute>? RouteRequested;
 
@@ -40,18 +39,13 @@ namespace Musify.Native.Shared.Components.Navigation
 
             DataContextChanged += OnDataContextChanged;
 
-            DetachedFromVisualTree += (_, _) =>
-            {
-                _searchDebounce?.Cancel();
-                _searchDebounce?.Dispose();
-                _searchDebounce = null;
-            };
+            DetachedFromVisualTree += (_, _) => _searchDebouncer?.Cancel();
         }
 
         public void SetCaptionInset(double captionInset)
         {
             TopBarGrid.Classes.Set("caption-host", true);
-            CaptionInsetSpacer.Width = captionInset + CaptionLeadingSpacing;
+            CaptionInsetSpacer.Width = captionInset;
         }
 
         public void SetPage(NativeRoute page)
@@ -81,9 +75,7 @@ namespace Musify.Native.Shared.Components.Navigation
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
         {
             if (eventArgs.Key != Key.Enter)
-            {
                 return;
-            }
 
             eventArgs.Handled = true;
             ScheduleSearch();
@@ -91,33 +83,17 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void OnSearchTextChanged(object? sender, TextChangedEventArgs eventArgs) => ScheduleSearch();
 
-        void ScheduleSearch() => ViewModel?.Background.Run(_ => ScheduleSearchAsync(), nameof(ScheduleSearch));
-
-        async Task ScheduleSearchAsync()
+        void ScheduleSearch()
         {
-            _searchDebounce?.Cancel();
-            _searchDebounce?.Dispose();
-            _searchDebounce = null;
-
             if (string.IsNullOrWhiteSpace(SearchInput.Text))
-                return;
-
-            var debounce = new CancellationTokenSource();
-            _searchDebounce = debounce;
-            try
-            {
-                await Task.Delay(400, debounce.Token);
-                if (!debounce.IsCancellationRequested)
-                    SearchRequested?.Invoke();
-            }
-            catch (OperationCanceledException) when (debounce.IsCancellationRequested)
-            {
-            }
+                _searchDebouncer?.Cancel();
+            else
+                _searchDebouncer?.Request();
         }
 
         void OnNotificationsOpening(object? sender, EventArgs e)
         {
-            if (OptionSheet.IsPhoneWidth(this) && e is CancelEventArgs cancel)
+            if (ViewportClasses.IsPhone(this) && e is CancelEventArgs cancel)
             {
                 cancel.Cancel = true;
                 RouteRequested?.Invoke(NativeRoute.Notifications);
@@ -129,7 +105,7 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void OnAccountFlyoutOpening(object? sender, EventArgs e)
         {
-            if (!OptionSheet.IsPhoneWidth(this) || e is not CancelEventArgs cancel || ViewModel == null)
+            if (!ViewportClasses.IsPhone(this) || e is not CancelEventArgs cancel || ViewModel == null)
                 return;
 
             cancel.Cancel = true;
@@ -138,8 +114,8 @@ namespace Musify.Native.Shared.Components.Navigation
                 AccountButton,
                 account.AccountName,
                 [
-                    new SheetAction(UiText.ViewProfile, "User", true, () => RouteRequested?.Invoke(NativeRoute.Account)),
-                    new SheetAction(UiText.LogOut, "Logout", true, () => account.SignOutCommand.Execute(null))
+                    new SheetAction(UiText.ViewProfile, "User", isEnabled: true, () => RouteRequested?.Invoke(NativeRoute.Account)),
+                    new SheetAction(UiText.LogOut, "Logout", isEnabled: true, () => account.SignOutCommand.Execute(null))
                 ]);
         }
 
@@ -151,6 +127,11 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
+            _searchDebouncer?.Dispose();
+            _searchDebouncer = ViewModel?.Library.CreateSearchDebouncer(
+                SearchDebouncer.NavigationDelay,
+                () => SearchRequested?.Invoke());
+
             if (ViewModel != null)
             {
                 ViewModel.Account.PropertyChanged += OnAccountPropertyChanged;

@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Pages.Admin.Activity;
 using Musify.Native.Core.Pages.Admin.Lists;
@@ -16,12 +15,13 @@ namespace Musify.Native.Core.Pages.Admin.Overview
         SessionState session,
         BackgroundWork background,
         INavigationService navigation,
-        IErrorReporter errors)
+        IErrorReporter errors,
+        TimeProvider time)
         : ObservableObject
     {
         const int RecentActivityLimit = 3;
 
-        CancellationTokenSource? _request;
+        readonly LatestRequest _request = new LatestRequest(session, time);
 
         [ObservableProperty]
         public partial string SongsText { get; private set; } = string.Empty;
@@ -51,7 +51,6 @@ namespace Musify.Native.Core.Pages.Admin.Overview
         [ObservableProperty]
         public partial string LoadError { get; private set; } = string.Empty;
 
-        // Data from an earlier visit stays on screen while a refresh runs, so reopening the page does not flash a skeleton.
         public bool IsReady => !HasLoadError && Storage != null;
 
         public bool ShowSkeleton => IsLoading && Storage == null;
@@ -62,8 +61,8 @@ namespace Musify.Native.Core.Pages.Admin.Overview
 
         public void Deactivate()
         {
-            _request?.Cancel();
-            _request = null;
+            _request.Cancel();
+            IsLoading = false;
         }
 
         [RelayCommand]
@@ -75,52 +74,39 @@ namespace Musify.Native.Core.Pages.Admin.Overview
 
         async Task LoadAsync(CancellationToken cancellationToken)
         {
-            _request?.Cancel();
-            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.User?.IsAdministrator != true)
+            if (session.CurrentUser?.IsAdministrator != true)
                 return;
 
-            using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _request = request;
             IsLoading = true;
             HasLoadError = false;
             LoadError = string.Empty;
 
-            try
-            {
-                var overviewTask = api.Admin.GetOverviewAsync(request.Token);
-                var storageTask = api.Admin.GetStorageUsageAsync(request.Token);
-                await Task.WhenAll(overviewTask, storageTask);
-                lease.ThrowIfStale();
-                var overview = await overviewTask;
-                var storage = await storageTask;
+            var result = await _request.RunAsync((_, token) => ShowOverviewAsync(token), TimeSpan.Zero, cancellationToken);
+            if (!result.IsLatest)
+                return;
 
-                SongsText = AdminDisplayFormat.Count(overview.TrackCount);
-                PlaylistsText = AdminDisplayFormat.Count(overview.PlaylistCount);
-                AlbumsText = AdminDisplayFormat.Count(overview.AlbumCount);
-                RecentActivity = AdminActivityItem.CreateAll(overview.RecentActivity).Take(RecentActivityLimit).ToArray();
-                Storage = new AdminStorageSummary(storage);
-            }
-            catch (OperationCanceledException) when (request.IsCancellationRequested || !lease.IsCurrent)
-            {
-            }
-            catch (Exception exception)
-            {
-                if (!request.IsCancellationRequested && lease.IsCurrent)
-                {
-                    errors.Record(exception, "Load administration overview");
-                    LoadError = UserFacingError.Describe(exception);
-                    HasLoadError = true;
-                }
-            }
-            finally
-            {
-                if (ReferenceEquals(_request, request))
-                {
-                    _request = null;
-                    IsLoading = false;
-                }
-            }
+            IsLoading = false;
+            if (result.Error == null)
+                return;
+
+            errors.Record(result.Error, "Load administration overview");
+            LoadError = UserFacingError.Describe(result.Error);
+            HasLoadError = true;
+        }
+
+        async Task ShowOverviewAsync(CancellationToken cancellationToken)
+        {
+            var overviewTask = api.Admin.GetOverviewAsync(cancellationToken);
+            var storageTask = api.Admin.GetStorageUsageAsync(cancellationToken);
+            await Task.WhenAll(overviewTask, storageTask);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var overview = await overviewTask;
+            SongsText = AdminDisplayFormat.Count(overview.TrackCount);
+            PlaylistsText = AdminDisplayFormat.Count(overview.PlaylistCount);
+            AlbumsText = AdminDisplayFormat.Count(overview.AlbumCount);
+            RecentActivity = AdminActivityItem.CreateAll(overview.RecentActivity).Take(RecentActivityLimit).ToArray();
+            Storage = new AdminStorageSummary(await storageTask);
         }
     }
 }

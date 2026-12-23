@@ -11,7 +11,7 @@ namespace Musify.Native.Core.State.Library
         public void Apply(Track track, bool isLiked)
         {
             var version = checked(++_version);
-            _overrides[track.Id] = new FavoriteTrackOverride(version, LibrarySnapshot.CloneTrack(track), isLiked);
+            _overrides[track.Id] = new FavoriteTrackOverride(version, track, isLiked);
         }
 
         public IReadOnlyList<Track> Merge(IEnumerable<Track> serverFavorites)

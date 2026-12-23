@@ -75,7 +75,7 @@ namespace Musify.Native.Core.PlayBack.MediaSession
                 return;
             }
 
-            var hasQueue = _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0;
+            var hasQueue = _playBack.CurrentQueue.Count > 0;
             var state = new MediaSessionState(
                 track.Title,
                 track.ArtistName,
@@ -128,9 +128,9 @@ namespace Musify.Native.Core.PlayBack.MediaSession
             cancellationToken => _playBack.SeekAsync(positionSeconds, cancellationToken),
             "Seek");
 
-        bool CanToggle => _playBack.CurrentTrack != null && _playBack.CanControlPlayBack;
+        bool CanToggle => _playBack.CurrentTrack != null;
 
-        bool CanSkip => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0;
+        bool CanSkip => _playBack.CurrentQueue.Count > 0;
 
         void Route(Func<bool> isAllowed, Func<CancellationToken, Task> command, string description)
         {

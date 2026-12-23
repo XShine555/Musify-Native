@@ -38,7 +38,7 @@ namespace Musify.Native.Core.Pages.Collections
         public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks)
         {
             Library = library;
-            _searchDebouncer = library.CreateSearchDebouncer(RefreshTracks);
+            _searchDebouncer = library.CreateSearchDebouncer(SearchDebouncer.SearchDelay, RefreshTracks);
             ExploreTracks = exploreTracks;
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
             ConfirmDeletePlaylistCommand = new AsyncRelayCommand(ConfirmDeletePlaylistAsync);
@@ -327,17 +327,7 @@ namespace Musify.Native.Core.Pages.Collections
 
         void RefreshTracks()
         {
-            var query = SearchText.Trim();
-            var tracks = _collection == null
-                ? []
-                : _collection.Tracks.Where(track =>
-                    string.IsNullOrEmpty(query)
-                    || ($"{track.Title} {track.ArtistName}").Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
-
-            DisplayedTracks.Reconcile(tracks);
-
-            for (var index = 0; index < DisplayedTracks.Count; index++)
-                DisplayedTracks[index].RowNumber = index + 1;
+            DisplayedTracks.ShowMatches(_collection?.Tracks ?? Enumerable.Empty<TrackViewModel>(), SearchText);
 
             OnPropertyChanged(nameof(HasCollection));
             OnPropertyChanged(nameof(HasTracks));

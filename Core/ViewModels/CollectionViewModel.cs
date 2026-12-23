@@ -14,8 +14,6 @@ namespace Musify.Native.Core.ViewModels
     {
         readonly ICollectionActions _actions;
 
-        readonly CoverSource? _cover;
-
         public CollectionViewModel(
             string title,
             string? subtitle,
@@ -34,7 +32,7 @@ namespace Musify.Native.Core.ViewModels
             Playlist = playlist;
             Album = album;
             Mix = mix;
-            _cover = cover;
+            Cover = cover;
             _actions = actions;
 
             OpenCommand = new AsyncRelayCommand(
@@ -49,7 +47,7 @@ namespace Musify.Native.Core.ViewModels
 
         public string ArtistName { get; }
 
-        public CoverSource? Cover => _cover;
+        public CoverSource? Cover { get; }
 
         public int? TrackCount { get; }
 
@@ -69,7 +67,7 @@ namespace Musify.Native.Core.ViewModels
 
         public bool IsMix => Mix != null;
 
-        public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+        public BatchedObservableCollection<TrackViewModel> Tracks { get; } = [];
 
         public PendingLoad TracksLoad { get; } = new PendingLoad();
 

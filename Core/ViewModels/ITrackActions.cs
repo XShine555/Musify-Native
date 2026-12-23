@@ -7,7 +7,5 @@ namespace Musify.Native.Core.ViewModels
         Task ToggleLikeAsync(TrackViewModel track, CancellationToken cancellationToken);
 
         Task SelectQueueEntryAsync(Guid queueEntryId, CancellationToken cancellationToken);
-
-        bool CanSelectQueueEntry { get; }
     }
 }

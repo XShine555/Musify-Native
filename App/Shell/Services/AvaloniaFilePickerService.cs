@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Platform.Storage;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Services.Ui;
@@ -36,7 +37,11 @@ namespace Musify.Native.Shell.Services
             foreach (var file in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                yield return await CreateAssetAsync(file, isImage: false, purpose: null, cancellationToken);
+                yield return await CreateAssetAsync(
+                    file,
+                    "audio/",
+                    UiText.ChooseSupportedFileWithReadableContent,
+                    cancellationToken);
             }
         }
 
@@ -57,8 +62,15 @@ namespace Musify.Native.Shell.Services
             if (files.Count == 0)
                 return null;
 
-            cancellationToken.ThrowIfCancellationRequested();
-            return await CreateAssetAsync(files[0], isImage: true, purpose, cancellationToken);
+            var asset = await CreateAssetAsync(
+                files[0],
+                "image/",
+                GetImageValidationMessage(purpose),
+                cancellationToken);
+            if (asset.SizeBytes > MaximumImageSizeBytes)
+                throw new UserMessageException(GetOversizedImageMessage(purpose));
+
+            return asset;
         }
 
         static async Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(
@@ -97,26 +109,17 @@ namespace Musify.Native.Shell.Services
         }
 
         static async Task<UploadAsset> CreateAssetAsync(
-            IStorageFile file, bool isImage, ImagePickerPurpose? purpose, CancellationToken cancellationToken)
+            IStorageFile file,
+            string mediaPrefix,
+            string invalidFileMessage,
+            CancellationToken cancellationToken)
         {
             var extension = Path.GetExtension(file.Name).TrimStart('.').ToLowerInvariant();
             var contentType = GetContentType(extension);
-            var properties = await WaitForPickerResultAsync(() => file.GetBasicPropertiesAsync(), cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-
+            var properties = await WaitForPickerResultAsync(file.GetBasicPropertiesAsync, cancellationToken);
             var sizeBytes = Convert.ToInt64(properties.Size, CultureInfo.InvariantCulture);
-            if (sizeBytes <= 0
-                || contentType.Length == 0
-                || isImage != contentType.StartsWith("image/", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(
-                    isImage ? GetImageValidationMessage(purpose) : UiText.ChooseSupportedFileWithReadableContent);
-            }
-
-            if (isImage && sizeBytes > MaximumImageSizeBytes)
-            {
-                throw new InvalidOperationException(GetOversizedImageMessage(purpose));
-            }
+            if (sizeBytes <= 0 || !contentType.StartsWith(mediaPrefix, StringComparison.Ordinal))
+                throw new UserMessageException(invalidFileMessage);
 
             return new UploadAsset(file.Name, extension, contentType, sizeBytes, file.OpenReadAsync);
         }
@@ -130,12 +133,12 @@ namespace Musify.Native.Shell.Services
             _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported image picker purpose.")
         };
 
-        static string GetImageValidationMessage(ImagePickerPurpose? purpose) =>
+        static string GetImageValidationMessage(ImagePickerPurpose purpose) =>
             purpose == ImagePickerPurpose.UploadCover
                 ? UiText.ChooseSupportedFileWithReadableContent
                 : UiText.ChooseReadableCoverSmallerThanTenMegabytes;
 
-        static string GetOversizedImageMessage(ImagePickerPurpose? purpose) =>
+        static string GetOversizedImageMessage(ImagePickerPurpose purpose) =>
             purpose == ImagePickerPurpose.UploadCover
                 ? UiText.ChooseCoverSmallerThanTenMegabytes
                 : UiText.ChooseReadableCoverSmallerThanTenMegabytes;

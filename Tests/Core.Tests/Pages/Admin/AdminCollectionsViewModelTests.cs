@@ -244,7 +244,8 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                 new TestAuthentication(Administrator()),
                 NullLoggerFactory.Instance);
 
-        AdminEditorFactory Editors(SessionState session) => new AdminEditorFactory(Api(), session, _background, _time);
+        AdminEditorFactory Editors(SessionState session) =>
+            new AdminEditorFactory(Api(), session, _background, _time, new RecordingErrorReporter());
 
         static string Page(string item) =>
             $$"""{"items":[{{item}}],"pageNumber":1,"pageSize":25,"pageCount":1,"totalItemCount":1,"hasNextPage":false,"hasPreviousPage":false}""";

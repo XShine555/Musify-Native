@@ -7,9 +7,10 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
+using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shared.Components.Inputs
 {
@@ -47,9 +48,7 @@ namespace Musify.Native.Shared.Components.Inputs
 
         readonly Flyout _menu;
 
-        IDisposable? _sizeSubscription;
-
-        bool _isSheetMode;
+        readonly PhoneSheetMode _sheetMode;
 
         public SearchableDropdown()
         {
@@ -58,6 +57,7 @@ namespace Musify.Native.Shared.Components.Inputs
                 throw new InvalidOperationException("The dropdown trigger needs its menu flyout.");
 
             _menu = menu;
+            _sheetMode = new PhoneSheetMode(Trigger, menu, Sheet);
             _menu.Opening += (_, _) => OnMenuOpening();
             _menu.Opened += (_, _) => FocusSearch();
             _menu.Closed += (_, _) => Trigger.Classes.Set("open", false);
@@ -126,48 +126,9 @@ namespace Musify.Native.Shared.Components.Inputs
 
         public bool IsOpen => _menu.IsOpen || Sheet.IsOpen;
 
-        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnAttachedToVisualTree(e);
-            if (TopLevel.GetTopLevel(this) is not { } topLevel)
-                return;
-
-            _sizeSubscription?.Dispose();
-            _sizeSubscription = topLevel.GetObservable(BoundsProperty).Subscribe(new BoundsObserver(UpdateMode));
-            UpdateMode();
-        }
-
-        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-        {
-            base.OnDetachedFromVisualTree(e);
-            _sizeSubscription?.Dispose();
-            _sizeSubscription = null;
-            Sheet.Close();
-        }
-
-        // On a phone the options open as a bottom sheet, so the desktop flyout is detached from the trigger.
-        void UpdateMode()
-        {
-            var phone = OptionSheet.IsPhoneWidth(this);
-            if (phone == _isSheetMode && (phone ? Trigger.Flyout == null : Trigger.Flyout != null))
-                return;
-
-            _isSheetMode = phone;
-            if (phone)
-            {
-                _menu.Hide();
-                Trigger.Flyout = null;
-            }
-            else
-            {
-                Sheet.Close();
-                Trigger.Flyout = _menu;
-            }
-        }
-
         void OnTriggerClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (!_isSheetMode || Sheet.IsOpen)
+            if (!_sheetMode.IsActive || Sheet.IsOpen)
                 return;
 
             Sheet.Title = Label ?? DisplayText;
@@ -189,19 +150,6 @@ namespace Musify.Native.Shared.Components.Inputs
                 Sheet.Close();
         }
 
-        sealed class BoundsObserver(Action changed) : IObserver<Rect>
-        {
-            public void OnCompleted()
-            {
-            }
-
-            public void OnError(Exception error)
-            {
-            }
-
-            public void OnNext(Rect value) => changed();
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -213,7 +161,11 @@ namespace Musify.Native.Shared.Components.Inputs
         }
 
         void UpdateTriggerName() =>
-            AutomationProperties.SetName(Trigger, Label == null ? DisplayText : UiTextFormatter.Format(UiText.LabelWithValueFormat, Label, DisplayText));
+            AutomationProperties.SetName(
+                Trigger,
+                Label == null
+                    ? DisplayText
+                    : UiTextFormatter.Format(UiText.LabelWithValueFormat, Label, DisplayText));
 
         void OnMenuOpening()
         {
@@ -226,7 +178,7 @@ namespace Musify.Native.Shared.Components.Inputs
             if (SearchBox.IsVisible)
                 Dispatcher.UIThread.Post(() => SearchInput.Focus(NavigationMethod.Tab), DispatcherPriority.Input);
             else
-                Dispatcher.UIThread.Post(() => FocusOption(0), DispatcherPriority.Input);
+                Dispatcher.UIThread.Post(() => FocusFirstOption(), DispatcherPriority.Input);
         }
 
         void OnTriggerKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -246,16 +198,16 @@ namespace Musify.Native.Shared.Components.Inputs
             if (eventArgs.Key != Key.Down)
                 return;
 
-            FocusOption(0);
+            FocusFirstOption();
             eventArgs.Handled = true;
         }
 
-        void FocusOption(int startIndex)
+        void FocusFirstOption()
         {
             var option = OptionList.GetVisualDescendants()
                 .OfType<Button>()
-                .Skip(startIndex)
                 .FirstOrDefault(button => button.IsEnabled);
+
             option?.Focus(NavigationMethod.Directional);
         }
 

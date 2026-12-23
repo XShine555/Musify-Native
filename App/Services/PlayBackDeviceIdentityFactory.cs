@@ -12,11 +12,9 @@ namespace Musify.Native.Services
 
         public static PlayBackDeviceIdentity Create(ILoggerFactory loggerFactory)
         {
-            var path = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Musify",
-                "device-id.txt");
-            var store = new PlayBackDeviceIdStore(path, loggerFactory.CreateLogger<PlayBackDeviceIdStore>());
+            var store = new PlayBackDeviceIdStore(
+                AppDataPaths.DeviceId,
+                loggerFactory.CreateLogger<PlayBackDeviceIdStore>());
 
 #if ANDROID
             var name = Android.OS.Build.Model;

@@ -12,25 +12,7 @@ namespace Musify.Native.Core.Api.Endpoints
             CancellationToken cancellationToken
         );
 
-        Task<User> GetUserAsync(string userId, CancellationToken cancellationToken);
-
         Task<UserProfile> GetUserProfileAsync(string userId, CancellationToken cancellationToken);
-
-        Task<Page<UserSummary>> GetFollowersAsync(
-            string userId,
-            int pageNumber,
-            int pageSize,
-            CancellationToken cancellationToken
-        );
-
-        Task<Page<UserSummary>> GetFollowingAsync(
-            string userId,
-            int pageNumber,
-            int pageSize,
-            CancellationToken cancellationToken
-        );
-
-        Task<bool> IsFollowingAsync(string userId, CancellationToken cancellationToken);
 
         Task FollowUserAsync(string userId, CancellationToken cancellationToken);
 

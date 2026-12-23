@@ -17,10 +17,7 @@ namespace Musify.Native.Core.ViewModels
                 using var lease = session.Capture(AuthRequirement.Required, loadingToken);
                 lease.ThrowIfStale();
 
-                var snapshot = store.Snapshot;
-                if (!store.IsCurrentSnapshot(snapshot)
-                    || snapshot.AccountId != lease.UserId
-                    || snapshot.SessionGeneration != lease.Generation)
+                if (!store.IsCurrentFor(lease))
                     return;
 
                 var isLiked = await store.ToggleLikeAsync(lease, track.Track);

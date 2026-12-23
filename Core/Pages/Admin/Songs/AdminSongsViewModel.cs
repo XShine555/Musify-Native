@@ -15,7 +15,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin.Songs
 {
-    public sealed partial class AdminSongsViewModel : AdminListViewModel<AdminSongRow>, IAdminDeletionHost
+    public sealed partial class AdminSongsViewModel : AdminCatalogViewModel<AdminSongRow, AdminSongEditorViewModel>
     {
         readonly IMusifyApi _api;
 
@@ -23,13 +23,11 @@ namespace Musify.Native.Core.Pages.Admin.Songs
 
         readonly BackgroundWork _background;
 
-        readonly TimeProvider _time;
-
         readonly IAdminCatalogActions _actions;
 
-        AdminTrackPublicationStatus? _status;
+        readonly AdminEditorFactory _editors;
 
-        AdminSongRow? _deletedRow;
+        AdminTrackPublicationStatus? _status;
 
         public AdminSongsViewModel(
             IMusifyApi api,
@@ -37,28 +35,23 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             BackgroundWork background,
             TimeProvider time,
             IErrorReporter errors,
-            IAdminCatalogActions actions)
+            IAdminCatalogActions actions,
+            AdminEditorFactory editors)
             : base(session, background, time, errors, "Load administration songs")
         {
             _api = api;
             _session = session;
             _background = background;
-            _time = time;
             _actions = actions;
-            Owner = new AdminUserPickerViewModel(api, session, background, time, AdminUserSelection.Many);
+            _editors = editors;
+            Owner = editors.CreateUserPicker(AdminUserSelection.Many);
             Owner.SelectionChanged += (_, _) => ReloadForNewQuery();
             Genre = new GenreFilterViewModel();
             Genre.SelectionChanged += (_, _) => ReloadForNewQuery();
             StatusOptions = BuildStatusOptions();
-            Action = new AdminActionState(session, errors);
         }
 
         public AdminUserPickerViewModel Owner { get; }
-
-        public AdminActionState Action { get; }
-
-        [ObservableProperty]
-        public partial AdminDeletionViewModel? Deletion { get; private set; }
 
         public GenreFilterViewModel Genre { get; }
 
@@ -71,15 +64,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             AdminTrackPublicationStatus.Draft => UiText.Draft,
             _ => UiText.AllStatuses
         };
-
-        [ObservableProperty]
-        public partial AdminSongEditorViewModel? Editor { get; private set; }
-
-        partial void OnEditorChanged(AdminSongEditorViewModel? oldValue, AdminSongEditorViewModel? newValue)
-        {
-            oldValue?.Close();
-            newValue?.Open();
-        }
 
         [RelayCommand]
         void ChooseStatus(DropdownOption? option)
@@ -99,20 +83,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             ReloadForNewQuery();
         }
 
-        [RelayCommand]
-        void Edit(AdminSongRow? row)
-        {
-            if (row == null)
-                return;
-
-            var editor = new AdminSongEditorViewModel(
-                row,
-                new AdminUserPickerViewModel(_api, _session, _background, _time, AdminUserSelection.One),
-                new AdminContributorPickerViewModel(_api, _session, _background, _time, row.Track));
-            Editor = editor;
-            _background.Run(token => LoadGenreOptionsAsync(editor, token), "Load administration song genres");
-        }
-
         async Task LoadGenreOptionsAsync(AdminSongEditorViewModel editor, CancellationToken cancellationToken)
         {
             using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
@@ -127,46 +97,23 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             }
         }
 
-        [RelayCommand]
-        void CloseEditor() => Editor = null;
-
-        [RelayCommand]
-        Task SaveAsync(CancellationToken cancellationToken)
+        async Task ChangeSongAsync(
+            AdminSongRow song,
+            AdminChangeTrackRequest request,
+            IReadOnlyList<string> removedCoAuthorIds,
+            CancellationToken cancellationToken)
         {
-            var editor = Editor;
-            if (editor == null || !editor.CanSave)
-                return Task.CompletedTask;
+            foreach (var userId in removedCoAuthorIds)
+            {
+                await _api.Admin.RemoveTrackCoAuthorAsync(
+                    song.Id,
+                    userId,
+                    new AdminDeletionRequest(request.Reason),
+                    cancellationToken);
+            }
 
-            var request = editor.ToRequest();
-            var removedIds = editor.Contributors.RemovedCoAuthorIds.ToArray();
-            var invitedIds = editor.Contributors.InvitedUserIds;
-            var isSaved = false;
-            return Action.RunAsync(
-                async token =>
-                {
-                    if (!isSaved)
-                    {
-                        foreach (var userId in removedIds)
-                        {
-                            await _api.Admin.RemoveTrackCoAuthorAsync(
-                                editor.Song.Id,
-                                userId,
-                                new AdminDeletionRequest(request.Reason),
-                                token);
-                        }
-
-                        var changed = await _api.Admin.ChangeTrackAsync(editor.Song.Id, request, token);
-                        ReplaceItem(editor.Song, CreateRow(changed));
-                        isSaved = true;
-                    }
-
-                    if (invitedIds.Count > 0)
-                        await InviteCoAuthorsAsync(editor.Song.Id, invitedIds, token);
-
-                    if (ReferenceEquals(Editor, editor))
-                        Editor = null;
-                },
-                cancellationToken);
+            var changed = await _api.Admin.ChangeTrackAsync(song.Id, request, cancellationToken);
+            ReplaceItem(song, CreateRow(changed));
         }
 
         async Task InviteCoAuthorsAsync(Guid trackId, IReadOnlyList<string> userIds, CancellationToken cancellationToken)
@@ -174,43 +121,6 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             var members = await _api.CoAuthors.GetMembersAsync(CoAuthorResource.Track, trackId, cancellationToken);
             foreach (var userId in userIds.Where(id => !members.Any(member => member.UserId == id)))
                 await _api.CoAuthors.InviteAsync(CoAuthorResource.Track, trackId, userId, cancellationToken);
-        }
-
-        [RelayCommand]
-        void RequestDelete(AdminSongRow? row)
-        {
-            if (row == null)
-                return;
-
-            _deletedRow = row;
-            Deletion = new AdminDeletionViewModel(row.Title, UiText.SongLowercase);
-        }
-
-        [RelayCommand]
-        void CancelDelete()
-        {
-            _deletedRow = null;
-            Deletion = null;
-        }
-
-        [RelayCommand]
-        Task ConfirmDeleteAsync(CancellationToken cancellationToken)
-        {
-            var row = _deletedRow;
-            var deletion = Deletion;
-            if (row == null || deletion == null || !deletion.HasReason)
-                return Task.CompletedTask;
-
-            var request = new AdminDeletionRequest(deletion.Reason.Trim());
-            return Action.RunAsync(
-                async token =>
-                {
-                    await _api.Admin.DeleteTrackAsync(row.Id, request, token);
-                    RemoveItem(row);
-                    if (ReferenceEquals(Deletion, deletion))
-                        CancelDelete();
-                },
-                cancellationToken);
         }
 
         [RelayCommand]
@@ -228,11 +138,48 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             _background.Run(LoadGenresAsync, "Load administration genres");
         }
 
+        protected override AdminSongEditorViewModel CreateEditor(AdminSongRow row) =>
+            new AdminSongEditorViewModel(
+                row,
+                _editors.CreateUserPicker(AdminUserSelection.One),
+                _editors.CreateContributorPicker(row.Track));
+
+        protected override void OnEditorOpened(AdminSongEditorViewModel editor) =>
+            _background.Run(token => LoadGenreOptionsAsync(editor, token), "Load administration song genres");
+
+        protected override Func<CancellationToken, Task> PrepareSave(AdminSongEditorViewModel editor)
+        {
+            var request = editor.ToRequest();
+            var removedIds = editor.Contributors.RemovedCoAuthorIds.ToArray();
+            var invitedIds = editor.Contributors.InvitedUserIds;
+            var isSaved = false;
+
+            return async token =>
+            {
+                if (!isSaved)
+                {
+                    await ChangeSongAsync(editor.Song, request, removedIds, token);
+                    isSaved = true;
+                }
+
+                if (invitedIds.Count > 0)
+                    await InviteCoAuthorsAsync(editor.Song.Id, invitedIds, token);
+            };
+        }
+
+        protected override AdminDeletionViewModel CreateDeletion(AdminSongRow row) =>
+            new AdminDeletionViewModel(row.Title, UiText.SongLowercase);
+
+        protected override Task DeleteAsync(
+            AdminSongRow row,
+            AdminDeletionRequest request,
+            CancellationToken cancellationToken) =>
+            _api.Admin.DeleteTrackAsync(row.Id, request, cancellationToken);
+
         protected override void OnDeactivated()
         {
+            base.OnDeactivated();
             Owner.Deactivate();
-            Editor = null;
-            CancelDelete();
         }
 
         protected override async Task<AdminRowPage<AdminSongRow>> ReadPageAsync(
@@ -254,7 +201,10 @@ namespace Musify.Native.Core.Pages.Admin.Songs
         AdminSongRow CreateRow(AdminTrack track) =>
             new AdminSongRow(
                 track,
-                AdminCoverSources.Create(size => _api.Tracks.GetTrackCoverUri(track.Id, size), track.UpdatedAt));
+                CoverSource.Versioned(
+                    size => _api.Tracks.GetTrackCoverUri(track.Id, size),
+                    track.UpdatedAt,
+                    imageKey: null));
 
         async Task LoadGenresAsync(CancellationToken cancellationToken)
         {

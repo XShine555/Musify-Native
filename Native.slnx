@@ -18,6 +18,10 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/Solution Items/docs/">
-    <File Path="docs/refactoring-progress.md" />
+    <File Path="docs/README.md" />
+    <File Path="docs/configuration.md" />
+    <File Path="docs/development.md" />
+    <File Path="docs/offline-downloads-plan.md" />
+    <File Path="docs/project-structure.md" />
   </Folder>
 </Solution>

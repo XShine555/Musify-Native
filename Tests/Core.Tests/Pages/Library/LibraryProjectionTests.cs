@@ -44,6 +44,42 @@ namespace Musify.Native.Core.Tests.Pages.Library
         }
 
         [Fact]
+        public void ReconcileRemovesOneItemWithoutTouchingTheOthers()
+        {
+            var target = new ObservableCollection<string> { "a", "b", "c", "d" };
+            var actions = Record(target);
+
+            target.Reconcile(["a", "c", "d"]);
+
+            Assert.Equal(new[] { "a", "c", "d" }, target.ToArray());
+            Assert.Equal(new[] { NotifyCollectionChangedAction.Remove }, actions);
+        }
+
+        [Fact]
+        public void ReconcileMovesAnItemDownWithOneChange()
+        {
+            var target = new ObservableCollection<string> { "a", "b", "c", "d" };
+            var actions = Record(target);
+
+            target.Reconcile(["b", "c", "a", "d"]);
+
+            Assert.Equal(new[] { "b", "c", "a", "d" }, target.ToArray());
+            Assert.Equal(new[] { NotifyCollectionChangedAction.Move }, actions);
+        }
+
+        [Fact]
+        public void ReconcileFillsAnEmptyBatchedListWithOneChange()
+        {
+            var target = new BatchedObservableCollection<string>();
+            var actions = Record(target);
+
+            target.Reconcile(["a", "b", "c"]);
+
+            Assert.Equal(new[] { "a", "b", "c" }, target.ToArray());
+            Assert.Equal(new[] { NotifyCollectionChangedAction.Add }, actions);
+        }
+
+        [Fact]
         public void ReconcileDoesNothingWhenTheListsMatch()
         {
             var target = new ObservableCollection<string> { "a", "b" };

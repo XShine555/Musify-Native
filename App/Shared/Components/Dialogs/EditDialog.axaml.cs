@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shared.Components.Dialogs
 {
@@ -115,7 +116,7 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         void FocusInitialElement()
         {
-            if (OptionSheet.IsPhoneWidth(this))
+            if (ViewportClasses.IsPhone(this))
             {
                 DialogCard.Focus();
                 return;

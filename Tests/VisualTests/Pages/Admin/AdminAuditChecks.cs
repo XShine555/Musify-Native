@@ -15,6 +15,7 @@ using Musify.Native.Pages.Admin.Overview;
 using Musify.Native.Pages.Admin.Playlists;
 using Musify.Native.Pages.Admin.Songs;
 using Musify.Native.Pages.Home;
+using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
 using Musify.Native.Shared.Components.Inputs;
@@ -117,7 +118,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
             VisualHarness.Capture(window, directory, $"native-admin-songs-owners-{width}");
             ChooseOwner(window, ownerFilter, "Leo Park");
             Wait(window, () => !songs.IsLoading && songs.Items.Count == 1);
-            if (width <= OptionSheet.PhoneMaxWidth)
+            if (width <= ViewportClasses.PhoneMaxWidth)
                 OptionSheet.CloseActive();
             else
                 window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
@@ -291,7 +292,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
             {
                 PageInteractionChecks.Click(window, filter.FindControl<Button>("Trigger")!);
                 Wait(window, () => filter.IsOpen && OptionButtons(filter, window).Any(button => button.Bounds.Height > 0));
-                if (window.Width <= OptionSheet.PhoneMaxWidth)
+                if (window.Width <= ViewportClasses.PhoneMaxWidth)
                 {
                     // The sheet slides in; wait until it rests before pressing an option.
                     var settled = Environment.TickCount64 + 700;
@@ -314,7 +315,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
 
         static void CheckDropdownMenu(Window window, SearchableDropdown filter, int width)
         {
-            if (width <= OptionSheet.PhoneMaxWidth)
+            if (width <= ViewportClasses.PhoneMaxWidth)
             {
                 var sheetOptions = OptionButtons(filter, window).ToArray();
                 Require(sheetOptions.All(button => button.Bounds.Height == 56), $"Sheet options are 56 px tall at {width} px");
@@ -347,7 +348,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
                 : throw new InvalidOperationException($"Missing brush {key}.");
 
         static IEnumerable<Button> OptionButtons(SearchableDropdown filter, Window window) =>
-            window.Width <= OptionSheet.PhoneMaxWidth
+            window.Width <= ViewportClasses.PhoneMaxWidth
                 ? (TopLevel.GetTopLevel(filter) ?? window).GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("sheet-option"))
                 : filter.FindControl<ItemsControl>("OptionList")!.GetVisualDescendants().OfType<Button>();
 

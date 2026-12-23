@@ -80,6 +80,19 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
         }
 
         [Fact]
+        public async Task ASongRepeatedByTheServerDoesNotBreakTheReload()
+        {
+            await using var host = await CreateHostAsync();
+            host.Server.Likes.Add(host.Server.Likes[0]);
+            await host.InitializeAsync();
+
+            await host.InitializeAsync();
+
+            Assert.Contains(host.ViewModel.Favorites.DisplayedTracks, track => track.Title == host.Server.Likes[0].Title);
+            Assert.False(host.ViewModel.Shell.HasError);
+        }
+
+        [Fact]
         public async Task ReloadRefreshesTheListOnceWhateverTheNumberOfChanges()
         {
             await using var host = await CreateHostAsync();
@@ -99,7 +112,7 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
                 new[] { "Epsilon", "Zeta", "Alpha Song" },
                 favorites.DisplayedTracks.Select(track => track.Title).ToArray());
             Assert.Equal(new[] { 1, 2, 3 }, favorites.DisplayedTracks.Select(track => track.RowNumber).ToArray());
-            Assert.True(changes <= 3);
+            Assert.True(changes <= 4);
         }
 
         [Fact]

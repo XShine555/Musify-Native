@@ -63,11 +63,7 @@ namespace Musify.Native.Core.Localization
 
         public const string MarkAllAsRead = "Mark all as read";
 
-        public const string Maximize = "Maximize";
-
         public const string MaximizeWindow = "Maximize window";
-
-        public const string Minimize = "Minimize";
 
         public const string MinimizeWindow = "Minimize window";
 
@@ -83,13 +79,9 @@ namespace Musify.Native.Core.Localization
 
         public const string NotSignedIn = "Not signed in";
 
-        public const string OpenYourProfile = "Open your profile";
-
         public const string QueryWindowTitleFormat = "“{0}” - {1}";
 
         public const string RejectInvitation = "Decline";
-
-        public const string Restore = "Restore";
 
         public const string RestoreWindow = "Restore window";
 
@@ -104,12 +96,7 @@ namespace Musify.Native.Core.Localization
 
         public const string SignInCompleted = "Sign-in completed. You can return to Musify.";
 
-        public const string SignInIsNotConfiguredFor = "Sign-in is not configured for this build.";
-
         public const string SignInUnavailable = "Sign in unavailable";
-
-        public const string SignInWithYourMusifyAccount =
-            "Sign in with your Musify account to access your library, favorites and uploads.";
 
         public const string UploadSubtitle = "Review your files before continuing.";
 
@@ -120,8 +107,6 @@ namespace Musify.Native.Core.Localization
         public const string WhatDoYouWantToListen = "What do you want to listen to";
 
         public const string WindowTitleFormat = "{0} - {1}";
-
-        public const string YourAccount = "Your account";
 
         public const string YourSongs = "Your songs";
 

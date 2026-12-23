@@ -8,6 +8,6 @@ namespace Musify.Native.Core.PlayBack.Listening
         public Task SubmitAsync(Guid listenId, double playedSeconds, CancellationToken cancellationToken) =>
             api.Listening.RecordListeningProgressAsync(listenId, playedSeconds, cancellationToken);
 
-        public void ReportFailure(Exception exception) => errors.Report(exception);
+        public void ReportFailure(Exception exception) => errors.Record(exception, "Submit listening progress");
     }
 }

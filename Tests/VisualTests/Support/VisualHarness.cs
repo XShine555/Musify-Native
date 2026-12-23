@@ -21,6 +21,13 @@ namespace Musify.Native.VisualTests.Support
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         }
 
+        internal static void RunTimers(TimeSpan duration)
+        {
+            var frame = new DispatcherFrame();
+            DispatcherTimer.RunOnce(() => frame.Continue = false, duration);
+            Dispatcher.UIThread.PushFrame(frame);
+        }
+
         internal static Window Show(MainView view, int width)
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;

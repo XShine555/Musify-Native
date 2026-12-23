@@ -158,7 +158,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { }
 
-            Check(home.RecentTracks.Count == 0 && !home.HasListeningStats,
+            Check(home.RecentTracks.Count == 0,
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");
         }
 

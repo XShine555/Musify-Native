@@ -117,15 +117,6 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.False(upload.IsErrorVisible);
         }
 
-        [Fact]
-        public async Task AccountNameComesFromTheLibrary()
-        {
-            await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
-
-            Assert.Equal("Owner", upload.AccountName);
-        }
-
         static async Task<ViewModelHost> CreateHostAsync()
         {
             var host = new ViewModelHost(

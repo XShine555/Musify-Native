@@ -10,11 +10,6 @@ namespace Musify.Native.Core.Api.Endpoints
 
         Task<Album> GetAlbumAsync(Guid albumId, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<Album>> GetRecentlyListenedAlbumsAsync(
-            int limit,
-            CancellationToken cancellationToken
-        );
-
         Task<Page<Album>> SearchAlbumsAsync(
             string? title,
             int pageNumber,
@@ -38,22 +33,6 @@ namespace Musify.Native.Core.Api.Endpoints
 
         Task<Album> CreateAlbumAsync(AlbumWriteRequest request, CancellationToken cancellationToken);
 
-        Task<Album> ChangeAlbumAsync(
-            Guid albumId,
-            ChangeAlbumRequest request,
-            CancellationToken cancellationToken
-        );
-
-        Task<Album> ChangeAlbumImageAsync(
-            Guid albumId,
-            ChangeAlbumImageRequest request,
-            CancellationToken cancellationToken
-        );
-
-        Task DeleteAlbumAsync(Guid albumId, CancellationToken cancellationToken);
-
         Task AddTrackToAlbumAsync(Guid albumId, Guid trackId, CancellationToken cancellationToken);
-
-        Task RemoveTrackFromAlbumAsync(Guid albumId, Guid trackId, CancellationToken cancellationToken);
     }
 }

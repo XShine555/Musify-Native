@@ -182,7 +182,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                     </StackPanel>
                                 </Grid>
                                 <Border Grid.Column="1" Classes="draft-author" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                    <TextBlock Text="{Binding #UploadRoot.DataContext.AccountName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}"
+                                    <TextBlock Text="{Binding #UploadRoot.DataContext.Library.AccountName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}"
                                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                                TextTrimming="CharacterEllipsis" />
                                 </Border>

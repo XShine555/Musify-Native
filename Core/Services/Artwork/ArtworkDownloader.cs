@@ -24,9 +24,9 @@ namespace Musify.Native.Core.Services.Artwork
 
             try
             {
-                return await ReadAsync(uri, timeout.Token);
+                return await ReadAsync(uri, timeout.Token).ConfigureAwait(false);
             }
-            catch (HttpRequestException exception)
+            catch (Exception exception) when (exception is HttpRequestException || exception is IOException)
             {
                 logger.LogDebug(exception, "Artwork at {ArtworkAuthority} could not be downloaded.", uri.Authority);
                 return null;
@@ -43,7 +43,7 @@ namespace Musify.Native.Core.Services.Artwork
             using var response = await httpClient.GetAsync(
                 uri,
                 HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
             if (response.Content.Headers.ContentLength > MaximumArtworkBytes)
@@ -52,12 +52,12 @@ namespace Musify.Native.Core.Services.Artwork
                 return null;
             }
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             using var buffer = new MemoryStream();
             var chunk = new byte[ReadBufferBytes];
 
             int read;
-            while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+            while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
             {
                 if (buffer.Length + read > MaximumArtworkBytes)
                 {
@@ -65,7 +65,7 @@ namespace Musify.Native.Core.Services.Artwork
                     return null;
                 }
 
-                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             }
 
             return buffer.ToArray();

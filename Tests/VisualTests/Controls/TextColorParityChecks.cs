@@ -113,7 +113,7 @@ namespace Musify.Native.VisualTests.Controls
                 Children = { genrePicker, primaryButton, secondaryButton }
             };
 
-            var genericWindow = new Window { Width = 520, Height = 300, Content = genericRoot };
+            var genericWindow = new Window { Width = 900, Height = 300, Content = genericRoot };
             genericWindow.Show();
             VisualHarness.Pump(genericWindow);
             CaptureTextBlocks("GenrePicker", genrePicker, samples);
@@ -146,6 +146,7 @@ namespace Musify.Native.VisualTests.Controls
             Check(genrePicker.SelectedGenres.SequenceEqual(new[] { "Pop", "Rock" }),
                 "Pointer selection in the genre popup updates the selected pills");
 
+            VisualHarness.RunTimers(TimeSpan.FromMilliseconds(200));
             Wait(genericWindow, () => !genreMenu.IsOpen);
             SettleMotion();
             var removeRock = genrePicker.GetVisualDescendants()

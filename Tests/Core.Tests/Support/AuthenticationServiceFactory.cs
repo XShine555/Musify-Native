@@ -26,7 +26,7 @@ namespace Musify.Native.Core.Tests.Support
                 new OidcDiscovery(httpClient, options),
                 new AuthorizationCallback(options),
                 new RefreshTokenStore(sessionStore, options, NullLogger<RefreshTokenStore>.Instance),
-                new TokenEndpointClient(httpClient),
+                new TokenEndpointClient(httpClient, options),
                 new UserInfoClient(httpClient),
                 lastUsers,
                 redirectFlow,

@@ -112,7 +112,7 @@ namespace Musify.Native.Core.Pages.Editors
             }
 
             var title = Title.Trim();
-            if (title.Length > 200)
+            if (title.Length > UploadDraftViewModel.MaximumTitleLength)
             {
                 ValidationMessage = UiText.SongTitleLengthValidation;
                 return false;

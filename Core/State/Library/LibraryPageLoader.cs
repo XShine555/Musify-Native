@@ -9,6 +9,8 @@ namespace Musify.Native.Core.State.Library
 {
     sealed class LibraryPageLoader(IMusifyApi api)
     {
+        const int MaximumConcurrentSummaries = 4;
+
         public async Task<LibraryReadResult> LoadLibraryAsync(SessionLease lease)
         {
             var userId = lease.UserId ?? throw new SignInRequiredException();
@@ -21,16 +23,7 @@ namespace Musify.Native.Core.State.Library
             var ownedTracksTask = TryLoadAsync(
                 lease,
                 () => api.Tracks.GetUserTracksAsync(userId, 1, MusifyApiHttp.DefaultPageSize, lease.Token));
-            var playlistsTask = TryLoadAsync(
-                lease,
-                () => FetchAllPagesAsync(
-                    lease,
-                    (page, size, token) => api.Playlists.GetUserPlaylistsAsync(
-                        userId,
-                        pageNumber: page,
-                        pageSize: size,
-                        cancellationToken: token,
-                        onlyPublic: false)));
+            var playlistsTask = LoadAllPlaylistsAsync(lease, userId);
             var albumsTask = TryLoadAsync(
                 lease,
                 () => FetchAllPagesAsync(
@@ -52,14 +45,14 @@ namespace Musify.Native.Core.State.Library
             }
 
             return new LibraryReadResult(
-                favorites.Error == null ? favorites.Value : null,
+                favorites.Value,
                 favorites.Error,
                 ownedTracks.Value?.Items.Where(track => track.OwnerUserId == userId).ToArray(),
                 ownedTracks.Error,
                 playlistSummaries?.Summaries,
                 playlistSummaries?.Errors ?? [],
                 playlists.Error,
-                albums.Error == null ? albums.Value : null,
+                albums.Value,
                 albums.Error);
         }
 
@@ -67,16 +60,7 @@ namespace Musify.Native.Core.State.Library
         {
             var userId = lease.UserId ?? throw new SignInRequiredException();
 
-            var playlists = await TryLoadAsync(
-                lease,
-                () => FetchAllPagesAsync(
-                    lease,
-                    (page, size, token) => api.Playlists.GetUserPlaylistsAsync(
-                        userId,
-                        pageNumber: page,
-                        pageSize: size,
-                        cancellationToken: token,
-                        onlyPublic: false)));
+            var playlists = await LoadAllPlaylistsAsync(lease, userId);
             lease.ThrowIfStale();
             if (playlists.Error != null)
                 return new LibraryPlaylistReadResult(null, false, playlists.Error);
@@ -105,13 +89,13 @@ namespace Musify.Native.Core.State.Library
                 },
                 lease.Token);
 
-        public async Task<LibraryPlaylistSummaryResult> LoadPlaylistSummariesAsync(
+        async Task<LibraryPlaylistSummaryResult> LoadPlaylistSummariesAsync(
             SessionLease lease,
             IReadOnlyList<Playlist> playlists)
         {
             var summaries = new List<PlaylistSummary>(playlists.Count);
             var errors = new List<Exception>();
-            foreach (var batch in playlists.Chunk(4))
+            foreach (var batch in playlists.Chunk(MaximumConcurrentSummaries))
             {
                 lease.ThrowIfStale();
                 var results = await Task.WhenAll(batch.Select(LoadPlaylistSummaryAsync));
@@ -160,10 +144,19 @@ namespace Musify.Native.Core.State.Library
             }
         }
 
-        public static Task<LibraryLoadSection<T>> TryLoadAsync<T>(SessionLease lease, Func<Task<T>> operation) =>
-            TryLoadCoreAsync(lease, operation);
+        Task<LibraryLoadSection<IReadOnlyList<Playlist>>> LoadAllPlaylistsAsync(SessionLease lease, string userId) =>
+            TryLoadAsync(
+                lease,
+                () => FetchAllPagesAsync(
+                    lease,
+                    (page, size, token) => api.Playlists.GetUserPlaylistsAsync(
+                        userId,
+                        onlyPublic: false,
+                        page,
+                        size,
+                        token)));
 
-        static async Task<LibraryLoadSection<T>> TryLoadCoreAsync<T>(SessionLease lease, Func<Task<T>> operation)
+        static async Task<LibraryLoadSection<T>> TryLoadAsync<T>(SessionLease lease, Func<Task<T>> operation)
         {
             try
             {

@@ -15,7 +15,7 @@ using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Editors
 {
-    public partial class UploadPage : View<UploadViewModel>
+    public partial class UploadPage : View<UploadViewModel>, ICoverPickerTarget
     {
         readonly IFilePickerService _filePicker;
 
@@ -23,7 +23,7 @@ namespace Musify.Native.Pages.Editors
 
         readonly IErrorReporter _errors;
 
-        Bitmap? _editorPreview;
+        readonly CoverPicker _cover;
 
         readonly Dictionary<UploadDraftViewModel, Bitmap> _previews = [];
 
@@ -50,6 +50,7 @@ namespace Musify.Native.Pages.Editors
             _filePicker = filePicker;
             _background = background;
             _errors = errors;
+            _cover = CoverPicker.Create(this, filePicker, background, errors, ImagePickerPurpose.UploadCover);
             InitializeComponent();
             UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
             RemoveConfirmation.ConfirmCommand = new RelayCommand(OnRemoveConfirmed);
@@ -73,9 +74,7 @@ namespace Musify.Native.Pages.Editors
                 _detached = true;
                 _filePickerCancellation?.Cancel();
 
-                _editorPreview?.Dispose();
-                _editorPreview = null;
-
+                _cover.Clear();
                 foreach (var preview in _previews.Values)
                     preview.Dispose();
                 _previews.Clear();
@@ -111,11 +110,7 @@ namespace Musify.Native.Pages.Editors
 
         void OnEditorClosed()
         {
-            _filePickerCancellation?.Cancel();
-            EditorCoverPreview.Source = null;
-            _editorPreview?.Dispose();
-            _editorPreview = null;
-
+            _cover.Clear();
             EditorVisibilityChanged?.Invoke();
         }
 
@@ -193,17 +188,17 @@ namespace Musify.Native.Pages.Editors
 
         void OnChooseAudioClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            _background.Run(_ => ChooseAudioAsync(), nameof(OnChooseAudioClicked));
+            _background.Run(ChooseAudioAsync, "Choose audio files");
         }
 
-        async Task ChooseAudioAsync()
+        async Task ChooseAudioAsync(CancellationToken cancellationToken)
         {
             var viewModel = ViewModel;
             if (viewModel == null || viewModel.Batch.IsBusy)
                 return;
 
             _filePickerCancellation?.Cancel();
-            using var pickerCancellation = new CancellationTokenSource();
+            using var pickerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _filePickerCancellation = pickerCancellation;
             try
             {
@@ -232,67 +227,22 @@ namespace Musify.Native.Pages.Editors
             }
         }
 
-        async Task ChooseCoverAsync(UploadDraftViewModel draft)
-        {
-            if (!draft.IsEditable || ViewModel?.Batch.IsBusy == true)
-                return;
-
-            _filePickerCancellation?.Cancel();
-            using var pickerCancellation = new CancellationTokenSource();
-            _filePickerCancellation = pickerCancellation;
-            try
-            {
-                var asset = await _filePicker.PickImageAsync(ImagePickerPurpose.UploadCover, pickerCancellation.Token);
-                if (asset == null || _detached || pickerCancellation.IsCancellationRequested)
-                    return;
-
-                var bitmap = await CoverPreviewLoader.LoadAsync(asset, pickerCancellation.Token);
-
-                if (_detached || pickerCancellation.IsCancellationRequested)
-                {
-                    bitmap.Dispose();
-                    return;
-                }
-
-                var viewModel = ViewModel;
-                if (viewModel == null || !ReferenceEquals(viewModel.Editor.Draft, draft))
-                {
-                    bitmap.Dispose();
-                    return;
-                }
-
-                EditorCoverPreview.Source = bitmap;
-                _editorPreview?.Dispose();
-                _editorPreview = bitmap;
-                viewModel.Editor.SetCover(asset);
-            }
-            catch (OperationCanceledException) when (pickerCancellation.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                _errors.Record(exception, "Open upload cover image");
-                if (ViewModel?.Editor.Draft == draft)
-                    ViewModel.Editor.ShowValidation(UserFacingError.Describe(exception));
-            }
-            finally
-            {
-                if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
-                    _filePickerCancellation = null;
-            }
-        }
-
         void OnEditorCoverClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            _background.Run(_ => ChooseEditorCoverAsync(), nameof(OnEditorCoverClicked));
+            var viewModel = ViewModel;
+            if (viewModel?.Editor.Draft?.IsEditable == true && !viewModel.Batch.IsBusy)
+                _cover.Choose();
         }
 
-        async Task ChooseEditorCoverAsync()
+        void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
-            var draft = ViewModel?.Editor.Draft;
-            if (draft != null)
-                await ChooseCoverAsync(draft);
+            EditorCoverPreview.Source = cover.Preview;
+            ViewModel?.Editor.SetCover(cover.Asset);
         }
+
+        void ICoverPickerTarget.ClearCover() => EditorCoverPreview.Source = null;
+
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.ShowValidation(message);
 
         void OnDraftRowReleased(object? sender, PointerReleasedEventArgs args)
         {
@@ -340,13 +290,12 @@ namespace Musify.Native.Pages.Editors
             if (draft == null)
                 return;
 
-            var preview = _editorPreview;
+            var preview = _cover.TakePreview();
             if (preview != null)
             {
                 if (_previews.Remove(draft, out var previous))
                     previous.Dispose();
                 _previews[draft] = preview;
-                _editorPreview = null;
                 PrepareRows();
             }
 

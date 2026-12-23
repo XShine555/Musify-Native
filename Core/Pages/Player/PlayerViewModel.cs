@@ -17,19 +17,19 @@ namespace Musify.Native.Core.Pages.Player
 
             PlayPauseCommand = new AsyncRelayCommand(
                 _playBack.TogglePlayBackAsync,
-                () => _playBack.CurrentTrack != null && _playBack.CanControlPlayBack);
+                () => _playBack.CurrentTrack != null);
             PreviousCommand = new AsyncRelayCommand(
                 _playBack.PlayPreviousAsync,
-                () => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0);
+                () => _playBack.CurrentQueue.Count > 0);
             NextCommand = new AsyncRelayCommand(
                 _playBack.PlayNextAsync,
-                () => _playBack.CanControlPlayBack && _playBack.CurrentQueue.Count > 0);
+                () => _playBack.CurrentQueue.Count > 0);
             ToggleShuffleCommand = new AsyncRelayCommand(
                 _playBack.ToggleShuffleAsync,
-                () => _playBack.IsSignedIn && _playBack.CanControlPlayBack);
+                () => _playBack.IsSignedIn);
             ToggleRepeatCommand = new AsyncRelayCommand(
                 _playBack.ToggleRepeatAsync,
-                () => _playBack.IsSignedIn && _playBack.CanControlPlayBack);
+                () => _playBack.IsSignedIn);
             SeekCommand = new AsyncRelayCommand(
                 cancellationToken => SeekAsync(SeekPositionSeconds, cancellationToken),
                 () => _playBack.CanSeek);

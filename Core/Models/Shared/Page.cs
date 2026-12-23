@@ -7,5 +7,15 @@ namespace Musify.Native.Core.Models.Shared
         int PageCount,
         int TotalItemCount,
         bool HasPreviousPage,
-        bool HasNextPage);
+        bool HasNextPage)
+    {
+        public Page<TResult> Map<TResult>(Func<T, TResult> convert) => new Page<TResult>(
+            Items.Select(convert).ToArray(),
+            PageNumber,
+            PageSize,
+            PageCount,
+            TotalItemCount,
+            HasPreviousPage,
+            HasNextPage);
+    }
 }

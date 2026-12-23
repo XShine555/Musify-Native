@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -8,25 +9,30 @@ using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Shared.Components.Icons;
 using Musify.Native.Shared.Behaviors;
+using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.Dialogs
 {
-    /// <summary>
-    /// A list of options that slides up from the bottom edge over part of the page, the phone form of a dropdown.
-    /// </summary>
     public sealed partial class OptionSheet : UserControl
     {
-        public const double PhoneMaxWidth = 767;
-
         const double MaxHeightFraction = 0.72;
 
         const double DismissDragFraction = 0.3;
 
+        const double MinimumListHeight = 160;
+
+        const double HeaderHeight = 110;
+
+        const double HeaderHeightWithSearch = 170;
+
+        static readonly TimeSpan _firstFrameDelay = TimeSpan.FromMilliseconds(16);
+
         static OptionSheet? _active;
 
-        readonly Stack<(string Title, IReadOnlyList<SheetAction> Actions)> _levels = new();
+        readonly Stack<SheetLevel> _levels = new Stack<SheetLevel>();
+
+        IReadOnlyList<SheetAction> _actions = [];
 
         bool _isClosing;
 
@@ -87,9 +93,6 @@ namespace Musify.Native.Shared.Components.Dialogs
             }
         }
 
-        public static bool IsPhoneWidth(Visual visual) =>
-            TopLevel.GetTopLevel(visual) is { } topLevel && topLevel.Bounds.Width <= PhoneMaxWidth;
-
         public static bool CloseActive()
         {
             if (_active == null)
@@ -101,41 +104,19 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         public void SetOptions(IEnumerable<DropdownOption>? options)
         {
+            _actions = [];
             ActionList.ItemsSource = null;
             OptionList.ItemsSource = options?.ToArray();
         }
 
-        /// <summary>
-        /// Shows a context menu as a sheet on a phone: its items, with a nested list for items that open a submenu.
-        /// </summary>
-        public static void ShowMenuItems(Visual host, string title, IEnumerable<MenuItem> items)
-        {
-            if (TopLevel.GetTopLevel(host) is not { } topLevel)
-                return;
-
-            var actions = items.Select(ToAction).ToArray();
-            if (actions.Length == 0)
-                return;
-
-            // The popup needs a place in the visual tree, so the sheet lives in the overlay layer while it is open.
-            var overlay = OverlayLayer.GetOverlayLayer(host);
-            if (overlay == null)
-                return;
-
-            var sheet = new OptionSheet { ShowsSearch = false, ShowsDone = false };
-            overlay.Children.Add(sheet);
-            sheet.Closed += (_, _) => overlay.Children.Remove(sheet);
-            sheet.ShowActions(title, actions);
-            sheet.Open(topLevel);
-        }
+        public static void ShowMenuItems(Visual host, string title, IEnumerable<MenuItem> items) =>
+            ShowActionList(host, title, items.Select(ToAction).ToArray());
 
         public static void ShowActionList(Visual host, string title, IReadOnlyList<SheetAction> actions)
         {
-            if (TopLevel.GetTopLevel(host) is not { } topLevel || actions.Count == 0)
-                return;
-
+            var topLevel = TopLevel.GetTopLevel(host);
             var overlay = OverlayLayer.GetOverlayLayer(host);
-            if (overlay == null)
+            if (topLevel == null || overlay == null || actions.Count == 0)
                 return;
 
             var sheet = new OptionSheet { ShowsSearch = false, ShowsDone = false };
@@ -145,87 +126,33 @@ namespace Musify.Native.Shared.Components.Dialogs
             sheet.Open(topLevel);
         }
 
-        static SheetAction ToAction(MenuItem item)
-        {
-            var children = item.Items.OfType<MenuItem>().Select(ToAction).ToArray();
-            return new SheetAction(
-                (item.Header as TextBlock)?.Text ?? item.Header?.ToString() ?? string.Empty,
-                (item.Icon as MusifyIcon)?.Kind,
-                item.IsEnabled,
-                () => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)),
-                children.Length > 0 ? children : null);
-        }
+        static SheetAction ToAction(MenuItem item) => new SheetAction(
+            item.Header is TextBlock header ? header.Text ?? string.Empty : item.Header?.ToString() ?? string.Empty,
+            item.Icon is MusifyIcon icon ? icon.Kind : null,
+            item.IsEnabled,
+            () => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)),
+            item.Items.OfType<MenuItem>().Select(ToAction).ToArray());
 
         void ShowActions(string title, IReadOnlyList<SheetAction> actions)
         {
-            Title = title;
             OptionList.ItemsSource = null;
-            ActionList.ItemsSource = actions;
             _levels.Clear();
-            BackButton.IsVisible = false;
+            ShowLevel(new SheetLevel(title, actions));
         }
 
-        public void Open(TopLevel? host = null)
+        void ShowLevel(SheetLevel level)
         {
-            if (SheetPopup.IsOpen || (host ?? TopLevel.GetTopLevel(this)) is not { } topLevel)
-                return;
+            _actions = level.Actions;
+            Title = level.Title;
+            ActionList.ItemsSource = level.Actions;
+            BackButton.IsVisible = _levels.Count > 0;
+        }
 
-            _active?.Close();
-            _active = this;
-            _isClosing = false;
-
-            var size = topLevel.Bounds.Size;
-            SheetRoot.Width = size.Width;
-            SheetRoot.Height = size.Height;
-            // Below the phone's own bottom bar (gesture pill or buttons) when the window draws behind it.
-            var bottomInset = topLevel.InsetsManager?.SafeAreaPadding.Bottom ?? 0;
-            Panel.Padding = new Thickness(8, 12, 8, 16 + bottomInset);
-            Panel.MaxHeight = (size.Height - bottomInset) * MaxHeightFraction;
-            OptionScroll.MaxHeight = Math.Max(160, Panel.MaxHeight - (SearchBox.IsVisible ? 170 : 110));
-
-            SheetPopup.PlacementTarget = topLevel;
-            ApplySystemBarColor(topLevel);
-            var animated = MotionSettings.IsEnabled;
-            if (animated)
-            {
-                Panel.Transitions = [new TransformOperationsTransition
-                {
-                    Property = RenderTransformProperty,
-                    Duration = MotionSettings.Sheet,
-                    Easing = MotionSettings.EmphasizedDecelerate
-                }];
-                Scrim.Transitions = [new DoubleTransition
-                {
-                    Property = OpacityProperty,
-                    Duration = MotionSettings.Base,
-                    Easing = MotionSettings.Standard
-                }];
-                Panel.RenderTransform = TransformOperations.Parse($"translateY({size.Height:0}px)");
-                Scrim.Opacity = 0;
-            }
-            else
-            {
-                Panel.Transitions = null;
-                Scrim.Transitions = null;
-                Panel.RenderTransform = null;
-                Scrim.Opacity = 1;
-            }
-
-            SheetPopup.IsOpen = true;
-            Dispatcher.UIThread.Post(() => SheetRoot.Focus(), DispatcherPriority.Input);
-            if (!animated)
-                return;
-
-            DispatcherTimer.RunOnce(
-                () =>
-                {
-                    if (!SheetPopup.IsOpen || _isClosing)
-                        return;
-
-                    Panel.RenderTransform = TransformOperations.Parse("translateY(0px)");
-                    Scrim.Opacity = 1;
-                },
-                TimeSpan.FromMilliseconds(16));
+        public void Open()
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel != null)
+                Open(topLevel);
         }
 
         public void Close()
@@ -243,16 +170,94 @@ namespace Musify.Native.Shared.Components.Dialogs
                 return;
             }
 
-            Panel.Transitions = [new TransformOperationsTransition
-            {
-                Property = RenderTransformProperty,
-                Duration = MotionSettings.SheetExit,
-                Easing = MotionSettings.EmphasizedAccelerate
-            }];
-            Panel.RenderTransform = TransformOperations.Parse($"translateY({SheetRoot.Height:0}px)");
+            Panel.Transitions = [CreatePanelTransition(MotionSettings.SheetExit, MotionSettings.EmphasizedAccelerate)];
+            MovePanel(SheetRoot.Height);
             Scrim.Opacity = 0;
             DispatcherTimer.RunOnce(FinishClose, MotionSettings.SheetExit);
         }
+
+        void Open(TopLevel topLevel)
+        {
+            if (SheetPopup.IsOpen)
+                return;
+
+            _active?.Close();
+            _active = this;
+            _isClosing = false;
+
+            FitTo(topLevel);
+            SheetPopup.PlacementTarget = topLevel;
+            ApplySystemBarColor(topLevel);
+            if (MotionSettings.IsEnabled)
+                StartBelowTheEdge();
+            else
+                ShowWithoutMotion();
+
+            SheetPopup.IsOpen = true;
+            Dispatcher.UIThread.Post(() => SheetRoot.Focus(), DispatcherPriority.Input);
+            if (MotionSettings.IsEnabled)
+                DispatcherTimer.RunOnce(SlideIn, _firstFrameDelay);
+        }
+
+        void FitTo(TopLevel topLevel)
+        {
+            var size = topLevel.Bounds.Size;
+            SheetRoot.Width = size.Width;
+            SheetRoot.Height = size.Height;
+
+            var bottomInset = topLevel.InsetsManager?.SafeAreaPadding.Bottom ?? 0;
+            Panel.Padding = new Thickness(8, 12, 8, 16 + bottomInset);
+            Panel.MaxHeight = (size.Height - bottomInset) * MaxHeightFraction;
+            OptionScroll.MaxHeight = Math.Max(
+                MinimumListHeight,
+                Panel.MaxHeight - (SearchBox.IsVisible ? HeaderHeightWithSearch : HeaderHeight));
+        }
+
+        void StartBelowTheEdge()
+        {
+            Panel.Transitions = [CreatePanelTransition(MotionSettings.Sheet, MotionSettings.EmphasizedDecelerate)];
+            Scrim.Transitions =
+            [
+                new DoubleTransition
+                {
+                    Property = OpacityProperty,
+                    Duration = MotionSettings.Base,
+                    Easing = MotionSettings.Standard
+                }
+            ];
+            MovePanel(SheetRoot.Height);
+            Scrim.Opacity = 0;
+        }
+
+        void ShowWithoutMotion()
+        {
+            Panel.Transitions = null;
+            Scrim.Transitions = null;
+            Panel.RenderTransform = null;
+            Scrim.Opacity = 1;
+        }
+
+        void SlideIn()
+        {
+            if (SheetPopup.IsOpen && !_isClosing)
+                ShowAtRest();
+        }
+
+        void ShowAtRest()
+        {
+            MovePanel(0);
+            Scrim.Opacity = 1;
+        }
+
+        void MovePanel(double offset) => Panel.RenderTransform = TransformOperations.Parse($"translateY({offset:0}px)");
+
+        static TransformOperationsTransition CreatePanelTransition(TimeSpan duration, Easing easing) =>
+            new TransformOperationsTransition
+            {
+                Property = RenderTransformProperty,
+                Duration = duration,
+                Easing = easing
+            };
 
         void ApplySystemBarColor(TopLevel topLevel)
         {
@@ -293,7 +298,7 @@ namespace Musify.Native.Shared.Components.Dialogs
                 return;
 
             var offset = Math.Max(0, eventArgs.GetPosition(SheetRoot).Y - _dragStartY);
-            Panel.RenderTransform = TransformOperations.Parse($"translateY({offset:0}px)");
+            MovePanel(offset);
             Scrim.Opacity = Math.Clamp(1 - offset / Math.Max(1, Panel.Bounds.Height), 0, 1);
         }
 
@@ -311,14 +316,8 @@ namespace Musify.Native.Shared.Components.Dialogs
                 return;
             }
 
-            Panel.Transitions = [new TransformOperationsTransition
-            {
-                Property = RenderTransformProperty,
-                Duration = MotionSettings.Sheet,
-                Easing = MotionSettings.EmphasizedDecelerate
-            }];
-            Panel.RenderTransform = TransformOperations.Parse("translateY(0px)");
-            Scrim.Opacity = 1;
+            Panel.Transitions = [CreatePanelTransition(MotionSettings.Sheet, MotionSettings.EmphasizedDecelerate)];
+            ShowAtRest();
         }
 
         void OnDragCaptureLost(object? sender, PointerCaptureLostEventArgs eventArgs)
@@ -327,8 +326,7 @@ namespace Musify.Native.Shared.Components.Dialogs
                 return;
 
             _isDragging = false;
-            Panel.RenderTransform = TransformOperations.Parse("translateY(0px)");
-            Scrim.Opacity = 1;
+            ShowAtRest();
         }
 
         void FinishClose()
@@ -353,31 +351,24 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         void OnBackClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (_levels.Count == 0)
-                return;
-
-            var previous = _levels.Pop();
-            Title = previous.Title;
-            ActionList.ItemsSource = previous.Actions;
-            BackButton.IsVisible = _levels.Count > 0;
+            if (_levels.Count > 0)
+                ShowLevel(_levels.Pop());
         }
 
         void OnActionClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button { DataContext: SheetAction { IsEnabled: true } action })
+            if (sender is not Button button || button.DataContext is not SheetAction action || !action.IsEnabled)
                 return;
 
             if (action.HasChildren)
             {
-                _levels.Push((Title, (IReadOnlyList<SheetAction>)ActionList.ItemsSource!));
-                Title = action.Label;
-                ActionList.ItemsSource = action.Children;
-                BackButton.IsVisible = true;
+                _levels.Push(new SheetLevel(Title, _actions));
+                ShowLevel(new SheetLevel(action.Label, action.Children));
                 return;
             }
 
             Close();
-            action.Invoke?.Invoke();
+            action.Invoke();
         }
 
         void OnDoneClicked(object? sender, RoutedEventArgs eventArgs) => Close();
@@ -387,7 +378,7 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         void OnOptionClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is Button { DataContext: DropdownOption { IsEnabled: true } option })
+            if (sender is Button button && button.DataContext is DropdownOption option && option.IsEnabled)
                 OptionChosen?.Invoke(this, option);
         }
     }

@@ -1,28 +1,28 @@
 using System.Collections;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Pages.Albums;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
-using Musify.Native.Shared.Components.Icons;
+using Musify.Native.Shared.Components.Tracks;
 
 namespace Musify.Native.Pages.Albums
 {
     public partial class AlbumsPage : View<MusifyViewModel>
     {
         readonly BackgroundWork _background;
+
+        readonly MusicMenuItemFactory _items;
 
         ContextMenu? _activeAlbumMenu;
 
@@ -35,6 +35,7 @@ namespace Musify.Native.Pages.Albums
         public AlbumsPage(BackgroundWork background)
         {
             _background = background;
+            _items = new MusicMenuItemFactory(this);
             InitializeComponent();
             DetachedFromVisualTree += (_, _) => _activeAlbumMenu?.Close();
         }
@@ -52,47 +53,30 @@ namespace Musify.Native.Pages.Albums
 
             _activeAlbumMenu?.Close();
 
-            if (OptionSheet.IsPhoneWidth(card))
+            var playlistPicker = CreatePlaylistPicker(album);
+            MenuItem[] items =
+            [
+                _items.CreateUnavailable(UiText.PlayNext, "QueuePlayNext"),
+                _items.CreateUnavailable(UiText.AddToQueue, "QueueAdd"),
+                playlistPicker
+            ];
+            if (ViewportClasses.IsPhone(card))
             {
-                OptionSheet.ShowMenuItems(
-                    card,
-                    collection.Title,
-                    [
-                        SheetItem(UiText.PlayNext, "QueuePlayNext", enabled: false),
-                        SheetItem(UiText.AddToQueue, "QueueAdd", enabled: false),
-                        CreatePlaylistMenuItem(album)
-                    ]);
+                OptionSheet.ShowMenuItems(card, collection.Title, items);
                 return;
             }
 
             var contextMenu = new ContextMenu
             {
                 Classes = { "musify-album-context" },
-                Placement = PlacementMode.Pointer,
-                Items =
-                {
-                    new MenuItem
-                    {
-                        Header = CreateMenuHeader(UiText.PlayNext, "Musify.Brush.Text.Secondary"),
-                        IsEnabled = false,
-                        Icon = CreateMenuIcon("QueuePlayNext"),
-                        Classes = { "musify-album-context-item", "unavailable" },
-                    },
-                    new MenuItem
-                    {
-                        Header = CreateMenuHeader(UiText.AddToQueue, "Musify.Brush.Text.Secondary"),
-                        IsEnabled = false,
-                        Icon = CreateMenuIcon("QueueAdd"),
-                        Classes = { "musify-album-context-item", "unavailable" },
-                    },
-                    CreatePlaylistMenuItem(album)
-                }
+                Placement = PlacementMode.Pointer
             };
+            foreach (var item in items)
+                contextMenu.Items.Add(item);
 
             MenuExitMotion.Attach(contextMenu);
 
-            var playlistAction = contextMenu.Items.OfType<MenuItem>().Last();
-            playlistAction.PropertyChanged += OnPlaylistMenuPropertyChanged;
+            playlistPicker.PropertyChanged += OnPlaylistMenuPropertyChanged;
 
             card.ContextMenu = contextMenu;
             _activeAlbumMenu = contextMenu;
@@ -114,13 +98,6 @@ namespace Musify.Native.Pages.Albums
                 contextMenu.Items.OfType<MenuItem>().FirstOrDefault(item => item.IsEnabled)?.Focus();
             }, DispatcherPriority.Input);
         }
-
-        MenuItem SheetItem(string text, string icon, bool enabled) => new()
-        {
-            Header = CreateMenuHeader(text, "Musify.Brush.Text.Secondary"),
-            Icon = CreateMenuIcon(icon),
-            IsEnabled = enabled
-        };
 
         void OnAlbumMenuKeyDown(object? sender, KeyEventArgs eventArgs)
         {
@@ -193,60 +170,25 @@ namespace Musify.Native.Pages.Albums
             }
         }
 
-        MenuItem CreatePlaylistMenuItem(Musify.Native.Core.Models.Albums.Album album)
+        MenuItem CreatePlaylistPicker(Album album)
         {
             var playlists = AlbumsModel?.PlaylistTargets() ?? [];
-            var parent = new MenuItem
-            {
-                Header = CreateMenuHeader(UiText.AddAlbumToPlaylist, "Musify.Brush.Text.Secondary"),
-                IsEnabled = playlists.Count > 0,
-                Classes = { "musify-album-context-item" }
-            };
 
-            foreach (var playlist in playlists)
-            {
-                var item = new MenuItem
-                {
-                    Header = CreateMenuHeader(playlist.Name, "Musify.Brush.Text.Primary"),
-                    Classes = { "musify-album-playlist-item" }
-                };
-                AutomationProperties.SetName(item, playlist.Name);
-
-                item.Click += (_, _) => _background.Run(
-                    token => AddAlbumToPlaylistAsync(album.Id, playlist.Id, token),
-                    "Add album to playlist");
-
-                parent.Items.Add(item);
-            }
-
-            return parent;
+            return _items.CreateSubmenu(
+                UiText.AddAlbumToPlaylist,
+                playlists
+                    .Select(playlist => _items.CreatePlaylist(
+                        playlist.Name,
+                        () => _background.Run(
+                            token => AddAlbumToPlaylistAsync(album.Id, playlist.Id, token),
+                            "Add album to playlist")))
+                    .ToArray());
         }
 
         async Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId, CancellationToken cancellationToken)
         {
             if (AlbumsModel != null)
                 await AlbumsModel.AddAlbumToPlaylistAsync(albumId, playlistId, cancellationToken);
-        }
-
-        MusifyIcon CreateMenuIcon(string kind)
-        {
-            var icon = new MusifyIcon { Kind = kind, Size = 18 };
-            icon.Bind(TemplatedControl.ForegroundProperty, this.GetResourceObservable("Musify.Brush.Icon.Secondary"));
-            return icon;
-        }
-
-        TextBlock CreateMenuHeader(string text, string foregroundResource)
-        {
-            var header = new TextBlock
-            {
-                Text = text,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            header.Bind(TextBlock.ForegroundProperty, this.GetResourceObservable(foregroundResource));
-            AutomationProperties.SetName(header, text);
-
-            return header;
         }
 
         void OnAlbumCardKeyDown(object? sender, KeyEventArgs eventArgs)

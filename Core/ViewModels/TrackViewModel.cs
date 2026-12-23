@@ -35,7 +35,7 @@ namespace Musify.Native.Core.ViewModels
                 cancellationToken => QueueEntryId.HasValue
                     ? _actions.SelectQueueEntryAsync(QueueEntryId.Value, cancellationToken)
                     : _actions.PlayAsync(this, cancellationToken),
-                () => CanPlay && (!QueueEntryId.HasValue || _actions.CanSelectQueueEntry));
+                () => CanPlay);
             ToggleLikeCommand = new AsyncRelayCommand(
                 cancellationToken => _actions.ToggleLikeAsync(this, cancellationToken));
         }

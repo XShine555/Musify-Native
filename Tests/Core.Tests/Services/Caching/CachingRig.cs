@@ -33,8 +33,7 @@ namespace Musify.Native.Core.Tests.Services.Caching
                 Store,
                 _session,
                 Connectivity,
-                ApiBase,
-                NullLogger<ApiCachingHandler>.Instance)
+                ApiBase)
             {
                 InnerHandler = new DelegatingTestHandler(send)
             };
