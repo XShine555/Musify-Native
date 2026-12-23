@@ -1,6 +1,8 @@
 # Configuration
 
-Settings use the standard .NET configuration system with three layers: the embedded `Musify.Settings.json`, then an optional `Musify.Settings.Local.json` next to the executable (not embedded, ignored by git, same shape, for example to follow a rotating Quick Tunnel address without rebuilding), then environment variables with the `MUSIFY_` prefix, which win. Nested keys use a double underscore, so `Api:BaseAddress` is `MUSIFY_Api__BaseAddress`. The app never chooses a service host or client registration: an unset value is unconfigured.
+Settings use the standard .NET configuration system with three layers: the embedded `Musify.Settings.json`, then an optional `Musify.Settings.Local.json` next to the executable (not embedded, ignored by git, same shape, for example to follow a rotating Quick Tunnel address), then environment variables with the `MUSIFY_` prefix, which win. Nested keys use a double underscore, so `Api:BaseAddress` is `MUSIFY_Api__BaseAddress`. The app never chooses a service host or client registration: an unset value is unconfigured.
+
+Keep the local file at `App/Musify.Settings.Local.json`. A desktop build copies it next to the executable, and a publish leaves it out. Editing the copy next to the executable changes the values without rebuilding, until a build copies a newer source file. Android does not use it.
 
 ```json
 {

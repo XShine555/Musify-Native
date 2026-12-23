@@ -48,6 +48,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <Compile Remove="Platforms/Android/**/*.cs" />
+    <None Update="Musify.Settings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
