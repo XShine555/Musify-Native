@@ -83,8 +83,8 @@ namespace Musify.Native.VisualTests.Shell
 
             var page = view.GetVisualDescendants().OfType<NowPlayingPage>().Single();
             var queue = page.GetVisualDescendants().OfType<ItemsControl>()
-                .First(items => ReferenceEquals(items.ItemsSource, fixture.ViewModel.Queue.Upcoming));
-            Report(window, "NowPlaying queue", width, queue, fixture.ViewModel.Queue.Upcoming);
+                .First(items => ReferenceEquals(items.ItemsSource, fixture.ViewModel.Queue.UpcomingRows));
+            Report(window, "NowPlaying queue", width, queue, fixture.ViewModel.Queue.UpcomingRows);
             VisualHarness.Close(window, view);
         }
 
@@ -107,11 +107,12 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Close(window, view);
         }
 
-        static void Report(Window window, string name, int width, ItemsControl list,
-            ObservableCollection<TrackViewModel> rows)
+        static void Report<TRow>(Window window, string name, int width, ItemsControl list,
+            ObservableCollection<TRow> rows)
+            where TRow : class
         {
             for (var index = 0; index < StressRowCount; index++)
-                rows.Add(CreateTrack($"Virtualization stress {index + 1}"));
+                rows.Add((TRow)(object)CreateTrack($"Virtualization stress {index + 1}"));
 
             var stopwatch = Stopwatch.StartNew();
             VisualHarness.Pump(window);

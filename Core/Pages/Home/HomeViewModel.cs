@@ -53,7 +53,7 @@ namespace Musify.Native.Core.Pages.Home
             _library = library;
             _session = session;
             _loading = loading;
-            sources.Register(RecentTracks);
+            sources.Register(PlayBackSourceKind.SingleTracks, RecentTracks);
 
             SignInCommand = new RelayCommand(
                 () => SignInRequested?.Invoke(),

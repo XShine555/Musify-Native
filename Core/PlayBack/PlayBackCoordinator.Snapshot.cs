@@ -44,6 +44,7 @@ namespace Musify.Native.Core.PlayBack
                 IsPlaying = false;
                 CurrentTrack = null;
 
+                ForgetQueueContext();
                 _queue.Clear();
                 _remoteSnapshots.Reset();
                 _seeks.Reset();
@@ -104,6 +105,7 @@ namespace Musify.Native.Core.PlayBack
 
         static bool IsSameQueueTrack(TrackViewModel row, PlayBackQueueEntry entry, PlayBackTrack track) =>
             row.QueueEntryId == entry.Id
+            && row.QueueSection == entry.EffectiveSection
             && row.Id == entry.TrackId
             && row.Track.Title == track.Title
             && row.Track.Artist == track.Artist
@@ -116,6 +118,9 @@ namespace Musify.Native.Core.PlayBack
                 return;
 
             var change = _remoteSnapshots.Advance(snapshot, _remoteQueue.OwnsPlayBack);
+            QueueContext = snapshot.State.Context;
+            QueueContextTitle = snapshot.ContextTitle;
+            IsAutoplayEnabled = snapshot.State.IsAutoplayEnabled;
             _queue.Show(BuildQueueTracks(snapshot), snapshot.State.CurrentEntryId);
             CurrentTrack = _queue.Current;
             IsShuffle = snapshot.State.Shuffle;
@@ -147,6 +152,13 @@ namespace Musify.Native.Core.PlayBack
                 SeekPlayBack(position);
             else
                 ShowPosition(position);
+        }
+
+        void ForgetQueueContext()
+        {
+            QueueContext = null;
+            QueueContextTitle = null;
+            IsAutoplayEnabled = null;
         }
 
         void FollowOtherDevice(PlayBackSnapshot snapshot)

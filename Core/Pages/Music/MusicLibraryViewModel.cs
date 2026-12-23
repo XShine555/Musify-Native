@@ -70,7 +70,7 @@ namespace Musify.Native.Core.Pages.Music
             _library.AvailableGenres.CollectionChanged += OnGenresChanged;
             _library.Edits.TrackChanged += OnTrackChanged;
             _library.RegisterPartialList(this);
-            sources.Register(DisplayedTracks);
+            sources.Register(PlayBackSourceKind.List, DisplayedTracks);
             GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
             ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync);

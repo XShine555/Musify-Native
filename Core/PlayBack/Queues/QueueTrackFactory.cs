@@ -32,7 +32,10 @@ namespace Musify.Native.Core.PlayBack.Queues
                         size => api.Tracks.GetTrackCoverUri(track.Id, size),
                         updatedAt: null,
                         imageKey: null),
-                    QueueEntryId: entry.Id));
+                    QueueEntryId: entry.Id)
+                {
+                    QueueSection = entry.EffectiveSection
+                });
             rows.Add(row);
 
             return row;

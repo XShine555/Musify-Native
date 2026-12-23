@@ -22,6 +22,13 @@ namespace Musify.Native.VisualTests.Support
                     PlayBackRepeatMode.Off, DeviceId, null, 0, 0, IsPlaying: false), [track]);
         }
 
+        public DevicePreviewQueue(PlayBackSnapshot snapshot)
+        {
+            Snapshot = snapshot with { State = snapshot.State with { ActiveDeviceId = DeviceId } };
+        }
+
+        public List<PlayBackOperation> Operations { get; } = [];
+
         public Guid DeviceId => _devices[0].Id;
 
         public bool IsRemoteSession => true;
@@ -82,6 +89,8 @@ namespace Musify.Native.VisualTests.Support
 
         public Task<bool> ExecuteAsync(PlayBackOperation operation, CancellationToken cancellationToken)
         {
+            Operations.Add(operation);
+
             if (operation is not TransferPlayBackOperation transfer || _devices.All(device => device.Id != transfer.TargetDeviceId))
                 return Task.FromResult(false);
 

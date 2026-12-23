@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:queue="using:Musify.Native.Core.Pages.Queue"
+             x:Class="Musify.Native.Shared.Components.PlayBack.QueueAutoplayHeader"
+             x:DataType="queue:UpcomingAutoplayHeader">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,8,0,12">
+        <ToggleButton x:Name="AutoplaySwitch" Classes="musify-switch" VerticalAlignment="Center"
+                      IsChecked="{Binding Queue.IsAutoplayEnabled, Mode=OneWay}"
+                      Command="{Binding Queue.ToggleAutoplayCommand}"
+                      AutomationProperties.Name="{x:Static uitext:UiText.Autoplay}" />
+        <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" VerticalAlignment="Center">
+            <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.Autoplay}" />
+            <TextBlock Text="{Binding Queue.AutoplayDescription}" Classes="page-subtitle" TextWrapping="Wrap" />
+        </StackPanel>
+    </Grid>
+</UserControl>

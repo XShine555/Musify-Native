@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
+             xmlns:queue="using:Musify.Native.Core.Pages.Queue"
+             xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
@@ -23,32 +25,12 @@
         <Style Selector=":is(Control).queue-desktop-only.viewport-compact"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector=":is(Control).queue-mobile-only"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector=":is(Control).queue-mobile-only.viewport-compact"><Setter Property="IsVisible" Value="True" /></Style>
-        <Style Selector="Grid.queue-up-next-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
-        <Style Selector="Grid.queue-up-next-header.viewport-compact"><Setter Property="Margin" Value="0,24,0,8" /></Style>
-        <Style Selector="TextBlock.queue-up-next-label">
-            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Caption}" />
-            <Setter Property="LetterSpacing" Value="0.4" />
-        </Style>
-        <Style Selector="TextBlock.queue-up-next-label.queue-mobile-only">
-            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingSmall}" />
-            <Setter Property="LetterSpacing" Value="0" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
-        </Style>
+        <Style Selector="ScrollViewer.queue-scroll.viewport-compact"><Setter Property="Margin" Value="0,16,0,0" /></Style>
         <Style Selector="Border.queue-drag-handle">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="48" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Cursor" Value="SizeAll" />
-        </Style>
-        <Style Selector="Button.queue-clear">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
-        </Style>
-        <Style Selector="Button.queue-clear.viewport-compact">
-            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
-            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Regular}" />
         </Style>
     </UserControl.Styles>
     <Border x:Name="QueueSurface" Classes="queue-surface"
@@ -129,22 +111,9 @@
                 </Grid>
             </Border>
             </Panel>
-            <Grid x:Name="UpNextHeader" Classes="queue-up-next-header" DockPanel.Dock="Top"
-                  ColumnDefinitions="*,Auto" behaviors:ViewportClasses.IsTracked="True">
-                <TextBlock x:Name="UpNextDesktopText" Classes="queue-up-next-label queue-desktop-only"
-                           Text="{x:Static uitext:UiText.UPNEXT}" FontWeight="Medium"
-                           Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
-                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
-                <TextBlock x:Name="UpNextMobileText" Classes="queue-up-next-label queue-mobile-only" Text="{x:Static uitext:UiText.UpNext}"
-                           VerticalAlignment="Center" behaviors:ViewportClasses.IsTracked="True" />
-                <Button x:Name="ClearUpcomingButton" Grid.Column="1" Classes="text-action queue-clear"
-                        Content="{x:Static uitext:UiText.Clear}" Command="{Binding Queue.ClearUpcomingCommand}"
-                        IsVisible="{Binding Queue.HasUpcoming}" VerticalAlignment="Center"
-                        behaviors:ViewportClasses.IsTracked="True" />
-            </Grid>
             <Panel x:Name="EmptyQueueHost" Classes="queue-desktop-only" DockPanel.Dock="Top"
                    behaviors:ViewportClasses.IsTracked="True">
-            <StackPanel x:Name="EmptyQueue" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,16,0,0" IsVisible="{Binding !Queue.HasUpcoming}">
+            <StackPanel x:Name="EmptyQueue" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,0,0,16" IsVisible="{Binding !Queue.HasUpcoming}">
                 <TextBlock Text="{x:Static uitext:UiText.YourQueueIsEmpty}" HorizontalAlignment="Center" TextAlignment="Center"
                            FontSize="{DynamicResource Musify.Typography.FontSize.ExtraSmall}" FontWeight="Medium"
                            Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
@@ -154,12 +123,15 @@
                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
             </StackPanel>
             </Panel>
-            <ScrollViewer x:Name="QueueScrollViewer" VerticalScrollBarVisibility="Hidden">
-                <ItemsControl ItemsSource="{Binding Queue.Upcoming}">
+            <ScrollViewer x:Name="QueueScrollViewer" Classes="queue-scroll" VerticalScrollBarVisibility="Hidden"
+                          behaviors:ViewportClasses.IsTracked="True">
+                <ItemsControl x:Name="UpcomingList" ItemsSource="{Binding Queue.UpcomingRows}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate x:DataType="queue:UpcomingSectionHeader"><playBack:QueueSectionHeader /></DataTemplate>
+                        <DataTemplate x:DataType="queue:UpcomingAutoplayHeader"><playBack:QueueAutoplayHeader /></DataTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,0,0,12">
                                 <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">
@@ -195,7 +167,7 @@
                                 </Button>
                             </Grid>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
+                    </ItemsControl.DataTemplates>
                 </ItemsControl>
             </ScrollViewer>
         </DockPanel>

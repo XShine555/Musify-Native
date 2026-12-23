@@ -84,14 +84,34 @@ namespace Musify.Native.Shared.Behaviors
             if (session.List.DataContext is not MusifyViewModel viewModel)
                 return;
 
-            var steps = (int)Math.Round(offsetY / session.Row.Bounds.Height);
-            if (steps == 0)
+            var targetIndex = FindTargetIndex(session, viewModel.Queue.Upcoming, offsetY);
+            if (targetIndex < 0 || targetIndex == viewModel.Queue.Upcoming.IndexOf(session.Track))
                 return;
 
-            var items = viewModel.Queue.Upcoming;
-            var request = new UpcomingMoveRequest(session.Track, items.IndexOf(session.Track) + steps);
+            var request = new UpcomingMoveRequest(session.Track, targetIndex);
             if (viewModel.Queue.MoveUpcomingCommand.CanExecute(request))
                 viewModel.Queue.MoveUpcomingCommand.Execute(request);
+        }
+
+        static int FindTargetIndex(DragSession session, IList<TrackViewModel> tracks, double offsetY)
+        {
+            var draggedIndex = tracks.IndexOf(session.Track);
+            var draggedCenterY = session.Row.Bounds.Center.Y + offsetY;
+            var otherRows = session.List.GetRealizedContainers()
+                .Where(row => row != session.Row && row.DataContext is TrackViewModel)
+                .OrderBy(row => row.Bounds.Y)
+                .ToList();
+
+            var previousRow = otherRows.LastOrDefault(row => row.Bounds.Center.Y < draggedCenterY);
+            if (previousRow?.DataContext is TrackViewModel previousTrack)
+            {
+                var previousIndex = tracks.IndexOf(previousTrack);
+                return previousIndex < draggedIndex ? previousIndex + 1 : previousIndex;
+            }
+
+            return otherRows.FirstOrDefault()?.DataContext is TrackViewModel nextTrack
+                ? Math.Min(tracks.IndexOf(nextTrack), draggedIndex)
+                : -1;
         }
 
         static void OnCaptureLost(object? sender, PointerCaptureLostEventArgs eventArgs)

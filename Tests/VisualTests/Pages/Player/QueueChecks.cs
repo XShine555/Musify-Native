@@ -13,7 +13,6 @@ namespace Musify.Native.VisualTests.Pages.Player
             "DesktopHeader",
             "DesktopCurrentTrackHost",
             "QueueDivider",
-            "UpNextDesktopText",
             "EmptyQueueHost"
         ];
 
@@ -21,14 +20,15 @@ namespace Musify.Native.VisualTests.Pages.Player
         [
             "MobileHeader",
             "MobileNowPlayingLabel",
-            "MobileCurrentTrackHost",
-            "UpNextMobileText"
+            "MobileCurrentTrackHost"
         ];
 
         public static void Run(string directory)
         {
             foreach (var width in new[] { 390, 768, 1025, 1200, 1360 })
                 RunWidth(width, directory);
+
+            QueueSectionChecks.Run(directory);
         }
 
         static void RunWidth(int width, string directory)

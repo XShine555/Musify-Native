@@ -122,8 +122,8 @@ namespace Musify.Native.Core.Pages.Library
                 new CoAuthorEditorViewModel(api, session, time, errors));
             Editor = new LibraryEditorViewModel(navigation, this, session, playlistEditor, albumEditor, trackEditor);
 
-            sources.Register(FavoriteTracks);
-            sources.Register(MyTracks);
+            sources.Register(PlayBackSourceKind.Favorites, FavoriteTracks);
+            sources.Register(PlayBackSourceKind.List, MyTracks);
             AddTrackToSelectedPlaylistCommand = new AsyncRelayCommand<TrackViewModel>(
                 (item, cancellationToken) => SelectedCollection?.Playlist != null && item != null
                     ? Edits.AddTrackToPlaylistAsync(SelectedCollection.Playlist.Id, item.Id, cancellationToken)
@@ -202,7 +202,7 @@ namespace Musify.Native.Core.Pages.Library
                 if (!SetProperty(ref _selectedCollection, value))
                     return;
 
-                _sources.ShowCollection(value?.Tracks);
+                _sources.ShowCollection(value);
                 NotifyPlaylistPermissionsChanged();
             }
         }

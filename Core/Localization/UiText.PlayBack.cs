@@ -83,17 +83,29 @@ namespace Musify.Native.Core.Localization
 
         public const string Unmute = "Unmute";
 
-        public const string UpcomingSongsFormat = "{0} songs up next";
+        public const string UpcomingSongsFormat = "{0} songs added to the queue";
 
-        public const string UpcomingSongSingularFormat = "{0} song up next";
-
-        public const string UPNEXT = "UP NEXT";
-
-        public const string UpNext = "Up next";
+        public const string UpcomingSongSingularFormat = "{0} song added to the queue";
 
         public const string Volume = "Volume";
 
         public const string WebPlayer = "Web player";
+
+        public const string Autoplay = "Autoplay";
+
+        public const string AutoplayDisabledDescription = "Playback stops when your music ends.";
+
+        public const string AutoplayEnabledDescription = "Similar songs keep playing when your music ends.";
+
+        public const string NextFromFavorites = "Next from: Favorites";
+
+        public const string NextFromFormat = "Next from: {0}";
+
+        public const string NextFromYourLibrary = "Next from: Your library";
+
+        public const string NextInQueue = "Next in queue";
+
+        public const string NextUp = "Next up";
 
         public const string YourQueueIsEmpty = "Your queue is empty";
     }

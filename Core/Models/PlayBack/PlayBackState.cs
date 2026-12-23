@@ -13,5 +13,8 @@ namespace Musify.Native.Core.Models.PlayBack
         DateTime? UpdatedAt,
         double PositionSeconds,
         long PositionRevision,
-        bool IsPlaying);
+        bool IsPlaying)
+    {
+        public bool? IsAutoplayEnabled { get; init; }
+    }
 }

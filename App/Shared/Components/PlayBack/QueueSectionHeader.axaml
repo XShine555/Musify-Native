@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uitext="using:Musify.Native.Core.Localization"
+             xmlns:queue="using:Musify.Native.Core.Pages.Queue"
+             xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
+             x:Class="Musify.Native.Shared.Components.PlayBack.QueueSectionHeader"
+             x:DataType="queue:UpcomingSectionHeader">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.queue-section-title">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.Caption}" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="TextBlock.queue-section-title.viewport-compact">
+            <Setter Property="FontSize" Value="{StaticResource Musify.Typography.FontSize.HeadingSmall}" />
+            <Setter Property="LetterSpacing" Value="0" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource Musify.Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Button.queue-clear">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
+        </Style>
+        <Style Selector="Button.queue-clear.viewport-compact">
+            <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Small}" />
+            <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Regular}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="0,8,0,12">
+        <TextBlock x:Name="SectionTitle" Classes="queue-section-title" Text="{Binding Title}"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   behaviors:ViewportClasses.IsTracked="True" />
+        <Button x:Name="ClearManualButton" Grid.Column="1" Classes="text-action queue-clear"
+                Content="{x:Static uitext:UiText.Clear}" Command="{Binding Queue.ClearUpcomingCommand}"
+                IsVisible="{Binding CanBeCleared}" VerticalAlignment="Center"
+                behaviors:ViewportClasses.IsTracked="True" />
+    </Grid>
+</UserControl>

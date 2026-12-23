@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
@@ -54,7 +55,10 @@ namespace Musify.Native.Core.Pages.Queue
                 CanQueueCollection);
             ClearUpcomingCommand = new AsyncRelayCommand(
                 _playBack.ClearUpcomingQueueAsync,
-                () => HasUpcoming && _playBack.HasRemoteQueue);
+                () => ManualCount > 0 && _playBack.HasRemoteQueue);
+            ToggleAutoplayCommand = new AsyncRelayCommand(
+                _playBack.ToggleAutoplayAsync,
+                () => _playBack.IsAutoplayEnabled.HasValue);
 
             _playBack.CommandsChanged += NotifyCommandsChanged;
             _playBack.PropertyChanged += (_, eventArgs) => OnPlayBackPropertyChanged(eventArgs.PropertyName);
@@ -69,12 +73,19 @@ namespace Musify.Native.Core.Pages.Queue
 
         public BatchedObservableCollection<TrackViewModel> Upcoming { get; } = [];
 
+        public BatchedObservableCollection<object> UpcomingRows { get; } = [];
+
         public bool IsEmpty => _playBack.Queue.Count == 0;
 
         public bool HasUpcoming => Upcoming.Count > 0;
 
         public string UpcomingSummary =>
-            UiTextFormatter.Count(Upcoming.Count, UiText.UpcomingSongSingularFormat, UiText.UpcomingSongsFormat);
+            UiTextFormatter.Count(ManualCount, UiText.UpcomingSongSingularFormat, UiText.UpcomingSongsFormat);
+
+        public bool IsAutoplayEnabled => _playBack.IsAutoplayEnabled == true;
+
+        public string AutoplayDescription =>
+            IsAutoplayEnabled ? UiText.AutoplayEnabledDescription : UiText.AutoplayDisabledDescription;
 
         public TrackViewModel? CurrentTrack => _playBack.CurrentTrack;
 
@@ -98,6 +109,10 @@ namespace Musify.Native.Core.Pages.Queue
 
         public AsyncRelayCommand ClearUpcomingCommand { get; }
 
+        public AsyncRelayCommand ToggleAutoplayCommand { get; }
+
+        int ManualCount => Upcoming.Count(track => track.QueueSection == PlayBackQueueSection.Manual);
+
         Task MoveUpcomingAsync(UpcomingMoveRequest request, CancellationToken cancellationToken)
         {
             var fromIndex = Upcoming.IndexOf(request.Track);
@@ -117,13 +132,16 @@ namespace Musify.Native.Core.Pages.Queue
                 cancellationToken);
         }
 
-        Task PlayNextAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
+        Task PlayNextAsync(TrackViewModel track, CancellationToken cancellationToken) => IsManualEntry(track)
             ? _playBack.MoveQueueEntryNextAsync(track, cancellationToken)
             : _playBack.InsertTrackAsync(track, PlayBackQueuePlacement.Next, cancellationToken);
 
-        Task AddToQueueAsync(TrackViewModel track, CancellationToken cancellationToken) => track.QueueEntryId != null
+        Task AddToQueueAsync(TrackViewModel track, CancellationToken cancellationToken) => IsManualEntry(track)
             ? _playBack.MoveQueueEntryToEndAsync(track, cancellationToken)
             : _playBack.InsertTrackAsync(track, PlayBackQueuePlacement.End, cancellationToken);
+
+        static bool IsManualEntry(TrackViewModel track) =>
+            track.QueueEntryId.HasValue && track.QueueSection == PlayBackQueueSection.Manual;
 
         bool CanQueueTrack(TrackViewModel? track) => track != null
             && track.CanPlay
@@ -142,13 +160,59 @@ namespace Musify.Native.Core.Pages.Queue
             var hadUpcoming = HasUpcoming;
 
             Upcoming.Reconcile(queue.Skip(currentIndex + 1).ToArray());
+            UpcomingRows.Reconcile(BuildUpcomingRows());
             OnPropertyChanged(nameof(UpcomingSummary));
+            ClearUpcomingCommand.NotifyCanExecuteChanged();
 
             if (hadUpcoming != HasUpcoming)
-            {
                 OnPropertyChanged(nameof(HasUpcoming));
-                ClearUpcomingCommand.NotifyCanExecuteChanged();
+        }
+
+        List<object> BuildUpcomingRows()
+        {
+            var rows = new List<object>(Upcoming.Count + 3);
+            var section = PlayBackQueueSection.Unknown;
+
+            foreach (var track in Upcoming)
+            {
+                var trackSection = track.QueueSection == PlayBackQueueSection.Unknown
+                    ? PlayBackQueueSection.Context
+                    : track.QueueSection;
+
+                if (trackSection != section)
+                {
+                    section = trackSection;
+                    rows.Add(CreateHeader(section));
+                }
+
+                rows.Add(track);
             }
+
+            if (section != PlayBackQueueSection.Autoplay && _playBack.IsAutoplayEnabled.HasValue)
+                rows.Add(CreateHeader(PlayBackQueueSection.Autoplay));
+
+            return rows;
+        }
+
+        object CreateHeader(PlayBackQueueSection section) => section switch
+        {
+            PlayBackQueueSection.Manual => new UpcomingSectionHeader(this, section, UiText.NextInQueue),
+            PlayBackQueueSection.Context => new UpcomingSectionHeader(this, section, DescribeContext()),
+            PlayBackQueueSection.Autoplay => new UpcomingAutoplayHeader(this),
+            _ => throw new InvalidOperationException("The queue has an unknown section.")
+        };
+
+        string DescribeContext()
+        {
+            if (!string.IsNullOrEmpty(_playBack.QueueContextTitle))
+                return UiTextFormatter.Format(UiText.NextFromFormat, _playBack.QueueContextTitle);
+
+            return _playBack.QueueContext switch
+            {
+                FavoritesPlayBackContext => UiText.NextFromFavorites,
+                LibraryPlayBackContext => UiText.NextFromYourLibrary,
+                _ => UiText.NextUp
+            };
         }
 
         void NotifyCommandsChanged()
@@ -161,12 +225,25 @@ namespace Musify.Native.Core.Pages.Queue
             PlayCollectionNextCommand.NotifyCanExecuteChanged();
             AddCollectionToQueueCommand.NotifyCanExecuteChanged();
             ClearUpcomingCommand.NotifyCanExecuteChanged();
+            ToggleAutoplayCommand.NotifyCanExecuteChanged();
         }
 
         void OnPlayBackPropertyChanged(string? propertyName)
         {
-            if (propertyName == nameof(CurrentTrack))
+            if (propertyName == nameof(CurrentTrack)
+                || propertyName == nameof(PlayBackCoordinator.IsAutoplayEnabled)
+                || propertyName == nameof(PlayBackCoordinator.QueueContext)
+                || propertyName == nameof(PlayBackCoordinator.QueueContextTitle))
+            {
                 RefreshUpcoming();
+            }
+
+            if (propertyName == nameof(PlayBackCoordinator.IsAutoplayEnabled))
+            {
+                OnPropertyChanged(nameof(IsAutoplayEnabled));
+                OnPropertyChanged(nameof(AutoplayDescription));
+                ToggleAutoplayCommand.NotifyCanExecuteChanged();
+            }
 
             if (string.IsNullOrEmpty(propertyName)
                 || propertyName == nameof(CurrentTrack)

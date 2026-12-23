@@ -7,6 +7,7 @@
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
+             xmlns:queue="using:Musify.Native.Core.Pages.Queue"
              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
              x:Class="Musify.Native.Pages.Player.NowPlayingPage"
              x:DataType="vm:MusifyViewModel">
@@ -190,19 +191,17 @@
                 </StackPanel>
 
                 <StackPanel x:Name="QueueSection" Margin="0,32,0,12" IsVisible="{Binding Player.HasCurrentTrack}">
-                    <TextBlock Text="{x:Static uitext:UiText.UpNext}" Margin="0,0,0,10"
-                               FontSize="{DynamicResource Musify.Typography.FontSize.HeadingSmall}"
-                               LineHeight="{DynamicResource Musify.Typography.LineHeight.HeadingMedium}"
-                               Foreground="{DynamicResource Musify.Brush.Text.Primary}" />
                     <TextBlock x:Name="EmptyQueueText" Text="{x:Static uitext:UiText.YourQueueIsEmpty}" Margin="0,4,0,0"
                                IsVisible="{Binding !Queue.HasUpcoming}"
                                FontSize="{DynamicResource Musify.Typography.FontSize.Small}"
                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                    <ItemsControl ItemsSource="{Binding Queue.Upcoming}">
+                    <ItemsControl x:Name="UpcomingList" ItemsSource="{Binding Queue.UpcomingRows}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate x:DataType="queue:UpcomingSectionHeader"><playBack:QueueSectionHeader /></DataTemplate>
+                            <DataTemplate x:DataType="queue:UpcomingAutoplayHeader"><playBack:QueueAutoplayHeader /></DataTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid Height="72" ColumnDefinitions="*,Auto">
                                     <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0"
@@ -236,7 +235,7 @@
                                     </Border>
                                 </Grid>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
+                        </ItemsControl.DataTemplates>
                     </ItemsControl>
                 </StackPanel>
                 </StackPanel>

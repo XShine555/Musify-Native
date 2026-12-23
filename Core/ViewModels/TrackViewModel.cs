@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Shared;
 
@@ -29,6 +30,7 @@ namespace Musify.Native.Core.ViewModels
             _actions = actions;
             _cover = options.Cover;
             QueueEntryId = options.QueueEntryId;
+            QueueSection = options.QueueSection;
             _isLiked = options.IsLiked;
 
             PlayCommand = new AsyncRelayCommand(
@@ -47,6 +49,8 @@ namespace Musify.Native.Core.ViewModels
         public Guid Id => Track.Id;
 
         public Guid? QueueEntryId { get; }
+
+        public PlayBackQueueSection QueueSection { get; }
 
         public string Title => Track.Title;
 

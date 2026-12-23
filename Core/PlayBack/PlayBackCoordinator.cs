@@ -188,6 +188,15 @@ namespace Musify.Native.Core.PlayBack
         [ObservableProperty]
         public partial bool IsRepeat { get; private set; }
 
+        [ObservableProperty]
+        public partial bool? IsAutoplayEnabled { get; private set; }
+
+        [ObservableProperty]
+        public partial PlayBackContext? QueueContext { get; private set; }
+
+        [ObservableProperty]
+        public partial string? QueueContextTitle { get; private set; }
+
         public double PositionSeconds
         {
             get => _positionSeconds;
@@ -246,6 +255,10 @@ namespace Musify.Native.Core.PlayBack
 
         PlayBackContext ResolveTrackContext(TrackViewModel track)
         {
+            var context = _sources.FindContext(track);
+            if (context != null)
+                return context;
+
             var source = _sources.Sources.FirstOrDefault(items => items.Any(item => ReferenceEquals(item, track)));
             var trackIds = source?
                 .Where(item => item.CanPlay)
@@ -349,6 +362,12 @@ namespace Musify.Native.Core.PlayBack
                 cancellationToken);
         }
 
+        public Task ToggleAutoplayAsync(CancellationToken cancellationToken) => IsAutoplayEnabled.HasValue
+            ? RunRemoteOperationAsync(
+                new SettingsPlayBackOperation([new AutoplayPlayBackSetting(!IsAutoplayEnabled.Value)]),
+                cancellationToken)
+            : Task.CompletedTask;
+
         public async Task PlayPreviousAsync(CancellationToken cancellationToken)
         {
             if (Queue.Count == 0)
@@ -409,6 +428,7 @@ namespace Musify.Native.Core.PlayBack
 
             IsShuffle = false;
             IsRepeat = false;
+            ForgetQueueContext();
             CurrentTrack = null;
             _queue.Clear();
             CommandsChanged?.Invoke();

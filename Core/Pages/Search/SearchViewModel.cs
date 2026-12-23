@@ -67,7 +67,7 @@ namespace Musify.Native.Core.Pages.Search
             _trackFactory = trackFactory;
             _collectionFactory = collectionFactory;
             _errors = errors;
-            sources.Register(Tracks);
+            sources.Register(PlayBackSourceKind.SingleTracks, Tracks);
 
             SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading);
             LoadMoreTracksCommand = new AsyncRelayCommand(
