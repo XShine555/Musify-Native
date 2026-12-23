@@ -8,43 +8,13 @@ using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Profile
 {
-    public sealed class UserProfilePageViewModel : ObservableObject
+    public sealed partial class UserProfilePageViewModel : ObservableObject
     {
         readonly ViewedProfileViewModel _profile;
 
         bool _isActive;
 
         bool _showAllSongs;
-
-        bool _profileHeaderVisible;
-
-        bool _emptyProfileVisible;
-
-        bool _allSongsNavigationVisible;
-
-        bool _playlistsSectionVisible;
-
-        bool _createdSongsSectionVisible;
-
-        bool _albumsSectionVisible;
-
-        bool _createdSongsHeadingVisible;
-
-        bool _seeAllSongsVisible;
-
-        bool _followButtonVisible;
-
-        string _allSongsCountText = string.Empty;
-
-        string _profileCountsText = string.Empty;
-
-        string _followersText = string.Empty;
-
-        string _followingText = string.Empty;
-
-        string _followButtonText = string.Empty;
-
-        string _initialsText = string.Empty;
 
         public UserProfilePageViewModel(ViewedProfileViewModel profile)
         {
@@ -73,95 +43,50 @@ namespace Musify.Native.Core.Pages.Profile
             }
         }
 
-        public bool ProfileHeaderVisible
-        {
-            get => _profileHeaderVisible;
-            private set => SetProperty(ref _profileHeaderVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool ProfileHeaderVisible { get; private set; }
 
-        public bool EmptyProfileVisible
-        {
-            get => _emptyProfileVisible;
-            private set => SetProperty(ref _emptyProfileVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool EmptyProfileVisible { get; private set; }
 
-        public bool AllSongsNavigationVisible
-        {
-            get => _allSongsNavigationVisible;
-            private set => SetProperty(ref _allSongsNavigationVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool AllSongsNavigationVisible { get; private set; }
 
-        public bool PlaylistsSectionVisible
-        {
-            get => _playlistsSectionVisible;
-            private set => SetProperty(ref _playlistsSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool PlaylistsSectionVisible { get; private set; }
 
-        public bool CreatedSongsSectionVisible
-        {
-            get => _createdSongsSectionVisible;
-            private set => SetProperty(ref _createdSongsSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool CreatedSongsSectionVisible { get; private set; }
 
-        public bool AlbumsSectionVisible
-        {
-            get => _albumsSectionVisible;
-            private set => SetProperty(ref _albumsSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool AlbumsSectionVisible { get; private set; }
 
-        public bool CreatedSongsHeadingVisible
-        {
-            get => _createdSongsHeadingVisible;
-            private set => SetProperty(ref _createdSongsHeadingVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool CreatedSongsHeadingVisible { get; private set; }
 
-        public bool SeeAllSongsVisible
-        {
-            get => _seeAllSongsVisible;
-            private set => SetProperty(ref _seeAllSongsVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool SeeAllSongsVisible { get; private set; }
 
-        public bool FollowButtonVisible
-        {
-            get => _followButtonVisible;
-            private set => SetProperty(ref _followButtonVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool FollowButtonVisible { get; private set; }
 
-        public string AllSongsCountText
-        {
-            get => _allSongsCountText;
-            private set => SetProperty(ref _allSongsCountText, value);
-        }
+        [ObservableProperty]
+        public partial string AllSongsCountText { get; private set; } = string.Empty;
 
-        public string ProfileCountsText
-        {
-            get => _profileCountsText;
-            private set => SetProperty(ref _profileCountsText, value);
-        }
+        [ObservableProperty]
+        public partial string ProfileCountsText { get; private set; } = string.Empty;
 
-        public string FollowersText
-        {
-            get => _followersText;
-            private set => SetProperty(ref _followersText, value);
-        }
+        [ObservableProperty]
+        public partial string FollowersText { get; private set; } = string.Empty;
 
-        public string FollowingText
-        {
-            get => _followingText;
-            private set => SetProperty(ref _followingText, value);
-        }
+        [ObservableProperty]
+        public partial string FollowingText { get; private set; } = string.Empty;
 
-        public string FollowButtonText
-        {
-            get => _followButtonText;
-            private set => SetProperty(ref _followButtonText, value);
-        }
+        [ObservableProperty]
+        public partial string FollowButtonText { get; private set; } = string.Empty;
 
-        public string InitialsText
-        {
-            get => _initialsText;
-            private set => SetProperty(ref _initialsText, value);
-        }
+        [ObservableProperty]
+        public partial string InitialsText { get; private set; } = string.Empty;
 
         public void Activate()
         {

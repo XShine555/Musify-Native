@@ -4,45 +4,21 @@ namespace Musify.Native.Core.PlayBack
 {
     public sealed partial class PlayBackCoordinator
     {
-        static readonly TimeSpan _remoteClockInterval = TimeSpan.FromSeconds(1);
-
-        ITimer? _remoteClock;
-
-        double _remoteClockBaseSeconds;
-
-        long _remoteClockStartedAt;
-
         void SyncRemoteClock(PlayBackSnapshot snapshot)
         {
-            StopRemoteClock();
-
-            if (CurrentTrack == null || !snapshot.State.IsPlaying)
-                return;
-
-            _remoteClockBaseSeconds = PositionSeconds;
-            _remoteClockStartedAt = _timeProvider.GetTimestamp();
-            _remoteClock = _timeProvider.CreateTimer(
-                OnRemoteClockElapsed,
-                state: null,
-                _remoteClockInterval,
-                _remoteClockInterval);
-        }
-
-        void StopRemoteClock()
-        {
-            var clock = _remoteClock;
-            _remoteClock = null;
-            clock?.Dispose();
+            if (CurrentTrack != null && snapshot.State.IsPlaying)
+                _remoteClock.Start(PositionSeconds);
+            else
+                _remoteClock.Stop();
         }
 
         void ShowRemoteSeek(double positionSeconds)
         {
             ShowPosition(positionSeconds);
-            _remoteClockBaseSeconds = positionSeconds;
-            _remoteClockStartedAt = _timeProvider.GetTimestamp();
+            _remoteClock.MoveTo(positionSeconds);
         }
 
-        void OnRemoteClockElapsed(object? state)
+        void OnRemoteClockElapsed()
         {
             var generation = _session.Generation;
 
@@ -55,15 +31,14 @@ namespace Musify.Native.Core.PlayBack
 
         void AdvanceRemoteClock()
         {
-            if (_remoteClock == null || _remoteQueue.OwnsPlayBack)
+            if (!_remoteClock.IsRunning || _remoteQueue.OwnsPlayBack)
                 return;
 
-            var elapsedSeconds = _timeProvider.GetElapsedTime(_remoteClockStartedAt).TotalSeconds;
-            var position = Math.Clamp(_remoteClockBaseSeconds + elapsedSeconds, 0, DurationSeconds);
+            var position = Math.Clamp(_remoteClock.PositionSeconds, 0, DurationSeconds);
             ShowPosition(position);
 
             if (position >= DurationSeconds)
-                StopRemoteClock();
+                _remoteClock.Stop();
         }
     }
 }

@@ -4,13 +4,14 @@ namespace Musify.Native.Core.Session
 {
     public sealed class LatestRequest(SessionState session, TimeProvider time)
     {
+        readonly Lock _gate = new Lock();
+
         CancellationTokenSource? _current;
 
         public void Cancel()
         {
-            var current = _current;
-            _current = null;
-            current?.Cancel();
+            lock (_gate)
+                CancelCurrent();
         }
 
         public async Task<RequestResult> RunAsync(
@@ -18,10 +19,9 @@ namespace Musify.Native.Core.Session
             TimeSpan delay,
             CancellationToken cancellationToken)
         {
-            Cancel();
             using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
             using var request = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
-            _current = request;
+            Replace(request);
             Exception? error = null;
 
             try
@@ -36,12 +36,38 @@ namespace Musify.Native.Core.Session
                 error = request.IsCancellationRequested ? null : exception;
             }
 
-            if (!ReferenceEquals(_current, request))
-                return new RequestResult(IsLatest: false, Error: null);
+            return TryRelease(request)
+                ? new RequestResult(IsLatest: true, error)
+                : new RequestResult(IsLatest: false, Error: null);
+        }
 
+        void Replace(CancellationTokenSource request)
+        {
+            lock (_gate)
+            {
+                CancelCurrent();
+                _current = request;
+            }
+        }
+
+        bool TryRelease(CancellationTokenSource request)
+        {
+            lock (_gate)
+            {
+                if (!ReferenceEquals(_current, request))
+                    return false;
+
+                _current = null;
+
+                return true;
+            }
+        }
+
+        void CancelCurrent()
+        {
+            var current = _current;
             _current = null;
-
-            return new RequestResult(IsLatest: true, error);
+            current?.Cancel();
         }
     }
 }

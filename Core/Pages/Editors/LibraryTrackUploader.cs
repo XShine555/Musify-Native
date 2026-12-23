@@ -12,7 +12,7 @@ namespace Musify.Native.Core.Pages.Editors
             if (ownerId == null || ownerId != library.CurrentAccountId)
                 return UiText.SignInToAccountThatSelectedFiles;
 
-            await library.UploadTrackAsync(request, cancellationToken);
+            await library.Edits.UploadTrackAsync(request, cancellationToken);
 
             if (library.HasError)
                 return library.ErrorMessage;

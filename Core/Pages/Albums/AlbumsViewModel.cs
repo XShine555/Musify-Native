@@ -32,7 +32,7 @@ namespace Musify.Native.Core.Pages.Albums
             .ToArray();
 
         public Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId, CancellationToken cancellationToken) =>
-            _library.AddAlbumToPlaylistAsync(albumId, playlistId, cancellationToken: cancellationToken);
+            _library.Edits.AddAlbumToPlaylistAsync(albumId, playlistId, cancellationToken: cancellationToken);
 
         void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {

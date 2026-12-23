@@ -32,7 +32,7 @@
             <navigation:PageHeader x:Name="AlbumsHeader" Title="{x:Static uitext:UiText.Albums}"
                                    Description="{x:Static uitext:UiText.AlbumsPageDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AlbumsPageCompactDescription}" />
-            <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.AlbumActionMessage}"
+            <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.Edits.AlbumActionMessage}"
                        Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                        HorizontalAlignment="Left" VerticalAlignment="Top"
                        AutomationProperties.LiveSetting="Polite" />

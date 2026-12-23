@@ -83,7 +83,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Coordinator.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
 
-            Assert.Empty(rig.Coordinator.CurrentQueue);
+            Assert.Empty(rig.Coordinator.Queue);
             Assert.Empty(rig.Coordinator.Queue);
             Assert.Null(rig.Coordinator.CurrentTrack);
             Assert.False(rig.Coordinator.IsShuffle);

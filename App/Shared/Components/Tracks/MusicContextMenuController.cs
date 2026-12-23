@@ -201,7 +201,7 @@ namespace Musify.Native.Shared.Components.Tracks
                     "TrashOutlined",
                     isEnabled: true,
                     () => _viewModel.Background.Run(
-                        token => _viewModel.Library.RemoveTrackFromPlaylistAsync(
+                        token => _viewModel.Library.Edits.RemoveTrackFromPlaylistAsync(
                             playlist.Id,
                             track.Id,
                             token),
@@ -219,7 +219,7 @@ namespace Musify.Native.Shared.Components.Tracks
                 .Select(playlist => _items.CreatePlaylist(
                     playlist.Name,
                     () => _viewModel.Background.Run(
-                        token => _viewModel.Library.AddTrackToPlaylistAsync(playlist.Id, track.Id, token),
+                        token => _viewModel.Library.Edits.AddTrackToPlaylistAsync(playlist.Id, track.Id, token),
                         "Add track to playlist")))
                 .ToArray();
             var picker = _items.CreateSubmenu(UiText.AddToPlaylist, playlists);
@@ -276,7 +276,7 @@ namespace Musify.Native.Shared.Components.Tracks
 
         async Task ConfirmPlaylistDeletionAsync(Playlist playlist, CancellationToken cancellationToken)
         {
-            using var lease = _viewModel.Library.CaptureWriteLease(cancellationToken: cancellationToken);
+            using var lease = _viewModel.Library.Edits.CaptureWriteLease(cancellationToken: cancellationToken);
             try
             {
                 if (!await _dialogService.ConfirmAsync(
@@ -285,7 +285,7 @@ namespace Musify.Native.Shared.Components.Tracks
                     return;
 
                 lease.ThrowIfStale();
-                await _viewModel.Library.DeletePlaylistAsync(playlist.Id, lease);
+                await _viewModel.Library.Edits.DeletePlaylistAsync(playlist.Id, lease);
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {

@@ -5,13 +5,11 @@ using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Core.Pages.Shell
 {
-    public sealed class ShellLayoutViewModel : ObservableObject
+    public sealed partial class ShellLayoutViewModel : ObservableObject
     {
         readonly INavigationService _navigation;
 
         UploadBatchViewModel? _uploadBatch;
-
-        bool _hasUploadDrafts;
 
         public ShellLayoutViewModel(INavigationService navigation)
         {
@@ -22,11 +20,8 @@ namespace Musify.Native.Core.Pages.Shell
 
         public bool IsAlbumEditorOpen => _navigation.CurrentRoute == NativeRoute.AlbumEditor;
 
-        public bool HasUploadDrafts
-        {
-            get => _hasUploadDrafts;
-            private set => SetProperty(ref _hasUploadDrafts, value);
-        }
+        [ObservableProperty]
+        public partial bool HasUploadDrafts { get; private set; }
 
         public void ObserveUploadBatch(UploadBatchViewModel? batch)
         {

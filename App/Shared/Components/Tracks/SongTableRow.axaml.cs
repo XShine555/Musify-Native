@@ -46,7 +46,6 @@ namespace Musify.Native.Shared.Components.Tracks
 
         void OnRowPointerEnded(object? sender, RoutedEventArgs e) => RowGrid.Classes.Set("row-pressed", false);
 
-        // The whole card is the hit target; the title button and remove button keep their own behavior.
         void OnRowTapped(object? sender, TappedEventArgs e)
         {
             if (HoldGesture.IsReleaseSuppressed)

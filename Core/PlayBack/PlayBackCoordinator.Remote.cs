@@ -10,8 +10,6 @@ namespace Musify.Native.Core.PlayBack
 {
     public sealed partial class PlayBackCoordinator
     {
-        static readonly TimeSpan _remotePollingInterval = TimeSpan.FromSeconds(5);
-
         public async Task StartRemotePlayBackAsync(
             PlayBackContext context,
             PlayBackStart start,
@@ -73,11 +71,8 @@ namespace Musify.Native.Core.PlayBack
         public Task MoveQueueEntryNextAsync(TrackViewModel track, CancellationToken cancellationToken)
         {
             var entryId = track.QueueEntryId;
-            if (!entryId.HasValue || _queueIndex < 0 || _queueIndex + 1 >= _queue.Count)
-                return Task.CompletedTask;
-
-            var nextEntryId = _queue[_queueIndex + 1].QueueEntryId;
-            if (!nextEntryId.HasValue || nextEntryId == entryId)
+            var nextEntryId = _queue.Upcoming?.QueueEntryId;
+            if (!entryId.HasValue || !nextEntryId.HasValue || nextEntryId == entryId)
                 return Task.CompletedTask;
 
             return MoveQueueEntryAsync(new QueueEntryMoveRequest(entryId.Value, nextEntryId.Value), cancellationToken);
@@ -115,17 +110,13 @@ namespace Musify.Native.Core.PlayBack
 
         public void StartRemotePolling(CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession)
-                return;
-
-            _remotePollingCancellation?.Cancel();
-            _remotePollingCancellation?.Dispose();
-
-            _remotePollingCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            _remotePollingTask = _remoteQueue.StartPollingAsync(_remotePollingInterval, _remotePollingCancellation.Token);
+            if (_remoteQueue.IsRemoteSession)
+                _remotePolling.Start(cancellationToken);
         }
 
         Guid? CurrentRemoteEntryId => _remoteQueue.Snapshot?.State.CurrentEntryId;
+
+        Guid? ActiveDeviceId => _remoteQueue.Snapshot?.State.ActiveDeviceId;
 
         Task RunRemoteOperationAsync(PlayBackOperation operation, CancellationToken cancellationToken) =>
             RunRemoteOperationAsync(operation, (_, _) => Task.CompletedTask, cancellationToken);
@@ -173,14 +164,15 @@ namespace Musify.Native.Core.PlayBack
             if (!_remoteQueue.OwnsPlayBack)
                 return;
 
-            if (snapshot.State.CurrentEntryId == null)
+            var entryId = snapshot.State.CurrentEntryId;
+            if (!entryId.HasValue)
             {
                 _preparedPlayBackEntryId = null;
                 StopAndInterruptListening();
                 return;
             }
 
-            var track = _queue.FirstOrDefault(item => item.QueueEntryId == snapshot.State.CurrentEntryId);
+            var track = _queue.Find(entryId.Value);
             if (track == null)
                 return;
 

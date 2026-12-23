@@ -48,13 +48,10 @@ namespace Musify.Native.Core.Tests.Support
                 new QueueTrackFactory(api, _store, rows),
                 new TrackLikes(session, _store, loading, rows),
                 random,
-                AudioPreferences,
                 Time,
                 NullLogger<PlayBackCoordinator>.Instance);
             Coordinator.RemoteSessionReset += () => RemoteSessionResets++;
         }
-
-        public MemoryAudioPreferencesStore AudioPreferences { get; } = new MemoryAudioPreferencesStore();
 
         public PlayBackCoordinator Coordinator { get; }
 

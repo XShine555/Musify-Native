@@ -552,11 +552,10 @@ namespace Musify.Native.Core.PlayBack.Queues
             {
                 _queueChanged.Release();
             }
-            catch (SemaphoreFullException)
+            catch (Exception exception)
+                when (exception is SemaphoreFullException || exception is ObjectDisposedException)
             {
-            }
-            catch (ObjectDisposedException)
-            {
+                _logger.LogDebug("The playback queue already has a pending reload or is closing.");
             }
         }
 

@@ -19,8 +19,6 @@ namespace Musify.Native.Core.Pages.Editors
 
         UploadStage _stage = UploadStage.Draft;
 
-        string? _error;
-
         public UploadAsset Audio { get; } = audio;
 
         public string Title
@@ -67,11 +65,8 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public string? Error
-        {
-            get => _error;
-            internal set => SetProperty(ref _error, value);
-        }
+        [ObservableProperty]
+        public partial string? Error { get; internal set; }
 
         public bool HasNoTitle => string.IsNullOrWhiteSpace(Title);
 

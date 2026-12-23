@@ -4,11 +4,6 @@ using Avalonia.Controls;
 
 namespace Musify.Native.Shared.Behaviors
 {
-    /// <summary>
-    /// Feeds an <see cref="ItemsControl"/> only while the viewport matches its layout. Wide and compact
-    /// templates of the same list would otherwise both be realized, doubling rows and image loads.
-    /// The control must also be tracked by <see cref="ViewportClasses"/>.
-    /// </summary>
     public sealed class ViewportItems
     {
         public static readonly AttachedProperty<IEnumerable?> SourceProperty =

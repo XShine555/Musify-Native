@@ -11,7 +11,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Collections
 {
-    public sealed class CollectionDetailViewModel : ObservableObject
+    public sealed partial class CollectionDetailViewModel : ObservableObject
     {
         readonly SearchDebouncer _searchDebouncer;
 
@@ -23,18 +23,6 @@ namespace Musify.Native.Core.Pages.Collections
 
         string _searchText = string.Empty;
 
-        string _trackCountText = string.Empty;
-
-        string _durationText = string.Empty;
-
-        string _descriptionText = string.Empty;
-
-        string _metadataValidationMessage = string.Empty;
-
-        string _deleteConfirmationMessage = string.Empty;
-
-        bool _isDeleteConfirmationOpen;
-
         public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks)
         {
             Library = library;
@@ -43,7 +31,7 @@ namespace Musify.Native.Core.Pages.Collections
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
             ConfirmDeletePlaylistCommand = new AsyncRelayCommand(ConfirmDeletePlaylistAsync);
             LeavePlaylistCommand = new AsyncRelayCommand(token => Library.SelectedCollection?.Playlist is Playlist playlist
-                ? Library.LeavePlaylistAsync(playlist.Id, token)
+                ? Library.Edits.LeavePlaylistAsync(playlist.Id, token)
                 : Task.CompletedTask);
         }
 
@@ -93,52 +81,31 @@ namespace Musify.Native.Core.Pages.Collections
             }
         }
 
-        public string TrackCountText
-        {
-            get => _trackCountText;
-            private set => SetProperty(ref _trackCountText, value);
-        }
+        [ObservableProperty]
+        public partial string TrackCountText { get; private set; } = string.Empty;
 
-        public string DurationText
-        {
-            get => _durationText;
-            private set => SetProperty(ref _durationText, value);
-        }
+        [ObservableProperty]
+        public partial string DurationText { get; private set; } = string.Empty;
 
-        public string DescriptionText
-        {
-            get => _descriptionText;
-            private set => SetProperty(ref _descriptionText, value);
-        }
+        [ObservableProperty]
+        public partial string DescriptionText { get; private set; } = string.Empty;
 
         public bool CanEditMetadata =>
             Library.CanManageSelectedCollection
             && !Library.IsLoading
             && _collection?.Playlist != null;
 
-        public string MetadataValidationMessage
-        {
-            get => _metadataValidationMessage;
-            private set
-            {
-                if (SetProperty(ref _metadataValidationMessage, value))
-                    OnPropertyChanged(nameof(HasMetadataValidation));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasMetadataValidation))]
+        public partial string MetadataValidationMessage { get; private set; } = string.Empty;
 
         public bool HasMetadataValidation => MetadataValidationMessage.Length > 0;
 
-        public string DeleteConfirmationMessage
-        {
-            get => _deleteConfirmationMessage;
-            private set => SetProperty(ref _deleteConfirmationMessage, value);
-        }
+        [ObservableProperty]
+        public partial string DeleteConfirmationMessage { get; private set; } = string.Empty;
 
-        public bool IsDeleteConfirmationOpen
-        {
-            get => _isDeleteConfirmationOpen;
-            set => SetProperty(ref _isDeleteConfirmationOpen, value);
-        }
+        [ObservableProperty]
+        public partial bool IsDeleteConfirmationOpen { get; set; }
 
         public void Activate()
         {
@@ -203,7 +170,7 @@ namespace Musify.Native.Core.Pages.Collections
                 return MetadataSaveOutcome.ValidationFailed;
 
             var description = isTitle ? playlist.Description : string.IsNullOrWhiteSpace(value) ? null : value;
-            await Library.ChangePlaylistAsync(
+            await Library.Edits.ChangePlaylistAsync(
                 playlist.Id,
                 new ChangePlaylistRequest(isTitle ? value : playlist.Name, description, playlist.Visibility),
                 cancellationToken);
@@ -238,7 +205,7 @@ namespace Musify.Native.Core.Pages.Collections
 
             _playlistPendingDelete = null;
 
-            return Library.DeletePlaylistAsync(playlistId, cancellationToken);
+            return Library.Edits.DeletePlaylistAsync(playlistId, cancellationToken);
         }
 
         static bool IsTitle(CollectionMetadataField field) => field switch

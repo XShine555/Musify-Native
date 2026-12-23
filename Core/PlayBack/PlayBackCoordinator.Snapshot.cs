@@ -38,28 +38,19 @@ namespace Musify.Native.Core.PlayBack
 
             _uiDispatcher.Post(() =>
             {
-                CancelCurrentPlayBack();
+                _start.Cancel();
                 _preparedPlayBackEntryId = null;
-                Interlocked.Increment(ref _playBackRequestId);
                 StopPlayBack();
                 IsPlaying = false;
                 CurrentTrack = null;
 
                 _queue.Clear();
-                Queue.Clear();
-                _queueIndex = -1;
-                _appliedRemoteVersion = -1;
-                _lastRemotePositionRevision = -1;
-                _lastRemoteEntryId = null;
-                _lastRemoteIsPlaying = false;
-                _ownSeekTargets.Clear();
-                StopRemoteClock();
+                _remoteSnapshots.Reset();
+                _seeks.Reset();
+                _remoteClock.Stop();
+                Devices.ShowDevices([], activeDeviceId: null);
 
-                ApplyDevices([]);
-                OnPropertyChanged(nameof(IsPlayBackOwnedByThisDevice));
-                OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
-                OnPropertyChanged(nameof(CanSeek));
-                CommandsChanged?.Invoke();
+                NotifyOwnershipChanged();
             });
         }
 
@@ -89,48 +80,26 @@ namespace Musify.Native.Core.PlayBack
             }
         }
 
-        bool ConsumeOwnSeekEcho(double positionSeconds)
+        List<TrackViewModel> BuildQueueTracks(PlayBackSnapshot snapshot)
         {
-            var index = _ownSeekTargets.FindIndex(target => Math.Abs(target - positionSeconds) < SeekEchoToleranceSeconds);
-            if (index < 0)
-                return false;
+            var tracks = snapshot.Tracks.DistinctBy(track => track.Id).ToDictionary(track => track.Id);
+            var previousRows = Queue
+                .Where(row => row.QueueEntryId.HasValue)
+                .DistinctBy(row => row.QueueEntryId)
+                .ToDictionary(row => row.QueueEntryId.GetValueOrDefault());
 
-            _ownSeekTargets.RemoveRange(0, index + 1);
-
-            return true;
-        }
-
-        List<TrackViewModel> BuildQueueTracks(
-            IReadOnlyList<PlayBackQueueEntry> entries,
-            Dictionary<Guid, PlayBackTrack> tracks,
-            out int reusedCount)
-        {
-            var previousRows = new Dictionary<Guid, TrackViewModel>();
-            foreach (var row in _queue)
-            {
-                if (row.QueueEntryId.HasValue)
-                    previousRows.TryAdd(row.QueueEntryId.Value, row);
-            }
-
-            reusedCount = 0;
-            var queueTracks = new List<TrackViewModel>(entries.Count);
-            foreach (var entry in entries)
+            var rows = new List<TrackViewModel>(snapshot.State.Items.Count);
+            foreach (var entry in snapshot.State.Items)
             {
                 if (!tracks.TryGetValue(entry.TrackId, out var track))
                     continue;
 
-                if (previousRows.TryGetValue(entry.Id, out var previous) && IsSameQueueTrack(previous, entry, track))
-                {
-                    queueTracks.Add(previous);
-                    reusedCount++;
-                }
-                else
-                {
-                    queueTracks.Add(_queueTracks.Create(entry, track, _queueRowActions));
-                }
+                var isKept = previousRows.TryGetValue(entry.Id, out var previous)
+                    && IsSameQueueTrack(previous, entry, track);
+                rows.Add(isKept && previous != null ? previous : _queueTracks.Create(entry, track, _queueRowActions));
             }
 
-            return queueTracks;
+            return rows;
         }
 
         static bool IsSameQueueTrack(TrackViewModel row, PlayBackQueueEntry entry, PlayBackTrack track) =>
@@ -143,89 +112,59 @@ namespace Musify.Native.Core.PlayBack
 
         public void ApplyRemoteSnapshot(PlayBackSnapshot snapshot)
         {
-            if (!_remoteQueue.IsRemoteSession)
+            if (!_remoteQueue.IsRemoteSession || _remoteSnapshots.IsOutdated(snapshot))
                 return;
 
-            if (snapshot.Version <= _appliedRemoteVersion)
-                return;
-
-            _appliedRemoteVersion = snapshot.Version;
-
-            var tracks = snapshot.Tracks
-                .GroupBy(track => track.Id)
-                .ToDictionary(group => group.Key, group => group.First());
-            var queueTracks = BuildQueueTracks(snapshot.State.Items, tracks, out var reusedCount);
-            _queue.Clear();
-            _queue.AddRange(queueTracks);
-            if (reusedCount == 0)
-                Queue.ReplaceAll(queueTracks);
-            else
-                Queue.Reconcile(queueTracks);
-
-            var currentEntryId = snapshot.State.CurrentEntryId;
-            _queueIndex = currentEntryId != null
-                ? _queue.FindIndex(item => item.QueueEntryId == currentEntryId)
-                : -1;
-            CurrentTrack = _queueIndex >= 0 ? _queue[_queueIndex] : null;
-
-            var entryChanged = _lastRemoteEntryId != snapshot.State.CurrentEntryId;
-            var isPlayStateChange = !entryChanged && _lastRemoteIsPlaying != snapshot.State.IsPlaying;
-            var positionChanged =
-                entryChanged
-                || (_lastRemotePositionRevision != snapshot.State.PositionRevision
-                    && (!isPlayStateChange || !_remoteQueue.OwnsPlayBack));
-            _lastRemoteEntryId = snapshot.State.CurrentEntryId;
-            _lastRemotePositionRevision = snapshot.State.PositionRevision;
-            _lastRemoteIsPlaying = snapshot.State.IsPlaying;
-
-            if (entryChanged)
-            {
-                _ownSeekTargets.Clear();
-                _pendingSeek = null;
-            }
-
-            if (positionChanged && ConsumeOwnSeekEcho(snapshot.State.PositionSeconds))
-                positionChanged = false;
-
-            if (CurrentTrack == null)
-            {
-                DurationSeconds = 0;
-                ShowPosition(0);
-            }
-            else
-            {
-                DurationSeconds = CurrentTrack.Track.Duration;
-                if (positionChanged || !_remoteQueue.OwnsPlayBack)
-                {
-                    var position = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
-                    if (_remoteQueue.OwnsPlayBack && _preparedPlayBackEntryId == snapshot.State.CurrentEntryId)
-                        SeekPlayBack(position);
-                    else
-                        ShowPosition(position);
-                }
-            }
-
+            var change = _remoteSnapshots.Advance(snapshot, _remoteQueue.OwnsPlayBack);
+            _queue.Show(BuildQueueTracks(snapshot), snapshot.State.CurrentEntryId);
+            CurrentTrack = _queue.Current;
             IsShuffle = snapshot.State.Shuffle;
             IsRepeat = IsRepeating(snapshot.State.Repeat);
-
-            OnPropertyChanged(nameof(IsPlayBackOwnedByThisDevice));
-            OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
-            OnPropertyChanged(nameof(CanSeek));
-            RebuildDeviceList();
-            CommandsChanged?.Invoke();
+            ApplyRemotePosition(snapshot, change);
+            Devices.ShowActiveDevice(ActiveDeviceId);
+            NotifyOwnershipChanged();
 
             if (_remoteQueue.OwnsPlayBack)
-            {
-                StopRemoteClock();
-                return;
-            }
+                _remoteClock.Stop();
+            else
+                FollowOtherDevice(snapshot);
+        }
 
-            CancelCurrentPlayBack();
+        void ApplyRemotePosition(PlayBackSnapshot snapshot, RemoteSnapshotChange change)
+        {
+            if (change.IsNewEntry)
+                _seeks.Reset();
+
+            var isNewPosition = change.IsNewPosition && !_seeks.TryConsumeOwnEcho(snapshot.State.PositionSeconds);
+            DurationSeconds = CurrentTrack?.Track.Duration ?? 0;
+            if (CurrentTrack != null && !isNewPosition && _remoteQueue.OwnsPlayBack)
+                return;
+
+            var position = Math.Clamp(snapshot.State.PositionSeconds, 0, DurationSeconds);
+            var isPrepared = _preparedPlayBackEntryId.HasValue
+                && _preparedPlayBackEntryId == snapshot.State.CurrentEntryId;
+            if (CurrentTrack != null && isPrepared && _remoteQueue.OwnsPlayBack)
+                SeekPlayBack(position);
+            else
+                ShowPosition(position);
+        }
+
+        void FollowOtherDevice(PlayBackSnapshot snapshot)
+        {
+            _start.Cancel();
             _preparedPlayBackEntryId = null;
-            Interlocked.Increment(ref _playBackRequestId);
             StopPlayBack();
             IsPlaying = CurrentTrack != null && snapshot.State.IsPlaying;
             SyncRemoteClock(snapshot);
+        }
+
+        void NotifyOwnershipChanged()
+        {
+            OnPropertyChanged(nameof(IsPlayBackOwnedByThisDevice));
+            OnPropertyChanged(nameof(IsPlayingOnAnotherDevice));
+            OnPropertyChanged(nameof(CanSeek));
+            NotifyConnectionChanged();
+            CommandsChanged?.Invoke();
         }
 
         static bool IsRepeating(PlayBackRepeatMode mode) => mode switch

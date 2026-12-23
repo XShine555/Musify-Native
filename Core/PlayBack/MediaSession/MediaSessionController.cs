@@ -75,7 +75,7 @@ namespace Musify.Native.Core.PlayBack.MediaSession
                 return;
             }
 
-            var hasQueue = _playBack.CurrentQueue.Count > 0;
+            var hasQueue = _playBack.Queue.Count > 0;
             var state = new MediaSessionState(
                 track.Title,
                 track.ArtistName,
@@ -130,7 +130,7 @@ namespace Musify.Native.Core.PlayBack.MediaSession
 
         bool CanToggle => _playBack.CurrentTrack != null;
 
-        bool CanSkip => _playBack.CurrentQueue.Count > 0;
+        bool CanSkip => _playBack.Queue.Count > 0;
 
         void Route(Func<bool> isAllowed, Func<CancellationToken, Task> command, string description)
         {

@@ -20,7 +20,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var uri = Assert.Single(rig.PlayBack.PlayedUris);
             Assert.StartsWith("https://media.test/manifest.m3u8?t=ticket-", uri.AbsoluteUri, StringComparison.Ordinal);
             Assert.Equal(track, rig.Coordinator.CurrentTrack);
-            Assert.Same(track, Assert.Single(rig.Coordinator.CurrentQueue));
+            Assert.Same(track, Assert.Single(rig.Coordinator.Queue));
             Assert.True(rig.Coordinator.IsPlaying);
         }
 
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Coordinator.PlayTrackAsync(third, TestContext.Current.CancellationToken);
 
-            Assert.Equal(new[] { first.Id, third.Id }, rig.Coordinator.CurrentQueue.Select(track => track.Id).ToArray());
+            Assert.Equal(new[] { first.Id, third.Id }, rig.Coordinator.Queue.Select(track => track.Id).ToArray());
             Assert.Same(third, rig.Coordinator.CurrentTrack);
             Assert.Single(rig.PlayBack.PlayedUris);
         }
@@ -82,7 +82,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Coordinator.PlayTrackAsync(lone, TestContext.Current.CancellationToken);
 
-            Assert.Same(lone, Assert.Single(rig.Coordinator.CurrentQueue));
+            Assert.Same(lone, Assert.Single(rig.Coordinator.Queue));
             Assert.Single(rig.Coordinator.Queue);
         }
 
@@ -265,20 +265,6 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.SeekAsync(-5, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(new double[] { 200, 0 }, rig.PlayBack.Seeks);
-        }
-
-        [Fact]
-        public async Task VolumeIsClampedAndForwardedOnlyWhenItChanges()
-        {
-            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-
-            rig.Coordinator.Volume = 0.5;
-            rig.Coordinator.Volume = 0.5;
-            rig.Coordinator.Volume = 2;
-            rig.Coordinator.Volume = -3;
-
-            Assert.Equal(new double[] { 1, 0.5, 1, 0 }, rig.PlayBack.Volumes);
-            Assert.Equal(0, rig.Coordinator.Volume);
         }
     }
 }

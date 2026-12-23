@@ -10,14 +10,6 @@ namespace Musify.Native.Core.Pages.Editors
     {
         UploadDraftViewModel? _pendingRemoval;
 
-        string _errorMessage = string.Empty;
-
-        bool _isErrorVisible;
-
-        bool _isRemovalOpen;
-
-        string _removalMessage = string.Empty;
-
         public UploadViewModel(LibraryViewModel library, IErrorReporter errors)
         {
             Library = library;
@@ -44,35 +36,20 @@ namespace Musify.Native.Core.Pages.Editors
 
         public IRelayCommand<UploadDraftViewModel?> RequestRemovalCommand { get; }
 
-        public string ErrorMessage
-        {
-            get => _errorMessage;
-            private set => SetProperty(ref _errorMessage, value);
-        }
+        [ObservableProperty]
+        public partial string ErrorMessage { get; private set; } = string.Empty;
 
-        public bool IsErrorVisible
-        {
-            get => _isErrorVisible;
-            private set => SetProperty(ref _isErrorVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool IsErrorVisible { get; private set; }
 
         public bool HasDialog => IsRemovalOpen || Editor.IsOpen;
 
-        public bool IsRemovalOpen
-        {
-            get => _isRemovalOpen;
-            set
-            {
-                if (SetProperty(ref _isRemovalOpen, value))
-                    OnPropertyChanged(nameof(HasDialog));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasDialog))]
+        public partial bool IsRemovalOpen { get; set; }
 
-        public string RemovalMessage
-        {
-            get => _removalMessage;
-            private set => SetProperty(ref _removalMessage, value);
-        }
+        [ObservableProperty]
+        public partial string RemovalMessage { get; private set; } = string.Empty;
 
         public void ShowError(string message)
         {

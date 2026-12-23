@@ -137,7 +137,6 @@ namespace Musify.Native.Shared.Behaviors
 
             var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
             opacityAnimation.Target = "Opacity";
-            // The fade finishes before the slide settles, so the motion reads as one quick gesture.
             opacityAnimation.Duration = _duration * fadeFraction;
             opacityAnimation.InsertKeyFrame(0f, (float)startOpacity, MotionSettings.Standard);
             opacityAnimation.InsertKeyFrame(1f, (float)endOpacity, MotionSettings.Standard);

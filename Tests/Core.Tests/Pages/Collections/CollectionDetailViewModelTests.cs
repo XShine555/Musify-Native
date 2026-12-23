@@ -45,7 +45,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             Assert.True(library.CanManageSelectedCollection);
             Assert.True(library.CanLeaveSelectedPlaylist);
             Assert.False(library.CanDeleteSelectedPlaylist);
-            await library.DeletePlaylistAsync(playlist.Id, token);
+            await library.Edits.DeletePlaylistAsync(playlist.Id, token);
 
             Assert.DoesNotContain(server.Requests, request => request.Method == HttpMethod.Delete);
         }

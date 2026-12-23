@@ -35,7 +35,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(new[] { TrackId(1), TrackId(3), TrackId(4) }, queue.Select(row => row.Id).ToArray());
             Assert.Same(rows[0], queue[0]);
             Assert.Same(rows[2], queue[1]);
-            Assert.Equal(queue, rig.Coordinator.CurrentQueue);
+            Assert.Equal(queue, rig.Coordinator.Queue);
             Assert.Same(queue[1], rig.Coordinator.CurrentTrack);
         }
 
@@ -51,7 +51,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Assert.Equal(new[] { rows[2], rows[0], rows[1] }, rig.Coordinator.Queue);
             Assert.All(changes, change => Assert.Equal(NotifyCollectionChangedAction.Move, change.Action));
-            Assert.Equal(rig.Coordinator.Queue, rig.Coordinator.CurrentQueue);
+            Assert.Equal(rig.Coordinator.Queue, rig.Coordinator.Queue);
         }
 
         [Fact]

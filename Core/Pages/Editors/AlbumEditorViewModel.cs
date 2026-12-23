@@ -17,23 +17,13 @@ namespace Musify.Native.Core.Pages.Editors
 
         readonly HashSet<TrackViewModel> _observedTracks = [];
 
-        string _title = string.Empty;
-
-        string _description = string.Empty;
-
-        string _releaseYearText = string.Empty;
-
         string _songSearchText = string.Empty;
 
         bool _isChoosingSongs;
 
-        UploadAsset? _coverAsset;
-
         bool _isSaving;
 
         bool _isChangingSelection;
-
-        string _validationMessage = string.Empty;
 
         public AlbumEditorViewModel(LibraryViewModel library)
         {
@@ -57,23 +47,14 @@ namespace Musify.Native.Core.Pages.Editors
 
         public IRelayCommand MobileBackCommand { get; }
 
-        public string Title
-        {
-            get => _title;
-            set => SetProperty(ref _title, value);
-        }
+        [ObservableProperty]
+        public partial string Title { get; set; } = string.Empty;
 
-        public string Description
-        {
-            get => _description;
-            set => SetProperty(ref _description, value);
-        }
+        [ObservableProperty]
+        public partial string Description { get; set; } = string.Empty;
 
-        public string ReleaseYearText
-        {
-            get => _releaseYearText;
-            set => SetProperty(ref _releaseYearText, value);
-        }
+        [ObservableProperty]
+        public partial string ReleaseYearText { get; set; } = string.Empty;
 
         public string SongSearchText
         {
@@ -106,15 +87,9 @@ namespace Musify.Native.Core.Pages.Editors
                 UiText.AlbumSongSelectionStepFormat,
                 _library.MyTracks.Count(track => track.IsAlbumTrackSelected));
 
-        public UploadAsset? CoverAsset
-        {
-            get => _coverAsset;
-            private set
-            {
-                if (SetProperty(ref _coverAsset, value))
-                    OnPropertyChanged(nameof(ShowCoverHint));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowCoverHint))]
+        public partial UploadAsset? CoverAsset { get; private set; }
 
         public bool ShowCoverHint => CoverAsset == null;
 
@@ -128,15 +103,9 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public string ValidationMessage
-        {
-            get => _validationMessage;
-            private set
-            {
-                if (SetProperty(ref _validationMessage, value))
-                    OnPropertyChanged(nameof(HasValidationMessage));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+        public partial string ValidationMessage { get; private set; } = string.Empty;
 
         public bool HasValidationMessage => ValidationMessage.Length > 0;
 
@@ -294,7 +263,7 @@ namespace Musify.Native.Core.Pages.Editors
                 }
 
                 await using var content = await coverAsset.OpenRead();
-                await _library.CreateAlbumWithCoverAsync(
+                await _library.Edits.CreateAlbumWithCoverAsync(
                     Title.Trim(),
                     string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
                     releaseYear,

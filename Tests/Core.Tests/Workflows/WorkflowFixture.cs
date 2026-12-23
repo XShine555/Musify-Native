@@ -1,16 +1,16 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using static Musify.Native.Core.Tests.Workflows.WorkflowResponses;
-using Musify.Native.Core.Api.Http;
-using Musify.Native.Core.PlayBack.Queues;
 
 namespace Musify.Native.Core.Tests.Workflows
 {
@@ -100,7 +100,7 @@ namespace Musify.Native.Core.Tests.Workflows
 
             using var uploadAudio = new MemoryStream([1, 2, 3]);
             using var uploadCover = new MemoryStream([4, 5, 6]);
-            var uploading = viewModel.Library.UploadTrackAsync(
+            var uploading = viewModel.Library.Edits.UploadTrackAsync(
                 new TrackUploadRequest(
                     "Pending upload",
                     ["Pop"],

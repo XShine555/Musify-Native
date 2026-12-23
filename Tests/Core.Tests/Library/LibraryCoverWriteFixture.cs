@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
@@ -16,7 +17,6 @@ using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using static Musify.Native.Core.Tests.Support.TestApi;
 using static Musify.Native.Core.Tests.Support.TestData;
-using Musify.Native.Core.Api.Http;
 
 namespace Musify.Native.Core.Tests.Library
 {
@@ -232,7 +232,7 @@ namespace Musify.Native.Core.Tests.Library
             library.Editor.Playlist.Name = created.Name;
             failedPlaylistDetailId = created.Id;
 
-            await library.CreatePlaylistAsync(
+            await library.Edits.CreatePlaylistAsync(
                 new PlaylistWriteRequest(created.Name, null, PlaylistVisibility.Private, null),
                 cancellationToken: TestContext.Current.CancellationToken);
 
@@ -244,7 +244,7 @@ namespace Musify.Native.Core.Tests.Library
             library.Editor.OpenPlaylistEditor(library.Playlists.Single());
             failedPlaylistDetailId = original.Id;
 
-            await library.ChangePlaylistAsync(
+            await library.Edits.ChangePlaylistAsync(
                 original.Id,
                 new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility),
                 cancellationToken: TestContext.Current.CancellationToken);

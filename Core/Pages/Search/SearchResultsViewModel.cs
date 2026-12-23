@@ -13,7 +13,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Search
 {
-    public sealed class SearchResultsViewModel : ObservableObject, IDisposable
+    public sealed partial class SearchResultsViewModel : ObservableObject, IDisposable
     {
         static readonly CompositeFormat _resultsForQuery = CompositeFormat.Parse(UiText.SearchResultsFor);
 
@@ -22,42 +22,6 @@ namespace Musify.Native.Core.Pages.Search
         readonly IErrorReporter _errors;
 
         SearchCategory _category = SearchCategory.All;
-
-        string _headerTitle = UiText.Search;
-
-        string _headerSubtitle = string.Empty;
-
-        string _songCountText = string.Empty;
-
-        string _albumCountText = string.Empty;
-
-        string _userCountText = string.Empty;
-
-        string _noResultsTitle = UiText.NoResultsFound;
-
-        string _noResultsDescription = UiText.NoResultsHint;
-
-        bool _noResultsVisible;
-
-        bool _topSectionVisible;
-
-        bool _songsSectionVisible;
-
-        bool _albumsSectionVisible;
-
-        bool _usersSectionVisible;
-
-        bool _songsHeadingVisible;
-
-        bool _allCategoryVisible = true;
-
-        bool _songsCategoryVisible;
-
-        bool _albumsCategoryVisible;
-
-        bool _usersCategoryVisible;
-
-        TrackViewModel? _topResult;
 
         public SearchResultsViewModel(SearchViewModel search, IErrorReporter errors)
         {
@@ -108,113 +72,59 @@ namespace Musify.Native.Core.Pages.Search
 
         public BatchedObservableCollection<UserSummary> Users { get; } = [];
 
-        public TrackViewModel? TopResult
-        {
-            get => _topResult;
-            private set => SetProperty(ref _topResult, value);
-        }
+        [ObservableProperty]
+        public partial TrackViewModel? TopResult { get; private set; }
 
-        public string HeaderTitle
-        {
-            get => _headerTitle;
-            private set => SetProperty(ref _headerTitle, value);
-        }
+        [ObservableProperty]
+        public partial string HeaderTitle { get; private set; } = UiText.Search;
 
-        public string HeaderSubtitle
-        {
-            get => _headerSubtitle;
-            private set => SetProperty(ref _headerSubtitle, value);
-        }
+        [ObservableProperty]
+        public partial string HeaderSubtitle { get; private set; } = string.Empty;
 
-        public string SongCountText
-        {
-            get => _songCountText;
-            private set => SetProperty(ref _songCountText, value);
-        }
+        [ObservableProperty]
+        public partial string SongCountText { get; private set; } = string.Empty;
 
-        public string AlbumCountText
-        {
-            get => _albumCountText;
-            private set => SetProperty(ref _albumCountText, value);
-        }
+        [ObservableProperty]
+        public partial string AlbumCountText { get; private set; } = string.Empty;
 
-        public string UserCountText
-        {
-            get => _userCountText;
-            private set => SetProperty(ref _userCountText, value);
-        }
+        [ObservableProperty]
+        public partial string UserCountText { get; private set; } = string.Empty;
 
-        public string NoResultsTitle
-        {
-            get => _noResultsTitle;
-            private set => SetProperty(ref _noResultsTitle, value);
-        }
+        [ObservableProperty]
+        public partial string NoResultsTitle { get; private set; } = UiText.NoResultsFound;
 
-        public string NoResultsDescription
-        {
-            get => _noResultsDescription;
-            private set => SetProperty(ref _noResultsDescription, value);
-        }
+        [ObservableProperty]
+        public partial string NoResultsDescription { get; private set; } = UiText.NoResultsHint;
 
-        public bool NoResultsVisible
-        {
-            get => _noResultsVisible;
-            private set => SetProperty(ref _noResultsVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool NoResultsVisible { get; private set; }
 
-        public bool TopSectionVisible
-        {
-            get => _topSectionVisible;
-            private set => SetProperty(ref _topSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool TopSectionVisible { get; private set; }
 
-        public bool SongsSectionVisible
-        {
-            get => _songsSectionVisible;
-            private set => SetProperty(ref _songsSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool SongsSectionVisible { get; private set; }
 
-        public bool AlbumsSectionVisible
-        {
-            get => _albumsSectionVisible;
-            private set => SetProperty(ref _albumsSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool AlbumsSectionVisible { get; private set; }
 
-        public bool UsersSectionVisible
-        {
-            get => _usersSectionVisible;
-            private set => SetProperty(ref _usersSectionVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool UsersSectionVisible { get; private set; }
 
-        public bool SongsHeadingVisible
-        {
-            get => _songsHeadingVisible;
-            private set => SetProperty(ref _songsHeadingVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool SongsHeadingVisible { get; private set; }
 
-        public bool AllCategoryVisible
-        {
-            get => _allCategoryVisible;
-            private set => SetProperty(ref _allCategoryVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool AllCategoryVisible { get; private set; } = true;
 
-        public bool SongsCategoryVisible
-        {
-            get => _songsCategoryVisible;
-            private set => SetProperty(ref _songsCategoryVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool SongsCategoryVisible { get; private set; }
 
-        public bool AlbumsCategoryVisible
-        {
-            get => _albumsCategoryVisible;
-            private set => SetProperty(ref _albumsCategoryVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool AlbumsCategoryVisible { get; private set; }
 
-        public bool UsersCategoryVisible
-        {
-            get => _usersCategoryVisible;
-            private set => SetProperty(ref _usersCategoryVisible, value);
-        }
+        [ObservableProperty]
+        public partial bool UsersCategoryVisible { get; private set; }
 
         public void SelectCategory(SearchCategory category)
         {

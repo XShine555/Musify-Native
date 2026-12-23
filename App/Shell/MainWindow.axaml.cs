@@ -59,8 +59,6 @@ namespace Musify.Native.Shell
 
         const int DwmColorNone = unchecked((int)0xFFFFFFFE);
 
-        // Windows 11 draws a 1px DWM frame around borderless windows; asking DWM for no border color removes it
-        // while keeping the resize frame. Older Windows versions have no such frame, so there is nothing to do.
         void HideSystemBorder()
         {
             if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))

@@ -13,17 +13,11 @@ namespace Musify.Native.Core.Pages.Editors
     {
         readonly LibraryViewModel _library;
 
-        PlaylistVisibility _visibility = PlaylistVisibility.Private;
-
         string _name = string.Empty;
-
-        string _description = string.Empty;
 
         UploadAsset? _coverAsset;
 
         bool _isSaving;
-
-        string _validationMessage = string.Empty;
 
         public PlaylistEditorViewModel(LibraryViewModel library, CoAuthorEditorViewModel coAuthors)
         {
@@ -52,21 +46,12 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public string Description
-        {
-            get => _description;
-            set => SetProperty(ref _description, value);
-        }
+        [ObservableProperty]
+        public partial string Description { get; set; } = string.Empty;
 
-        public PlaylistVisibility Visibility
-        {
-            get => _visibility;
-            set
-            {
-                if (SetProperty(ref _visibility, value))
-                    OnPropertyChanged(nameof(IsPublic));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsPublic))]
+        public partial PlaylistVisibility Visibility { get; set; } = PlaylistVisibility.Private;
 
         public bool IsPublic
         {
@@ -107,15 +92,9 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public string ValidationMessage
-        {
-            get => _validationMessage;
-            private set
-            {
-                if (SetProperty(ref _validationMessage, value))
-                    OnPropertyChanged(nameof(HasValidationMessage));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+        public partial string ValidationMessage { get; private set; } = string.Empty;
 
         public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
@@ -175,13 +154,13 @@ namespace Musify.Native.Core.Pages.Editors
                     var request = new ChangePlaylistRequest(name, description, Visibility);
                     if (CoverAsset == null)
                     {
-                        await _library.ChangePlaylistAsync(playlist.Id, request, cancellationToken: cancellationToken);
+                        await _library.Edits.ChangePlaylistAsync(playlist.Id, request, cancellationToken: cancellationToken);
                     }
                     else
                     {
                         var (picture, stream) = await OpenCoverAsync(CoverAsset);
                         await using var content = stream;
-                        await _library.ChangePlaylistWithCoverAsync(
+                        await _library.Edits.ChangePlaylistWithCoverAsync(
                             playlist.Id,
                             request,
                             picture,
@@ -191,7 +170,7 @@ namespace Musify.Native.Core.Pages.Editors
                 }
                 else if (CoverAsset == null)
                 {
-                    await _library.CreatePlaylistAsync(
+                    await _library.Edits.CreatePlaylistAsync(
                         new PlaylistWriteRequest(name, description, Visibility, null),
                         cancellationToken: cancellationToken);
                 }
@@ -199,7 +178,7 @@ namespace Musify.Native.Core.Pages.Editors
                 {
                     var (coverRequest, coverStream) = await OpenCoverAsync(CoverAsset);
                     await using var content = coverStream;
-                    await _library.CreatePlaylistWithCoverAsync(
+                    await _library.Edits.CreatePlaylistWithCoverAsync(
                         name,
                         description,
                         Visibility,

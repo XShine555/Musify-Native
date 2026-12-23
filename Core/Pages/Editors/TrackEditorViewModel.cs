@@ -23,10 +23,6 @@ namespace Musify.Native.Core.Pages.Editors
 
         bool _isSaving;
 
-        UploadAsset? _coverAsset;
-
-        string _validationMessage = string.Empty;
-
         public TrackEditorViewModel(
             LibraryViewModel library,
             INavigationService navigation,
@@ -69,15 +65,9 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public UploadAsset? CoverAsset
-        {
-            get => _coverAsset;
-            private set
-            {
-                if (SetProperty(ref _coverAsset, value))
-                    OnPropertyChanged(nameof(ShowCoverPlaceholder));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowCoverPlaceholder))]
+        public partial UploadAsset? CoverAsset { get; private set; }
 
         public bool ShowCoverPlaceholder => Track?.Cover == null && CoverAsset == null;
 
@@ -95,15 +85,9 @@ namespace Musify.Native.Core.Pages.Editors
             }
         }
 
-        public string ValidationMessage
-        {
-            get => _validationMessage;
-            private set
-            {
-                if (SetProperty(ref _validationMessage, value))
-                    OnPropertyChanged(nameof(HasValidationMessage));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+        public partial string ValidationMessage { get; private set; } = string.Empty;
 
         public bool HasValidationMessage => !string.IsNullOrEmpty(ValidationMessage);
 
@@ -193,7 +177,7 @@ namespace Musify.Native.Core.Pages.Editors
                 var coverAsset = CoverAsset;
                 if (coverAsset == null)
                 {
-                    await _library.ChangeTrackAsync(
+                    await _library.Edits.ChangeTrackAsync(
                         track.Id,
                         new ChangeTrackRequest(title, Tags),
                         cancellationToken: cancellationToken);
@@ -207,7 +191,7 @@ namespace Musify.Native.Core.Pages.Editors
                     }
 
                     await using var content = await coverAsset.OpenRead();
-                    await _library.ChangeTrackWithCoverAsync(
+                    await _library.Edits.ChangeTrackWithCoverAsync(
                         track.Id,
                         new ChangeTrackRequest(title, Tags),
                         new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),

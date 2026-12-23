@@ -14,7 +14,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Search
 {
-    public sealed class SearchViewModel : ObservableObject, IFollowStateSink
+    public sealed partial class SearchViewModel : ObservableObject, IFollowStateSink
     {
         const int UserSearchPageSize = 24;
 
@@ -54,12 +54,6 @@ namespace Musify.Native.Core.Pages.Search
 
         string? _committedGenre;
 
-        int _trackResultCount;
-
-        int _albumResultCount;
-
-        int _userResultCount;
-
         public SearchViewModel(
             IMusifyApi api,
             SessionState session,
@@ -97,23 +91,14 @@ namespace Musify.Native.Core.Pages.Search
 
         public bool HasTracks => Tracks.Count > 0;
 
-        public int TrackResultCount
-        {
-            get => _trackResultCount;
-            private set => SetProperty(ref _trackResultCount, value);
-        }
+        [ObservableProperty]
+        public partial int TrackResultCount { get; private set; }
 
-        public int AlbumResultCount
-        {
-            get => _albumResultCount;
-            private set => SetProperty(ref _albumResultCount, value);
-        }
+        [ObservableProperty]
+        public partial int AlbumResultCount { get; private set; }
 
-        public int UserResultCount
-        {
-            get => _userResultCount;
-            private set => SetProperty(ref _userResultCount, value);
-        }
+        [ObservableProperty]
+        public partial int UserResultCount { get; private set; }
 
         public bool HasMoreTracks
         {

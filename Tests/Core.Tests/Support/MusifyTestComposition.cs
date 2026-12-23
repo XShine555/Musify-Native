@@ -69,6 +69,7 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
             services.AddSingleton<PlayBackCoordinator>();
             services.AddSingleton<ILibraryPlayBack>(provider => provider.GetRequiredService<PlayBackCoordinator>());
+            services.AddSingleton<VolumeControl>();
             services.AddSingleton<PlayerViewModel>();
             services.AddSingleton<QueueViewModel>();
             services.AddSingleton<LibraryViewModel>();

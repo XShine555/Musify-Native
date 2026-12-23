@@ -40,7 +40,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             var coordinator = rig.Coordinator;
-            Assert.Equal(new[] { TrackId(1), TrackId(2) }, coordinator.CurrentQueue.Select(track => track.Id).ToArray());
+            Assert.Equal(new[] { TrackId(1), TrackId(2) }, coordinator.Queue.Select(track => track.Id).ToArray());
             Assert.Equal(TrackId(2), coordinator.CurrentTrack?.Id);
             Assert.True(coordinator.IsPlayingOnAnotherDevice);
             Assert.True(coordinator.CanTakeOver);
@@ -129,7 +129,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                     shuffle: false,
                     repeat: PlayBackRepeatMode.Off));
 
-            Assert.Equal(2, rig.Coordinator.CurrentQueue.Count);
+            Assert.Equal(2, rig.Coordinator.Queue.Count);
 
             rig.Coordinator.ApplyRemoteSnapshot(
                 Create(
@@ -143,7 +143,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                     shuffle: false,
                     repeat: PlayBackRepeatMode.Off));
 
-            Assert.Equal(new[] { TrackId(3) }, rig.Coordinator.CurrentQueue.Select(track => track.Id).ToArray());
+            Assert.Equal(new[] { TrackId(3) }, rig.Coordinator.Queue.Select(track => track.Id).ToArray());
         }
 
         [Fact]
@@ -452,9 +452,9 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.RemoveQueueEntryAsync(rig.Coordinator.CurrentQueue.First(), TestContext.Current.CancellationToken);
+            await rig.Coordinator.RemoveQueueEntryAsync(rig.Coordinator.Queue.First(), TestContext.Current.CancellationToken);
 
-            Assert.Equal(new[] { TrackId(2) }, rig.Coordinator.CurrentQueue.Select(track => track.Id).ToArray());
+            Assert.Equal(new[] { TrackId(2) }, rig.Coordinator.Queue.Select(track => track.Id).ToArray());
             Assert.Equal(TrackId(2), rig.Coordinator.CurrentTrack?.Id);
             Assert.Single(rig.PlayBack.PlayedUris);
         }
@@ -505,7 +505,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Assert.Equal(
                 new[] { TrackId(2), TrackId(1), TrackId(3) },
-                rig.Coordinator.CurrentQueue.Select(track => track.Id).ToArray());
+                rig.Coordinator.Queue.Select(track => track.Id).ToArray());
             Assert.Equal(TrackId(1), rig.Coordinator.CurrentTrack?.Id);
             Assert.Empty(rig.PlayBack.PlayedUris);
         }

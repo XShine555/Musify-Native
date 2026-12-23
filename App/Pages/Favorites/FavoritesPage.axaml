@@ -106,16 +106,16 @@
                     <TextBlock Text="{x:Static uitext:UiText.Favorites}" Classes="collection-title" />
                     <TextBlock Text="{x:Static uitext:UiText.YourFavoriteSongsInOnePlaylist}" Classes="collection-description" />
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Large}">
-                        <TextBlock Text="{Binding Library.FavoriteTrackCount, StringFormat='{}{0} songs'}" Classes="collection-meta" />
+                        <TextBlock Text="{Binding Favorites.TrackCount, StringFormat='{}{0} songs'}" Classes="collection-meta" />
                         <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
-                        <TextBlock Text="{Binding Library.FavoriteDurationText}" Classes="collection-meta" />
+                        <TextBlock Text="{Binding Favorites.DurationText}" Classes="collection-meta" />
                         <Border Width="1" Background="{DynamicResource Musify.Brush.Border.Subtle}" />
                         <TextBlock Text="{x:Static uitext:UiText.Public}" Classes="collection-meta" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="48,*,420" ColumnSpacing="{StaticResource Musify.Spacing.Medium}" Height="48" Margin="0,0,0,-4" IsVisible="{Binding Library.HasFavoriteTracks}">
-                <Button Classes="collection-play icon-button" Command="{Binding Library.PlayFavoritesCommand}"
+                <Button Classes="collection-play icon-button" Command="{Binding Favorites.PlayCommand}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayFavorites}">
                     <icons:MusifyIcon Kind="Play" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>
@@ -220,11 +220,11 @@
                     <TextBlock Text="{x:Static uitext:UiText.PLAYLIST}" Classes="eyebrow" />
                     <TextBlock Text="{x:Static uitext:UiText.Favorites}" Classes="collection-title-compact" />
                     <TextBlock Text="{x:Static uitext:UiText.YourFavoriteSongsInOnePlaylist}" Classes="collection-description-compact" />
-                    <TextBlock Text="{Binding Library.FavoritesMetadataText}" Classes="collection-meta-compact" />
+                    <TextBlock Text="{Binding Favorites.MetadataText}" Classes="collection-meta-compact" />
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Medium}" Height="56" IsVisible="{Binding Library.HasFavoriteTracks}">
-                <Button Classes="collection-play icon-button compact" Command="{Binding Library.PlayFavoritesCommand}"
+                <Button Classes="collection-play icon-button compact" Command="{Binding Favorites.PlayCommand}"
                         AutomationProperties.Name="{x:Static uitext:UiText.PlayFavorites}">
                     <icons:MusifyIcon Kind="Play" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
                 </Button>

@@ -335,6 +335,7 @@ namespace Musify.Native.App
                 provider.GetRequiredService<BackgroundWork>()));
             services.AddSingleton<MediaSessionController>();
             services.AddSingleton<ILibraryPlayBack>(provider => provider.GetRequiredService<PlayBackCoordinator>());
+            services.AddSingleton<VolumeControl>();
             services.AddSingleton<PlayerViewModel>();
             services.AddSingleton<QueueViewModel>();
         }

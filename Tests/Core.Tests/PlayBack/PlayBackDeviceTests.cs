@@ -39,10 +39,10 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
 
             var coordinator = rig.Coordinator;
-            Assert.True(coordinator.HasActiveDevice);
-            Assert.Equal("Chrome on Windows", coordinator.ActiveDeviceName);
-            Assert.Equal(UiText.WebPlayer, coordinator.ActiveDeviceDetail);
-            var other = Assert.Single(coordinator.OtherDevices);
+            Assert.True(coordinator.Devices.HasActiveDevice);
+            Assert.Equal("Chrome on Windows", coordinator.Devices.ActiveDeviceName);
+            Assert.Equal(UiText.WebPlayer, coordinator.Devices.ActiveDeviceDetail);
+            var other = Assert.Single(coordinator.Devices.OtherDevices);
             Assert.Equal(UiText.ThisDevice, other.Name);
             Assert.Equal("Test desktop", other.Detail);
         }
@@ -125,7 +125,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Equal(UiText.PlayBackDeviceUnavailable, Assert.Single(rig.Harness.Errors).Message);
-            Assert.Empty(rig.Coordinator.OtherDevices);
+            Assert.Empty(rig.Coordinator.Devices.OtherDevices);
         }
 
         [Fact]

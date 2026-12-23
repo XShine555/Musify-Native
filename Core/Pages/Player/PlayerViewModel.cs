@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Audio;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -11,19 +12,22 @@ namespace Musify.Native.Core.Pages.Player
     {
         readonly PlayBackCoordinator _playBack;
 
-        public PlayerViewModel(PlayBackCoordinator playBack)
+        readonly VolumeControl _volume;
+
+        public PlayerViewModel(PlayBackCoordinator playBack, VolumeControl volume)
         {
             _playBack = playBack;
+            _volume = volume;
 
             PlayPauseCommand = new AsyncRelayCommand(
                 _playBack.TogglePlayBackAsync,
                 () => _playBack.CurrentTrack != null);
             PreviousCommand = new AsyncRelayCommand(
                 _playBack.PlayPreviousAsync,
-                () => _playBack.CurrentQueue.Count > 0);
+                () => _playBack.Queue.Count > 0);
             NextCommand = new AsyncRelayCommand(
                 _playBack.PlayNextAsync,
-                () => _playBack.CurrentQueue.Count > 0);
+                () => _playBack.Queue.Count > 0);
             ToggleShuffleCommand = new AsyncRelayCommand(
                 _playBack.ToggleShuffleAsync,
                 () => _playBack.IsSignedIn);
@@ -37,7 +41,7 @@ namespace Musify.Native.Core.Pages.Player
                 _playBack.TakeOverPlayBackAsync,
                 () => _playBack.CanTakeOver);
             RefreshDevicesCommand = new RelayCommand(_playBack.RequestDevicesRefresh);
-            ToggleMuteCommand = new RelayCommand(_playBack.ToggleMute);
+            ToggleMuteCommand = new RelayCommand(_volume.ToggleMute);
             TransferPlayBackCommand = new AsyncRelayCommand<PlayBackDeviceViewModel>(
                 (device, cancellationToken) => device == null
                     ? Task.CompletedTask
@@ -45,6 +49,8 @@ namespace Musify.Native.Core.Pages.Player
 
             _playBack.CommandsChanged += NotifyCommands;
             _playBack.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+            _playBack.Devices.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
+            _volume.PropertyChanged += (_, eventArgs) => OnPropertyChanged(eventArgs.PropertyName);
         }
 
         public AsyncRelayCommand PlayPauseCommand { get; }
@@ -67,19 +73,19 @@ namespace Musify.Native.Core.Pages.Player
 
         public AsyncRelayCommand<PlayBackDeviceViewModel> TransferPlayBackCommand { get; }
 
-        public ObservableCollection<PlayBackDeviceViewModel> OtherDevices => _playBack.OtherDevices;
+        public ObservableCollection<PlayBackDeviceViewModel> OtherDevices => _playBack.Devices.OtherDevices;
 
         public bool CanChoosePlayBackDevice => _playBack.CanChoosePlayBackDevice;
 
-        public bool HasOtherDevices => _playBack.HasOtherDevices;
+        public bool HasOtherDevices => _playBack.Devices.HasOtherDevices;
 
         public bool IsPlayBackConnectionLost => _playBack.IsPlayBackConnectionLost;
 
-        public bool HasActiveDevice => _playBack.HasActiveDevice;
+        public bool HasActiveDevice => _playBack.Devices.HasActiveDevice;
 
-        public string ActiveDeviceName => _playBack.ActiveDeviceName;
+        public string ActiveDeviceName => _playBack.Devices.ActiveDeviceName;
 
-        public string ActiveDeviceDetail => _playBack.ActiveDeviceDetail;
+        public string ActiveDeviceDetail => _playBack.Devices.ActiveDeviceDetail;
 
         public TrackViewModel? CurrentTrack => _playBack.CurrentTrack;
 
@@ -105,16 +111,16 @@ namespace Musify.Native.Core.Pages.Player
 
         public double Volume
         {
-            get => _playBack.Volume;
-            set => _playBack.Volume = value;
+            get => _volume.Volume;
+            set => _volume.Volume = value;
         }
 
-        public bool IsMuted => _playBack.IsMuted;
+        public bool IsMuted => _volume.IsMuted;
 
         public double VolumeLevel
         {
-            get => _playBack.VolumeLevel;
-            set => _playBack.VolumeLevel = value;
+            get => _volume.VolumeLevel;
+            set => _volume.VolumeLevel = value;
         }
 
         public double PositionSeconds => _playBack.PositionSeconds;

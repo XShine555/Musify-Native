@@ -7,20 +7,6 @@ namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class UploadDraftEditorViewModel : ObservableObject
     {
-        UploadDraftViewModel? _draft;
-
-        string _title = string.Empty;
-
-        IReadOnlyList<string> _tags = [];
-
-        bool _isExplicit;
-
-        UploadAsset? _coverAsset;
-
-        string _fileCountText = string.Empty;
-
-        string _validationMessage = string.Empty;
-
         public UploadDraftEditorViewModel()
         {
             CloseCommand = new RelayCommand(Close);
@@ -30,57 +16,30 @@ namespace Musify.Native.Core.Pages.Editors
 
         public IRelayCommand CloseCommand { get; }
 
-        public UploadDraftViewModel? Draft
-        {
-            get => _draft;
-            private set
-            {
-                if (SetProperty(ref _draft, value))
-                    OnPropertyChanged(nameof(IsOpen));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsOpen))]
+        public partial UploadDraftViewModel? Draft { get; private set; }
 
         public bool IsOpen => Draft != null;
 
-        public string Title
-        {
-            get => _title;
-            set => SetProperty(ref _title, value);
-        }
+        [ObservableProperty]
+        public partial string Title { get; set; } = string.Empty;
 
-        public IReadOnlyList<string> Tags
-        {
-            get => _tags;
-            set => SetProperty(ref _tags, value);
-        }
+        [ObservableProperty]
+        public partial IReadOnlyList<string> Tags { get; set; } = [];
 
-        public bool IsExplicit
-        {
-            get => _isExplicit;
-            set => SetProperty(ref _isExplicit, value);
-        }
+        [ObservableProperty]
+        public partial bool IsExplicit { get; set; }
 
-        public UploadAsset? CoverAsset
-        {
-            get => _coverAsset;
-            private set => SetProperty(ref _coverAsset, value);
-        }
+        [ObservableProperty]
+        public partial UploadAsset? CoverAsset { get; private set; }
 
-        public string FileCountText
-        {
-            get => _fileCountText;
-            private set => SetProperty(ref _fileCountText, value);
-        }
+        [ObservableProperty]
+        public partial string FileCountText { get; private set; } = string.Empty;
 
-        public string ValidationMessage
-        {
-            get => _validationMessage;
-            private set
-            {
-                if (SetProperty(ref _validationMessage, value))
-                    OnPropertyChanged(nameof(HasValidationMessage));
-            }
-        }
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+        public partial string ValidationMessage { get; private set; } = string.Empty;
 
         public bool HasValidationMessage => ValidationMessage.Length > 0;
 

@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Pages.Music
             _errors = errors;
             _request = new LatestRequest(session, time);
             _library.AvailableGenres.CollectionChanged += OnGenresChanged;
-            _library.TrackChanged += OnTrackChanged;
+            _library.Edits.TrackChanged += OnTrackChanged;
             _library.RegisterPartialList(this);
             sources.Register(DisplayedTracks);
             GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
@@ -199,7 +199,7 @@ namespace Musify.Native.Core.Pages.Music
         {
             Deactivate();
             _library.AvailableGenres.CollectionChanged -= OnGenresChanged;
-            _library.TrackChanged -= OnTrackChanged;
+            _library.Edits.TrackChanged -= OnTrackChanged;
         }
 
         public void ResetFilters()
@@ -229,7 +229,7 @@ namespace Musify.Native.Core.Pages.Music
 
             _pendingDeleteTrack = null;
 
-            await _library.DeleteMusicTrackAsync(track, cancellationToken);
+            await _library.Edits.DeleteMusicTrackAsync(track, cancellationToken);
             await ReloadAsync(cancellationToken);
         }
 
