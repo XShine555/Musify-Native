@@ -13,7 +13,7 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         bool IsConnected { get; }
 
-        event Action<PlayBackSnapshot>? SnapshotChanged;
+        event Action? SnapshotChanged;
 
         event Action<Exception>? Error;
 

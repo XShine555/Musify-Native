@@ -37,7 +37,7 @@ namespace Musify.Native.VisualTests.Support
 
         public bool IsConnected => true;
 
-        public event Action<PlayBackSnapshot>? SnapshotChanged;
+        public event Action? SnapshotChanged;
 
         public event Action<Exception>? Error
         {
@@ -97,7 +97,7 @@ namespace Musify.Native.VisualTests.Support
                 Version = Snapshot.Version + 1,
                 State = Snapshot.State with { ActiveDeviceId = transfer.TargetDeviceId }
             };
-            SnapshotChanged?.Invoke(Snapshot);
+            SnapshotChanged?.Invoke();
             return Task.FromResult(true);
         }
 

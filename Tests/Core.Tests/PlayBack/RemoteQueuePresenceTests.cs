@@ -1,9 +1,7 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.PlayBack.RemoteQueueSnapshots;
-using Musify.Native.Core.Api.Http;
-using Musify.Native.Core.PlayBack.Queues;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
@@ -16,7 +14,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var rig = new QueueRig();
             var published = new List<long>();
-            rig.Remote.SnapshotChanged += snapshot => published.Add(snapshot.Version);
+            rig.Remote.SnapshotChanged += () => published.Add(rig.Remote.Snapshot!.Version);
 
             rig.Presence.RaiseQueueSnapshot(Create(3, rig.Remote.DeviceId));
 
@@ -45,7 +43,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             rig.Presence.SetConnected(isConnected: true);
             rig.Presence.RaiseQueueSnapshot(Create(1, rig.Remote.DeviceId));
             var reloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            rig.Remote.SnapshotChanged += snapshot => reloaded.TrySetResult();
+            rig.Remote.SnapshotChanged += () => reloaded.TrySetResult();
             using var cancellation = new CancellationTokenSource();
 
             var polling = rig.Remote.StartPollingAsync(TimeSpan.FromHours(1), cancellation.Token);
@@ -97,13 +95,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                         return Task.FromResult(Respond(Create(count + 1, Guid.Empty)));
                     }
                 });
-                Remote = new RemoteQueueClient(
-                    _http,
-                    new Musify.Native.Core.Api.Http.MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
-                    new TestAuthentication(new AuthenticatedUser("owner", "Owner")),
-                    TestDevice.Create(),
-                    Presence,
-                    NullLogger<RemoteQueueClient>.Instance);
+                Remote = TestRemoteQueue.Create(_http, new TestAuthentication(new AuthenticatedUser("owner", "Owner")), Presence);
             }
 
             public FakePlayBackPresence Presence { get; } = new FakePlayBackPresence();

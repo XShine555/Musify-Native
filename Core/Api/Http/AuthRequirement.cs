@@ -6,6 +6,8 @@ namespace Musify.Native.Core.Api.Http
 
         Optional,
 
-        Required
+        Required,
+
+        RequiredWithToken
     }
 }

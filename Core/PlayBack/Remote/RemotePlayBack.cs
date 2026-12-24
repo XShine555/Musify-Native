@@ -403,13 +403,14 @@ namespace Musify.Native.Core.PlayBack.Remote
             _nowPlaying.ShowPosition(Math.Clamp(positionSeconds, 0, _nowPlaying.DurationSeconds));
         }
 
-        void OnSnapshotChanged(PlayBackSnapshot snapshot)
+        void OnSnapshotChanged()
         {
             var generation = _session.Generation;
 
             _uiDispatcher.Post(() =>
             {
-                if (generation == _session.Generation && _session.IsSignedIn)
+                var snapshot = _remoteQueue.Snapshot;
+                if (snapshot != null && generation == _session.Generation && _session.IsSignedIn)
                     ApplySnapshot(snapshot);
             });
         }

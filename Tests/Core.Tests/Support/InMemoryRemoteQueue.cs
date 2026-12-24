@@ -34,7 +34,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public bool IsConnected => true;
 
-        public event Action<PlayBackSnapshot>? SnapshotChanged;
+        public event Action? SnapshotChanged;
 
         public event Action<Exception>? Error
         {
@@ -71,7 +71,7 @@ namespace Musify.Native.Core.Tests.Support
                 return Task.FromResult(false);
 
             _snapshot = changed with { Version = _snapshot.Version + 1 };
-            SnapshotChanged?.Invoke(_snapshot);
+            SnapshotChanged?.Invoke();
 
             return Task.FromResult(true);
         }

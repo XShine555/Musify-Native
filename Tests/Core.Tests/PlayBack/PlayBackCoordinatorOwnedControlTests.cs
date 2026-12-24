@@ -171,12 +171,13 @@ namespace Musify.Native.Core.Tests.PlayBack
                 return Rig.DisposeAsync();
             }
 
-            void OnSnapshotChanged(PlayBackSnapshot snapshot)
+            void OnSnapshotChanged()
             {
+                var version = Rig.Remote.Snapshot!.Version;
                 TaskCompletionSource previous;
                 lock (_gate)
                 {
-                    _appliedVersions.Add(snapshot.Version);
+                    _appliedVersions.Add(version);
                     previous = _changed;
                     _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 }

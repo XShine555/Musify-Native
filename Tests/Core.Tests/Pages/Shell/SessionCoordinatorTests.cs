@@ -1,7 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.PlayBack;
 using Musify.Native.Core.Tests.Support;
 
@@ -32,13 +29,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         public async Task AnAnonymousStartDoesNotAskForTheSignedInQueue()
         {
             var authentication = new TestAuthentication(null);
-            var remote = new RemoteQueueClient(
-                new HttpClient(new RemoteQueueHandler()),
-                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
-                authentication,
-                TestDevice.Create(),
-                new NoPlayBackPresence(),
-                NullLogger<RemoteQueueClient>.Instance);
+            var remote = TestRemoteQueue.Create(new HttpClient(new RemoteQueueHandler()), authentication);
             await using var host = new ViewModelHost(
                 new LibraryServer(),
                 signedIn: false,

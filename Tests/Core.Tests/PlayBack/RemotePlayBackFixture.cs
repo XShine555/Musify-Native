@@ -2,8 +2,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack.Hub;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
@@ -20,13 +18,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             using var http = new HttpClient(backend);
             var options = new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") };
             var api = new MusifyApiClient(http, TestApi.StorageClient, options, auth, NullLoggerFactory.Instance);
-            var remote = new RemoteQueueClient(
-                http,
-                options,
-                auth,
-                TestDevice.Create(),
-                new NoPlayBackPresence(),
-                NullLogger<RemoteQueueClient>.Instance);
+            var remote = TestRemoteQueue.Create(http, auth);
             var audio = new RemotePlayBackAudio();
             await using var host = new MusifyTestComposition(api, audio, auth, remote, new ImmediateUiDispatcher(), new NavigationService());
             var viewModel = host.ViewModel;

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Api.Endpoints;
 using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Errors;
@@ -222,6 +223,7 @@ namespace Musify.Native.App
                 provider.GetRequiredService<ILoggerFactory>()));
             services.AddSingleton<IPlayBackHubConnection, SignalRPlayBackHubConnection>();
             services.AddSingleton<IPlayBackPresence, PlayBackHubPresence>();
+            services.AddSingleton<PlayBackApi>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
             services.AddSingleton(provider => PlayBackFactory.Create(

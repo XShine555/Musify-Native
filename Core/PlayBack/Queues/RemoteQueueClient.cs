@@ -1,11 +1,7 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Api.Endpoints;
 using Musify.Native.Core.Api.Http;
-using Musify.Native.Core.Errors;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Operations;
 using Musify.Native.Core.PlayBack.Hub;
@@ -15,17 +11,9 @@ namespace Musify.Native.Core.PlayBack.Queues
 {
     public sealed class RemoteQueueClient : IRemoteQueue
     {
-        const string QueuePath = "playback/queue";
+        readonly PlayBackApi _api;
 
-        const string DevicesPath = "playback/devices";
-
-        const int ConnectedPollingMultiplier = 6;
-
-        readonly HttpClient _httpClient;
-
-        readonly Uri _baseAddress;
-
-        readonly IAuthenticationSession _authentication;
+        readonly SessionState _session;
 
         readonly PlayBackDeviceIdentity _device;
 
@@ -33,41 +21,29 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         readonly ILogger<RemoteQueueClient> _logger;
 
+        readonly RemoteQueueState _state = new RemoteQueueState();
+
+        readonly RemoteQueueReloadLoop _reloadLoop;
+
         readonly SemaphoreSlim _commands = new SemaphoreSlim(1, 1);
 
-        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
-
-        readonly Lock _stateLock = new Lock();
-
-        readonly SemaphoreSlim _queueChanged = new SemaphoreSlim(0, 1);
-
-        PlayBackSnapshot? _snapshot;
-
-        CancellationTokenSource _sessionCancellation = new CancellationTokenSource();
-
-        string? _sessionUserId;
-
-        long _sessionEpoch;
-
-        bool _disposed;
+        int _disposeStarted;
 
         public RemoteQueueClient(
-            HttpClient httpClient,
-            MusifyApiOptions options,
-            IAuthenticationSession authentication,
+            PlayBackApi api,
+            SessionState session,
             PlayBackDeviceIdentity device,
             IPlayBackPresence presence,
             ILogger<RemoteQueueClient> logger)
         {
-            _httpClient = httpClient;
-            _baseAddress = options.BaseAddress;
-            _authentication = authentication;
-            _logger = logger;
+            _api = api;
+            _session = session;
             _device = device;
             _presence = presence;
-            _sessionUserId = authentication.CurrentUser?.Id;
+            _logger = logger;
+            _reloadLoop = new RemoteQueueReloadLoop(ReloadAsync, PublishError, presence, session, logger);
 
-            _authentication.CurrentUserChanged += OnCurrentUserChanged;
+            _session.Changed += OnSessionChanged;
             _presence.DevicesChanged += OnPresenceDevicesChanged;
             _presence.ConnectionChanged += OnPresenceConnectionChanged;
             _presence.QueueSnapshotReceived += OnPresenceQueueSnapshotReceived;
@@ -76,24 +52,17 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         public Guid DeviceId => _device.Id;
 
-        public PlayBackSnapshot? Snapshot
-        {
-            get
-            {
-                lock (_stateLock)
-                    return _snapshot;
-            }
-        }
+        public PlayBackSnapshot? Snapshot => _state.Snapshot;
 
         public bool OwnsPlayBack => Snapshot?.State.ActiveDeviceId == DeviceId;
 
-        public event Action<PlayBackSnapshot>? SnapshotChanged;
+        public bool IsConnected => _presence.IsConnected;
+
+        public event Action? SnapshotChanged;
 
         public event Action<Exception>? Error;
 
         public event Action? SessionReset;
-
-        public bool IsConnected => _presence.IsConnected;
 
         public event Action? DevicesChanged;
 
@@ -118,22 +87,16 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         public async Task<PlayBackSnapshot> ReloadAsync(CancellationToken cancellationToken)
         {
-            using var session = BeginSessionRequest(cancellationToken);
+            using var request = _state.BeginRequest(cancellationToken);
 
             try
             {
-                var snapshot = await GetAsync(
-                    QueuePath,
-                    PlayBackJsonContext.Default.PlayBackSnapshot,
-                    session.Token).ConfigureAwait(false);
+                Publish(await _api.GetQueueAsync(request.Token).ConfigureAwait(false), request.Epoch);
+                request.Token.ThrowIfCancellationRequested();
 
-                ValidateSnapshot(snapshot);
-                PublishSnapshot(snapshot, session.Epoch);
-                session.Token.ThrowIfCancellationRequested();
-
-                return GetSnapshotForEpoch(session.Epoch) ?? throw new OperationCanceledException(session.Token);
+                return _state.GetSnapshot(request.Epoch) ?? throw new OperationCanceledException(request.Token);
             }
-            catch (OperationCanceledException exception) when (!session.Token.IsCancellationRequested)
+            catch (OperationCanceledException exception) when (!request.Token.IsCancellationRequested)
             {
                 throw new TimeoutException("The playback queue request timed out.", exception);
             }
@@ -143,32 +106,24 @@ namespace Musify.Native.Core.PlayBack.Queues
         {
             ArgumentNullException.ThrowIfNull(operation);
 
-            using var session = BeginSessionRequest(cancellationToken);
+            using var request = _state.BeginRequest(cancellationToken);
             var entered = false;
 
             try
             {
-                await _commands.WaitAsync(session.Token).ConfigureAwait(false);
+                await _commands.WaitAsync(request.Token).ConfigureAwait(false);
                 entered = true;
 
-                var previous = GetSnapshotForEpoch(session.Epoch);
-                if (await TryExecuteOnceAsync(operation, session).ConfigureAwait(false))
-                    return IsCurrentEpoch(session.Epoch);
-
-                await ReloadAsync(session.Token).ConfigureAwait(false);
-
-                return IsCurrentEpoch(session.Epoch)
-                    && CanRetryAfterConflict(operation, previous, GetSnapshotForEpoch(session.Epoch))
-                    && await RetryOnceAsync(operation, session).ConfigureAwait(false);
+                return await ExecuteWithConflictRetryAsync(operation, request).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
-                when (session.Token.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                when (request.Token.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 return false;
             }
             catch (Exception exception)
             {
-                if (!session.Token.IsCancellationRequested)
+                if (!request.Token.IsCancellationRequested)
                     PublishError(exception);
 
                 throw;
@@ -189,16 +144,9 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         public async Task<IReadOnlyList<PlayBackDevice>> GetDevicesAsync(CancellationToken cancellationToken)
         {
-            using var session = BeginSessionRequest(cancellationToken);
-            var devices = await GetAsync(
-                DevicesPath,
-                PlayBackJsonContext.Default.IReadOnlyListPlayBackDevice,
-                session.Token).ConfigureAwait(false);
+            using var request = _state.BeginRequest(cancellationToken);
 
-            if (devices.Any(device => device == null || string.IsNullOrWhiteSpace(device.Name)))
-                throw new InvalidDataException("The playback devices response contained an invalid device.");
-
-            return devices;
+            return await _api.GetDevicesAsync(request.Token).ConfigureAwait(false);
         }
 
         public async Task StartPollingAsync(TimeSpan interval, CancellationToken cancellationToken)
@@ -206,302 +154,91 @@ namespace Musify.Native.Core.PlayBack.Queues
             if (interval <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(interval), "Polling interval must be positive.");
 
-            var presence = _presence.RunAsync(cancellationToken);
-
-            try
-            {
-                await PollQueueAsync(interval, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                try
-                {
-                    await presence.ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    _logger.LogDebug("The playback presence stopped with the queue polling.");
-                }
-            }
+            await _reloadLoop.RunAsync(interval, cancellationToken).ConfigureAwait(false);
         }
 
         public async ValueTask DisposeAsync()
         {
-            CancellationTokenSource sessionCancellation;
-            lock (_stateLock)
-            {
-                if (_disposed)
-                    return;
+            if (Interlocked.Exchange(ref _disposeStarted, 1) == 1)
+                return;
 
-                _disposed = true;
-                _authentication.CurrentUserChanged -= OnCurrentUserChanged;
-                _presence.DevicesChanged -= OnPresenceDevicesChanged;
-                _presence.ConnectionChanged -= OnPresenceConnectionChanged;
-                _presence.QueueSnapshotReceived -= OnPresenceQueueSnapshotReceived;
-                _presence.QueueChanged -= OnPresenceQueueChanged;
-                sessionCancellation = _sessionCancellation;
-            }
+            _session.Changed -= OnSessionChanged;
+            _presence.DevicesChanged -= OnPresenceDevicesChanged;
+            _presence.ConnectionChanged -= OnPresenceConnectionChanged;
+            _presence.QueueSnapshotReceived -= OnPresenceQueueSnapshotReceived;
+            _presence.QueueChanged -= OnPresenceQueueChanged;
 
-            await sessionCancellation.CancelAsync();
-            sessionCancellation.Dispose();
+            _state.Dispose();
+            _reloadLoop.Dispose();
 
-            await _lifetime.CancelAsync();
             await _commands.WaitAsync();
             _commands.Release();
             _commands.Dispose();
-            _queueChanged.Dispose();
-            _lifetime.Dispose();
         }
 
-        async Task PollQueueAsync(TimeSpan interval, CancellationToken cancellationToken)
+        async Task<bool> ExecuteWithConflictRetryAsync(PlayBackOperation operation, RemoteQueueRequest request)
         {
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
-            var hasReportedFailure = false;
+            var previous = _state.GetSnapshot(request.Epoch);
+            if (await TryExecuteOnceAsync(operation, request).ConfigureAwait(false))
+                return _state.IsCurrent(request.Epoch);
 
-            while (!linked.IsCancellationRequested)
-            {
-                try
-                {
-                    await _queueChanged.WaitAsync(GetPollingDelay(interval), linked.Token).ConfigureAwait(false);
-                    await ReloadAsync(linked.Token).ConfigureAwait(false);
-                    hasReportedFailure = false;
-                }
-                catch (OperationCanceledException)
-                {
-                    _logger.LogDebug("A playback queue poll was cancelled.");
-                }
-                catch (SignInRequiredException) when (_authentication.CurrentUser == null)
-                {
-                    _logger.LogDebug("The playback queue poll waits for a signed-in user.");
-                }
-                catch (Exception exception) when (hasReportedFailure)
-                {
-                    _logger.LogDebug(exception, "The playback queue is still unreachable.");
-                }
-                catch (Exception exception)
-                {
-                    hasReportedFailure = true;
-                    PublishError(exception);
-                }
-            }
-        }
+            await ReloadAsync(request.Token).ConfigureAwait(false);
 
-        async Task<bool> TryExecuteOnceAsync(PlayBackOperation operation, SessionRequest session)
-        {
-            session.Token.ThrowIfCancellationRequested();
-
-            var command = new PlayBackCommandRequest(
-                Guid.NewGuid(),
-                GetSnapshotForEpoch(session.Epoch)?.Version ?? 0,
-                DeviceId,
-                operation);
-            var path = operation is CheckpointPlayBackOperation ? $"{QueuePath}/checkpoint" : $"{QueuePath}/commands";
-            using var response = await SendCommandWithRetryAsync(path, command, session.Token).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.Conflict)
+            var current = _state.GetSnapshot(request.Epoch);
+            if (!_state.IsCurrent(request.Epoch) || !ConflictedCommandPolicy.CanRetry(operation, previous, current))
                 return false;
 
-            EnsureSuccess(response);
-            if (response.StatusCode == HttpStatusCode.NoContent)
-            {
-                await AdvanceVersionAsync(command.ExpectedVersion, session).ConfigureAwait(false);
-                return true;
-            }
+            if (await TryExecuteOnceAsync(operation, request).ConfigureAwait(false))
+                return _state.IsCurrent(request.Epoch);
 
-            var updated = await ReadAsync(
-                response,
-                PlayBackJsonContext.Default.PlayBackSnapshot,
-                session.Token).ConfigureAwait(false);
-            ValidateSnapshot(updated);
-            PublishSnapshot(updated, session.Epoch);
-
-            return true;
-        }
-
-        async Task<bool> RetryOnceAsync(PlayBackOperation operation, SessionRequest session)
-        {
-            if (await TryExecuteOnceAsync(operation, session).ConfigureAwait(false))
-                return IsCurrentEpoch(session.Epoch);
-
-            await ReloadAsync(session.Token).ConfigureAwait(false);
+            await ReloadAsync(request.Token).ConfigureAwait(false);
 
             return false;
         }
 
-        async Task AdvanceVersionAsync(long expectedVersion, SessionRequest session)
+        async Task<bool> TryExecuteOnceAsync(PlayBackOperation operation, RemoteQueueRequest request)
         {
-            var snapshot = GetSnapshotForEpoch(session.Epoch);
-            if (snapshot != null && snapshot.Version == expectedVersion)
-                PublishSnapshot(snapshot with { Version = snapshot.Version + 1 }, session.Epoch);
-            else
-                await ReloadAsync(session.Token).ConfigureAwait(false);
-        }
+            request.Token.ThrowIfCancellationRequested();
 
-        async Task<T> GetAsync<T>(string path, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
-        {
-            using var request = await CreateRequestAsync(HttpMethod.Get, path, cancellationToken).ConfigureAwait(false);
-            using var response = await _httpClient.SendAsync(
-                request,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken).ConfigureAwait(false);
-            EnsureSuccess(response);
-
-            return await ReadAsync(response, typeInfo, cancellationToken).ConfigureAwait(false);
-        }
-
-        static async Task<T> ReadAsync<T>(
-            HttpResponseMessage response,
-            JsonTypeInfo<T> typeInfo,
-            CancellationToken cancellationToken) =>
-            await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidDataException("The playback response was empty.");
-
-        async Task<HttpRequestMessage> CreateRequestAsync(
-            HttpMethod method,
-            string path,
-            CancellationToken cancellationToken)
-        {
-            var request = new HttpRequestMessage(method, new Uri(_baseAddress, path));
+            var command = new PlayBackCommandRequest(
+                Guid.NewGuid(),
+                _state.GetSnapshot(request.Epoch)?.Version ?? 0,
+                DeviceId,
+                operation);
 
             try
             {
-                var accessToken = await _authentication.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
+                if (operation is CheckpointPlayBackOperation)
+                    await SaveCheckpointAsync(command, request).ConfigureAwait(false);
+                else
+                    Publish(await _api.ExecuteAsync(command, request.Token).ConfigureAwait(false), request.Epoch);
 
-                if (string.IsNullOrWhiteSpace(accessToken) && _authentication.IsOfflineSession)
-                    throw new HttpRequestException("The playback queue is not reachable while offline.");
-
-                if (string.IsNullOrWhiteSpace(accessToken))
-                    throw new SignInRequiredException();
-
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                return request;
-            }
-            catch
-            {
-                request.Dispose();
-                throw;
-            }
-        }
-
-        async Task<HttpResponseMessage> SendCommandWithRetryAsync(
-            string path,
-            PlayBackCommandRequest command,
-            CancellationToken cancellationToken)
-        {
-            var payload = JsonSerializer.SerializeToUtf8Bytes(command, PlayBackJsonContext.Default.PlayBackCommandRequest);
-
-            for (var attempt = 0; ; attempt++)
-            {
-                using var request = await CreateRequestAsync(HttpMethod.Post, path, cancellationToken)
-                    .ConfigureAwait(false);
-                request.Content = new ByteArrayContent(payload);
-                request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-
-                try
-                {
-                    return await _httpClient.SendAsync(
-                        request,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
-                {
-                    _logger.LogWarning("A remote queue command timed out on the first attempt and is retried.");
-                }
-                catch (Exception exception)
-                    when (attempt == 0
-                        && !cancellationToken.IsCancellationRequested
-                        && (exception is HttpRequestException || exception is IOException))
-                {
-                    _logger.LogWarning(
-                        "A remote queue command failed on the first attempt with {ExceptionType} and is retried.",
-                        exception.GetType().Name);
-                }
-            }
-        }
-
-        static bool CanRetryAfterConflict(
-            PlayBackOperation operation,
-            PlayBackSnapshot? previous,
-            PlayBackSnapshot? current)
-        {
-            if (operation is SetPlayingPlayBackOperation
-                || operation is SeekPlayBackOperation
-                || operation is SettingsPlayBackOperation)
                 return true;
-
-            if (operation is CheckpointPlayBackOperation || operation is EndedPlayBackOperation)
+            }
+            catch (MusifyApiException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
+            {
                 return false;
-
-            return previous != null && current != null && DescribeControls(previous) == DescribeControls(current);
-        }
-
-        static string DescribeControls(PlayBackSnapshot snapshot) =>
-            JsonSerializer.Serialize(
-                snapshot.State with { PositionSeconds = 0, UpdatedAt = null },
-                PlayBackJsonContext.Default.PlayBackState);
-
-        static void EnsureSuccess(HttpResponseMessage response)
-        {
-            if (!response.IsSuccessStatusCode)
-                throw new MusifyApiException(
-                    response.StatusCode,
-                    $"Playback queue request failed with HTTP {(int)response.StatusCode}.");
-        }
-
-        SessionRequest BeginSessionRequest(CancellationToken callerToken)
-        {
-            lock (_stateLock)
-            {
-                ObjectDisposedException.ThrowIf(_disposed, this);
-
-                return new SessionRequest(
-                    _sessionEpoch,
-                    CancellationTokenSource.CreateLinkedTokenSource(
-                        callerToken,
-                        _lifetime.Token,
-                        _sessionCancellation.Token));
             }
         }
 
-        PlayBackSnapshot? GetSnapshotForEpoch(long epoch)
+        async Task SaveCheckpointAsync(PlayBackCommandRequest command, RemoteQueueRequest request)
         {
-            lock (_stateLock)
-                return _sessionEpoch == epoch ? _snapshot : null;
+            await _api.SaveCheckpointAsync(command, request.Token).ConfigureAwait(false);
+
+            var snapshot = _state.GetSnapshot(request.Epoch);
+            if (snapshot != null && snapshot.Version == command.ExpectedVersion)
+                Publish(snapshot with { Version = snapshot.Version + 1 }, request.Epoch);
+            else
+                await ReloadAsync(request.Token).ConfigureAwait(false);
         }
 
-        bool IsCurrentEpoch(long epoch)
+        void Publish(PlayBackSnapshot snapshot, long epoch)
         {
-            lock (_stateLock)
-                return !_disposed && _sessionEpoch == epoch;
+            PlayBackSnapshotValidator.Validate(snapshot);
+
+            if (_state.TryAdvance(snapshot, epoch))
+                Raise(SnapshotChanged);
         }
-
-        void PublishSnapshot(PlayBackSnapshot snapshot, long epoch)
-        {
-            lock (_stateLock)
-            {
-                var current = _snapshot;
-
-                if (_disposed
-                    || epoch != _sessionEpoch
-                    || (current != null && snapshot.Version <= current.Version))
-                    return;
-
-                _snapshot = snapshot;
-
-                try
-                {
-                    SnapshotChanged?.Invoke(snapshot);
-                }
-                catch (Exception exception)
-                {
-                    PublishError(exception);
-                }
-            }
-        }
-
-        TimeSpan GetPollingDelay(TimeSpan interval) =>
-            _presence.IsConnected ? interval * ConnectedPollingMultiplier : interval;
 
         void OnPresenceDevicesChanged() => DevicesChanged?.Invoke();
 
@@ -510,109 +247,47 @@ namespace Musify.Native.Core.PlayBack.Queues
             ConnectionChanged?.Invoke();
 
             if (!_presence.IsConnected)
-                WakePolling();
+                _reloadLoop.RequestReload();
         }
 
         void OnPresenceQueueSnapshotReceived(PlayBackSnapshot snapshot)
         {
             try
             {
-                ValidateSnapshot(snapshot);
+                Publish(snapshot, _state.Epoch);
             }
             catch (InvalidDataException exception)
             {
                 PublishError(exception);
-
-                return;
             }
-
-            long epoch;
-
-            lock (_stateLock)
-                epoch = _sessionEpoch;
-
-            PublishSnapshot(snapshot, epoch);
         }
 
         void OnPresenceQueueChanged(long version)
         {
             var current = Snapshot;
-
-            if (current != null && version <= current.Version)
-                return;
-
-            WakePolling();
+            if (current == null || version > current.Version)
+                _reloadLoop.RequestReload();
         }
 
-        void WakePolling()
+        void OnSessionChanged(SessionChange change)
+        {
+            if (!change.IdentityChanged)
+                return;
+
+            _state.StartNewEpoch();
+            Raise(SessionReset);
+        }
+
+        void Raise(Action? listeners)
         {
             try
             {
-                _queueChanged.Release();
+                listeners?.Invoke();
             }
             catch (Exception exception)
-                when (exception is SemaphoreFullException || exception is ObjectDisposedException)
             {
-                _logger.LogDebug("The playback queue already has a pending reload or is closing.");
+                PublishError(exception);
             }
-        }
-
-        void OnCurrentUserChanged(object? sender, EventArgs eventArgs)
-        {
-            var userId = _authentication.CurrentUser?.Id;
-
-            lock (_stateLock)
-            {
-                if (_disposed || string.Equals(_sessionUserId, userId, StringComparison.Ordinal))
-                    return;
-
-                _sessionUserId = userId;
-                _sessionEpoch++;
-                _snapshot = null;
-                _sessionCancellation.Cancel();
-                _sessionCancellation.Dispose();
-                _sessionCancellation = new CancellationTokenSource();
-
-                try
-                {
-                    SessionReset?.Invoke();
-                }
-                catch (Exception exception)
-                {
-                    PublishError(exception);
-                }
-            }
-        }
-
-        static void ValidateSnapshot(PlayBackSnapshot snapshot)
-        {
-            if (snapshot.Version < 0
-                || snapshot.State == null
-                || snapshot.Tracks == null
-                || snapshot.State.Items == null
-                || snapshot.State.Items.Any(entry => entry == null)
-                || snapshot.Tracks.Any(track => track == null))
-                throw new InvalidDataException("The playback queue response did not contain a valid snapshot.");
-
-            if (!double.IsFinite(snapshot.State.PositionSeconds)
-                || snapshot.State.PositionSeconds < 0
-                || snapshot.State.PositionRevision < 0)
-                throw new InvalidDataException("The playback queue response contained an invalid playback position.");
-
-            var currentEntryId = snapshot.State.CurrentEntryId;
-
-            if (currentEntryId != null
-                && !snapshot.State.Items.Any(entry => entry.Id == currentEntryId))
-                throw new InvalidDataException(
-                    "The playback queue response referenced a current entry that is not in the queue.");
-
-            if (snapshot.State.Items.Select(entry => entry.Id).Distinct().Count() != snapshot.State.Items.Count)
-                throw new InvalidDataException("The playback queue response contained duplicate entry IDs.");
-
-            var trackIds = snapshot.Tracks.Select(track => track.Id).ToHashSet();
-
-            if (snapshot.State.Items.Any(entry => !trackIds.Contains(entry.TrackId)))
-                throw new InvalidDataException("The playback queue response omitted track details for a queue entry.");
         }
 
         void PublishError(Exception exception)
@@ -627,15 +302,6 @@ namespace Musify.Native.Core.PlayBack.Queues
             {
                 _logger.LogError(listenerException, "A remote playback queue error listener failed.");
             }
-        }
-
-        sealed class SessionRequest(long epoch, CancellationTokenSource cancellation) : IDisposable
-        {
-            public long Epoch => epoch;
-
-            public CancellationToken Token { get; } = cancellation.Token;
-
-            public void Dispose() => cancellation.Dispose();
         }
     }
 }

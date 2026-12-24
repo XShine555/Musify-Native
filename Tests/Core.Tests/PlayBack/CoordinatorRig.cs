@@ -105,13 +105,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             if (queueHandler != null)
             {
                 remoteHttp = new HttpClient(queueHandler);
-                remote = new RemoteQueueClient(
-                    remoteHttp,
-                    options,
-                    authentication,
-                    TestDevice.Create(),
-                    new NoPlayBackPresence(),
-                    NullLogger<RemoteQueueClient>.Instance);
+                remote = TestRemoteQueue.Create(remoteHttp, authentication, session, new NoPlayBackPresence());
             }
 
             var harness = new CoordinatorHarness(api, new RecordingMediaPlayBack(), session, remote, dispatcher);

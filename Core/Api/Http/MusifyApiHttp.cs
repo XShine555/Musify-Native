@@ -5,6 +5,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Api.Contracts;
 using Musify.Native.Core.Errors;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Api.Http
@@ -183,7 +184,8 @@ namespace Musify.Native.Core.Api.Http
 
         static JsonTypeInfo<T> TypeInfo<T>()
         {
-            var typeInfo = MusifyJsonContext.Default.GetTypeInfo(typeof(T));
+            var typeInfo = MusifyJsonContext.Default.GetTypeInfo(typeof(T))
+                ?? PlayBackJsonContext.Default.GetTypeInfo(typeof(T));
             if (typeInfo is JsonTypeInfo<T> typed)
                 return typed;
 
@@ -274,13 +276,15 @@ namespace Musify.Native.Core.Api.Http
             CancellationToken cancellationToken)
         {
             var isSignInRequired = authentication.IsSignInRequired();
+            var canSendWithoutToken = request.Method == HttpMethod.Get
+                && authentication != AuthRequirement.RequiredWithToken;
 
             string? accessToken;
             try
             {
                 accessToken = await _tokenProvider.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (request.Method == HttpMethod.Get
+            catch (Exception exception) when (canSendWithoutToken
                 && !cancellationToken.IsCancellationRequested
                 && (exception is HttpRequestException || exception is TaskCanceledException))
             {
@@ -302,7 +306,7 @@ namespace Musify.Native.Core.Api.Http
 
             if (isSignInRequired && _tokenProvider.IsOfflineSession)
             {
-                if (request.Method == HttpMethod.Get)
+                if (canSendWithoutToken)
                     return;
 
                 throw new HttpRequestException("The Musify API is not reachable while offline.");

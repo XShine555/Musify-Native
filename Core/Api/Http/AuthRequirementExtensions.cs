@@ -6,6 +6,7 @@ namespace Musify.Native.Core.Api.Http
         {
             AuthRequirement.Optional => false,
             AuthRequirement.Required => true,
+            AuthRequirement.RequiredWithToken => true,
             _ => throw new ArgumentOutOfRangeException(nameof(authentication), authentication, null)
         };
     }
