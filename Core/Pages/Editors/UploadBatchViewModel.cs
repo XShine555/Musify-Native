@@ -37,8 +37,8 @@ namespace Musify.Native.Core.Pages.Editors
             UiText.UploadSummaryFormat,
             UiTextFormatter.Count(Drafts.Count, UiText.UploadFileCountSingularFormat, UiText.UploadFileCountFormat),
             ReadyCount,
-            Drafts.Count(draft => draft.Stage == UploadStage.Error || draft.IsEditable && !draft.IsReady),
-            Drafts.Count(draft => draft.Stage == UploadStage.Processing));
+            Drafts.Count(draft => draft.HasFailed || draft.IsIncomplete),
+            Drafts.Count(draft => draft.IsProcessing));
 
         public UploadDraftViewModel Add(UploadAsset audio)
         {

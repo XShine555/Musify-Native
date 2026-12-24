@@ -109,10 +109,9 @@ namespace Musify.Native.VisualTests.Shell
                 .First(row => row.Classes.Contains("upload-row") && row.IsEffectivelyVisible);
             PageInteractionChecks.Click(window, editFile);
             VisualHarness.Capture(window, outputDirectory, $"native-upload-editor-{width}");
-            view.GetVisualDescendants()
+            VisualHarness.Click(view.GetVisualDescendants()
                 .OfType<Button>()
-                .Single(button => button.Content as string == UiText.SaveChanges)
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                .Single(button => button.Content as string == UiText.SaveChanges));
             if (uploadPage.IsEditorOpen)
                 throw new InvalidOperationException("The upload editor did not close.");
 

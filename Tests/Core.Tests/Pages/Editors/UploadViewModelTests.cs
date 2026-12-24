@@ -1,4 +1,5 @@
 using System.Net;
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
@@ -45,10 +46,11 @@ namespace Musify.Native.Core.Tests.Pages.Editors
 
             Assert.True(upload.IsRemovalOpen);
             Assert.Equal("Remove ‘song’ from this upload?", upload.RemovalMessage);
-            Assert.Same(draft, upload.ConfirmRemoval());
+
+            upload.ConfirmRemovalCommand.Execute(null);
+
             Assert.Empty(upload.Batch.Drafts);
             Assert.False(upload.Editor.IsOpen);
-            Assert.Null(upload.ConfirmRemoval());
         }
 
         [Fact]
@@ -58,8 +60,25 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             var upload = host.ViewModel.CreateUpload();
             upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
-            Assert.Null(upload.ConfirmRemoval());
+            upload.ConfirmRemovalCommand.Execute(null);
+
             Assert.Single(upload.Batch.Drafts);
+        }
+
+        [Fact]
+        public async Task FilesPickedBeforeAFailureAreKeptAndTheFailureIsShown()
+        {
+            await using var host = await CreateHostAsync();
+            var upload = host.ViewModel.CreateUpload();
+            var picker = new ScriptedFilePicker(
+                [TestUploads.Audio("song.mp3", size: 3)],
+                new UserMessageException("The second file could not be read."));
+
+            await upload.AddFilesCommand.ExecuteAsync(picker);
+
+            Assert.Single(upload.Batch.Drafts);
+            Assert.True(upload.IsErrorVisible);
+            Assert.Equal("The second file could not be read.", upload.ErrorMessage);
         }
 
         [Fact]

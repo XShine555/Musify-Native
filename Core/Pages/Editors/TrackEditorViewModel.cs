@@ -28,8 +28,6 @@ namespace Musify.Native.Core.Pages.Editors
 
         string _title = string.Empty;
 
-        IReadOnlyList<string> _tags = [];
-
         bool _isSaving;
 
         public TrackEditorViewModel(
@@ -48,7 +46,6 @@ namespace Musify.Native.Core.Pages.Editors
             _navigation = navigation;
             _loading = loading;
             _errors = errors;
-            Genres = genres;
             CoAuthors = coAuthors;
 
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
@@ -56,6 +53,13 @@ namespace Musify.Native.Core.Pages.Editors
                 BeginEdit,
                 track => track != null && session.AccountId == track.Track.OwnerUserId);
             CancelCommand = new RelayCommand(Cancel);
+            LoadGenresCommand = new AsyncRelayCommand(async cancellationToken =>
+            {
+                await genres.LoadAsync(cancellationToken);
+                Genres.SetOptions(genres.Genres);
+            });
+
+            Genres.PropertyChanged += OnGenresPropertyChanged;
 
             CoAuthors.PropertyChanged += OnCoAuthorsPropertyChanged;
             loading.LoadingChanged += NotifySaveStateChanged;
@@ -69,7 +73,9 @@ namespace Musify.Native.Core.Pages.Editors
 
         public IRelayCommand CancelCommand { get; }
 
-        public GenreCatalog Genres { get; }
+        public IAsyncRelayCommand LoadGenresCommand { get; }
+
+        public GenreSelectionViewModel Genres { get; } = new GenreSelectionViewModel();
 
         public CoAuthorEditorViewModel CoAuthors { get; }
 
@@ -87,12 +93,8 @@ namespace Musify.Native.Core.Pages.Editors
 
         public IReadOnlyList<string> Tags
         {
-            get => _tags;
-            set
-            {
-                if (SetProperty(ref _tags, value))
-                    NotifySaveStateChanged();
-            }
+            get => Genres.Selected;
+            set => Genres.Select(value);
         }
 
         [ObservableProperty]
@@ -171,6 +173,15 @@ namespace Musify.Native.Core.Pages.Editors
         {
             if (!IsSaving)
                 _editors.ReturnCommand.Execute(null);
+        }
+
+        void OnGenresPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName != nameof(GenreSelectionViewModel.Selected))
+                return;
+
+            OnPropertyChanged(nameof(Tags));
+            NotifySaveStateChanged();
         }
 
         void OnCoAuthorsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

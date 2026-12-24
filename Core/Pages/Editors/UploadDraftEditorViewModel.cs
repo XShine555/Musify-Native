@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -10,14 +11,17 @@ namespace Musify.Native.Core.Pages.Editors
         public UploadDraftEditorViewModel()
         {
             CloseCommand = new RelayCommand(Close);
+            SaveCommand = new RelayCommand(Save);
         }
-
-        public event Action? Closed;
 
         public IRelayCommand CloseCommand { get; }
 
+        public IRelayCommand SaveCommand { get; }
+
+        public GenreSelectionViewModel Genres { get; } = new GenreSelectionViewModel();
+
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsOpen))]
+        [NotifyPropertyChangedFor(nameof(IsOpen), nameof(PreviewCover))]
         public partial UploadDraftViewModel? Draft { get; private set; }
 
         public bool IsOpen => Draft != null;
@@ -25,14 +29,20 @@ namespace Musify.Native.Core.Pages.Editors
         [ObservableProperty]
         public partial string Title { get; set; } = string.Empty;
 
-        [ObservableProperty]
-        public partial IReadOnlyList<string> Tags { get; set; } = [];
+        public IReadOnlyList<string> Tags
+        {
+            get => Genres.Selected;
+            set => Genres.Select(value);
+        }
 
         [ObservableProperty]
         public partial bool IsExplicit { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(PreviewCover))]
         public partial UploadAsset? CoverAsset { get; private set; }
+
+        public UploadAsset? PreviewCover => CoverAsset ?? Draft?.Cover;
 
         [ObservableProperty]
         public partial string FileCountText { get; private set; } = string.Empty;
@@ -91,7 +101,12 @@ namespace Musify.Native.Core.Pages.Editors
             Draft = null;
             CoverAsset = null;
             ValidationMessage = string.Empty;
-            Closed?.Invoke();
+        }
+
+        void Save()
+        {
+            if (TrySave())
+                Close();
         }
     }
 }

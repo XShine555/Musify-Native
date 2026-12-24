@@ -5,12 +5,17 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class UploadViewModel : ObservableObject, IDismissibleOverlay
     {
+        readonly GenreCatalog _genres;
+
+        readonly IErrorReporter _errors;
+
         UploadDraftViewModel? _pendingRemoval;
 
         public UploadViewModel(
@@ -21,18 +26,22 @@ namespace Musify.Native.Core.Pages.Editors
             SessionState session,
             IErrorReporter errors)
         {
-            Genres = genres;
+            _genres = genres;
+            _errors = errors;
             Account = account;
             CancelCommand = editors.ReturnCommand;
 
             Batch = new UploadBatchViewModel(new LibraryTrackUploader(edits, session), errors);
 
             Editor = new UploadDraftEditorViewModel();
+            LoadGenresCommand = new AsyncRelayCommand(LoadGenresAsync);
+            AddFilesCommand = new AsyncRelayCommand<IFilePickerService>(
+                AddFilesAsync,
+                AsyncRelayCommandOptions.AllowConcurrentExecutions);
             UploadCommand = new AsyncRelayCommand(UploadAsync);
+            ConfirmRemovalCommand = new RelayCommand(ConfirmRemoval);
             RequestRemovalCommand = new RelayCommand<UploadDraftViewModel?>(RequestRemoval);
         }
-
-        public GenreCatalog Genres { get; }
 
         public AccountViewModel Account { get; }
 
@@ -42,7 +51,13 @@ namespace Musify.Native.Core.Pages.Editors
 
         public UploadDraftEditorViewModel Editor { get; }
 
+        public IAsyncRelayCommand LoadGenresCommand { get; }
+
+        public IAsyncRelayCommand<IFilePickerService> AddFilesCommand { get; }
+
         public IAsyncRelayCommand UploadCommand { get; }
+
+        public IRelayCommand ConfirmRemovalCommand { get; }
 
         public IRelayCommand<UploadDraftViewModel?> RequestRemovalCommand { get; }
 
@@ -84,19 +99,17 @@ namespace Musify.Native.Core.Pages.Editors
             IsRemovalOpen = true;
         }
 
-        public UploadDraftViewModel? ConfirmRemoval()
+        void ConfirmRemoval()
         {
             var draft = _pendingRemoval;
 
             if (draft == null)
-                return null;
+                return;
 
             Batch.Remove(draft);
             if (ReferenceEquals(Editor.Draft, draft))
                 Editor.Close();
             _pendingRemoval = null;
-
-            return draft;
         }
 
         public bool TryDismiss()
@@ -114,6 +127,37 @@ namespace Musify.Native.Core.Pages.Editors
             Editor.Close();
 
             return true;
+        }
+
+        async Task LoadGenresAsync(CancellationToken cancellationToken)
+        {
+            await _genres.LoadAsync(cancellationToken);
+            Editor.Genres.SetOptions(_genres.Genres);
+        }
+
+        async Task AddFilesAsync(IFilePickerService? filePicker, CancellationToken cancellationToken)
+        {
+            if (filePicker == null || Batch.IsBusy)
+                return;
+
+            try
+            {
+                await foreach (var asset in filePicker.PickAudioFilesAsync(cancellationToken))
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
+
+                    Batch.Add(asset);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                _errors.Record(exception, "Choose audio files");
+                ShowError(UserFacingError.Describe(exception));
+            }
         }
 
         async Task UploadAsync(CancellationToken cancellationToken)

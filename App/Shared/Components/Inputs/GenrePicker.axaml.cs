@@ -1,4 +1,4 @@
-using Avalonia;
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data.Converters;
@@ -6,35 +6,32 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Musify.Native.Core.Localization;
-using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shared.Components.Inputs
 {
-    public sealed partial class GenrePicker : UserControl
+    public sealed partial class GenrePicker : View<GenreSelectionViewModel>
     {
         public static readonly FuncValueConverter<string, string> DisplayNameConverter =
-            new FuncValueConverter<string, string>(genre => DisplayName(genre ?? string.Empty));
+            new FuncValueConverter<string, string>(genre => GenreNames.DisplayName(genre ?? string.Empty));
 
         public static readonly FuncValueConverter<IEnumerable<string>, string> DisplayNameListConverter =
             new FuncValueConverter<IEnumerable<string>, string>(genres =>
-                string.Join(", ", (genres ?? []).Select(DisplayName)));
+                string.Join(", ", (genres ?? []).Select(GenreNames.DisplayName)));
 
         public static readonly FuncValueConverter<string, string> RemoveLabelConverter =
             new FuncValueConverter<string, string>(genre =>
-                UiTextFormatter.Format(UiText.RemoveTagFormat, DisplayName(genre ?? string.Empty)));
+                UiTextFormatter.Format(UiText.RemoveTagFormat, GenreNames.DisplayName(genre ?? string.Empty)));
 
-        readonly List<string> _selected = [];
-
-        readonly List<MenuItem> _optionItems = [];
-
-        IReadOnlyList<AvailableGenre> _options = [];
+        readonly List<Control> _optionItems = [];
 
         readonly MenuFlyout _menu;
 
         readonly PhoneSheetMode _sheetMode;
+
+        GenreSelectionViewModel? _observed;
 
         public GenrePicker()
         {
@@ -48,6 +45,31 @@ namespace Musify.Native.Shared.Components.Inputs
             AddButton.Click += OnAddClicked;
             Sheet.OptionChosen += OnSheetOptionChosen;
             Sheet.SearchTextChanged += (_, _) => ShowSheetOptions();
+        }
+
+        protected override void OnDataContextChanged(EventArgs eventArgs)
+        {
+            base.OnDataContextChanged(eventArgs);
+
+            if (_observed != null)
+                _observed.PropertyChanged -= OnSelectionPropertyChanged;
+
+            _observed = ViewModel;
+            SearchItem.DataContext = ViewModel;
+            NoMatchItem.DataContext = ViewModel;
+            if (_observed != null)
+                _observed.PropertyChanged += OnSelectionPropertyChanged;
+
+            ShowOptions();
+            ShowSelection();
+        }
+
+        void OnSelectionPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(GenreSelectionViewModel.Options))
+                ShowOptions();
+            else if (eventArgs.PropertyName == nameof(GenreSelectionViewModel.Selected))
+                ShowSelection();
         }
 
         void OnAddClicked(object? sender, RoutedEventArgs eventArgs)
@@ -66,72 +88,38 @@ namespace Musify.Native.Shared.Components.Inputs
 
         void ShowSheetOptions()
         {
-            var search = Sheet.SearchText.Trim();
-            Sheet.SetOptions(_options
-                .Where(option => DisplayName(option.Genre).Contains(search, StringComparison.OrdinalIgnoreCase))
+            if (ViewModel == null)
+                return;
+
+            ViewModel.SearchText = Sheet.SearchText;
+            Sheet.SetOptions(ViewModel.Options
+                .Where(option => option.IsMatch)
                 .Select(option => new DropdownOption(
                     option.Genre,
-                    DisplayName(option.Genre),
-                    CanAdd(option.Genre),
+                    option.DisplayName,
+                    option.IsAvailable,
                     IsSelected: false)));
         }
 
         void OnSheetOptionChosen(object? sender, DropdownOption option)
         {
-            if (option.Value != null)
-                AddGenre(option.Value);
-
+            ViewModel?.AddCommand.Execute(option.Value);
             Sheet.Close();
         }
 
-        public event EventHandler? SelectionChanged;
-
-        public IReadOnlyList<string> SelectedGenres => _selected.ToArray();
-
-        public static string DisplayName(string genre) => GenreNames.DisplayName(genre);
-
-        public void SetOptions(IEnumerable<AvailableGenre> options)
+        void ShowOptions()
         {
-            _options = options.ToArray();
-
             foreach (var item in _optionItems)
                 _menu.Items.Remove(item);
 
             _optionItems.Clear();
             var index = _menu.Items.IndexOf(NoMatchItem);
-            foreach (var option in _options)
+            foreach (var option in ViewModel?.Options ?? [])
             {
-                var item = new MenuItem { Header = DisplayName(option.Genre), Tag = option.Genre };
-                item.Click += (_, _) => AddGenre(option.Genre);
+                var item = BuildItem("OptionTemplate", option);
                 _optionItems.Add(item);
                 _menu.Items.Insert(index++, item);
             }
-
-            UpdateAvailability();
-        }
-
-        public void SetSelected(IEnumerable<string> genres)
-        {
-            _selected.Clear();
-            _selected.AddRange(genres.Distinct());
-            ShowSelection();
-        }
-
-        void AddGenre(string genre)
-        {
-            _selected.Add(genre);
-            ShowSelection();
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        void OnRemoveClicked(object? sender, RoutedEventArgs eventArgs)
-        {
-            if (sender is not Control pill || pill.DataContext is not string genre)
-                return;
-
-            _selected.Remove(genre);
-            ShowSelection();
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 
         void ShowSelection()
@@ -139,54 +127,40 @@ namespace Musify.Native.Shared.Components.Inputs
             while (Pills.Children.Count > 1)
                 Pills.Children.RemoveAt(0);
 
-            var template = (IDataTemplate)Resources["PillTemplate"]!;
-            for (var index = 0; index < _selected.Count; index++)
-            {
-                var pill = template.Build(_selected[index])!;
-                pill.DataContext = _selected[index];
-                Pills.Children.Insert(index, pill);
-            }
-
-            UpdateAvailability();
+            var selected = ViewModel?.Selected ?? [];
+            for (var index = 0; index < selected.Count; index++)
+                Pills.Children.Insert(index, BuildItem("PillTemplate", selected[index]));
         }
 
-        void UpdateAvailability()
+        Control BuildItem(string templateKey, object item)
         {
-            foreach (var item in _optionItems)
-                item.IsEnabled = CanAdd((string)item.Tag!);
+            if (Resources[templateKey] is not IDataTemplate template || template.Build(item) is not Control control)
+                throw new InvalidOperationException($"The genre picker needs its {templateKey} template.");
 
-            AddButton.IsEnabled = _optionItems.Any(item => item.IsEnabled);
+            control.DataContext = item;
+
+            return control;
         }
 
-        bool CanAdd(string genre)
+        void OnOptionClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var option = _options.First(candidate => candidate.Genre == genre);
-            return !_selected.Contains(genre)
-                && !option.IncompatibleWith.Any(_selected.Contains)
-                && !_options.Any(other => _selected.Contains(other.Genre) && other.IncompatibleWith.Contains(genre));
+            if (sender is Control item && item.DataContext is GenreOptionViewModel option)
+                ViewModel?.AddCommand.Execute(option.Genre);
         }
 
-        void OnSearchTextChanged(object? sender, TextChangedEventArgs eventArgs)
+        void OnRemoveClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            var search = (SearchInput.Text ?? string.Empty).Trim();
-            var hasMatch = false;
-            foreach (var item in _optionItems)
-            {
-                item.IsVisible = ((string)item.Header!).Contains(search, StringComparison.OrdinalIgnoreCase);
-                hasMatch |= item.IsVisible;
-            }
-
-            NoMatchItem.IsVisible = !hasMatch;
+            if (sender is Control pill && pill.DataContext is string genre)
+                ViewModel?.RemoveCommand.Execute(genre);
         }
 
-        void OnMenuOpened(object? sender, EventArgs eventArgs)
-        {
+        void OnMenuOpened(object? sender, EventArgs eventArgs) =>
             Dispatcher.UIThread.Post(() => SearchInput.Focus(NavigationMethod.Tab), DispatcherPriority.Input);
-        }
 
         void OnMenuClosed(object? sender, EventArgs eventArgs)
         {
-            SearchInput.Text = string.Empty;
+            if (ViewModel != null)
+                ViewModel.SearchText = string.Empty;
         }
     }
 }

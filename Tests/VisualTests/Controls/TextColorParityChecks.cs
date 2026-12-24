@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Music;
 using Musify.Native.Shared.Components.Inputs;
 using Musify.Native.Shared.Components.Navigation;
@@ -99,12 +100,13 @@ namespace Musify.Native.VisualTests.Controls
             window.Close();
             view.DisposeAsync().CompleteSynchronously();
 
-            var genrePicker = new GenrePicker();
-            genrePicker.SetOptions([
+            var genreSelection = new GenreSelectionViewModel();
+            genreSelection.SetOptions([
                 new Musify.Native.Core.Models.Tracks.AvailableGenre("Pop", Array.Empty<string>()),
                 new Musify.Native.Core.Models.Tracks.AvailableGenre("Rock", Array.Empty<string>())
             ]);
-            genrePicker.SetSelected(["Pop"]);
+            genreSelection.Select(["Pop"]);
+            var genrePicker = new GenrePicker { DataContext = genreSelection };
             var primaryButton = new Button { Content = "Upload songs", Classes = { "primary-action" } };
             var secondaryButton = new Button { Content = "Add genre", Classes = { "text-action" } };
             var genericRoot = new StackPanel
@@ -143,7 +145,7 @@ namespace Musify.Native.VisualTests.Controls
             genreRoot.MouseDown(rockPoint, MouseButton.Left);
             genreRoot.MouseUp(rockPoint, MouseButton.Left);
             VisualHarness.Pump(genericWindow);
-            Check(genrePicker.SelectedGenres.SequenceEqual(new[] { "Pop", "Rock" }),
+            Check(genreSelection.Selected.SequenceEqual(new[] { "Pop", "Rock" }),
                 "Pointer selection in the genre popup updates the selected pills");
 
             VisualHarness.RunTimers(TimeSpan.FromMilliseconds(200));
@@ -153,7 +155,7 @@ namespace Musify.Native.VisualTests.Controls
                 .OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == UiTextFormatter.Format(UiText.RemoveTagFormat, "Rock"));
             PageInteractionChecks.Click(genericWindow, removeRock);
-            Check(genrePicker.SelectedGenres.SequenceEqual(new[] { "Pop" }),
+            Check(genreSelection.Selected.SequenceEqual(new[] { "Pop" }),
                 "Pointer removal of a selected genre updates the editor state");
             CaptureButtons("Generic", genericRoot, samples,
                 button => button == primaryButton || button == secondaryButton);

@@ -4,7 +4,9 @@
              xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
              x:Class="Musify.Native.Shared.Components.Inputs.GenrePicker"
+             x:DataType="vm:GenreSelectionViewModel"
              MinHeight="{StaticResource Musify.Size.GenrePill.Height}">
     <UserControl.Resources>
         <DataTemplate x:Key="PillTemplate" x:DataType="x:String">
@@ -23,11 +25,16 @@
                 </StackPanel>
             </Button>
         </DataTemplate>
+        <DataTemplate x:Key="OptionTemplate" x:DataType="vm:GenreOptionViewModel">
+            <MenuItem Header="{Binding DisplayName}" Tag="{Binding Genre}"
+                      IsEnabled="{Binding IsAvailable}" IsVisible="{Binding IsMatch}" Click="OnOptionClicked" />
+        </DataTemplate>
     </UserControl.Resources>
     <Grid>
     <WrapPanel x:Name="Pills" Orientation="Horizontal"
                ItemSpacing="{StaticResource Musify.Spacing.ExtraSmall}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
         <Button x:Name="AddButton" Classes="text-action" Content="{x:Static uitext:UiText.AddGenres}"
+                IsEnabled="{Binding HasAvailableOptions}"
                 Background="Transparent" BorderThickness="0" Padding="{StaticResource Musify.Thickness.GenreAdd}"
                 FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium"
                 Foreground="{DynamicResource Musify.Brush.Text.Primary}"
@@ -50,12 +57,12 @@
                                              Padding="0" Background="Transparent" VerticalContentAlignment="Center"
                                              PlaceholderText="{x:Static uitext:UiText.SearchGenres}"
                                              AutomationProperties.Name="{x:Static uitext:UiText.SearchGenres}"
-                                             TextChanged="OnSearchTextChanged" />
+                                             Text="{Binding SearchText, Mode=TwoWay}" />
                                 </Grid>
                             </Border>
                         </MenuItem.Header>
                     </MenuItem>
-                    <MenuItem x:Name="NoMatchItem" Header="{x:Static uitext:UiText.NoGenresMatchThisSearch}" IsEnabled="False" IsVisible="False" />
+                    <MenuItem x:Name="NoMatchItem" Header="{x:Static uitext:UiText.NoGenresMatchThisSearch}" IsEnabled="False" IsVisible="{Binding HasNoMatch}" />
                 </MenuFlyout>
             </Button.Flyout>
         </Button>

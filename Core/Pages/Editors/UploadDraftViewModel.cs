@@ -82,6 +82,12 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool HasFailed => Stage == UploadStage.Error;
 
+        public bool IsProcessing => Stage == UploadStage.Processing;
+
+        public bool IsAccepted => Stage == UploadStage.Uploaded || IsReady;
+
+        public bool IsIncomplete => IsEditable && !IsReady;
+
         public bool IsReady =>
             IsEditable
             && !HasNoTitle
@@ -123,6 +129,9 @@ namespace Musify.Native.Core.Pages.Editors
             OnPropertyChanged(nameof(Status));
             OnPropertyChanged(nameof(IsEditable));
             OnPropertyChanged(nameof(HasFailed));
+            OnPropertyChanged(nameof(IsProcessing));
+            OnPropertyChanged(nameof(IsAccepted));
+            OnPropertyChanged(nameof(IsIncomplete));
             OnPropertyChanged(nameof(IsRemovable));
         }
     }

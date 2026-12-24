@@ -79,12 +79,10 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
-        public void CloseDiscardsUnsavedEditsAndRaisesClosed()
+        public void CloseDiscardsUnsavedEdits()
         {
             var draft = _batch.Add(TestUploads.Audio("Song.mp3", size: 3));
             var editor = new UploadDraftEditorViewModel();
-            var closed = 0;
-            editor.Closed += () => closed++;
             editor.Open(draft, 1, 1);
             editor.Title = "Discarded";
             editor.ShowValidation("Pending message.");
@@ -95,7 +93,6 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.Null(editor.Draft);
             Assert.Equal("Song", draft.Title);
             Assert.False(editor.HasValidationMessage);
-            Assert.Equal(1, closed);
         }
 
         [Fact]
@@ -108,6 +105,41 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             editor.CloseCommand.Execute(null);
 
             Assert.False(editor.IsOpen);
+        }
+
+        [Fact]
+        public void SavingClosesTheEditorOnlyWhenTheDraftIsValid()
+        {
+            var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
+
+            editor.Title = " ";
+            editor.SaveCommand.Execute(null);
+            Assert.True(editor.IsOpen);
+
+            editor.Title = "Renamed";
+            editor.SaveCommand.Execute(null);
+
+            Assert.False(editor.IsOpen);
+            Assert.Equal("Renamed", draft.Title);
+        }
+
+        [Fact]
+        public void ThePreviewShowsTheNewCoverBeforeItIsSaved()
+        {
+            var saved = TestUploads.Cover(size: 7, name: "saved.png");
+            var chosen = TestUploads.Cover(size: 9, name: "chosen.png");
+            var draft = _batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
+            draft.Cover = saved;
+            var editor = new UploadDraftEditorViewModel();
+            editor.Open(draft, 1, 1);
+            Assert.Same(saved, editor.PreviewCover);
+
+            editor.SetCover(chosen);
+
+            Assert.Same(chosen, editor.PreviewCover);
+            Assert.Same(saved, draft.Cover);
         }
 
         [Fact]

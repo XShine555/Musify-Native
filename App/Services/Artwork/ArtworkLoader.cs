@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
 
@@ -13,6 +14,8 @@ namespace Musify.Native.Services.Artwork
         ILogger<ArtworkLoader> logger)
     {
         const int MaximumConcurrentLoads = 4;
+
+        const int AssetPreviewWidthPixels = 512;
 
         const long MaximumCacheBytes = 64L * 1024 * 1024;
 
@@ -46,6 +49,36 @@ namespace Musify.Native.Services.Artwork
             var subscriber = new ArtworkSubscriber(onLoaded);
             pending.Subscribers.Add(subscriber);
             subscriber.Registration = cancellationToken.Register(() => OnSubscriberCancelled(pending, subscriber));
+        }
+
+        public void LoadAsset(UploadAsset asset, Action<Bitmap> onLoaded, CancellationToken cancellationToken) =>
+            background.Run(
+                async applicationLifetime =>
+                {
+                    var bitmap = await Task.Run(() => DecodeAssetAsync(asset), applicationLifetime);
+                    if (bitmap == null)
+                        return;
+
+                    if (cancellationToken.IsCancellationRequested)
+                        bitmap.Dispose();
+                    else
+                        onLoaded(bitmap);
+                },
+                "Load upload cover");
+
+        async Task<Bitmap?> DecodeAssetAsync(UploadAsset asset)
+        {
+            await using var stream = await asset.OpenRead();
+            try
+            {
+                return Bitmap.DecodeToWidth(stream, AssetPreviewWidthPixels);
+            }
+            catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException)
+            {
+                logger.LogDebug(exception, "The upload cover could not be decoded.");
+
+                return null;
+            }
         }
 
         void OnSubscriberCancelled(PendingArtworkLoad pending, ArtworkSubscriber subscriber)

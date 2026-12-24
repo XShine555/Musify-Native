@@ -35,8 +35,7 @@
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                     <Border Classes="edit-genre-surface">
-                        <inputs:GenrePicker x:Name="SongGenres"
-                                                SelectionChanged="OnGenresChanged" />
+                        <inputs:GenrePicker x:Name="SongGenres" DataContext="{Binding Genres}" />
                     </Border>
                 </StackPanel>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">

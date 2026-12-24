@@ -156,21 +156,21 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             VisualHarness.Pump(window);
-            Wait(window, () => picker.SelectedGenres.Count == 1,
+            Wait(window, () => picker.ViewModel!.Selected.Count == 1,
                 "The genre menu accepts keyboard selection after pointer opening");
 
-            var selected = picker.SelectedGenres.Single();
+            var selected = picker.ViewModel!.Selected.Single();
             var nextAdd = picker.GetVisualDescendants().OfType<Button>()
                 .Single(button => AutomationProperties.GetName(button) == UiText.AddGenre);
             var menu = (MenuFlyout)nextAdd.Flyout!;
             Check(menu.Items.OfType<MenuItem>()
-                      .Any(item => item.Header as string == GenrePicker.DisplayName(selected) && !item.IsEnabled),
+                      .Any(item => item.Header as string == GenreNames.DisplayName(selected) && !item.IsEnabled),
                 "Selected genres stay visible and disabled in the menu like the Web reference");
 
             var remove = picker.GetVisualDescendants().OfType<Button>()
-                .Single(button => AutomationProperties.GetName(button) == UiTextFormatter.Format(UiText.RemoveTagFormat, GenrePicker.DisplayName(selected)));
+                .Single(button => AutomationProperties.GetName(button) == UiTextFormatter.Format(UiText.RemoveTagFormat, GenreNames.DisplayName(selected)));
             Click(window, remove);
-            Check(picker.SelectedGenres.Count == 0, "Pointer removal updates the genre selection");
+            Check(picker.ViewModel!.Selected.Count == 0, "Pointer removal updates the genre selection");
         }
 
         static void VerifyFailedDraftRemoval(int width, int height)

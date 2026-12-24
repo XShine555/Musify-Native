@@ -90,7 +90,7 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             {
                 var genres = await _api.Tracks.GetAvailableGenresAsync(lease.Token);
                 if (lease.IsCurrent && ReferenceEquals(Editor, editor))
-                    editor.GenreOptions = genres;
+                    editor.GenreSelection.SetOptions(genres);
             }
             catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
             {

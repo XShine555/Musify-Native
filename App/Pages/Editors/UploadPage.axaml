@@ -172,7 +172,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                 <Grid Classes="draft-song" ColumnSpacing="{StaticResource Musify.Spacing.Small}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center">
                                     <Border Classes="upload-cover" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                             Background="{DynamicResource Musify.Brush.Background.ImagePlaceholder}">
-                                        <Grid><artwork:ArtworkImage /><Image Classes="draft-cover-preview" Stretch="UniformToFill" /></Grid>
+                                        <Grid><artwork:ArtworkImage /><artwork:UploadAssetImage Asset="{Binding Cover}" /></Grid>
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                                         <TextBlock Classes="draft-title" Classes.has-no-title="{Binding HasNoTitle}"
@@ -190,7 +190,9 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                            Text="{Binding GenresText}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" TextAlignment="Right"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource Musify.Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" />
-                                <Border Grid.Column="3" Classes="draft-status pending" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <Border Grid.Column="3" Classes="draft-status" Classes.pending="{Binding IsIncomplete}"
+                                        Classes.ready="{Binding IsAccepted}" Classes.processing="{Binding IsProcessing}"
+                                        Classes.error="{Binding HasFailed}" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" HorizontalAlignment="Right">
                                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.ExtraSmall}" VerticalAlignment="Center">
                                         <Ellipse Width="8" Height="8" Fill="{DynamicResource Musify.Brush.Status.Queued}" />
                                         <TextBlock Text="{Binding Status}" FontSize="{StaticResource Musify.Typography.FontSize.Label}" FontWeight="Medium" />
@@ -233,7 +235,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                 <Grid>
                                     <TextBlock Text="{x:Static uitext:UiText.AddCover}" Classes="page-subtitle"
                                                VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                    <Image x:Name="EditorCoverPreview" Stretch="UniformToFill" />
+                                    <artwork:UploadAssetImage Asset="{Binding Editor.PreviewCover}" />
                                 </Grid>
                             </Border>
                         </Button>
@@ -246,7 +248,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                         <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                         <Border Classes="edit-genre-surface">
-                            <inputs:GenrePicker x:Name="EditorGenres" />
+                            <inputs:GenrePicker x:Name="EditorGenres" DataContext="{Binding Editor.Genres}" />
                         </Border>
                     </StackPanel>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
@@ -268,13 +270,14 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
             </dialogs:EditDialog.DestructiveAction>
             <dialogs:EditDialog.Actions>
-                <Button Content="{x:Static uitext:UiText.SaveChanges}" Click="OnSaveEditorClicked" Classes="primary-action"
+                <Button Content="{x:Static uitext:UiText.SaveChanges}" Command="{Binding Editor.SaveCommand}" Classes="primary-action"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
             </dialogs:EditDialog.Actions>
         </dialogs:EditDialog>
         <dialogs:ConfirmationPanel x:Name="RemoveConfirmation" Classes="file-removal"
                                       ConfirmLabel="{x:Static uitext:UiText.RemoveFile}"
                                       CancelLabel="{x:Static uitext:UiText.KeepFile}" Message="{Binding RemovalMessage}"
+                                      ConfirmCommand="{Binding ConfirmRemovalCommand}"
                                       IsOpen="{Binding IsRemovalOpen, Mode=TwoWay}" />
         </Panel>
         <TextBlock x:Name="ValidationMessage" Text="{Binding ErrorMessage}" IsVisible="{Binding IsErrorVisible}"

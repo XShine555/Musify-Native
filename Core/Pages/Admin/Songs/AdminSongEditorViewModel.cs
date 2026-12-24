@@ -1,8 +1,9 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Musify.Native.Core.Models.Admin;
-using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Admin.Editing;
 using Musify.Native.Core.Pages.Admin.Users;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Admin.Songs
 {
@@ -19,7 +20,8 @@ namespace Musify.Native.Core.Pages.Admin.Songs
             author.Select(new AdminUserOption(song.Track.OwnerUserId, song.Owner));
             author.SelectionChanged += (_, _) => OnPropertyChanged(nameof(CanSave));
             Title = song.Title;
-            Genres = song.Genres;
+            GenreSelection.Select(song.Genres);
+            GenreSelection.PropertyChanged += OnGenreSelectionChanged;
         }
 
         public AdminSongRow Song { get; }
@@ -32,12 +34,13 @@ namespace Musify.Native.Core.Pages.Admin.Songs
         [NotifyPropertyChangedFor(nameof(CanSave))]
         public partial string Title { get; set; }
 
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(CanSave))]
-        public partial IReadOnlyList<string> Genres { get; set; }
+        public GenreSelectionViewModel GenreSelection { get; } = new GenreSelectionViewModel();
 
-        [ObservableProperty]
-        public partial IReadOnlyList<AvailableGenre> GenreOptions { get; set; } = [];
+        public IReadOnlyList<string> Genres
+        {
+            get => GenreSelection.Selected;
+            set => GenreSelection.Select(value);
+        }
 
         [ObservableProperty]
         public partial bool IsExplicit { get; set; }
@@ -67,6 +70,15 @@ namespace Musify.Native.Core.Pages.Admin.Songs
         {
             Author.Deactivate();
             Contributors.Close();
+        }
+
+        void OnGenreSelectionChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName != nameof(GenreSelectionViewModel.Selected))
+                return;
+
+            OnPropertyChanged(nameof(Genres));
+            OnPropertyChanged(nameof(CanSave));
         }
     }
 }
