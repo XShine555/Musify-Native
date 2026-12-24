@@ -5,13 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Collections
 {
-    public sealed partial class CollectionDetailViewModel : ObservableObject
+    public sealed partial class CollectionDetailViewModel : ObservableObject, IDismissibleOverlay
     {
         readonly SearchDebouncer _searchDebouncer;
 
@@ -170,12 +171,12 @@ namespace Musify.Native.Core.Pages.Collections
                 return MetadataSaveOutcome.ValidationFailed;
 
             var description = isTitle ? playlist.Description : string.IsNullOrWhiteSpace(value) ? null : value;
-            await Library.Edits.ChangePlaylistAsync(
+            var outcome = await Library.Edits.ChangePlaylistAsync(
                 playlist.Id,
                 new ChangePlaylistRequest(isTitle ? value : playlist.Name, description, playlist.Visibility),
                 cancellationToken);
 
-            if (Library.HasError)
+            if (!outcome.IsSuccess)
                 return MetadataSaveOutcome.Failed;
 
             if (!isTitle)
@@ -194,6 +195,14 @@ namespace Musify.Native.Core.Pages.Collections
             _playlistPendingDelete = playlist.Id;
             DeleteConfirmationMessage = UiTextFormatter.Format(UiText.DeletePlaylistConfirmationFormat, playlist.Name);
             IsDeleteConfirmationOpen = true;
+        }
+
+        public bool TryDismiss()
+        {
+            var wasOpen = IsDeleteConfirmationOpen;
+            IsDeleteConfirmationOpen = false;
+
+            return wasOpen;
         }
 
         public Task ConfirmDeletePlaylistAsync(CancellationToken cancellationToken)

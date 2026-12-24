@@ -80,6 +80,8 @@ namespace Musify.Native.Core.PlayBack
 
         Guid? _preparedPlayBackEntryId;
 
+        Guid? _playedEntryId;
+
         public PlayBackCoordinator(
             IMusifyApi api,
             IMediaPlayBack playBack,
@@ -511,6 +513,7 @@ namespace Musify.Native.Core.PlayBack
             CancellationToken cancellationToken)
         {
             _preparedPlayBackEntryId = null;
+            _playedEntryId = null;
             _errors.Clear();
             CurrentTrack = track;
             RequestListenFlush();
@@ -528,10 +531,14 @@ namespace Musify.Native.Core.PlayBack
                 SeekPlayBack(startPositionSeconds);
 
             _preparedPlayBackEntryId = track.QueueEntryId;
+            _playedEntryId = IsPlaying ? track.QueueEntryId : null;
         }
 
         void OnPlayBackEnded()
         {
+            if (UsesRemoteQueue && _preparedPlayBackEntryId != CurrentRemoteEntryId)
+                return;
+
             _background.Run(HandlePlayBackEndedAsync, "Handle playback ended");
         }
 
@@ -565,14 +572,14 @@ namespace Musify.Native.Core.PlayBack
             if (!entryId.HasValue)
                 return;
 
-            if (ActiveDeviceId == null)
+            var shouldPlay = !IsPlaying;
+            if (shouldPlay && !HasReachableOwner)
             {
                 await TakeOverPlayBackAsync(cancellationToken);
                 if (!_remoteQueue.OwnsPlayBack)
                     return;
             }
 
-            var shouldPlay = !IsPlaying;
             var setPlaying = new SetPlayingPlayBackOperation(entryId.Value, shouldPlay);
             if (_remoteQueue.OwnsPlayBack)
             {
@@ -680,7 +687,16 @@ namespace Musify.Native.Core.PlayBack
         void RequestCheckpoint(MediaPlayBackState state)
         {
             var entryId = CurrentRemoteEntryId;
-            if (!UsesRemoteQueue || !_remoteQueue.OwnsPlayBack || !entryId.HasValue)
+            if (!UsesRemoteQueue
+                || !_remoteQueue.OwnsPlayBack
+                || !entryId.HasValue
+                || _preparedPlayBackEntryId != entryId)
+                return;
+
+            var hasPlayed = _playedEntryId == entryId;
+            _playedEntryId = state.IsPlaying ? entryId : null;
+
+            if (!state.IsPlaying && !hasPlayed)
                 return;
 
             if (state.IsPlaying && _timeProvider.GetUtcNow() - _lastRemoteCheckpoint < _remoteCheckpointInterval)

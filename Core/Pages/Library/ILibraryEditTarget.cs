@@ -19,6 +19,8 @@ namespace Musify.Native.Core.Pages.Library
 
         void ApplyCurrentSnapshot();
 
+        Task RefreshSelectedPlaylistAsync(Guid playlistId, SessionLease lease);
+
         Task OpenCollectionAsync(CollectionViewModel? collection, SessionLease lease);
     }
 }

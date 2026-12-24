@@ -52,6 +52,32 @@ namespace Musify.Native.Core.Tests.Pages.Notifications
         }
 
         [Fact]
+        public async Task ANotificationOfAnUnknownTypeKeepsTheListVisible()
+        {
+            var server = new LibraryServer
+            {
+                Intercept = request => request.RequestUri?.AbsolutePath switch
+                {
+                    "/api/notifications" => TestResponses.JsonText(
+                        """
+                        {"items":[{"id":"a0c9e311-4052-4388-9fba-4685b99f4142","type":"JamInvitation","actorUserId":"101","actorName":"Alex","resourceKind":"Jam","resourceId":"62773f43-e716-4358-8269-97d34ca349c5","resourceName":"Friday jam","createdAt":"1970-01-01T00:00:00Z","readAt":null}],"pageNumber":1,"hasNextPage":false}
+                        """, HttpStatusCode.OK),
+                    "/api/notifications/unread-count" => TestResponses.Json(new { count = 1 }, HttpStatusCode.OK),
+                    _ => null
+                }
+            };
+            await using var host = new ViewModelHost(server, signedIn: true, new LocalOnlyQueue(), null, null);
+            var notifications = host.ViewModel.Notifications;
+
+            await notifications.LoadCommand.ExecuteAsync(null);
+
+            Assert.False(notifications.HasError);
+            var item = Assert.Single(notifications.Items);
+            Assert.Equal("Friday jam", item.Message);
+            Assert.False(item.CanDecide);
+        }
+
+        [Fact]
         public async Task AcceptingAnInvitationMarksTheNotificationRead()
         {
             const string notificationId = "a0c9e311-4052-4388-9fba-4685b99f4142";

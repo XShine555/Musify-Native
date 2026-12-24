@@ -68,7 +68,9 @@ namespace Musify.Native.Core.Pages.Shell
 
         public void ReportMessage(string message) => ErrorMessage = message;
 
-        public async Task RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
+        public async Task<OperationOutcome> RunAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken)
         {
             var generation = _session.Generation;
 
@@ -80,17 +82,27 @@ namespace Musify.Native.Core.Pages.Shell
             try
             {
                 await operation(cancellationToken);
+
+                return OperationOutcome.Succeeded;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 _logger.LogDebug("A loading operation was cancelled.");
+
+                return OperationOutcome.Cancelled;
             }
             catch (Exception exception)
             {
-                if (generation == _session.Generation)
-                    Report(exception);
-                else
+                if (generation != _session.Generation)
+                {
                     _logger.LogDebug(exception, "A loading operation failed after the account changed.");
+
+                    return OperationOutcome.Cancelled;
+                }
+
+                Report(exception);
+
+                return OperationOutcome.Failed(exception);
             }
             finally
             {

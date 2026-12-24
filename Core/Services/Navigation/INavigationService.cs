@@ -10,6 +10,8 @@ namespace Musify.Native.Core.Services.Navigation
 
         event Action<NativeRoute>? NavigationRequested;
 
+        event Action<NavigationTarget>? ReturnedTo;
+
         event Action? AccountRequested;
 
         void AddGuard(INavigationGuard guard);
@@ -18,6 +20,12 @@ namespace Musify.Native.Core.Services.Navigation
 
         bool Navigate(NativeRoute route, bool recordHistory);
 
+        bool Navigate(NavigationTarget target, bool recordHistory);
+
         bool GoBack();
+
+        void Forget(NavigationTarget target);
+
+        void ClearHistory();
     }
 }

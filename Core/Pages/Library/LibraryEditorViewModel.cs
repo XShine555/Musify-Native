@@ -15,7 +15,7 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly ILibraryEditorHost _host;
 
-        NativeRoute _returnRoute = NativeRoute.Library;
+        NavigationTarget _returnTarget = new NavigationTarget(NativeRoute.Library);
 
         public LibraryEditorViewModel(
             INavigationService navigation,
@@ -37,7 +37,7 @@ namespace Musify.Native.Core.Pages.Library
             CancelEditorCommand = new RelayCommand(() =>
             {
                 if (_navigation.CurrentRoute != NativeRoute.TrackEditor || !Track.IsSaving)
-                    _navigation.Navigate(_returnRoute, recordHistory: false);
+                    _navigation.Navigate(_returnTarget, recordHistory: false);
             });
             CancelAlbumCommand = new RelayCommand(() =>
             {
@@ -90,7 +90,7 @@ namespace Musify.Native.Core.Pages.Library
 
         public void BeginUpload()
         {
-            _returnRoute = NativeRoute.Music;
+            _returnTarget = new NavigationTarget(NativeRoute.Music);
             _navigation.Navigate(NativeRoute.Upload, recordHistory: true);
         }
 
@@ -103,14 +103,14 @@ namespace Musify.Native.Core.Pages.Library
 
             _host.SelectCollection(collection);
             Playlist.LoadPlaylist(playlist);
-            _returnRoute = NativeRoute.Collection;
+            _returnTarget = new CollectionTarget(collection);
             _navigation.Navigate(NativeRoute.PlaylistEditor, recordHistory: true);
         }
 
         public void OpenTrackEditor(TrackViewModel track)
         {
             Track.Load(track);
-            _returnRoute = NativeRoute.Music;
+            _returnTarget = new NavigationTarget(NativeRoute.Music);
             _navigation.Navigate(NativeRoute.TrackEditor, recordHistory: true);
         }
 
@@ -118,7 +118,7 @@ namespace Musify.Native.Core.Pages.Library
         {
             _host.SelectCollection(null);
             Playlist.ResetForCreation();
-            _returnRoute = NativeRoute.Library;
+            _returnTarget = new NavigationTarget(NativeRoute.Library);
             _navigation.Navigate(NativeRoute.PlaylistEditor, recordHistory: true);
         }
 
@@ -130,7 +130,7 @@ namespace Musify.Native.Core.Pages.Library
 
             Album.ClearSongSelection();
 
-            _returnRoute = NativeRoute.Albums;
+            _returnTarget = new NavigationTarget(NativeRoute.Albums);
             _navigation.Navigate(NativeRoute.AlbumEditor, recordHistory: true);
         }
 

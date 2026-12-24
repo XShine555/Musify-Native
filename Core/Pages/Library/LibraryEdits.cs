@@ -42,17 +42,26 @@ namespace Musify.Native.Core.Pages.Library
         [ObservableProperty]
         public partial string AlbumActionMessage { get; private set; } = string.Empty;
 
-        public void ClearAlbumActionMessage() => AlbumActionMessage = string.Empty;
+        [ObservableProperty]
+        public partial string PlaylistActionMessage { get; private set; } = string.Empty;
+
+        public void ClearActionMessages()
+        {
+            AlbumActionMessage = string.Empty;
+            PlaylistActionMessage = string.Empty;
+        }
 
         public void ResetAlbumCreation() => albums.ResetCreationBlock();
 
         public SessionLease CaptureWriteLease(CancellationToken cancellationToken) =>
             session.Capture(AuthRequirement.Required, cancellationToken);
 
-        public Task CreatePlaylistAsync(PlaylistWriteRequest request, CancellationToken cancellationToken) =>
+        public Task<OperationOutcome> CreatePlaylistAsync(
+            PlaylistWriteRequest request,
+            CancellationToken cancellationToken) =>
             RunPlaylistCreationAsync(lease => playlists.CreateAsync(lease, request), cancellationToken);
 
-        public Task CreatePlaylistWithCoverAsync(
+        public Task<OperationOutcome> CreatePlaylistWithCoverAsync(
             string name,
             string? description,
             PlaylistVisibility visibility,
@@ -63,13 +72,13 @@ namespace Musify.Native.Core.Pages.Library
                 lease => playlists.CreateWithCoverAsync(lease, name, description, visibility, picture, content),
                 cancellationToken);
 
-        public Task ChangePlaylistAsync(
+        public Task<OperationOutcome> ChangePlaylistAsync(
             Guid id,
             ChangePlaylistRequest request,
             CancellationToken cancellationToken) =>
             RunPlaylistChangeAsync(id, lease => playlists.ChangeAsync(lease, id, request), cancellationToken);
 
-        public Task ChangePlaylistWithCoverAsync(
+        public Task<OperationOutcome> ChangePlaylistWithCoverAsync(
             Guid id,
             ChangePlaylistRequest request,
             PictureUploadRequest picture,
@@ -80,55 +89,62 @@ namespace Musify.Native.Core.Pages.Library
                 lease => playlists.ChangeWithCoverAsync(lease, id, request, picture, content),
                 cancellationToken);
 
-        public async Task DeletePlaylistAsync(Guid id, CancellationToken cancellationToken)
+        public async Task<OperationOutcome> DeletePlaylistAsync(Guid id, CancellationToken cancellationToken)
         {
             using var lease = CaptureWriteLease(cancellationToken);
-            await DeletePlaylistAsync(id, lease);
+
+            return await DeletePlaylistAsync(id, lease);
         }
 
-        public Task DeletePlaylistAsync(Guid id, SessionLease lease) => RunWriteWithLeaseAsync(async _ =>
+        public Task<OperationOutcome> DeletePlaylistAsync(Guid id, SessionLease lease) => RunWriteWithLeaseAsync(async _ =>
         {
             if (!HasPlaylist(lease, id) || IsCoAuthor(id))
                 return;
 
             lease.ThrowIfStale();
-            await playlists.DeleteAsync(lease, id);
+            var collection = FindPlaylist(id);
+            var refreshError = await playlists.DeleteAsync(lease, id);
             lease.ThrowIfStale();
 
-            target.SelectCollection(null);
-            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            CloseCollection(collection);
+            ReportRefreshFailure(refreshError);
         }, lease, lease.Token);
 
-        public Task LeavePlaylistAsync(Guid id, CancellationToken cancellationToken) => RunWriteAsync(async lease =>
+        public Task<OperationOutcome> LeavePlaylistAsync(
+            Guid id,
+            CancellationToken cancellationToken) => RunWriteAsync(async lease =>
         {
             var userId = lease.UserId;
             if (userId == null || !HasPlaylist(lease, id) || !IsCoAuthor(id))
                 return;
 
+            var collection = FindPlaylist(id);
             await api.CoAuthors.RemoveAsync(CoAuthorResource.Playlist, id, userId, lease.Token);
             lease.ThrowIfStale();
             var refresh = await store.RefreshPlaylistsAsync(lease);
             lease.ThrowIfStale();
-            target.SelectCollection(null);
             target.ApplyCurrentSnapshot();
-            navigation.Navigate(NativeRoute.Library, recordHistory: true);
-            if (refresh.Error != null)
-                errors.Report(refresh.Error);
+            CloseCollection(collection);
+            ReportRefreshFailure(refresh.Error);
         }, cancellationToken);
 
-        public Task AddTrackToPlaylistAsync(
+        public Task<OperationOutcome> AddTrackToPlaylistAsync(
             Guid playlistId,
             Guid trackId,
             CancellationToken cancellationToken) => RunWriteAsync(async lease =>
         {
-            if (!HasPlaylist(lease, playlistId))
+            PlaylistActionMessage = string.Empty;
+
+            var playlist = FindPlaylist(playlistId)?.Playlist;
+            if (playlist == null || !HasPlaylist(lease, playlistId))
                 return;
 
             await playlists.AddTrackAsync(lease, playlistId, trackId);
-            await target.OpenCollectionAsync(target.Playlists.FirstOrDefault(p => p.Playlist?.Id == playlistId), lease);
+            PlaylistActionMessage = UiTextFormatter.Format(UiText.AddedToPlaylistFormat, playlist.Name);
+            await RefreshPlaylistTracksAsync(playlistId, lease);
         }, cancellationToken);
 
-        public Task RemoveTrackFromPlaylistAsync(
+        public Task<OperationOutcome> RemoveTrackFromPlaylistAsync(
             Guid playlistId,
             Guid trackId,
             CancellationToken cancellationToken) => RunWriteAsync(async lease =>
@@ -137,10 +153,10 @@ namespace Musify.Native.Core.Pages.Library
                 return;
 
             await playlists.RemoveTrackAsync(lease, playlistId, trackId);
-            await target.OpenCollectionAsync(target.Playlists.FirstOrDefault(p => p.Playlist?.Id == playlistId), lease);
+            await RefreshPlaylistTracksAsync(playlistId, lease);
         }, cancellationToken);
 
-        public Task AddAlbumToPlaylistAsync(
+        public Task<OperationOutcome> AddAlbumToPlaylistAsync(
             Guid albumId,
             Guid playlistId,
             CancellationToken cancellationToken) => RunWriteAsync(async lease =>
@@ -159,7 +175,7 @@ namespace Musify.Native.Core.Pages.Library
                 playlist.Name);
         }, cancellationToken);
 
-        public Task CreateAlbumWithCoverAsync(
+        public Task<OperationOutcome> CreateAlbumWithCoverAsync(
             string title,
             string? description,
             int? year,
@@ -173,33 +189,36 @@ namespace Musify.Native.Core.Pages.Library
                 .ToArray();
             var result = await albums.CreateWithCoverAsync(lease, title, description, year, picture, content, trackIds);
             if (result.OutcomeUnknown)
-            {
-                errors.Report(result.Error ?? new UserMessageException(UiText.AlbumCreationUnconfirmed));
-                return;
-            }
+                throw result.Error ?? new UserMessageException(UiText.AlbumCreationUnconfirmed);
 
             target.Editor.Album.ClearSongSelection();
 
             if (result.Error != null)
             {
                 await ShowIncompleteAlbumAsync(result.Album, lease);
-                errors.Report(new UserMessageException(DescribeIncompleteAlbum(result.Error, result.RefreshError), result.Error));
-                return;
+                target.ApplyCurrentSnapshot();
+                throw new UserMessageException(DescribeIncompleteAlbum(result.Error, result.RefreshError), result.Error);
             }
 
             target.Editor.FinishAlbumCreation();
             navigation.Navigate(NativeRoute.Albums, recordHistory: true);
-            if (result.RefreshError != null)
-                errors.Report(result.RefreshError);
+            ReportRefreshFailure(result.RefreshError);
         }, cancellationToken);
 
-        public Task UploadTrackAsync(TrackUploadRequest request, CancellationToken cancellationToken) =>
-            RunWriteAsync(lease => tracks.UploadAsync(lease, request), cancellationToken);
+        public Task<OperationOutcome> UploadTrackAsync(TrackUploadRequest request, CancellationToken cancellationToken) =>
+            RunWriteAsync(async lease =>
+            {
+                var result = await tracks.UploadAsync(lease, request);
+                ReportRefreshFailure(result.RefreshError);
+            }, cancellationToken);
 
-        public Task ChangeTrackAsync(Guid id, ChangeTrackRequest request, CancellationToken cancellationToken) =>
+        public Task<OperationOutcome> ChangeTrackAsync(
+            Guid id,
+            ChangeTrackRequest request,
+            CancellationToken cancellationToken) =>
             RunTrackChangeAsync(lease => tracks.ChangeAsync(lease, id, request), cancellationToken);
 
-        public Task ChangeTrackWithCoverAsync(
+        public Task<OperationOutcome> ChangeTrackWithCoverAsync(
             Guid id,
             ChangeTrackRequest request,
             PictureUploadRequest picture,
@@ -209,11 +228,11 @@ namespace Musify.Native.Core.Pages.Library
                 lease => tracks.ChangeWithCoverAsync(lease, id, request, picture, content),
                 cancellationToken);
 
-        public Task DeleteMusicTrackAsync(TrackViewModel track, CancellationToken cancellationToken) =>
+        public Task<OperationOutcome> DeleteMusicTrackAsync(TrackViewModel track, CancellationToken cancellationToken) =>
             RunWriteAsync(async lease =>
             {
                 if (track.Track.OwnerUserId == lease.UserId)
-                    await tracks.DeleteAsync(lease, track.Id);
+                    ReportRefreshFailure(await tracks.DeleteAsync(lease, track.Id));
             }, cancellationToken);
 
         async Task ShowIncompleteAlbumAsync(Album? album, SessionLease lease)
@@ -232,17 +251,16 @@ namespace Musify.Native.Core.Pages.Library
                 _tracksNotAddedRefreshFailed,
                 UserFacingError.Describe(refreshError));
 
-        Task RunPlaylistCreationAsync(
+        Task<OperationOutcome> RunPlaylistCreationAsync(
             Func<SessionLease, Task<PlaylistWriteResult>> create,
             CancellationToken cancellationToken) => RunWriteAsync(async lease =>
         {
             var result = await create(lease);
             target.Editor.FinishPlaylistEdit();
-            if (result.RefreshError != null)
-                errors.Report(result.RefreshError);
+            ReportRefreshFailure(result.RefreshError);
         }, cancellationToken);
 
-        Task RunPlaylistChangeAsync(
+        Task<OperationOutcome> RunPlaylistChangeAsync(
             Guid id,
             Func<SessionLease, Task<PlaylistWriteResult>> change,
             CancellationToken cancellationToken) => RunWriteAsync(async lease =>
@@ -261,25 +279,29 @@ namespace Musify.Native.Core.Pages.Library
             }
 
             await target.OpenCollectionAsync(item, lease);
-            if (result.RefreshError != null)
-                errors.Report(result.RefreshError);
+            ReportRefreshFailure(result.RefreshError);
         }, cancellationToken);
 
-        Task RunTrackChangeAsync(Func<SessionLease, Task<Track>> change, CancellationToken cancellationToken) =>
+        Task<OperationOutcome> RunTrackChangeAsync(
+            Func<SessionLease, Task<Track>> change,
+            CancellationToken cancellationToken) =>
             RunWriteAsync(async lease =>
             {
                 var track = await change(lease);
                 TrackChanged?.Invoke(track);
             }, cancellationToken);
 
-        Task RunWriteAsync(Func<SessionLease, Task> action, CancellationToken cancellationToken) =>
+        Task<OperationOutcome> RunWriteAsync(Func<SessionLease, Task> action, CancellationToken cancellationToken) =>
             loading.RunAsync(async loadingToken =>
             {
                 using var lease = session.Capture(AuthRequirement.Required, loadingToken);
                 await ApplyWriteAsync(action, lease);
             }, cancellationToken);
 
-        Task RunWriteWithLeaseAsync(Func<SessionLease, Task> action, SessionLease lease, CancellationToken cancellationToken) =>
+        Task<OperationOutcome> RunWriteWithLeaseAsync(
+            Func<SessionLease, Task> action,
+            SessionLease lease,
+            CancellationToken cancellationToken) =>
             loading.RunAsync(_ => ApplyWriteAsync(action, lease), cancellationToken);
 
         async Task ApplyWriteAsync(Func<SessionLease, Task> action, SessionLease lease)
@@ -291,6 +313,33 @@ namespace Musify.Native.Core.Pages.Library
             await action(lease);
             lease.ThrowIfStale();
             target.ApplyCurrentSnapshot();
+        }
+
+        async Task RefreshPlaylistTracksAsync(Guid playlistId, SessionLease lease)
+        {
+            var refresh = await store.RefreshPlaylistsAsync(lease);
+            lease.ThrowIfStale();
+            target.ApplyCurrentSnapshot();
+            await target.RefreshSelectedPlaylistAsync(playlistId, lease);
+            ReportRefreshFailure(refresh.Error);
+        }
+
+        CollectionViewModel? FindPlaylist(Guid id) =>
+            target.Playlists.FirstOrDefault(item => item.Playlist?.Id == id);
+
+        void CloseCollection(CollectionViewModel? collection)
+        {
+            if (collection != null)
+                navigation.Forget(new CollectionTarget(collection));
+
+            target.SelectCollection(null);
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+        }
+
+        void ReportRefreshFailure(Exception? error)
+        {
+            if (error != null)
+                errors.Report(error);
         }
 
         bool HasPlaylist(SessionLease lease, Guid id) =>

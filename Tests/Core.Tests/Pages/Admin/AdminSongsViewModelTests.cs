@@ -441,6 +441,41 @@ namespace Musify.Native.Core.Tests.Pages.Admin
         }
 
         [Fact]
+        public async Task DismissingClosesTheFailureThenTheConfirmation()
+        {
+            _deletionStatuses.Enqueue(HttpStatusCode.InternalServerError);
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.RequestDeleteCommand.Execute(songs.Items[0]);
+            var deletion = songs.Deletion ?? throw new InvalidOperationException("The confirmation did not open.");
+            deletion.Reason = "Duplicate upload";
+            await songs.ConfirmDeleteCommand.ExecuteAsync(null);
+
+            Assert.True(songs.TryDismiss());
+            Assert.False(songs.Action.HasFailed);
+            Assert.Same(deletion, songs.Deletion);
+            Assert.True(songs.TryDismiss());
+            Assert.Null(songs.Deletion);
+            Assert.False(songs.TryDismiss());
+        }
+
+        [Fact]
+        public async Task DismissingClosesTheOpenEditor()
+        {
+            using var session = new SessionState(new TestAuthentication(Administrator()), NullLogger<SessionState>.Instance);
+            var songs = CreateSongs(session);
+            songs.Activate();
+            await WhenAsync(songs, () => !songs.IsLoading && songs.Items.Count == 2);
+            songs.EditCommand.Execute(songs.Items[0]);
+
+            Assert.True(songs.TryDismiss());
+
+            Assert.Null(songs.Editor);
+        }
+
+        [Fact]
         public async Task AFailedDeletionKeepsTheRowUntilTryAgainSucceeds()
         {
             _deletionStatuses.Enqueue(HttpStatusCode.InternalServerError);

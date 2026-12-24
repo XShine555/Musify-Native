@@ -10,24 +10,16 @@ namespace Musify.Native.Core.State.Library
     public sealed class TrackLibraryService(IMusifyApi api, SessionState session, LibraryStore library)
         : LibraryWriteService(api, session, library)
     {
-        public async Task<Track> UploadAsync(SessionLease lease, TrackUploadRequest request)
+        public async Task<TrackWriteResult> UploadAsync(SessionLease lease, TrackUploadRequest request)
         {
             EnsureWriteLease(lease);
 
             var track = await Api.Uploads.UploadTrackAsync(request, lease.Token);
             lease.ThrowIfStale();
 
-            var userId = lease.UserId ?? throw new SignInRequiredException();
-            var page = await Api.Tracks.GetUserTracksAsync(
-                userId,
-                1,
-                MusifyApiHttp.DefaultPageSize,
-                lease.Token);
-            lease.ThrowIfStale();
+            var refreshError = await TryRefreshAsync(lease, () => RefreshOwnedTracksAsync(lease));
 
-            Library.UpdateOwnedTracksUnderLease(lease, page.Items);
-
-            return track;
+            return new TrackWriteResult(track, refreshError);
         }
 
         public async Task<Track> ChangeAsync(SessionLease lease, Guid trackId, ChangeTrackRequest request)
@@ -37,7 +29,7 @@ namespace Musify.Native.Core.State.Library
             var track = await Api.Tracks.ChangeTrackAsync(trackId, request, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease);
+            Library.ReplaceTrackUnderLease(lease, track);
 
             return track;
         }
@@ -65,19 +57,34 @@ namespace Musify.Native.Core.State.Library
                 lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease);
+            Library.ReplaceTrackUnderLease(lease, track);
 
             return track;
         }
 
-        public async Task DeleteAsync(SessionLease lease, Guid trackId)
+        public async Task<Exception?> DeleteAsync(SessionLease lease, Guid trackId)
         {
             EnsureWriteLease(lease);
 
             await Api.Tracks.DeleteTrackAsync(trackId, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease);
+            Library.RemoveTrackUnderLease(lease, trackId);
+
+            return await TryRefreshAsync(lease, () => RefreshAsync(lease));
+        }
+
+        async Task RefreshOwnedTracksAsync(SessionLease lease)
+        {
+            var userId = lease.UserId ?? throw new SignInRequiredException();
+            var page = await Api.Tracks.GetUserTracksAsync(
+                userId,
+                1,
+                MusifyApiHttp.DefaultPageSize,
+                lease.Token);
+            lease.ThrowIfStale();
+
+            Library.UpdateOwnedTracksUnderLease(lease, page.Items);
         }
     }
 }

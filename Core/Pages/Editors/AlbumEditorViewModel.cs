@@ -263,7 +263,7 @@ namespace Musify.Native.Core.Pages.Editors
                 }
 
                 await using var content = await coverAsset.OpenRead();
-                await _library.Edits.CreateAlbumWithCoverAsync(
+                var outcome = await _library.Edits.CreateAlbumWithCoverAsync(
                     Title.Trim(),
                     string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
                     releaseYear,
@@ -271,8 +271,8 @@ namespace Musify.Native.Core.Pages.Editors
                     content,
                     cancellationToken);
 
-                if (_library.HasError)
-                    ValidationMessage = _library.ErrorMessage;
+                if (outcome.Error != null)
+                    ValidationMessage = UserFacingError.Describe(outcome.Error);
             }
             catch (Exception exception)
             {

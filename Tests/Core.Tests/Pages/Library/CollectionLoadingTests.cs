@@ -1,9 +1,15 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Mixes;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.PlayBack.Hub;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.Tests.PlayBack;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 
@@ -55,6 +61,27 @@ namespace Musify.Native.Core.Tests.Pages.Library
             await playing;
 
             Assert.Equal(["Track 2"], host.ViewModel.Queue.Upcoming.Select(track => track.Title));
+        }
+
+        [Fact]
+        public async Task PlayingFromAPartialPlaylistStartsTheRemoteQueueAtOnce()
+        {
+            var remaining = new TaskCompletionSource<Page<Track>>();
+            var commands = new List<string>();
+            await using var host = await CreateRemoteHostAsync(commands);
+            var library = host.ViewModel.Library;
+            var playlist = Assert.Single(library.Playlists);
+            var firstPageShown = WaitForTracksAsync(library);
+            host.Server.PlaylistPage = pageNumber => pageNumber == 1 ? Task.FromResult(CreatePage(1)) : remaining.Task;
+            var opening = library.OpenAsync(playlist, TestContext.Current.CancellationToken);
+            await firstPageShown.WaitAsync(TestContext.Current.CancellationToken);
+
+            await library.PlayAsync(playlist.Tracks[0], TestContext.Current.CancellationToken);
+
+            Assert.False(opening.IsCompleted);
+            Assert.Equal("Start", PlayBackSnapshotFactory.OperationType(commands[0]));
+            remaining.SetResult(CreatePage(2));
+            await opening;
         }
 
         [Fact]
@@ -129,6 +156,43 @@ namespace Musify.Native.Core.Tests.Pages.Library
             server.OwnedPlaylists.Add(TestData.Playlist(1, "Long"));
             var host = new ViewModelHost(
                 server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            await host.InitializeAsync();
+
+            return host;
+        }
+
+        static async Task<ViewModelHost> CreateRemoteHostAsync(List<string> commands)
+        {
+            var device = TestDevice.Create();
+            var handler = new RemoteQueueHandler
+            {
+                Handle = async (request, count, token) =>
+                {
+                    if (request.Method == HttpMethod.Post)
+                        commands.Add(await request.Content!.ReadAsStringAsync(token));
+
+                    return PlayBackSnapshotFactory.Respond(PlayBackSnapshotFactory.Create(
+                        count,
+                        [1],
+                        1,
+                        device.Id,
+                        isPlaying: request.Method == HttpMethod.Post,
+                        positionSeconds: 0,
+                        positionRevision: 0,
+                        shuffle: false,
+                        repeat: PlayBackRepeatMode.Off));
+                }
+            };
+            var remote = new RemoteQueueClient(
+                new HttpClient(handler),
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                new TestAuthentication(new AuthenticatedUser(LibraryServer.OwnerId, "Owner")),
+                device,
+                new NoPlayBackPresence(),
+                NullLogger<RemoteQueueClient>.Instance);
+            var server = new LibraryServer();
+            server.OwnedPlaylists.Add(TestData.Playlist(1, "Long"));
+            var host = new ViewModelHost(server, signedIn: true, remote, playBack: null, dispatcher: null);
             await host.InitializeAsync();
 
             return host;

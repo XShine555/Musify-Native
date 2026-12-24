@@ -16,12 +16,19 @@ namespace Musify.Native.Core.Api.Contracts
 {
     [JsonSourceGenerationOptions(
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-        Converters = [
-            typeof(JsonStringEnumConverter<TrackAudioStatus>), typeof(JsonStringEnumConverter<PlaylistVisibility>),
-            typeof(JsonStringEnumConverter<CoAuthorStatus>), typeof(JsonStringEnumConverter<ResourceRole>),
-            typeof(JsonStringEnumConverter<CoAuthorResource>), typeof(JsonStringEnumConverter<NotificationType>),
-            typeof(JsonStringEnumConverter<LifeCycleStatus>), typeof(JsonStringEnumConverter<UserRole>),
-            typeof(JsonStringEnumConverter<AdminChange>), typeof(JsonStringEnumConverter<AdminResourceKind>)])]
+        Converters =
+        [
+            typeof(JsonStringEnumConverter<TrackAudioStatus>),
+            typeof(JsonStringEnumConverter<PlaylistVisibility>),
+            typeof(JsonStringEnumConverter<CoAuthorStatus>),
+            typeof(JsonStringEnumConverter<ResourceRole>),
+            typeof(UnknownTolerantEnumConverter<CoAuthorResource>),
+            typeof(UnknownTolerantEnumConverter<NotificationType>),
+            typeof(JsonStringEnumConverter<LifeCycleStatus>),
+            typeof(JsonStringEnumConverter<UserRole>),
+            typeof(UnknownTolerantEnumConverter<AdminChange>),
+            typeof(UnknownTolerantEnumConverter<AdminResourceKind>)
+        ])]
     [JsonSerializable(typeof(Track))]
     [JsonSerializable(typeof(AdminOverview))]
     [JsonSerializable(typeof(StorageUsage))]

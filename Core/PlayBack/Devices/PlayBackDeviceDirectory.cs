@@ -10,6 +10,8 @@ namespace Musify.Native.Core.PlayBack.Devices
     {
         IReadOnlyList<PlayBackDevice> _devices = [];
 
+        bool _isLoaded;
+
         Guid? _activeDeviceId;
 
         public BatchedObservableCollection<PlayBackDeviceViewModel> OtherDevices { get; } = [];
@@ -25,10 +27,20 @@ namespace Musify.Native.Core.PlayBack.Devices
         [ObservableProperty]
         public partial string ActiveDeviceDetail { get; private set; } = string.Empty;
 
+        public bool IsKnownOffline(Guid deviceId) => _isLoaded && _devices.All(device => device.Id != deviceId);
+
         public void ShowDevices(IReadOnlyList<PlayBackDevice> devices, Guid? activeDeviceId)
         {
+            _isLoaded = true;
             _devices = devices;
             ShowActiveDevice(activeDeviceId);
+        }
+
+        public void Reset()
+        {
+            _isLoaded = false;
+            _devices = [];
+            ShowActiveDevice(activeDeviceId: null);
         }
 
         public void ShowActiveDevice(Guid? activeDeviceId)

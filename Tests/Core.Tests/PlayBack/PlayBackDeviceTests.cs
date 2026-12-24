@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
+using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
 
@@ -163,6 +165,69 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Contains(nameof(rig.Coordinator.IsPlayBackConnectionLost), changed);
         }
 
+        [Fact]
+        public async Task ResumingTakesOverWhenTheActiveDeviceIsOffline()
+        {
+            var server = new DeviceServer(activeDevice: _webDevice) { IsWebDeviceOnline = false };
+            await using var rig = CreateRig(server);
+            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
+            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+
+            await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(["TakeOver", "SetPlaying"], server.Commands.Select(OperationType));
+            Assert.True(rig.Coordinator.IsPlayBackOwnedByThisDevice);
+            Assert.Single(rig.PlayBack.PlayedUris);
+        }
+
+        [Fact]
+        public async Task ResumingControlsTheActiveDeviceWhileItIsOnline()
+        {
+            var server = new DeviceServer(activeDevice: _webDevice);
+            await using var rig = CreateRig(server);
+            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
+            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            server.KeepsActiveDevice = true;
+
+            await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(["SetPlaying"], server.Commands.Select(OperationType));
+            Assert.Empty(rig.PlayBack.PlayedUris);
+        }
+
+        [Fact]
+        public async Task StartingASongIsAllowedWhenTheActiveDeviceIsOffline()
+        {
+            var server = new DeviceServer(activeDevice: _webDevice) { IsWebDeviceOnline = false };
+            await using var rig = CreateRig(server);
+            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
+            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+
+            await rig.Coordinator.StartRemotePlayBackAsync(
+                new TrackPlayBackContext(TrackId(1)),
+                new TrackPlayBackStart(TrackId(1)),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(["Start"], server.Commands.Select(OperationType));
+            Assert.Empty(rig.Harness.Errors);
+        }
+
+        [Fact]
+        public async Task StartingASongIsRefusedBeforeTheDevicesAreKnown()
+        {
+            var server = new DeviceServer(activeDevice: _webDevice) { IsWebDeviceOnline = false };
+            await using var rig = CreateRig(server);
+            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
+
+            await rig.Coordinator.StartRemotePlayBackAsync(
+                new TrackPlayBackContext(TrackId(1)),
+                new TrackPlayBackStart(TrackId(1)),
+                TestContext.Current.CancellationToken);
+
+            Assert.Empty(server.Commands);
+            Assert.Equal(UiText.PlayBackActiveOnAnotherDevice, Assert.Single(rig.Harness.Errors).Message);
+        }
+
         static CoordinatorRig CreateRig(DeviceServer server)
         {
             var rig = CoordinatorRig.Create(queueHandler: server.Handler, signedIn: true, dispatcher: null, server: null);
@@ -188,6 +253,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             public bool IsWebDeviceOnline { get; set; } = true;
 
             public bool RejectsCommands { get; set; }
+
+            public bool KeepsActiveDevice { get; set; }
 
             public Guid? ActiveDevice { get; set; }
 
@@ -234,13 +301,15 @@ namespace Musify.Native.Core.Tests.PlayBack
             {
                 var body = await request.Content!.ReadAsStringAsync(token);
                 Commands.Add(body);
+                _version++;
+                if (KeepsActiveDevice)
+                    return;
 
                 using var document = JsonDocument.Parse(body);
                 var operation = document.RootElement.GetProperty("operation");
                 ActiveDevice = operation.GetProperty("type").GetString() == "Transfer"
                     ? operation.GetProperty("targetDeviceId").GetGuid()
                     : document.RootElement.GetProperty("deviceId").GetGuid();
-                _version++;
             }
         }
     }

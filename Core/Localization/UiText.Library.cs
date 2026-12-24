@@ -10,6 +10,8 @@ namespace Musify.Native.Core.Localization
 
         public const string AddANewAlbum = "Add a new album";
 
+        public const string AddedToPlaylistFormat = "Added to {0}.";
+
         public const string AddSongs = "Add songs";
 
         public const string AddSongsToThisPlaylistAnd = "Add songs to this playlist and they\u2019ll appear here.";

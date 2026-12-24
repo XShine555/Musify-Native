@@ -605,6 +605,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             };
 
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
+            await rig.Coordinator.SelectRemoteQueueEntryAsync(EntryId(1), TestContext.Current.CancellationToken);
 
             rig.PlayBack.Pause();
             var body = await checkpoint.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);

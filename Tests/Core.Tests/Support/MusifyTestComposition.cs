@@ -93,9 +93,11 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<MusifyViewModel>();
             services.AddSingleton<ShellLayoutViewModel>();
             services.AddSingleton<PageViewModelFactory>();
+            services.AddSingleton<BackNavigationRestorer>();
 
             _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
             ViewModel = _provider.GetRequiredService<MusifyViewModel>();
+            _provider.GetRequiredService<BackNavigationRestorer>();
             PageViewModels = _provider.GetRequiredService<PageViewModelFactory>();
         }
 

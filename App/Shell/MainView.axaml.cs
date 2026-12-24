@@ -151,36 +151,42 @@ namespace Musify.Native.Shell
             topLevel.BackRequested += OnBackRequested;
         }
 
-        void OnBackRequested(object? sender, RoutedEventArgs eventArgs)
+        void OnBackRequested(object? sender, RoutedEventArgs eventArgs) =>
+            eventArgs.Handled = TryCloseOverlay() || _navigation.GoBack() || TryReturnHome();
+
+        bool TryCloseOverlay() =>
+            OptionSheet.CloseActive()
+            || TryCancelConfirmation()
+            || TryCloseNowPlaying()
+            || AdminDeletionHosts().Any(host => host.TryDismiss())
+            || _viewModel.Music.TryDismiss()
+            || (PageHost.Content is Control page
+                && page.DataContext is IDismissibleOverlay overlay
+                && overlay.TryDismiss());
+
+        bool TryCancelConfirmation()
         {
-            if (OptionSheet.CloseActive())
-            {
-                eventArgs.Handled = true;
-                return;
-            }
+            if (DialogHost.Content is not ConfirmationPanel confirmation)
+                return false;
 
-            if (IsConfirmationDialogOpen)
-            {
-                eventArgs.Handled = true;
-                return;
-            }
+            confirmation.Cancel();
 
-            if (NowPlayingHost.Content != null)
-            {
-                CloseNowPlaying();
-                eventArgs.Handled = true;
-                return;
-            }
-
-            if (_navigation.GoBack())
-            {
-                eventArgs.Handled = true;
-                return;
-            }
-
-            if (_navigation.CurrentRoute != NativeRoute.Home)
-                eventArgs.Handled = _navigation.Navigate(NativeRoute.Home, recordHistory: false);
+            return true;
         }
+
+        bool TryCloseNowPlaying()
+        {
+            if (NowPlayingHost.Content == null)
+                return false;
+
+            CloseNowPlaying();
+
+            return true;
+        }
+
+        bool TryReturnHome() =>
+            _navigation.CurrentRoute != NativeRoute.Home
+            && _navigation.Navigate(NativeRoute.Home, recordHistory: false);
 
         async Task DisposeServicesAsync()
         {
@@ -274,7 +280,11 @@ namespace Musify.Native.Shell
                 RootGrid.Classes.Set(QueuePageClass, false);
         }
 
-        void CloseQueuePage() => _navigation.GoBack();
+        void CloseQueuePage()
+        {
+            if (!_navigation.GoBack())
+                TryReturnHome();
+        }
 
         void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {

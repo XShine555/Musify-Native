@@ -258,9 +258,18 @@ namespace Musify.Native.Shared.Components.Tracks
             if (playlist != null)
                 items.Add(_items.CreateUnavailable(UiText.SharePlaylist, "ShareAltOutlined"));
 
-            if (playlist != null
-                && _viewModel.Account.IsSignedIn
-                && _viewModel.Library.Playlists.Any(item => item.Playlist?.Id == playlist.Id))
+            if (playlist != null && _viewModel.Library.CanLeavePlaylist(playlist))
+            {
+                items.Add(_items.CreateAction(
+                    UiText.LeavePlaylist,
+                    "Logout",
+                    isEnabled: true,
+                    () => _viewModel.Background.Run(
+                        token => _viewModel.Library.Edits.LeavePlaylistAsync(playlist.Id, token),
+                        "Leave playlist")));
+            }
+
+            if (playlist != null && _viewModel.Library.CanDeletePlaylist(playlist))
             {
                 items.Add(_items.CreateAction(
                     UiText.DeletePlaylist,

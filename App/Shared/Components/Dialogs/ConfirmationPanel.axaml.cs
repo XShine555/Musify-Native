@@ -90,7 +90,9 @@ namespace Musify.Native.Shared.Components.Dialogs
                 ConfirmCommand.Execute(null);
         }
 
-        void OnCancelClicked(object? sender, RoutedEventArgs eventArgs)
+        void OnCancelClicked(object? sender, RoutedEventArgs eventArgs) => Cancel();
+
+        public void Cancel()
         {
             IsOpen = false;
             Cancelled?.Invoke(this, EventArgs.Empty);

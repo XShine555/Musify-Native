@@ -85,6 +85,44 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
+        public async Task APublishedSongIsNotMarkedAsFailedWhenTheLibraryCannotRefresh()
+        {
+            await using var storage = new TestUploadServer();
+            await using var host = await CreateHostAsync();
+            host.Server.StorageUploadUrl = storage.UploadUrl;
+            host.Server.Intercept = request => request.RequestUri!.AbsolutePath == "/api/tracks/users/owner"
+                ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
+            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
+            draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
+            draft.Tags = ["Pop"];
+
+            await upload.UploadCommand.ExecuteAsync(null);
+
+            Assert.Single(host.Server.OwnedTracks);
+            Assert.Equal(UploadStage.Uploaded, draft.Stage);
+            Assert.False(upload.IsErrorVisible);
+        }
+
+        [Fact]
+        public async Task DismissingClosesTheRemovalBeforeTheEditorAndKeepsTheDraft()
+        {
+            await using var host = await CreateHostAsync();
+            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
+            upload.OpenEditor(draft);
+            upload.RequestRemoval(draft);
+
+            Assert.True(upload.TryDismiss());
+            Assert.False(upload.IsRemovalOpen);
+            Assert.True(upload.Editor.IsOpen);
+            Assert.True(upload.TryDismiss());
+            Assert.False(upload.Editor.IsOpen);
+            Assert.False(upload.TryDismiss());
+            Assert.Single(upload.Batch.Drafts);
+        }
+
+        [Fact]
         public async Task FailedPublishShowsTheDraftsErrorInTheSession()
         {
             await using var host = await CreateHostAsync();

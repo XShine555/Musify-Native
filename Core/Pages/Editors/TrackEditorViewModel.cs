@@ -7,6 +7,7 @@ using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
@@ -174,39 +175,21 @@ namespace Musify.Native.Core.Pages.Editors
             IsSaving = true;
             try
             {
-                var coverAsset = CoverAsset;
-                if (coverAsset == null)
+                if (CoverAsset != null && CoverAsset.SizeBytes <= 0)
                 {
-                    await _library.Edits.ChangeTrackAsync(
-                        track.Id,
-                        new ChangeTrackRequest(title, Tags),
-                        cancellationToken: cancellationToken);
-                }
-                else
-                {
-                    if (coverAsset.SizeBytes <= 0)
-                    {
-                        ValidationMessage = UiText.CoverImageHasNoReadableContent;
-                        return;
-                    }
-
-                    await using var content = await coverAsset.OpenRead();
-                    await _library.Edits.ChangeTrackWithCoverAsync(
-                        track.Id,
-                        new ChangeTrackRequest(title, Tags),
-                        new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
-                        content,
-                        cancellationToken: cancellationToken);
+                    ValidationMessage = UiText.CoverImageHasNoReadableContent;
+                    return;
                 }
 
+                var outcome = await ChangeTrackAsync(track.Id, new ChangeTrackRequest(title, Tags), cancellationToken);
                 if (!ReferenceEquals(Track, track))
                     return;
 
-                if (_library.HasError)
-                {
-                    ValidationMessage = _library.ErrorMessage;
+                if (outcome.Error != null)
+                    ValidationMessage = UserFacingError.Describe(outcome.Error);
+
+                if (!outcome.IsSuccess)
                     return;
-                }
 
                 await CoAuthors.SaveAsync(cancellationToken);
                 if (ReferenceEquals(Track, track))
@@ -226,6 +209,25 @@ namespace Musify.Native.Core.Pages.Editors
             {
                 IsSaving = false;
             }
+        }
+
+        async Task<OperationOutcome> ChangeTrackAsync(
+            Guid trackId,
+            ChangeTrackRequest request,
+            CancellationToken cancellationToken)
+        {
+            var coverAsset = CoverAsset;
+            if (coverAsset == null)
+                return await _library.Edits.ChangeTrackAsync(trackId, request, cancellationToken);
+
+            await using var content = await coverAsset.OpenRead();
+
+            return await _library.Edits.ChangeTrackWithCoverAsync(
+                trackId,
+                request,
+                new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),
+                content,
+                cancellationToken);
         }
     }
 }

@@ -16,7 +16,13 @@ namespace Musify.Native.Core.Tests.Support
 
         public bool IsLoading => false;
 
-        public Task RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken) =>
-            operation(cancellationToken);
+        public async Task<OperationOutcome> RunAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken)
+        {
+            await operation(cancellationToken);
+
+            return OperationOutcome.Succeeded;
+        }
     }
 }

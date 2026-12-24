@@ -49,7 +49,7 @@ namespace Musify.Native.Core.PlayBack
                 _remoteSnapshots.Reset();
                 _seeks.Reset();
                 _remoteClock.Stop();
-                Devices.ShowDevices([], activeDeviceId: null);
+                Devices.Reset();
 
                 NotifyOwnershipChanged();
             });

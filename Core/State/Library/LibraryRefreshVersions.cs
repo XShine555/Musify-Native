@@ -19,6 +19,12 @@ namespace Musify.Native.Core.State.Library
 
         public void InvalidateOwnedTracks() => _ownedTracks++;
 
+        public void InvalidateTracks()
+        {
+            _ownedTracks++;
+            _favorites++;
+        }
+
         public void InvalidatePlaylists() => _playlists++;
 
         public void InvalidateAll()

@@ -28,6 +28,24 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         [ObservableProperty]
         public partial AdminDeletionViewModel? Deletion { get; private set; }
 
+        public bool TryDismiss()
+        {
+            if (!Action.HasFailed && Deletion == null && Editor == null)
+                return false;
+
+            if (Action.IsBusy)
+                return true;
+
+            if (Action.HasFailed)
+                Action.DismissFailureCommand.Execute(null);
+            else if (Deletion != null)
+                CancelDelete();
+            else
+                CloseEditor();
+
+            return true;
+        }
+
         protected abstract TEditor CreateEditor(TRow row);
 
         protected abstract Func<CancellationToken, Task> PrepareSave(TEditor editor);

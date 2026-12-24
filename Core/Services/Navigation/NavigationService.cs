@@ -2,73 +2,131 @@ namespace Musify.Native.Core.Services.Navigation
 {
     public sealed class NavigationService : INavigationService
     {
-        readonly Stack<NativeRoute> _history = new Stack<NativeRoute>();
+        static readonly NavigationTarget _home = new NavigationTarget(NativeRoute.Home);
 
         readonly List<INavigationGuard> _guards = [];
 
-        NativeRoute _baseRoute = NativeRoute.Home;
+        readonly List<NavigationTarget> _history = [];
 
-        public NativeRoute CurrentRoute { get; private set; } = NativeRoute.Home;
+        NavigationTarget _current = _home;
 
-        public NativeRoute? PreviousRoute => _history.TryPeek(out var previous) ? previous : null;
+        NavigationTarget? _base = _home;
+
+        NavigationTarget? _beneathEditor;
+
+        public NativeRoute CurrentRoute => _current.Route;
+
+        public NativeRoute? PreviousRoute => Previous?.Route;
 
         public NavigationDirection LastDirection { get; private set; } = NavigationDirection.Forward;
 
         public event Action<NativeRoute>? NavigationRequested;
 
+        public event Action<NavigationTarget>? ReturnedTo;
+
         public event Action? AccountRequested;
+
+        NavigationTarget? Previous => _history.LastOrDefault();
 
         public void AddGuard(INavigationGuard guard) => _guards.Add(guard);
 
         public void RemoveGuard(INavigationGuard guard) => _guards.Remove(guard);
 
-        public bool Navigate(NativeRoute route, bool recordHistory)
-        {
-            if (route == NativeRoute.Unknown)
-                throw new ArgumentOutOfRangeException(nameof(route), route, "A route is required.");
+        public bool Navigate(NativeRoute route, bool recordHistory) =>
+            Navigate(new NavigationTarget(route), recordHistory);
 
-            if (!IsAllowed(route))
+        public bool Navigate(NavigationTarget target, bool recordHistory)
+        {
+            if (target.Route == NativeRoute.Unknown)
+                throw new ArgumentOutOfRangeException(nameof(target), target, "A route is required.");
+
+            if (!IsAllowed(target.Route))
                 return false;
 
-            if (route == NativeRoute.Account)
+            if (target.Route == NativeRoute.Account)
             {
                 AccountRequested?.Invoke();
                 return true;
             }
 
-            if (recordHistory && route == NativeRoute.Queue)
-            {
-                if (CurrentRoute != NativeRoute.Queue && _baseRoute != NativeRoute.Queue)
-                    _history.Push(_baseRoute);
-            }
-            else if (!IsTransient(route) && route != NativeRoute.Queue)
-            {
-                if (recordHistory && _baseRoute != route)
-                    _history.Push(_baseRoute);
-
-                _baseRoute = route;
-            }
+            if (IsTransient(target.Route))
+                RememberBeneathEditor();
+            else
+                ReplacePage(target, recordHistory);
 
             LastDirection = NavigationDirection.Forward;
-            CurrentRoute = route;
-            NavigationRequested?.Invoke(route);
+            _current = target;
+            NavigationRequested?.Invoke(target.Route);
 
             return true;
         }
 
         public bool GoBack()
         {
-            if (!_history.TryPeek(out var previous) || !IsAllowed(previous))
+            var target = _beneathEditor ?? Previous;
+            if (target == null || !IsAllowed(target.Route))
                 return false;
 
-            _history.Pop();
+            if (_beneathEditor == null)
+            {
+                RemovePrevious();
+                _base = target;
+            }
+
+            _beneathEditor = null;
             LastDirection = NavigationDirection.Back;
-            CurrentRoute = previous;
-            _baseRoute = previous;
-            NavigationRequested?.Invoke(previous);
+            _current = target;
+            ReturnedTo?.Invoke(target);
+            NavigationRequested?.Invoke(target.Route);
 
             return true;
         }
+
+        public void Forget(NavigationTarget target)
+        {
+            _history.RemoveAll(entry => entry == target);
+            if (_base == target)
+                _base = null;
+
+            if (_beneathEditor == target)
+                _beneathEditor = null;
+        }
+
+        public void ClearHistory()
+        {
+            _history.Clear();
+            _beneathEditor = null;
+            if (_base == null || _base != new NavigationTarget(_base.Route))
+                _base = _home;
+        }
+
+        void RememberBeneathEditor()
+        {
+            if (!IsTransient(_current.Route))
+                _beneathEditor = _current;
+        }
+
+        void ReplacePage(NavigationTarget target, bool recordHistory)
+        {
+            _beneathEditor = null;
+            if (recordHistory && target != _base && target != _current)
+                RecordBase();
+
+            if (target.Route == NativeRoute.Queue)
+                return;
+
+            _base = target;
+            if (Previous == target)
+                RemovePrevious();
+        }
+
+        void RecordBase()
+        {
+            if (_base != null && _base != Previous)
+                _history.Add(_base);
+        }
+
+        void RemovePrevious() => _history.RemoveAt(_history.Count - 1);
 
         bool IsAllowed(NativeRoute route) => _guards.All(guard => guard.CanNavigate(route));
 

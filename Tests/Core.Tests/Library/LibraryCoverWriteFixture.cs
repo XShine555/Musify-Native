@@ -237,7 +237,7 @@ namespace Musify.Native.Core.Tests.Library
                 cancellationToken: TestContext.Current.CancellationToken);
 
             Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.Playlist.Name.Length == 0
-                  && createCount == 1 && library.HasError
+                  && createCount == 1 && errors.HasError
                   && store.Snapshot.Playlists.Select(item => item.Playlist.Id).SequenceEqual([original.Id]),
                 "A confirmed playlist create closes and clears its form after detail failures without retrying or inventing a count");
 

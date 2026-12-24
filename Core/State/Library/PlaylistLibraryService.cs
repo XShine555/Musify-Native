@@ -86,14 +86,16 @@ namespace Musify.Native.Core.State.Library
             return await RefreshAfterChangeAsync(lease, playlist);
         }
 
-        public async Task DeleteAsync(SessionLease lease, Guid playlistId)
+        public async Task<Exception?> DeleteAsync(SessionLease lease, Guid playlistId)
         {
             EnsureWriteLease(lease);
 
             await Api.Playlists.DeletePlaylistAsync(playlistId, lease.Token);
             lease.ThrowIfStale();
 
-            await RefreshAsync(lease);
+            Library.RemovePlaylistUnderLease(lease, playlistId);
+
+            return await TryRefreshAsync(lease, () => RefreshAsync(lease));
         }
 
         public async Task AddTrackAsync(SessionLease lease, Guid playlistId, Guid trackId)

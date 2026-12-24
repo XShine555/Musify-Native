@@ -20,7 +20,11 @@ namespace Musify.Native.Core.PlayBack
         {
             if (!CanChoosePlayBackDevice)
             {
-                _uiDispatcher.Post(() => ShowDevices([]));
+                _uiDispatcher.Post(() =>
+                {
+                    Devices.Reset();
+                    NotifyConnectionChanged();
+                });
                 return;
             }
 

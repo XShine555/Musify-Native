@@ -35,6 +35,10 @@ namespace Musify.Native.Platforms.Desktop
 
         bool _isStopRequested;
 
+        int _requestedStreamId;
+
+        int _openedStreamId;
+
         public event Action<MediaPlayBackState>? StateChanged;
 
         public event Action? Ended;
@@ -70,13 +74,17 @@ namespace Musify.Native.Platforms.Desktop
             _isStopRequested = false;
             _previewDurationSeconds = previewDurationSeconds <= 0 ? null : previewDurationSeconds;
 
-            var opening = ChainNativeAsync(() => OpenStream(engine, streamUri), cancellationToken);
+            var streamId = ++_requestedStreamId;
+            var opening = ChainNativeAsync(() => OpenStream(engine, streamUri, streamId), cancellationToken);
             _nativeOperations = opening;
             var isOpened = await opening;
             if (!isOpened)
             {
                 throw new InvalidOperationException("The audio stream could not be opened.");
             }
+
+            if (streamId != _requestedStreamId)
+                return;
 
             engine.Player.Volume = (int)(_volume * 100);
             _timer.Start();
@@ -125,9 +133,10 @@ namespace Musify.Native.Platforms.Desktop
                 CancellationToken.None);
         }
 
-        static bool OpenStream(Engine engine, Uri streamUri)
+        bool OpenStream(Engine engine, Uri streamUri, int streamId)
         {
             engine.Player.Stop();
+            Volatile.Write(ref _openedStreamId, streamId);
 
             using var media = new Media(engine.Library, streamUri);
             media.AddOption(":no-video");
@@ -170,26 +179,31 @@ namespace Musify.Native.Platforms.Desktop
             player.Playing += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
             player.Paused += (_, _) => Dispatcher.UIThread.Post(() => PublishState());
 
-            player.EndReached += (_, _) => Dispatcher.UIThread.Post(() =>
+            player.EndReached += (_, _) => PostForOpenedStream(() =>
             {
-                if (_disposed)
-                    return;
-
                 _timer.Stop();
                 PublishState();
                 Ended?.Invoke();
             });
 
-            player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() =>
+            player.EncounteredError += (_, _) => PostForOpenedStream(() =>
             {
-                if (_disposed)
-                    return;
-
                 _timer.Stop();
                 StateChanged?.Invoke(new MediaPlayBackState(IsPlaying: false, 0, 0, UiText.AudioCouldNotBePlayed));
             });
 
             return new Engine(library, player);
+        }
+
+        void PostForOpenedStream(Action action)
+        {
+            var streamId = Volatile.Read(ref _openedStreamId);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed && streamId == _requestedStreamId)
+                    action();
+            });
         }
 
         public void Pause()
@@ -209,6 +223,7 @@ namespace Musify.Native.Platforms.Desktop
             _timer.Stop();
             _pendingSeekSeconds = null;
             _isStopRequested = true;
+            _requestedStreamId++;
             StopNative(_player, _library, isDisposing: false);
 
             if (!_disposed && _player != null)

@@ -15,7 +15,7 @@ namespace Musify.Native.Core.PlayBack
             PlayBackStart start,
             CancellationToken cancellationToken)
         {
-            if (IsPlayingOnAnotherDevice)
+            if (IsPlayingOnAnotherDevice && HasReachableOwner)
             {
                 _errors.Report(new UserMessageException(UiText.PlayBackActiveOnAnotherDevice));
                 return;
@@ -117,6 +117,17 @@ namespace Musify.Native.Core.PlayBack
         Guid? CurrentRemoteEntryId => _remoteQueue.Snapshot?.State.CurrentEntryId;
 
         Guid? ActiveDeviceId => _remoteQueue.Snapshot?.State.ActiveDeviceId;
+
+        bool HasReachableOwner
+        {
+            get
+            {
+                var activeDeviceId = ActiveDeviceId;
+
+                return activeDeviceId.HasValue
+                    && (activeDeviceId == _remoteQueue.DeviceId || !Devices.IsKnownOffline(activeDeviceId.Value));
+            }
+        }
 
         Task RunRemoteOperationAsync(PlayBackOperation operation, CancellationToken cancellationToken) =>
             RunRemoteOperationAsync(operation, (_, _) => Task.CompletedTask, cancellationToken);

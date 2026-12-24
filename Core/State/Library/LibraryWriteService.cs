@@ -48,6 +48,22 @@ namespace Musify.Native.Core.State.Library
             return reservation;
         }
 
+        protected static async Task<Exception?> TryRefreshAsync(SessionLease lease, Func<Task> refresh)
+        {
+            try
+            {
+                await refresh();
+
+                return null;
+            }
+            catch (Exception exception)
+            {
+                lease.ThrowIfStale();
+
+                return exception;
+            }
+        }
+
         protected async Task RefreshAsync(SessionLease lease)
         {
             EnsureWriteLease(lease);

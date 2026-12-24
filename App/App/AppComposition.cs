@@ -138,6 +138,7 @@ namespace Musify.Native.App
             services.AddSingleton<IConnectivityProbe, ApiConnectivityProbe>();
             services.AddSingleton<ISessionRefresh>(provider => provider.GetRequiredService<SessionCoordinator>());
             services.AddSingleton<ReconnectionRefresher>();
+            services.AddSingleton<BackNavigationRestorer>();
             services.AddSingleton<LibraryStore>();
             services.AddSingleton<TrackLibraryService>();
             services.AddSingleton<PlaylistLibraryService>();
@@ -419,6 +420,7 @@ namespace Musify.Native.App
             {
                 container.GetRequiredService<MediaSessionController>();
                 container.GetRequiredService<ReconnectionRefresher>();
+                container.GetRequiredService<BackNavigationRestorer>();
 
                 var composition = new AppComposition(
                     container,

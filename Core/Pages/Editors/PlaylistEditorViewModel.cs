@@ -6,6 +6,7 @@ using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -147,48 +148,12 @@ namespace Musify.Native.Core.Pages.Editors
             try
             {
                 var playlist = _library.SelectedCollection?.Playlist;
+                var outcome = playlist == null
+                    ? await CreateAsync(name, description, cancellationToken)
+                    : await ChangeAsync(playlist, name, description, cancellationToken);
 
-                if (playlist != null)
-                {
-                    await CoAuthors.SaveAsync(cancellationToken);
-                    var request = new ChangePlaylistRequest(name, description, Visibility);
-                    if (CoverAsset == null)
-                    {
-                        await _library.Edits.ChangePlaylistAsync(playlist.Id, request, cancellationToken: cancellationToken);
-                    }
-                    else
-                    {
-                        var (picture, stream) = await OpenCoverAsync(CoverAsset);
-                        await using var content = stream;
-                        await _library.Edits.ChangePlaylistWithCoverAsync(
-                            playlist.Id,
-                            request,
-                            picture,
-                            content,
-                            cancellationToken: cancellationToken);
-                    }
-                }
-                else if (CoverAsset == null)
-                {
-                    await _library.Edits.CreatePlaylistAsync(
-                        new PlaylistWriteRequest(name, description, Visibility, null),
-                        cancellationToken: cancellationToken);
-                }
-                else
-                {
-                    var (coverRequest, coverStream) = await OpenCoverAsync(CoverAsset);
-                    await using var content = coverStream;
-                    await _library.Edits.CreatePlaylistWithCoverAsync(
-                        name,
-                        description,
-                        Visibility,
-                        coverRequest,
-                        content,
-                        cancellationToken: cancellationToken);
-                }
-
-                if (_library.HasError)
-                    ValidationMessage = _library.ErrorMessage;
+                if (outcome.Error != null)
+                    ValidationMessage = UserFacingError.Describe(outcome.Error);
             }
             catch (Exception exception)
             {
@@ -201,6 +166,48 @@ namespace Musify.Native.Core.Pages.Editors
             {
                 IsSaving = false;
             }
+        }
+
+        async Task<OperationOutcome> CreateAsync(string name, string? description, CancellationToken cancellationToken)
+        {
+            if (CoverAsset == null)
+                return await _library.Edits.CreatePlaylistAsync(
+                    new PlaylistWriteRequest(name, description, Visibility, null),
+                    cancellationToken);
+
+            var (picture, stream) = await OpenCoverAsync(CoverAsset);
+            await using var content = stream;
+
+            return await _library.Edits.CreatePlaylistWithCoverAsync(
+                name,
+                description,
+                Visibility,
+                picture,
+                content,
+                cancellationToken);
+        }
+
+        async Task<OperationOutcome> ChangeAsync(
+            Playlist playlist,
+            string name,
+            string? description,
+            CancellationToken cancellationToken)
+        {
+            await CoAuthors.SaveAsync(cancellationToken);
+
+            var request = new ChangePlaylistRequest(name, description, Visibility);
+            if (CoverAsset == null)
+                return await _library.Edits.ChangePlaylistAsync(playlist.Id, request, cancellationToken);
+
+            var (picture, stream) = await OpenCoverAsync(CoverAsset);
+            await using var content = stream;
+
+            return await _library.Edits.ChangePlaylistWithCoverAsync(
+                playlist.Id,
+                request,
+                picture,
+                content,
+                cancellationToken);
         }
 
         internal static async Task<(PictureUploadRequest Request, Stream Content)> OpenCoverAsync(UploadAsset asset)

@@ -338,6 +338,9 @@ namespace Musify.Native.Core.Pages.Shell
                 if (change.IdentityChanged)
                     _search.ClearViewerState();
 
+                if (change.IdentityChanged && change.PreviousAccountId != null)
+                    _navigation.ClearHistory();
+
                 if (change.Generation != _session.Generation)
                     return;
 

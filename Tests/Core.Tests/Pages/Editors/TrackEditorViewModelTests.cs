@@ -72,6 +72,23 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
+        public async Task SavingShowsTheReturnedSongWithoutReloadingTheLibrary()
+        {
+            await using var host = await CreateHostAsync();
+            var library = host.ViewModel.Library;
+            library.Editor.OpenTrackEditor(library.MyTracks[0]);
+            var editor = library.Editor.Track;
+            await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
+            editor.Title = "Renamed";
+            host.Server.Requests.Clear();
+
+            await editor.SaveCommand.ExecuteAsync(null);
+
+            Assert.Equal(HttpMethod.Put, Assert.Single(host.Server.Requests).Method);
+            Assert.Equal(["Renamed", "Beta"], library.MyTracks.Select(track => track.Title));
+        }
+
+        [Fact]
         public async Task ServerFailureKeepsTheEditorOpenWithItsDraft()
         {
             await using var host = await CreateHostAsync();

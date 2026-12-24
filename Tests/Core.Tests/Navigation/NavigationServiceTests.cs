@@ -1,3 +1,4 @@
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Core.Tests.Navigation
@@ -171,6 +172,76 @@ namespace Musify.Native.Core.Tests.Navigation
             navigation.AddGuard(new RejectingGuard());
 
             Assert.False(navigation.Navigate(NativeRoute.Library, recordHistory: true));
+        }
+
+        [Theory(DisplayName = "Going back from an editor returns to the page beneath it")]
+        [MemberData(nameof(Editors))]
+        public void GoingBackFromAnEditorReturnsToThePageBeneathIt(NativeRoute editor)
+        {
+            var navigation = new NavigationService();
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            navigation.Navigate(editor, recordHistory: true);
+
+            Assert.True(navigation.GoBack());
+
+            Assert.Equal(NativeRoute.Library, navigation.CurrentRoute);
+            Assert.Equal(NativeRoute.Home, navigation.PreviousRoute);
+        }
+
+        [Fact(DisplayName = "Going back returns to each target of the same route")]
+        public void GoingBackReturnsToEachTargetOfTheSameRoute()
+        {
+            var navigation = new NavigationService();
+            var first = new UserProfileTarget("first");
+            var returned = new List<NavigationTarget>();
+            navigation.ReturnedTo += returned.Add;
+            navigation.Navigate(first, recordHistory: true);
+            navigation.Navigate(new UserProfileTarget("second"), recordHistory: true);
+
+            navigation.GoBack();
+            navigation.GoBack();
+
+            Assert.Equal([first, new NavigationTarget(NativeRoute.Home)], returned);
+        }
+
+        [Fact(DisplayName = "A forgotten target is skipped when going back")]
+        public void AForgottenTargetIsSkippedWhenGoingBack()
+        {
+            var navigation = new NavigationService();
+            var removed = new UserProfileTarget("removed");
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            navigation.Navigate(removed, recordHistory: true);
+
+            navigation.Forget(removed);
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            navigation.GoBack();
+
+            Assert.Equal(NativeRoute.Home, navigation.CurrentRoute);
+        }
+
+        [Fact(DisplayName = "A cleared history cannot go back")]
+        public void AClearedHistoryCannotGoBack()
+        {
+            var navigation = new NavigationService();
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+
+            navigation.ClearHistory();
+
+            Assert.False(navigation.GoBack());
+            Assert.Equal(NativeRoute.Library, navigation.CurrentRoute);
+        }
+
+        [Fact(DisplayName = "The queue opened after clearing the history closes to the current page")]
+        public void TheQueueOpenedAfterClearingTheHistoryClosesToTheCurrentPage()
+        {
+            var navigation = new NavigationService();
+            navigation.Navigate(NativeRoute.Library, recordHistory: true);
+            navigation.ClearHistory();
+
+            navigation.Navigate(NativeRoute.Queue, recordHistory: true);
+            navigation.GoBack();
+
+            Assert.Equal(NativeRoute.Library, navigation.CurrentRoute);
         }
 
         sealed class RejectingGuard : INavigationGuard

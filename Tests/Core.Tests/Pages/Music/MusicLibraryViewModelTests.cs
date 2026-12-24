@@ -234,6 +234,19 @@ namespace Musify.Native.Core.Tests.Pages.Music
         }
 
         [Fact]
+        public async Task DismissingClosesTheDeleteConfirmation()
+        {
+            await using var host = await CreateHostAsync();
+            var music = host.ViewModel.Music;
+            music.RequestDelete(host.ViewModel.Library.MyTracks[0]);
+
+            Assert.True(music.TryDismiss());
+
+            Assert.False(music.IsDeleteConfirmationOpen);
+            Assert.False(music.TryDismiss());
+        }
+
+        [Fact]
         public async Task RequestDeleteWithoutASongDoesNothing()
         {
             await using var host = await CreateHostAsync();

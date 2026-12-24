@@ -262,7 +262,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(MetadataSaveOutcome.Failed, outcome);
-            Assert.True(host.Host.ViewModel.Library.HasError);
+            Assert.True(host.Host.ViewModel.Shell.HasError);
             Assert.Equal("Mix", host.Detail.BeginMetadataEdit(CollectionMetadataField.Title));
         }
 

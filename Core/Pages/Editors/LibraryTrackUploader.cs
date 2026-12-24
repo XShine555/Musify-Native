@@ -1,3 +1,4 @@
+using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
@@ -12,12 +13,12 @@ namespace Musify.Native.Core.Pages.Editors
             if (ownerId == null || ownerId != library.CurrentAccountId)
                 return UiText.SignInToAccountThatSelectedFiles;
 
-            await library.Edits.UploadTrackAsync(request, cancellationToken);
+            var outcome = await library.Edits.UploadTrackAsync(request, cancellationToken);
 
-            if (library.HasError)
-                return library.ErrorMessage;
+            if (outcome.Error != null)
+                return UserFacingError.Describe(outcome.Error);
 
-            return ownerId != library.CurrentAccountId ? UiText.AccountChangedDuringUpload : null;
+            return outcome.IsSuccess ? null : UiText.AccountChangedDuringUpload;
         }
     }
 }

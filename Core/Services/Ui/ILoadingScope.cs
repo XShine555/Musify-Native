@@ -6,6 +6,8 @@ namespace Musify.Native.Core.Services.Ui
 
         bool IsLoading { get; }
 
-        Task RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken);
+        Task<OperationOutcome> RunAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken);
     }
 }

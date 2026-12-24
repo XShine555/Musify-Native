@@ -115,17 +115,30 @@ namespace Musify.Native.Core.Pages.Profile
 
         public IAsyncRelayCommand<UserSummary> OpenUserProfileCommand { get; }
 
-        public async Task LoadUserProfileAsync(string userId, CancellationToken cancellationToken)
-        {
-            if (string.IsNullOrWhiteSpace(userId))
-                return;
+        public Task LoadUserProfileAsync(string userId, CancellationToken cancellationToken) =>
+            string.IsNullOrWhiteSpace(userId)
+                ? Task.CompletedTask
+                : LoadUserProfileAsync(
+                    userId,
+                    () => _navigation.Navigate(new UserProfileTarget(userId), recordHistory: true),
+                    cancellationToken);
 
+        public Task RestoreUserProfileAsync(string userId, CancellationToken cancellationToken) =>
+            LoadUserProfileAsync(
+                userId,
+                () =>
+                {
+                },
+                cancellationToken);
+
+        async Task LoadUserProfileAsync(string userId, Action onRequested, CancellationToken cancellationToken)
+        {
             var requestId = Interlocked.Increment(ref _requestId);
             _errors.Clear();
 
             RequestedUserId = userId;
             using var pending = ContentLoad.Begin(hasContent: ProfileUser?.Id == userId);
-            _navigation.Navigate(NativeRoute.UserProfile, recordHistory: true);
+            onRequested();
 
             await RunProfileOperationAsync(
                 lease => LoadProfileAsync(userId, requestId, lease),

@@ -3,10 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Core.Pages.Editors
 {
-    public sealed partial class UploadViewModel : ObservableObject
+    public sealed partial class UploadViewModel : ObservableObject, IDismissibleOverlay
     {
         UploadDraftViewModel? _pendingRemoval;
 
@@ -90,6 +91,23 @@ namespace Musify.Native.Core.Pages.Editors
             _pendingRemoval = null;
 
             return draft;
+        }
+
+        public bool TryDismiss()
+        {
+            if (IsRemovalOpen)
+            {
+                IsRemovalOpen = false;
+
+                return true;
+            }
+
+            if (!Editor.IsOpen)
+                return false;
+
+            Editor.Close();
+
+            return true;
         }
 
         async Task UploadAsync(CancellationToken cancellationToken)

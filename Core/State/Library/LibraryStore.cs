@@ -193,6 +193,23 @@ namespace Musify.Native.Core.State.Library
                 return current with { IsLoaded = true, OwnedTracks = OwnedBy(lease.UserId, tracks) };
             });
 
+        internal void ReplaceTrackUnderLease(SessionLease lease, Track track) =>
+            CommitTracks(lease, tracks => tracks.Select(item => item.Id == track.Id ? track : item));
+
+        internal void RemoveTrackUnderLease(SessionLease lease, Guid trackId) =>
+            CommitTracks(lease, tracks => tracks.Where(track => track.Id != trackId));
+
+        internal void RemovePlaylistUnderLease(SessionLease lease, Guid playlistId) =>
+            Commit(lease, current =>
+            {
+                _refreshVersions.InvalidatePlaylists();
+
+                return current with
+                {
+                    Playlists = current.Playlists.Where(item => item.Playlist.Id != playlistId).ToArray()
+                };
+            });
+
         static Track[] OwnedBy(string? userId, IEnumerable<Track> tracks) =>
             tracks.Where(track => track.OwnerUserId == userId).ToArray();
 
@@ -203,6 +220,19 @@ namespace Musify.Native.Core.State.Library
 
             return favorites.Any(item => item.Id == track.Id) ? favorites.ToArray() : [.. favorites, track];
         }
+
+        void CommitTracks(SessionLease lease, Func<IReadOnlyList<Track>, IEnumerable<Track>> change) =>
+            Commit(lease, current =>
+            {
+                if (current.IsLoaded)
+                    _refreshVersions.InvalidateTracks();
+
+                return current with
+                {
+                    OwnedTracks = change(current.OwnedTracks).ToArray(),
+                    FavoriteTracks = change(current.FavoriteTracks).ToArray()
+                };
+            });
 
         bool TryCommitRefresh(SessionLease lease, LibraryRefreshRequest request, LibrarySections sections)
         {

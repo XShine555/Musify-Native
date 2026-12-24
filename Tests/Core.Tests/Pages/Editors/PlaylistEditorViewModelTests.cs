@@ -64,6 +64,25 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
+        public async Task AnUnrelatedErrorDuringASaveDoesNotMarkItAsFailed()
+        {
+            await using var host = await CreateHostAsync();
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Server.PathGates["/api/playlists"] = gate.Task;
+            var editor = host.ViewModel.Library.Editor.Playlist;
+            editor.Name = "Road trip";
+
+            var saving = editor.SaveCommand.ExecuteAsync(null);
+            host.ViewModel.Shell.ReportMessage("The audio could not be played.");
+            gate.SetResult();
+            await saving;
+
+            Assert.Single(host.Server.OwnedPlaylists);
+            Assert.False(editor.HasValidationMessage);
+            Assert.Equal(NativeRoute.Library, host.Navigation.CurrentRoute);
+        }
+
+        [Fact]
         public async Task EditingLoadsTheStoredPlaylistAndSendsOnlyTheUpdatedRequest()
         {
             var server = new LibraryServer();

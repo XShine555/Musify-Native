@@ -137,7 +137,6 @@ namespace Musify.Native.Core.Pages.Library
 
             ContentLoad.PropertyChanged += (_, _) => NotifyEmptyStates();
             store.SnapshotChanged += OnSnapshotChanged;
-            errors.ErrorChanged += NotifyErrorChanged;
             loading.LoadingChanged += NotifyApplicationLoadingChanged;
             ApplySnapshot(_snapshot);
         }
@@ -190,10 +189,6 @@ namespace Musify.Native.Core.Pages.Library
 
         public bool IsLoading => _loading.IsLoading;
 
-        public string ErrorMessage => _errors.ErrorMessage;
-
-        public bool HasError => _errors.HasError;
-
         public CollectionViewModel? SelectedCollection
         {
             get => _selectedCollection;
@@ -209,11 +204,9 @@ namespace Musify.Native.Core.Pages.Library
 
         public bool CanManageSelectedCollection => CanEditPlaylist(SelectedCollection?.Playlist);
 
-        public bool CanDeleteSelectedPlaylist => CanEditPlaylist(SelectedCollection?.Playlist)
-            && SelectedCollection?.Playlist?.Role != ResourceRole.CoAuthor;
+        public bool CanDeleteSelectedPlaylist => CanDeletePlaylist(SelectedCollection?.Playlist);
 
-        public bool CanLeaveSelectedPlaylist => CanEditPlaylist(SelectedCollection?.Playlist)
-            && SelectedCollection?.Playlist?.Role == ResourceRole.CoAuthor;
+        public bool CanLeaveSelectedPlaylist => CanLeavePlaylist(SelectedCollection?.Playlist);
 
         public bool ShowsPlaylistLinks => _session.CurrentUser != null && HasPlaylists;
 
@@ -235,7 +228,10 @@ namespace Musify.Native.Core.Pages.Library
             var generation = _session.Generation;
 
             var collection = SelectedCollection;
-            if (_collectionTracks.IsPartial && collection != null && collection.Tracks.Contains(track))
+            if (!_playBack.HasRemoteQueue
+                && _collectionTracks.IsPartial
+                && collection != null
+                && collection.Tracks.Contains(track))
             {
                 await _collectionTracks.WaitForAllTracksAsync(cancellationToken);
                 if (request != Volatile.Read(ref _trackPlayRequest) || generation != _session.Generation)
@@ -298,12 +294,6 @@ namespace Musify.Native.Core.Pages.Library
             Editor.NotifyApplicationLoadingChanged();
         }
 
-        void NotifyErrorChanged()
-        {
-            OnPropertyChanged(nameof(ErrorMessage));
-            OnPropertyChanged(nameof(HasError));
-        }
-
         public void NotifySessionChanged()
         {
             OnPropertyChanged(nameof(CurrentAccountId));
@@ -343,6 +333,41 @@ namespace Musify.Native.Core.Pages.Library
                 await OpenCollectionAsync(collection, lease);
             }, cancellationToken);
 
+        public bool TryRestoreCollection(CollectionViewModel collection)
+        {
+            var target = new CollectionTarget(collection);
+            if (SelectedCollection != null && new CollectionTarget(SelectedCollection) == target)
+                return false;
+
+            SelectedCollection = Collections.FirstOrDefault(item => new CollectionTarget(item) == target) ?? collection;
+
+            return true;
+        }
+
+        public Task ReloadSelectedCollectionAsync(CancellationToken cancellationToken)
+        {
+            var collection = SelectedCollection;
+            if (collection == null)
+                return Task.CompletedTask;
+
+            return _loading.RunAsync(async token =>
+            {
+                using var lease = _session.Capture(AuthRequirement.Optional, token);
+                await _collectionTracks.LoadAsync(collection, lease);
+            }, cancellationToken);
+        }
+
+        public async Task RefreshSelectedPlaylistAsync(Guid playlistId, SessionLease lease)
+        {
+            if (SelectedCollection == null || SelectedCollection.Playlist?.Id != playlistId)
+                return;
+
+            var collection = Playlists.FirstOrDefault(item => item.Playlist?.Id == playlistId) ?? SelectedCollection;
+            await _collectionTracks.LoadAsync(collection, lease);
+            if (SelectedCollection?.Playlist?.Id == playlistId)
+                SelectedCollection = collection;
+        }
+
         public Task LoadAllOwnedTracksAsync(CancellationToken cancellationToken) =>
             _loading.RunAsync(async token =>
             {
@@ -360,9 +385,14 @@ namespace Musify.Native.Core.Pages.Library
 
             _disposed = true;
             _store.SnapshotChanged -= OnSnapshotChanged;
-            _errors.ErrorChanged -= NotifyErrorChanged;
             _loading.LoadingChanged -= NotifyApplicationLoadingChanged;
         }
+
+        public bool CanDeletePlaylist(Playlist? playlist) =>
+            CanEditPlaylist(playlist) && playlist?.Role != ResourceRole.CoAuthor;
+
+        public bool CanLeavePlaylist(Playlist? playlist) =>
+            CanEditPlaylist(playlist) && playlist?.Role == ResourceRole.CoAuthor;
 
         internal bool CanEditPlaylist(Playlist? playlist) =>
             _session.CurrentUser != null
@@ -408,7 +438,7 @@ namespace Musify.Native.Core.Pages.Library
             {
                 SelectedCollection = null;
                 Editor.ResetForIdentityChange();
-                Edits.ClearAlbumActionMessage();
+                Edits.ClearActionMessages();
             }
 
             _rows.ApplyLikeState(snapshot);
@@ -446,7 +476,7 @@ namespace Musify.Native.Core.Pages.Library
 
             lease.ThrowIfStale();
             SelectedCollection = collection;
-            _navigation.Navigate(NativeRoute.Collection, recordHistory: true);
+            _navigation.Navigate(new CollectionTarget(collection), recordHistory: true);
             _errors.Clear();
 
             await _collectionTracks.LoadAsync(collection, lease);
