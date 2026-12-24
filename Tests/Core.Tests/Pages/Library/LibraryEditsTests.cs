@@ -12,52 +12,49 @@ namespace Musify.Native.Core.Tests.Pages.Library
         public async Task AddingASongToAPlaylistKeepsTheCurrentPageAndConfirmsIt()
         {
             await using var host = await CreateHostAsync(ResourceRole.Owner);
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists).Playlist!;
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists).Playlist!;
             host.Navigation.Navigate(NativeRoute.Search, recordHistory: true);
 
-            var outcome = await library.Edits.AddTrackToPlaylistAsync(
+            var outcome = await host.ViewModel.Edits.AddTrackToPlaylistAsync(
                 playlist.Id,
-                library.MyTracks[0].Id,
+                host.ViewModel.Catalog.MyTracks[0].Id,
                 TestContext.Current.CancellationToken);
 
             Assert.True(outcome.IsSuccess);
             Assert.Equal(NativeRoute.Search, host.Navigation.CurrentRoute);
-            Assert.Null(library.SelectedCollection);
-            Assert.Equal("Added to Mix.", library.Edits.PlaylistActionMessage);
+            Assert.Null(host.ViewModel.Browser.Selected);
+            Assert.Equal("Added to Mix.", host.ViewModel.Edits.PlaylistActionMessage);
         }
 
         [Fact]
         public async Task AddingASongToTheOpenPlaylistShowsIt()
         {
             await using var host = await CreateHostAsync(ResourceRole.Owner);
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists);
-            await library.OpenAsync(playlist, TestContext.Current.CancellationToken);
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists);
+            await host.ViewModel.Browser.OpenAsync(playlist, TestContext.Current.CancellationToken);
 
-            await library.Edits.AddTrackToPlaylistAsync(
+            await host.ViewModel.Edits.AddTrackToPlaylistAsync(
                 playlist.Playlist!.Id,
-                library.MyTracks[0].Id,
+                host.ViewModel.Catalog.MyTracks[0].Id,
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(["Alpha"], library.SelectedCollection!.Tracks.Select(track => track.Title));
+            Assert.Equal(["Alpha"], host.ViewModel.Browser.Selected!.Tracks.Select(track => track.Title));
         }
 
         [Fact]
         public async Task ADeletedPlaylistDisappearsWhenTheLibraryCannotRefresh()
         {
             await using var host = await CreateHostAsync(ResourceRole.Owner);
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists).Playlist!;
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists).Playlist!;
             host.Server.Intercept = request => request.Method == HttpMethod.Get
                 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
 
-            var outcome = await library.Edits.DeletePlaylistAsync(
+            var outcome = await host.ViewModel.Edits.DeletePlaylistAsync(
                 playlist.Id,
                 TestContext.Current.CancellationToken);
 
             Assert.True(outcome.IsSuccess);
-            Assert.Empty(library.Playlists);
+            Assert.Empty(host.ViewModel.Catalog.Playlists);
             Assert.Equal(NativeRoute.Library, host.Navigation.CurrentRoute);
         }
 
@@ -68,11 +65,10 @@ namespace Musify.Native.Core.Tests.Pages.Library
         public async Task TheRoleDecidesWhetherAPlaylistIsDeletedOrLeft(ResourceRole role, bool canDelete, bool canLeave)
         {
             await using var host = await CreateHostAsync(role);
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists).Playlist;
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists).Playlist;
 
-            Assert.Equal(canDelete, library.CanDeletePlaylist(playlist));
-            Assert.Equal(canLeave, library.CanLeavePlaylist(playlist));
+            Assert.Equal(canDelete, host.ViewModel.PlaylistAccess.CanDelete(playlist));
+            Assert.Equal(canLeave, host.ViewModel.PlaylistAccess.CanLeave(playlist));
         }
 
         static async Task<ViewModelHost> CreateHostAsync(ResourceRole role)

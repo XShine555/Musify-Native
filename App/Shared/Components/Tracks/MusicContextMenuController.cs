@@ -7,8 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Ui;
-using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
@@ -22,7 +22,7 @@ namespace Musify.Native.Shared.Components.Tracks
 
         readonly Control _host;
 
-        readonly MusifyViewModel _viewModel;
+        readonly MusicMenuViewModel _menu;
 
         readonly IDialogService _dialogService;
 
@@ -32,10 +32,10 @@ namespace Musify.Native.Shared.Components.Tracks
 
         bool _disposed;
 
-        public MusicContextMenuController(Control host, MusifyViewModel viewModel, IDialogService dialogService)
+        public MusicContextMenuController(Control host, MusicMenuViewModel menu, IDialogService dialogService)
         {
             _host = host;
-            _viewModel = viewModel;
+            _menu = menu;
             _dialogService = dialogService;
             _items = new MusicMenuItemFactory(host);
             host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
@@ -159,7 +159,7 @@ namespace Musify.Native.Shared.Components.Tracks
 
         List<MenuItem> BuildTrackItems(TrackViewModel track)
         {
-            var queue = _viewModel.Queue;
+            var queue = _menu.Queue;
             var items = new List<MenuItem>
             {
                 _items.CreateAction(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
@@ -175,52 +175,37 @@ namespace Musify.Native.Shared.Components.Tracks
                     () => queue.AddToQueueCommand.Execute(track))
             };
 
-            if (_viewModel.Account.IsSignedIn)
+            if (_menu.IsSignedIn)
             {
                 items.Add(_items.CreateAction(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", isEnabled: true,
                     () => track.ToggleLikeCommand.Execute(null)));
                 items.Add(BuildPlaylistPicker(track));
             }
 
-            if (track.QueueEntryId != null && _viewModel.Queue.RemoveQueueEntryCommand.CanExecute(track))
+            if (track.QueueEntryId != null && _menu.Queue.RemoveQueueEntryCommand.CanExecute(track))
                 items.Add(_items.CreateAction(
                     UiText.RemoveFromQueue,
                     "TrashOutlined",
                     isEnabled: true,
-                    () => _viewModel.Queue.RemoveQueueEntryCommand.Execute(track)));
+                    () => _menu.Queue.RemoveQueueEntryCommand.Execute(track)));
 
-            var selected = _viewModel.Library.SelectedCollection;
-            var playlist = selected?.Playlist;
-            if (_viewModel.Library.CanManageSelectedCollection
-                && selected != null
-                && playlist != null
-                && selected.Tracks.Any(item => item.Id == track.Id))
-            {
+            var openPlaylist = _menu.FindOpenPlaylistWith(track);
+            if (openPlaylist != null)
                 items.Add(_items.CreateAction(
                     UiText.RemoveFromPlaylist,
                     "TrashOutlined",
                     isEnabled: true,
-                    () => _viewModel.Background.Run(
-                        token => _viewModel.Library.Edits.RemoveTrackFromPlaylistAsync(
-                            playlist.Id,
-                            track.Id,
-                            token),
-                        "Remove track from playlist")));
-            }
+                    () => _menu.RemoveFromPlaylist(openPlaylist, track)));
 
             return items;
         }
 
         MenuItem BuildPlaylistPicker(TrackViewModel track)
         {
-            var playlists = _viewModel.Library.Playlists
-                .Select(collection => collection.Playlist)
-                .OfType<Playlist>()
+            var playlists = _menu.Playlists
                 .Select(playlist => _items.CreatePlaylist(
                     playlist.Name,
-                    () => _viewModel.Background.Run(
-                        token => _viewModel.Library.Edits.AddTrackToPlaylistAsync(playlist.Id, track.Id, token),
-                        "Add track to playlist")))
+                    () => _menu.AddToPlaylist(playlist, track)))
                 .ToArray();
             var picker = _items.CreateSubmenu(UiText.AddToPlaylist, playlists);
             picker.Icon = _items.CreateIcon("Playlist");
@@ -231,7 +216,7 @@ namespace Musify.Native.Shared.Components.Tracks
         List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
         {
             var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
-            var queue = _viewModel.Queue;
+            var queue = _menu.Queue;
 
             var canQueue = hasTracks && (collection.Playlist != null || collection.Mix != null);
             var items = new List<MenuItem>
@@ -258,48 +243,27 @@ namespace Musify.Native.Shared.Components.Tracks
             if (playlist != null)
                 items.Add(_items.CreateUnavailable(UiText.SharePlaylist, "ShareAltOutlined"));
 
-            if (playlist != null && _viewModel.Library.CanLeavePlaylist(playlist))
-            {
+            if (playlist != null && _menu.CanLeave(playlist))
                 items.Add(_items.CreateAction(
                     UiText.LeavePlaylist,
                     "Logout",
                     isEnabled: true,
-                    () => _viewModel.Background.Run(
-                        token => _viewModel.Library.Edits.LeavePlaylistAsync(playlist.Id, token),
-                        "Leave playlist")));
-            }
+                    () => _menu.Leave(playlist)));
 
-            if (playlist != null && _viewModel.Library.CanDeletePlaylist(playlist))
-            {
+            if (playlist != null && _menu.CanDelete(playlist))
                 items.Add(_items.CreateAction(
                     UiText.DeletePlaylist,
                     "TrashOutlined",
                     isEnabled: true,
-                    () => _viewModel.Background.Run(
-                        token => ConfirmPlaylistDeletionAsync(playlist, token),
-                        "Delete playlist")));
-            }
+                    () => _menu.Delete(playlist, token => ConfirmDeletionAsync(playlist, token))));
 
             return items;
         }
 
-        async Task ConfirmPlaylistDeletionAsync(Playlist playlist, CancellationToken cancellationToken)
-        {
-            using var lease = _viewModel.Library.Edits.CaptureWriteLease(cancellationToken: cancellationToken);
-            try
-            {
-                if (!await _dialogService.ConfirmAsync(
-                    string.Format(CultureInfo.CurrentCulture, _deletePlaylistConfirmation, playlist.Name),
-                    lease.Token))
-                    return;
-
-                lease.ThrowIfStale();
-                await _viewModel.Library.Edits.DeletePlaylistAsync(playlist.Id, lease);
-            }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
-            {
-            }
-        }
+        Task<bool> ConfirmDeletionAsync(Playlist playlist, CancellationToken cancellationToken) =>
+            _dialogService.ConfirmAsync(
+                string.Format(CultureInfo.CurrentCulture, _deletePlaylistConfirmation, playlist.Name),
+                cancellationToken);
 
         abstract record MenuTarget(Control Anchor, string Title);
 

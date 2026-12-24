@@ -13,7 +13,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task BlankNameIsRejectedBeforeAnyRequest()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "   ";
 
             await editor.SaveCommand.ExecuteAsync(null);
@@ -27,7 +27,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task CreateSendsTheTrimmedNameAndVisibilityThenClosesTheDialog()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "  Road trip  ";
             editor.Description = "   ";
             editor.IsPublic = true;
@@ -52,7 +52,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
                 request.Method == HttpMethod.Post && request.RequestUri!.AbsolutePath == "/api/playlists"
                     ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
                     : null;
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "Will fail";
 
             await editor.SaveCommand.ExecuteAsync(null);
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var host = await CreateHostAsync();
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             host.Server.PathGates["/api/playlists"] = gate.Task;
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "Road trip";
 
             var saving = editor.SaveCommand.ExecuteAsync(null);
@@ -88,9 +88,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             server.OwnedPlaylists.Add(LibrarySeed.Playlist(1, "Mix", "Old"));
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
-            var library = host.ViewModel.Library;
-            library.Editor.OpenPlaylistEditor(library.Playlists[0]);
-            var editor = library.Editor.Playlist;
+            host.ViewModel.PlaylistEditor.EditCommand.Execute(host.ViewModel.Catalog.Playlists[0]);
+            var editor = host.ViewModel.PlaylistEditor;
 
             Assert.True(editor.IsEditing);
             Assert.Equal("Edit playlist", editor.DialogTitle);
@@ -105,7 +104,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await editor.SaveCommand.ExecuteAsync(null);
 
             var body = JsonElement.Parse(
-                Assert.Single(Requests(host, HttpMethod.Put, "/api/playlists/" + library.Playlists[0].Playlist!.Id.ToString("D")))
+                Assert.Single(Requests(host, HttpMethod.Put, "/api/playlists/" + host.ViewModel.Catalog.Playlists[0].Playlist!.Id.ToString("D")))
                     .Body!);
             Assert.Equal("Mix v2", body.GetProperty("name").GetString());
             Assert.Equal("Old", body.GetProperty("description").GetString());
@@ -117,7 +116,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task CoverWithoutReadableBytesIsReportedBeforeAnyUpload()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "Cover test";
             editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
@@ -136,7 +135,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var storage = new TestUploadServer();
             await using var host = await CreateHostAsync();
             host.Server.StorageUploadUrl = storage.UploadUrl;
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "Covered";
             editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
@@ -149,15 +148,15 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
-        public async Task ResetForCreationReturnsTheDialogToItsEmptyState()
+        public async Task StartingANewPlaylistReturnsTheDialogToItsEmptyState()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Playlist;
+            var editor = host.ViewModel.PlaylistEditor;
             editor.Name = "Draft";
             editor.IsPublic = true;
             editor.ShowValidation("Something to fix.");
 
-            editor.ResetForCreation();
+            editor.CreateCommand.Execute(null);
 
             Assert.Equal(string.Empty, editor.Name);
             Assert.Equal(PlaylistVisibility.Private, editor.Visibility);

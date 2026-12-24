@@ -103,7 +103,7 @@ namespace Musify.Native.VisualTests.Controls
             VisualHarness.Pump(window);
 
             if (page == "Collection")
-                fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+                fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             else
                 VisualHarness.Navigate(view, width, page);
             VisualHarness.Pump(window);

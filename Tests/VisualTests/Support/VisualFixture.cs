@@ -67,13 +67,14 @@ namespace Musify.Native.VisualTests.Support
                 options,
                 authentication,
                 NullLoggerFactory.Instance);
-            Composition = VisualComposition.Create(api, _playBack, authentication, remoteQueue, _httpClient);
-            ViewModel = Composition.ViewModel;
+            var app = VisualComposition.Create(api, _playBack, authentication, remoteQueue, _httpClient);
+            Composition = app.Composition;
+            ViewModel = app.ViewModels;
             if (remoteQueue is InMemoryRemoteQueue queue)
                 queue.ResolveTracks = ResolvePlayBackTracks;
         }
 
-        public MusifyViewModel ViewModel { get; }
+        public TestViewModels ViewModel { get; }
 
         public HomeViewModel Home => ViewModel.Home;
 
@@ -140,9 +141,9 @@ namespace Musify.Native.VisualTests.Support
 
         IReadOnlyList<PlayBackTrack> ResolvePlayBackTracks(PlayBackContext context)
         {
-            var shown = ViewModel.Library.MyTracks
-                .Concat(ViewModel.Library.FavoriteTracks)
-                .Concat(ViewModel.Library.SelectedCollection?.Tracks ?? [])
+            var shown = ViewModel.Catalog.MyTracks
+                .Concat(ViewModel.Catalog.FavoriteTracks)
+                .Concat(ViewModel.Browser.Selected?.Tracks ?? [])
                 .Concat(ViewModel.Music.DisplayedTracks)
                 .Concat(ViewModel.Search.Tracks)
                 .Concat(ViewModel.Home.RecentTracks)
@@ -155,8 +156,8 @@ namespace Musify.Native.VisualTests.Support
             {
                 TrackPlayBackContext track => [track.Id],
                 SelectionPlayBackContext selection => selection.TrackIds,
-                FavoritesPlayBackContext => ViewModel.Library.FavoriteTracks.Select(row => row.Id).ToArray(),
-                _ => ViewModel.Library.SelectedCollection?.Tracks.Select(row => row.Id).ToArray() ?? []
+                FavoritesPlayBackContext => ViewModel.Catalog.FavoriteTracks.Select(row => row.Id).ToArray(),
+                _ => ViewModel.Browser.Selected?.Tracks.Select(row => row.Id).ToArray() ?? []
             };
 
             return trackIds

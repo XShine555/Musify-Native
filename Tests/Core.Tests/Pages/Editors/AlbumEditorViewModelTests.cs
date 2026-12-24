@@ -12,7 +12,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task TitleIsCheckedBeforeTheCoverAndNothingIsSent()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "   ";
             editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
@@ -29,7 +29,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task CoverIsRequiredToCreateAnAlbum()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Night";
 
             await editor.SaveCommand.ExecuteAsync(null);
@@ -45,7 +45,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task ReleaseYearOutsideTheSupportedRangeIsRejected(string year)
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Night";
             editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
             editor.ReleaseYearText = year;
@@ -64,7 +64,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var storage = new TestUploadServer();
             await using var host = await CreateHostAsync();
             host.Server.StorageUploadUrl = storage.UploadUrl;
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "  My album  ";
             editor.Description = "   ";
             editor.ReleaseYearText = "  ";
@@ -89,7 +89,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task ZeroByteCoverIsReportedWithoutCreatingAnAlbum()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Silent";
             editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
@@ -104,9 +104,9 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task SelectingSongsUpdatesTheCountAndTheAvailableAndAddedLists()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
-            var alpha = host.ViewModel.Library.MyTracks[0];
-            var beta = host.ViewModel.Library.MyTracks[1];
+            var editor = host.ViewModel.AlbumEditor;
+            var alpha = host.ViewModel.Catalog.MyTracks[0];
+            var beta = host.ViewModel.Catalog.MyTracks[1];
 
             editor.AddSong(alpha);
             Assert.True(alpha.IsAlbumTrackSelected);
@@ -121,7 +121,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             Assert.False(alpha.IsAlbumTrackSelected);
             editor.AddSong(alpha);
             editor.AddSong(beta);
-            editor.ClearSongSelection();
+            editor.CancelCommand.Execute(null);
             Assert.False(alpha.IsAlbumTrackSelected || beta.IsAlbumTrackSelected);
             Assert.Empty(editor.AddedSongs);
         }
@@ -130,7 +130,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task CompactLayoutMovesFromDetailsToSongsAndBackWithoutSaving()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Steps";
 
             await editor.MobileSubmitCommand.ExecuteAsync(null);
@@ -150,7 +150,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task SubmittingTheSongStepSavesAndReportsAMissingCover()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Steps";
             await editor.MobileSubmitCommand.ExecuteAsync(null);
 
@@ -160,10 +160,10 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
-        public async Task ResetForCreationClearsEveryField()
+        public async Task StartingANewAlbumClearsEveryField()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Album;
+            var editor = host.ViewModel.AlbumEditor;
             editor.Title = "Old";
             editor.ReleaseYearText = "2001";
             editor.SongSearchText = "x";
@@ -171,7 +171,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             editor.ShowValidation("Check the form.");
             await editor.MobileSubmitCommand.ExecuteAsync(null);
 
-            editor.ResetForCreation();
+            editor.CreateCommand.Execute(null);
 
             Assert.Equal(string.Empty, editor.Title);
             Assert.Equal(string.Empty, editor.ReleaseYearText);

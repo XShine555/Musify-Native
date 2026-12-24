@@ -77,7 +77,7 @@ namespace Musify.Native.VisualTests.Controls
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            fixture.ViewModel.Library.MyTracks
+            fixture.ViewModel.Catalog.MyTracks
                 .First(track => track.Title == "Raging Wolf")
                 .PlayCommand
                 .ExecuteAsync(null)

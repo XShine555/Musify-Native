@@ -3,7 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Session;
 
 namespace Musify.Native.Core.Pages.Editors
 {
@@ -11,11 +13,19 @@ namespace Musify.Native.Core.Pages.Editors
     {
         UploadDraftViewModel? _pendingRemoval;
 
-        public UploadViewModel(LibraryViewModel library, IErrorReporter errors)
+        public UploadViewModel(
+            LibraryEdits edits,
+            GenreCatalog genres,
+            AccountViewModel account,
+            EditorNavigation editors,
+            SessionState session,
+            IErrorReporter errors)
         {
-            Library = library;
+            Genres = genres;
+            Account = account;
+            CancelCommand = editors.ReturnCommand;
 
-            Batch = new UploadBatchViewModel(new LibraryTrackUploader(library, library.CurrentAccountId), errors);
+            Batch = new UploadBatchViewModel(new LibraryTrackUploader(edits, session), errors);
 
             Editor = new UploadDraftEditorViewModel();
             Editor.PropertyChanged += (_, eventArgs) =>
@@ -27,7 +37,11 @@ namespace Musify.Native.Core.Pages.Editors
             RequestRemovalCommand = new RelayCommand<UploadDraftViewModel?>(RequestRemoval);
         }
 
-        public LibraryViewModel Library { get; }
+        public GenreCatalog Genres { get; }
+
+        public AccountViewModel Account { get; }
+
+        public IRelayCommand CancelCommand { get; }
 
         public UploadBatchViewModel Batch { get; }
 

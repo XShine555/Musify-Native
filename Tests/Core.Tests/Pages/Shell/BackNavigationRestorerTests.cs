@@ -10,26 +10,24 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         public async Task GoingBackShowsTheCollectionThatWasOpen()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            var first = library.Playlists[0];
-            await library.OpenAsync(first, TestContext.Current.CancellationToken);
-            await library.OpenAsync(library.Playlists[1], TestContext.Current.CancellationToken);
+            var first = host.ViewModel.Catalog.Playlists[0];
+            await host.ViewModel.Browser.OpenAsync(first, TestContext.Current.CancellationToken);
+            await host.ViewModel.Browser.OpenAsync(host.ViewModel.Catalog.Playlists[1], TestContext.Current.CancellationToken);
 
             host.Navigation.GoBack();
 
             Assert.Equal(NativeRoute.Collection, host.Navigation.CurrentRoute);
-            Assert.Same(first, library.SelectedCollection);
+            Assert.Same(first, host.ViewModel.Browser.Selected);
         }
 
         [Fact]
         public async Task GoingBackAfterDeletingAPlaylistSkipsIt()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            var deleted = library.Playlists[0];
-            await library.OpenAsync(deleted, TestContext.Current.CancellationToken);
+            var deleted = host.ViewModel.Catalog.Playlists[0];
+            await host.ViewModel.Browser.OpenAsync(deleted, TestContext.Current.CancellationToken);
 
-            await library.Edits.DeletePlaylistAsync(
+            await host.ViewModel.Edits.DeletePlaylistAsync(
                 deleted.Playlist!.Id,
                 TestContext.Current.CancellationToken);
             host.Navigation.GoBack();
@@ -55,8 +53,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         public async Task SigningOutForgetsTheVisitedPages()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            await library.OpenAsync(library.Playlists[0], TestContext.Current.CancellationToken);
+            await host.ViewModel.Browser.OpenAsync(host.ViewModel.Catalog.Playlists[0], TestContext.Current.CancellationToken);
             host.Navigation.Navigate(NativeRoute.Search, recordHistory: true);
 
             await host.ViewModel.Session.SignOutAsync(TestContext.Current.CancellationToken);

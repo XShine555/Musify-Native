@@ -38,7 +38,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             var window = VisualHarness.Show(view, width);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
 
-            fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
+            fixture.ViewModel.Catalog.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
 

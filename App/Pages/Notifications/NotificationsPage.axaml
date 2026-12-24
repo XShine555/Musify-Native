@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Notifications"
              xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
              x:Class="Musify.Native.Pages.Notifications.NotificationsPage"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="page:NotificationsViewModel">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="60" Spacing="{StaticResource Musify.Spacing.Small}">
             <Button Classes="icon-button" Width="48" Height="48" Click="OnBackClicked"

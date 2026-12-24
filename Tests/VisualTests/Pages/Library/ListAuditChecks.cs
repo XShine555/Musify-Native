@@ -11,6 +11,7 @@ using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Collections;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Pages.Collections;
@@ -47,7 +48,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1025, 560);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
             PageInteractionChecks.Navigate(window, view, 1025, "Music");
 
             var page = Page<MusicPage>(view);
@@ -77,7 +78,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1025, 560);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
             StartPlayer(fixture.ViewModel);
 
             var longTags = Enumerable.Range(0, 12).Select(index => $"Genre{index}LongName").ToArray();
@@ -136,7 +137,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             var dialogHost = view.FindControl<ContentControl>("TrackEditorHost")!;
             Require(dialogHost.IsVisible && dialogHost.Content is TrackEditorPage && lastRow.IsVisible,
                 "The last desktop Music row opens the song dialog and keeps its read-only summary");
-            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
+            fixture.ViewModel.Editors.ReturnCommand.Execute(null);
             Pump(window);
             Close(window, view);
         }
@@ -166,7 +167,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 390, 520);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.FavoriteTracks.Count > 0);
             VisualHarness.Navigate(view, 390, "Favorites");
             Pump(window);
 
@@ -187,11 +188,11 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, width, height);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             VisualHarness.Navigate(view, width, "Library");
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.SelectedCollection != null);
+            fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Browser.Selected != null);
             Pump(window);
 
             var page = Page<CollectionDetailPage>(view);
@@ -217,12 +218,12 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, width, height);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
             for (var index = 1; index <= 20; index++)
-                fixture.ViewModel.Library.Playlists.Add(CreatePlaylistCollection($"Audit playlist {index}"));
+                fixture.ViewModel.Catalog.Playlists.Add(CreatePlaylistCollection($"Audit playlist {index}"));
             for (var index = 1; index <= 20; index++)
-                fixture.ViewModel.Library.Albums.Add(CreateAlbumCollection($"Audit album {index}"));
+                fixture.ViewModel.Catalog.Albums.Add(CreateAlbumCollection($"Audit album {index}"));
             Pump(window);
 
             VisualHarness.Navigate(view, width, "Library");
@@ -368,9 +369,9 @@ namespace Musify.Native.VisualTests.Pages.Library
                 new TrackRowOptions(IsLiked: false, Cover: null, QueueEntryId: null));
         }
 
-        static void StartPlayer(MusifyViewModel viewModel)
+        static void StartPlayer(TestViewModels viewModel)
         {
-            var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
+            var track = viewModel.Catalog.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
                 ?? throw new InvalidOperationException("The filled fixture has no playable track.");
             track.PlayCommand.ExecuteAsync(null).CompleteSynchronously();
         }

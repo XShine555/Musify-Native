@@ -11,7 +11,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task NonEditableDraftCannotBeOpened()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
             draft.Stage = UploadStage.Error;
 
@@ -23,7 +23,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task EditableDraftOpensWithItsPositionInTheBatch()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             upload.Batch.Add(TestUploads.Audio("first.mp3", size: 3));
             var second = upload.Batch.Add(TestUploads.Audio("second.mp3", size: 3));
 
@@ -37,7 +37,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task RemovalNeedsConfirmationAndClosesTheEditorShowingThatDraft()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio("song.mp3", size: 3));
             upload.OpenEditor(draft);
 
@@ -55,7 +55,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task ConfirmWithoutARequestedRemovalChangesNothing()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
             Assert.Null(upload.ConfirmRemoval());
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var storage = new TestUploadServer();
             await using var host = await CreateHostAsync();
             host.Server.StorageUploadUrl = storage.UploadUrl;
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
             draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
             draft.Tags = ["Pop"];
@@ -91,7 +91,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             host.Server.StorageUploadUrl = storage.UploadUrl;
             host.Server.Intercept = request => request.RequestUri!.AbsolutePath == "/api/tracks/users/owner"
                 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
             draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
             draft.Tags = ["Pop"];
@@ -107,7 +107,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task DismissingClosesTheRemovalBeforeTheEditorAndKeepsTheDraft()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
             upload.OpenEditor(draft);
             upload.RequestRemoval(draft);
@@ -127,7 +127,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var host = await CreateHostAsync();
             host.Server.Intercept = request => request.RequestUri!.AbsolutePath == "/api/tracks/upload-urls"
                 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             var draft = upload.Batch.Add(TestUploads.Audio("track.mp3", size: 3));
             draft.Cover = TestUploads.Cover(size: 3, name: "cover.png");
             draft.Tags = ["Pop"];
@@ -145,7 +145,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task PublishWithoutReadyDraftsSendsNothing()
         {
             await using var host = await CreateHostAsync();
-            var upload = new UploadViewModel(host.ViewModel.Library, host.ViewModel.Shell);
+            var upload = host.ViewModel.CreateUpload();
             upload.Batch.Add(TestUploads.Audio(name: "song.mp3", size: 3));
 
             await upload.UploadCommand.ExecuteAsync(null);

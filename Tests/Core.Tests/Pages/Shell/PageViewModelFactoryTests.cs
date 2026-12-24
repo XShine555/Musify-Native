@@ -16,9 +16,16 @@ namespace Musify.Native.Core.Tests.Pages.Shell
 
             Assert.Same(host.ViewModel.Home, pages.Create(NativeRoute.Home));
             Assert.Same(host.ViewModel.Library, pages.Create(NativeRoute.Library));
-            Assert.Same(host.ViewModel.Library, pages.Create(NativeRoute.TrackEditor));
+            Assert.Same(host.ViewModel.TrackEditor, pages.Create(NativeRoute.TrackEditor));
+            Assert.Same(host.ViewModel.Albums, pages.Create(NativeRoute.Albums));
+            Assert.Same(host.ViewModel.Music, pages.Create(NativeRoute.Music));
             Assert.Same(host.ViewModel.Admin.Songs, pages.Create(NativeRoute.AdminSongs));
-            Assert.Same(host.ViewModel, pages.Create(NativeRoute.Search));
+            Assert.Same(host.ViewModel.Results, pages.Create(NativeRoute.Search));
+            Assert.Same(host.ViewModel.Favorites, pages.Create(NativeRoute.Favorites));
+            Assert.Same(host.ViewModel.NowPlaying, pages.Create(NativeRoute.Queue));
+            Assert.Same(host.ViewModel.Notifications, pages.Create(NativeRoute.Notifications));
+            Assert.Same(host.ViewModel.AlbumEditor, pages.Create(NativeRoute.AlbumEditor));
+            Assert.Same(host.ViewModel.PlaylistEditor, pages.Create(NativeRoute.PlaylistEditor));
         }
 
         [Fact]

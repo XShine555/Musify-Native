@@ -39,13 +39,13 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 390, Height = 520, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Any(track => track.CanPlay));
-            fixture.ViewModel.Library.MyTracks
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Any(track => track.CanPlay));
+            fixture.ViewModel.Catalog.MyTracks
                 .First(track => track.CanPlay)
                 .PlayCommand
                 .ExecuteAsync(null)
                 .CompleteSynchronously();
-            fixture.ViewModel.Library.Albums.Clear();
+            fixture.ViewModel.Catalog.Albums.Clear();
 
             PageInteractionChecks.Navigate(window, view, 390, "Albums");
             var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -78,17 +78,17 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.FavoriteTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.FavoriteTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, width, "Favorites");
             var page = (FavoritesPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            var initialCount = fixture.ViewModel.Library.FavoriteTracks.Count;
+            var initialCount = fixture.ViewModel.Catalog.FavoriteTracks.Count;
             var remove = page.GetVisualDescendants()
                 .OfType<Button>()
                 .First(button => button.IsEffectivelyVisible
                     && Avalonia.Automation.AutomationProperties.GetName(button) == UiText.RemoveFromFavorites);
             PageInteractionChecks.Click(window, remove);
-            Wait(window, () => fixture.ViewModel.Library.FavoriteTracks.Count == initialCount - 1);
+            Wait(window, () => fixture.ViewModel.Catalog.FavoriteTracks.Count == initialCount - 1);
             Require(!fixture.ViewModel.Shell.HasError, "Removing a fixture favorite succeeds through pointer input");
 
             window.Close();
@@ -173,9 +173,9 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
-            fixture.ViewModel.Library.MyTracks
+            fixture.ViewModel.Catalog.MyTracks
                 .First(track => track.CanPlay)
                 .PlayCommand
                 .ExecuteAsync(null)

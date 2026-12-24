@@ -66,7 +66,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public FakeTimeProvider Time => Composition.Time;
 
-        public MusifyViewModel ViewModel => Composition.ViewModel;
+        public TestViewModels ViewModel => Composition.ViewModel;
 
         public Task InitializeAsync() =>
             ViewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);

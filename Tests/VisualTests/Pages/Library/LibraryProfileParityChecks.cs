@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Profile;
@@ -32,9 +33,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1360, 844);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
-            AddPlaylists(fixture.ViewModel.Library.Playlists, 20, "Desktop parity playlist", longTitles: false);
+            AddPlaylists(fixture.ViewModel.Catalog.Playlists, 20, "Desktop parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 1360, "Library");
             VisualHarness.Pump(window);
 
@@ -67,9 +68,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 1024, 700);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
-            AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Tablet parity playlist", longTitles: false);
+            AddPlaylists(fixture.ViewModel.Catalog.Playlists, 8, "Tablet parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 1024, "Library");
             VisualHarness.Pump(window);
 
@@ -194,9 +195,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             using var fixture = new VisualFixture(VisualState.Filled);
             var view = new MainView(fixture.Composition);
             var window = Show(view, 390, 520);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
             StartPlayer(fixture.ViewModel);
-            AddPlaylists(fixture.ViewModel.Library.Playlists, 8, "Phone parity playlist", longTitles: false);
+            AddPlaylists(fixture.ViewModel.Catalog.Playlists, 8, "Phone parity playlist", longTitles: false);
             VisualHarness.Navigate(view, 390, "Library");
             VisualHarness.Pump(window);
 
@@ -304,9 +305,9 @@ namespace Musify.Native.VisualTests.Pages.Library
                 "Long profile collection titles remain clipped within their card details area");
         }
 
-        static void StartPlayer(MusifyViewModel viewModel)
+        static void StartPlayer(TestViewModels viewModel)
         {
-            var track = viewModel.Library.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
+            var track = viewModel.Catalog.MyTracks.FirstOrDefault(candidate => candidate.CanPlay)
                 ?? throw new InvalidOperationException("The filled fixture has no playable track.");
             track.PlayCommand.ExecuteAsync(null).CompleteSynchronously();
         }

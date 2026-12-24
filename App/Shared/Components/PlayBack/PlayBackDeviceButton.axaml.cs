@@ -4,7 +4,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Player;
-using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
@@ -13,7 +12,7 @@ namespace Musify.Native.Shared.Components.PlayBack
 {
     public partial class PlayBackDeviceButton : UserControl
     {
-        MusifyViewModel? _observedViewModel;
+        PlayerViewModel? _player;
 
         bool _isFlyoutOpen;
 
@@ -23,27 +22,27 @@ namespace Musify.Native.Shared.Components.PlayBack
             if (DeviceButton.Flyout is PopupFlyoutBase flyout)
                 MenuExitMotion.Attach(flyout);
 
-            DataContextChanged += (_, _) => ObserveViewModel();
+            DataContextChanged += (_, _) => ObservePlayer();
             DetachedFromVisualTree += (_, _) => StopObserving();
         }
 
-        void ObserveViewModel()
+        void ObservePlayer()
         {
             StopObserving();
-            if (DataContext is not MusifyViewModel viewModel)
+            if (DataContext is not PlayerViewModel player)
                 return;
 
-            _observedViewModel = viewModel;
-            viewModel.Player.PropertyChanged += OnPlayerPropertyChanged;
+            _player = player;
+            player.PropertyChanged += OnPlayerPropertyChanged;
             UpdateTone();
         }
 
         void StopObserving()
         {
-            if (_observedViewModel != null)
-                _observedViewModel.Player.PropertyChanged -= OnPlayerPropertyChanged;
+            if (_player != null)
+                _player.PropertyChanged -= OnPlayerPropertyChanged;
 
-            _observedViewModel = null;
+            _player = null;
         }
 
         void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -55,17 +54,17 @@ namespace Musify.Native.Shared.Components.PlayBack
 
         void OnDeviceFlyoutOpening(object? sender, EventArgs eventArgs)
         {
-            if (ViewportClasses.IsPhone(this) && eventArgs is CancelEventArgs cancel && _observedViewModel != null)
+            if (ViewportClasses.IsPhone(this) && eventArgs is CancelEventArgs cancel && _player != null)
             {
                 cancel.Cancel = true;
-                _observedViewModel.Player.RefreshDevicesCommand.Execute(null);
-                ShowDeviceSheet(_observedViewModel.Player);
+                _player.RefreshDevicesCommand.Execute(null);
+                ShowDeviceSheet(_player);
                 return;
             }
 
             _isFlyoutOpen = true;
             UpdateTone();
-            _observedViewModel?.Player.RefreshDevicesCommand.Execute(null);
+            _player?.RefreshDevicesCommand.Execute(null);
         }
 
         void ShowDeviceSheet(PlayerViewModel player)
@@ -93,7 +92,7 @@ namespace Musify.Native.Shared.Components.PlayBack
 
         void UpdateTone()
         {
-            var player = _observedViewModel?.Player;
+            var player = _player;
             var isHost = player != null && player.HasActiveDevice && player.IsPlayBackOwnedByThisDevice;
             DeviceActionIcon.SetTone(_isFlyoutOpen || isHost ? IconTone.Accent : IconTone.Secondary);
         }

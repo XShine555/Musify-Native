@@ -124,7 +124,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
             <Grid x:Name="MobileReviewHeading" Classes="upload-mobile-heading" ColumnDefinitions="48,*"
                   ColumnSpacing="{StaticResource Musify.Spacing.Small}" Height="60">
                 <Button Width="48" Height="48" CornerRadius="24" Padding="0" Background="Transparent"
-                        BorderThickness="0" Command="{Binding Library.Editor.CancelEditorCommand}"
+                        BorderThickness="0" Command="{Binding CancelCommand}"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                         AutomationProperties.Name="{x:Static uitext:UiText.Back}">
                     <icons:MusifyIcon Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}" RenderTransformOrigin="50%,50%"
@@ -182,7 +182,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                                     </StackPanel>
                                 </Grid>
                                 <Border Grid.Column="1" Classes="draft-author" Margin="{StaticResource Musify.Thickness.RowInset}" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                    <TextBlock Text="{Binding #UploadRoot.DataContext.Library.AccountName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}"
+                                    <TextBlock Text="{Binding #UploadRoot.DataContext.Account.AccountName}" FontSize="{StaticResource Musify.Typography.FontSize.Label}"
                                                Foreground="{DynamicResource Musify.Brush.Text.Secondary}"
                                                TextTrimming="CharacterEllipsis" />
                                 </Border>

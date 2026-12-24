@@ -9,7 +9,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Library
 {
-    public sealed class CollectionTracksLoader(IMusifyApi api, LibraryStore store, LibraryProjection projection)
+    public sealed class CollectionTracksLoader(IMusifyApi api, LibraryStore store, TrackRowFactory rows)
     {
         public event Action<CollectionViewModel>? TracksChanged;
 
@@ -62,7 +62,7 @@ namespace Musify.Native.Core.Pages.Library
         void Show(CollectionViewModel collection, IReadOnlyList<Track> tracks, SessionLease lease)
         {
             lease.ThrowIfStale();
-            collection.Tracks.Reconcile(projection.ProjectTracks(collection.Tracks, tracks, store.Snapshot));
+            collection.Tracks.Reconcile(rows.ProjectTracks(collection.Tracks, tracks, store.Snapshot));
             TracksChanged?.Invoke(collection);
         }
     }

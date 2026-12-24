@@ -43,7 +43,7 @@ namespace Musify.Native.Core.Pages.Shell
 
         readonly PlayerViewModel _player;
 
-        readonly LibraryViewModel _library;
+        readonly LibraryCatalog _catalog;
 
         readonly HomeViewModel _home;
 
@@ -77,7 +77,7 @@ namespace Musify.Native.Core.Pages.Shell
             PlayBackCoordinator playBack,
             RemotePlayBack remotePlayBack,
             PlayerViewModel player,
-            LibraryViewModel library,
+            LibraryCatalog catalog,
             HomeViewModel home,
             SearchViewModel search,
             ViewedProfileViewModel profile,
@@ -95,7 +95,7 @@ namespace Musify.Native.Core.Pages.Shell
             _playBack = playBack;
             _remotePlayBack = remotePlayBack;
             _player = player;
-            _library = library;
+            _catalog = catalog;
             _home = home;
             _search = search;
             _profile = profile;
@@ -121,7 +121,7 @@ namespace Musify.Native.Core.Pages.Shell
             await _loading.RunAsync(async token =>
             {
                 using var pendingHome = _home.ContentLoad.Begin(hasContent: _home.HasHomeContent);
-                using var pendingLibrary = _library.ContentLoad.Begin(hasContent: _library.IsContentLoaded);
+                using var pendingLibrary = _catalog.ContentLoad.Begin(hasContent: _catalog.IsContentLoaded);
                 await RestoreSessionAsync(token);
 
                 using var lease = _session.Capture(AuthRequirement.Optional, token);
@@ -151,7 +151,7 @@ namespace Musify.Native.Core.Pages.Shell
             {
                 _home.ClearForViewerChange();
                 using var anonymousLease = _session.Capture(AuthRequirement.Optional, cancellationToken);
-                await _library.RefreshAsync(anonymousLease);
+                await _catalog.RefreshAsync(anonymousLease);
                 NotifyAccountChanged();
                 return;
             }
@@ -160,7 +160,7 @@ namespace Musify.Native.Core.Pages.Shell
             {
                 using var lease = _session.Capture(AuthRequirement.Required, token);
                 _loadedAccountId = lease.UserId;
-                var error = await _library.RefreshAsync(lease);
+                var error = await _catalog.RefreshAsync(lease);
                 if (error != null)
                     throw error;
             }, cancellationToken);
@@ -245,7 +245,7 @@ namespace Musify.Native.Core.Pages.Shell
             }
 
             var homeTask = LoadHomeAsync(lease);
-            var libraryError = await _library.RefreshAsync(lease);
+            var libraryError = await _catalog.RefreshAsync(lease);
             pendingLibrary.Dispose();
 
             var homeErrors = await homeTask;
@@ -293,7 +293,7 @@ namespace Musify.Native.Core.Pages.Shell
         void NotifyAccountChanged()
         {
             _home.NotifyAccountStateChanged();
-            _library.NotifySessionChanged();
+            _catalog.NotifySessionChanged();
             _player.NotifyAccountChanged();
             AccountChanged?.Invoke();
         }
@@ -412,7 +412,7 @@ namespace Musify.Native.Core.Pages.Shell
             await _playBack.ResetPrivateStateAsync(cancellationToken);
             _loadedAccountId = null;
             _search.ClearViewerState();
-            _library.ApplyCurrentSnapshot();
+            _catalog.ApplyCurrentSnapshot();
             _home.ClearForViewerChange();
             _profile.ClearForViewerChange();
             _notifications.Reset();

@@ -10,7 +10,9 @@ namespace Musify.Native.Core.Pages.Shell
     {
         readonly INavigationService _navigation;
 
-        readonly LibraryViewModel _library;
+        readonly LibraryCatalog _catalog;
+
+        readonly CollectionBrowser _browser;
 
         readonly ViewedProfileViewModel _profile;
 
@@ -18,12 +20,14 @@ namespace Musify.Native.Core.Pages.Shell
 
         public BackNavigationRestorer(
             INavigationService navigation,
-            LibraryViewModel library,
+            LibraryCatalog catalog,
+            CollectionBrowser browser,
             ViewedProfileViewModel profile,
             BackgroundWork background)
         {
             _navigation = navigation;
-            _library = library;
+            _catalog = catalog;
+            _browser = browser;
             _profile = profile;
             _background = background;
             _navigation.ReturnedTo += OnReturnedTo;
@@ -34,15 +38,21 @@ namespace Musify.Native.Core.Pages.Shell
         void OnReturnedTo(NavigationTarget target)
         {
             if (target is CollectionTarget collectionTarget)
-                RestoreCollection(collectionTarget.Collection);
+                RestoreCollection(collectionTarget);
             else if (target is UserProfileTarget profileTarget)
                 RestoreProfile(profileTarget.UserId);
         }
 
-        void RestoreCollection(CollectionViewModel collection)
+        void RestoreCollection(CollectionTarget target)
         {
-            if (_library.TryRestoreCollection(collection))
-                _background.Run(_library.ReloadSelectedCollectionAsync, "Reload the restored collection");
+            if (_browser.Selected != null && new CollectionTarget(_browser.Selected) == target)
+                return;
+
+            var listed = _catalog.Playlists
+                .Concat(_catalog.Albums)
+                .FirstOrDefault(item => new CollectionTarget(item) == target);
+            _browser.Select(listed ?? target.Collection);
+            _background.Run(_browser.ReloadSelectedAsync, "Reload the restored collection");
         }
 
         void RestoreProfile(string userId)

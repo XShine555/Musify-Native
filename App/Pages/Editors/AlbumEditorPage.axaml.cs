@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
@@ -10,7 +10,7 @@ using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Editors
 {
-    public partial class AlbumEditorPage : View<LibraryViewModel>, ICoverPickerTarget
+    public partial class AlbumEditorPage : View<AlbumEditorViewModel>, ICoverPickerTarget
     {
         readonly CoverPicker _cover;
 
@@ -42,7 +42,7 @@ namespace Musify.Native.Pages.Editors
             _tracksRequest = request;
             try
             {
-                await viewModel.LoadAllOwnedTracksAsync(request.Token);
+                await viewModel.LoadSongsAsync(request.Token);
             }
             finally
             {
@@ -54,13 +54,13 @@ namespace Musify.Native.Pages.Editors
         void OnAddSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button button && button.Tag is TrackViewModel track && ViewModel != null)
-                ViewModel.Editor.Album.AddSong(track);
+                ViewModel.AddSong(track);
         }
 
         void OnRemoveSongClicked(object? sender, RoutedEventArgs eventArgs)
         {
             if (sender is Button button && button.Tag is TrackViewModel track && ViewModel != null)
-                ViewModel.Editor.Album.RemoveSong(track);
+                ViewModel.RemoveSong(track);
         }
 
         void OnChooseCoverClicked(object? sender, RoutedEventArgs eventArgs) => _cover.Choose();
@@ -68,11 +68,11 @@ namespace Musify.Native.Pages.Editors
         void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
             DesktopCoverPreview.Source = MobileCoverPreview.Source = cover.Preview;
-            ViewModel?.Editor.Album.SetCover(cover.Asset);
+            ViewModel?.SetCover(cover.Asset);
         }
 
         void ICoverPickerTarget.ClearCover() => DesktopCoverPreview.Source = MobileCoverPreview.Source = null;
 
-        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.Album.ShowValidation(message);
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.ShowValidation(message);
     }
 }

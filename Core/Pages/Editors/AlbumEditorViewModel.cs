@@ -6,6 +6,8 @@ using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -13,7 +15,17 @@ namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class AlbumEditorViewModel : ObservableObject
     {
-        readonly LibraryViewModel _library;
+        readonly LibraryEdits _edits;
+
+        readonly LibraryCatalog _catalog;
+
+        readonly CollectionBrowser _browser;
+
+        readonly EditorNavigation _editors;
+
+        readonly ILoadingScope _loading;
+
+        readonly IErrorReporter _errors;
 
         readonly HashSet<TrackViewModel> _observedTracks = [];
 
@@ -25,13 +37,32 @@ namespace Musify.Native.Core.Pages.Editors
 
         bool _isChangingSelection;
 
-        public AlbumEditorViewModel(LibraryViewModel library)
+        public AlbumEditorViewModel(
+            LibraryEdits edits,
+            LibraryCatalog catalog,
+            CollectionBrowser browser,
+            EditorNavigation editors,
+            ILoadingScope loading,
+            IErrorReporter errors)
         {
-            _library = library;
-            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !_isSaving);
+            _edits = edits;
+            _catalog = catalog;
+            _browser = browser;
+            _editors = editors;
+            _loading = loading;
+            _errors = errors;
+
+            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsLoading && !_isSaving);
+            CreateCommand = new RelayCommand(BeginCreation);
+            CancelCommand = new RelayCommand(Cancel);
             MobileSubmitCommand = new AsyncRelayCommand(SubmitMobileStepAsync);
             MobileBackCommand = new RelayCommand(() => SetChoosingSongs(choosing: false));
-            _library.OwnedTracksChanged += RefreshSongLists;
+
+            _loading.LoadingChanged += NotifyLoadingChanged;
+            _catalog.OwnedTracksChanged += RefreshSongLists;
+            _catalog.AccountSwitched += Clear;
+            _edits.AlbumCreated += ClearSongSelection;
+            _edits.AlbumCompleted += ResetForCreation;
             RefreshSongLists();
         }
 
@@ -41,7 +72,15 @@ namespace Musify.Native.Core.Pages.Editors
 
         public ObservableCollection<TrackViewModel> MatchingSongs { get; } = [];
 
+        public PendingLoad ContentLoad => _catalog.ContentLoad;
+
+        public bool IsLoading => _loading.IsLoading;
+
         public IAsyncRelayCommand SaveCommand { get; }
+
+        public IRelayCommand CreateCommand { get; }
+
+        public IRelayCommand CancelCommand { get; }
 
         public IAsyncRelayCommand MobileSubmitCommand { get; }
 
@@ -85,7 +124,7 @@ namespace Musify.Native.Core.Pages.Editors
         public string SelectedSongsText =>
             UiTextFormatter.Format(
                 UiText.AlbumSongSelectionStepFormat,
-                _library.MyTracks.Count(track => track.IsAlbumTrackSelected));
+                _catalog.MyTracks.Count(track => track.IsAlbumTrackSelected));
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ShowCoverHint))]
@@ -109,7 +148,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool HasValidationMessage => ValidationMessage.Length > 0;
 
-        public void ResetForCreation()
+        void ResetForCreation()
         {
             Title = Description = ReleaseYearText = string.Empty;
             SongSearchText = string.Empty;
@@ -120,22 +159,23 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void SetCover(UploadAsset? asset) => CoverAsset = asset;
 
-        public void NotifyLoadingChanged() => SaveCommand.NotifyCanExecuteChanged();
-
         public void ShowValidation(string message) => ValidationMessage = message;
 
         public void ClearValidation() => ValidationMessage = string.Empty;
+
+        public Task LoadSongsAsync(CancellationToken cancellationToken) =>
+            _catalog.LoadAllOwnedTracksAsync(cancellationToken);
 
         public void AddSong(TrackViewModel track) => track.IsAlbumTrackSelected = true;
 
         public void RemoveSong(TrackViewModel track) => track.IsAlbumTrackSelected = false;
 
-        public void ClearSongSelection()
+        void ClearSongSelection()
         {
             _isChangingSelection = true;
             try
             {
-                foreach (var track in _library.MyTracks)
+                foreach (var track in _catalog.MyTracks)
                     track.IsAlbumTrackSelected = false;
             }
             finally
@@ -144,6 +184,32 @@ namespace Musify.Native.Core.Pages.Editors
             }
 
             RefreshSongLists();
+        }
+
+        void BeginCreation()
+        {
+            _browser.Select(null);
+            _edits.ResetAlbumCreation();
+            Clear();
+            _editors.Open(NativeRoute.AlbumEditor, new NavigationTarget(NativeRoute.Albums));
+        }
+
+        void Cancel()
+        {
+            Clear();
+            _editors.ReturnCommand.Execute(null);
+        }
+
+        void Clear()
+        {
+            ResetForCreation();
+            ClearSongSelection();
+        }
+
+        void NotifyLoadingChanged()
+        {
+            OnPropertyChanged(nameof(IsLoading));
+            SaveCommand.NotifyCanExecuteChanged();
         }
 
         void OnTrackPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -156,7 +222,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         void ObserveOwnedTracks()
         {
-            var owned = _library.MyTracks.ToHashSet();
+            var owned = _catalog.MyTracks.ToHashSet();
             foreach (var track in _observedTracks.Where(track => !owned.Contains(track)).ToArray())
             {
                 track.PropertyChanged -= OnTrackPropertyChanged;
@@ -179,7 +245,7 @@ namespace Musify.Native.Core.Pages.Editors
             var added = new List<TrackViewModel>();
             var matching = new List<TrackViewModel>();
 
-            foreach (var track in _library.MyTracks)
+            foreach (var track in _catalog.MyTracks)
             {
                 if (track.IsAlbumTrackSelected)
                     added.Add(track);
@@ -230,7 +296,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
             }
 
-            if (_library.IsLoading || IsSaving)
+            if (IsLoading || IsSaving)
                 return;
 
             var coverAsset = CoverAsset;
@@ -263,7 +329,7 @@ namespace Musify.Native.Core.Pages.Editors
                 }
 
                 await using var content = await coverAsset.OpenRead();
-                var outcome = await _library.Edits.CreateAlbumWithCoverAsync(
+                var outcome = await _edits.CreateAlbumWithCoverAsync(
                     Title.Trim(),
                     string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
                     releaseYear,
@@ -276,7 +342,7 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (Exception exception)
             {
-                _library.RecordFailure(exception, "Create album");
+                _errors.Record(exception, "Create album");
                 ValidationMessage = UiTextFormatter.Format(
                     UiText.UnableToCreateAlbumFormat,
                     UserFacingError.Describe(exception));

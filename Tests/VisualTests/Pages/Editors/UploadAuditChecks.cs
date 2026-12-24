@@ -26,7 +26,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 var window = new Window { Width = width, Height = height, Content = view };
                 window.Show();
                 VisualHarness.Pump(window);
-                fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
+                fixture.ViewModel.Editors.UploadCommand.Execute(null);
                 Wait(window,
                     () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
                           && !fixture.ViewModel.Shell.IsLoading,
@@ -180,7 +180,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = width, Height = height, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
+            fixture.ViewModel.Editors.UploadCommand.Execute(null);
             Wait(window, () => (view.FindControl<ContentControl>("PageHost")?.Content as UploadPage)?.Batch?.Drafts.Count == 0
                                && !fixture.ViewModel.Shell.IsLoading,
                 "Upload review opens for failed-draft removal");

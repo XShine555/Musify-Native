@@ -7,10 +7,12 @@ using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
@@ -23,7 +25,13 @@ namespace Musify.Native.Core.Pages.Music
 
         static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(250);
 
-        readonly LibraryViewModel _library;
+        readonly LibraryEdits _edits;
+
+        readonly GenreCatalog _genres;
+
+        readonly ITrackViewModelFactory _trackRows;
+
+        readonly ILoadingScope _loading;
 
         readonly ITracksApi _tracks;
 
@@ -54,7 +62,12 @@ namespace Musify.Native.Core.Pages.Music
         TrackViewModel? _pendingDeleteTrack;
 
         public MusicLibraryViewModel(
-            LibraryViewModel library,
+            LibraryEdits edits,
+            GenreCatalog genres,
+            ITrackViewModelFactory trackRows,
+            TrackEditorViewModel trackEditor,
+            EditorNavigation editors,
+            ILoadingScope loading,
             IMusifyApi api,
             SessionState session,
             BackgroundWork background,
@@ -62,14 +75,19 @@ namespace Musify.Native.Core.Pages.Music
             PlayBackSources sources,
             TimeProvider time)
         {
-            _library = library;
+            _edits = edits;
+            _genres = genres;
+            _trackRows = trackRows;
+            _loading = loading;
+            EditTrackCommand = trackEditor.EditCommand;
+            UploadCommand = editors.UploadCommand;
             _tracks = api.Tracks;
             _session = session;
             _background = background;
             _errors = errors;
             _request = new LatestRequest(session, time);
-            _library.AvailableGenres.CollectionChanged += OnGenresChanged;
-            _library.Edits.TrackChanged += OnTrackChanged;
+            _genres.Genres.CollectionChanged += OnGenresChanged;
+            _edits.TrackChanged += OnTrackChanged;
             sources.Register(PlayBackSourceKind.List, DisplayedTracks);
             GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
@@ -81,6 +99,10 @@ namespace Musify.Native.Core.Pages.Music
         public BatchedObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
         public GenreFilterViewModel GenreFilter { get; } = new GenreFilterViewModel();
+
+        public IRelayCommand UploadCommand { get; }
+
+        public IRelayCommand<TrackViewModel> EditTrackCommand { get; }
 
         public IRelayCommand<TrackViewModel?> RequestDeleteCommand { get; }
 
@@ -180,7 +202,7 @@ namespace Musify.Native.Core.Pages.Music
             ResetFilters();
             _isQueryChanged = true;
             ScheduleReload(TimeSpan.Zero);
-            _background.Run(_library.LoadAvailableGenresAsync, "Load music filters");
+            _background.Run(_genres.LoadAsync, "Load music filters");
         }
 
         public void Deactivate()
@@ -192,8 +214,8 @@ namespace Musify.Native.Core.Pages.Music
         public void Dispose()
         {
             Deactivate();
-            _library.AvailableGenres.CollectionChanged -= OnGenresChanged;
-            _library.Edits.TrackChanged -= OnTrackChanged;
+            _genres.Genres.CollectionChanged -= OnGenresChanged;
+            _edits.TrackChanged -= OnTrackChanged;
         }
 
         public void ResetFilters()
@@ -206,7 +228,7 @@ namespace Musify.Native.Core.Pages.Music
 
         public void RequestDelete(TrackViewModel? track)
         {
-            if (track == null || _library.IsLoading)
+            if (track == null || _loading.IsLoading)
                 return;
 
             _pendingDeleteTrack = track;
@@ -231,7 +253,7 @@ namespace Musify.Native.Core.Pages.Music
 
             _pendingDeleteTrack = null;
 
-            await _library.Edits.DeleteMusicTrackAsync(track, cancellationToken);
+            await _edits.DeleteMusicTrackAsync(track, cancellationToken);
             await ReloadAsync(cancellationToken);
         }
 
@@ -294,7 +316,7 @@ namespace Musify.Native.Core.Pages.Music
                     continue;
 
                 var previous = DisplayedTracks[index];
-                var replacement = _library.CreateTrack(track);
+                var replacement = _trackRows.CreateTrack(track);
                 replacement.RowNumber = previous.RowNumber;
                 replacement.ListTrackCount = previous.ListTrackCount;
                 DisplayedTracks[index] = replacement;
@@ -305,7 +327,7 @@ namespace Musify.Native.Core.Pages.Music
 
         void UpdateGenreOptions()
         {
-            var genres = _library.AvailableGenres.Select(genre => genre.Genre)
+            var genres = _genres.Genres.Select(genre => genre.Genre)
                 .Concat(DisplayedTracks.SelectMany(track => track.Track.Tags))
                 .Concat(SelectedGenre == null ? [] : [SelectedGenre])
                 .Distinct(StringComparer.Ordinal)
@@ -406,7 +428,7 @@ namespace Musify.Native.Core.Pages.Music
                 if (!_displayedIds.Add(track.Id))
                     continue;
 
-                var row = _library.CreateTrack(track);
+                var row = _trackRows.CreateTrack(track);
                 row.RowNumber = _displayedIds.Count;
                 row.ListTrackCount = trackCount;
                 yield return row;

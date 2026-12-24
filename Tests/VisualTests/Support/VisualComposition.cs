@@ -7,12 +7,13 @@ using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
+using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.VisualTests.Support
 {
     static class VisualComposition
     {
-        public static AppComposition Create(
+        public static VisualApp Create(
             IMusifyApi api,
             IMediaPlayBack playBack,
             IAuthenticationSession authentication,
@@ -22,7 +23,6 @@ namespace Musify.Native.VisualTests.Support
             var services = new ServiceCollection();
             services.AddLogging();
             AppComposition.AddShellServices(services);
-            services.AddSingleton<ILayoutPreferences, InMemoryLayoutPreferences>();
             services.AddSingleton<IAudioPreferencesStore, InMemoryAudioPreferencesStore>();
 
             services.AddSingleton(provider => httpClient);
@@ -33,7 +33,18 @@ namespace Musify.Native.VisualTests.Support
             services.AddSingleton<ArtworkDownloader>();
             AppComposition.AddViewModelServices(services);
 
-            return AppComposition.Create(services);
+            TestViewModels? viewModels = null;
+            services.AddSingleton<ILayoutPreferences>(provider =>
+            {
+                viewModels = new TestViewModels(provider);
+
+                return new InMemoryLayoutPreferences();
+            });
+            var composition = AppComposition.Create(services);
+
+            return new VisualApp(
+                composition,
+                viewModels ?? throw new InvalidOperationException("The composition did not create its layout preferences."));
         }
     }
 }

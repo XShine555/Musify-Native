@@ -22,9 +22,9 @@ namespace Musify.Native.Core.Tests.ViewModels
                 Assert.True(host.ViewModel.Home.ContentLoad.IsPending);
                 Assert.True(host.ViewModel.Home.ShowsHeroContent);
                 Assert.False(host.ViewModel.Home.ShowsEmptyState);
-                Assert.True(host.ViewModel.Library.ContentLoad.IsPending);
+                Assert.True(host.ViewModel.Catalog.ContentLoad.IsPending);
                 Assert.False(host.ViewModel.Library.ShowsEmptyPlaylists);
-                Assert.False(host.ViewModel.Library.ShowsEmptyFavorites);
+                Assert.False(host.ViewModel.Favorites.ShowsEmptyState);
             }
             finally
             {
@@ -34,7 +34,7 @@ namespace Musify.Native.Core.Tests.ViewModels
 
             Assert.False(host.ViewModel.Home.ContentLoad.IsPending);
             Assert.True(host.ViewModel.Home.ShowsEmptyState);
-            Assert.False(host.ViewModel.Library.ContentLoad.IsPending);
+            Assert.False(host.ViewModel.Catalog.ContentLoad.IsPending);
             Assert.True(host.ViewModel.Library.ShowsEmptyPlaylists);
         }
 
@@ -66,7 +66,7 @@ namespace Musify.Native.Core.Tests.ViewModels
             var pending = host.InitializeAsync();
             try
             {
-                Assert.False(host.ViewModel.Library.ContentLoad.IsPending);
+                Assert.False(host.ViewModel.Catalog.ContentLoad.IsPending);
             }
             finally
             {
@@ -84,11 +84,11 @@ namespace Musify.Native.Core.Tests.ViewModels
             server.PlaylistTracks[playlist.Id] = [TestData.Track(2, owner: LibraryServer.OwnerId, title: null)];
             await using var host = CreateHost(server, signedIn: true);
             await host.InitializeAsync();
-            var collection = Assert.Single(host.ViewModel.Library.Playlists);
+            var collection = Assert.Single(host.ViewModel.Catalog.Playlists);
             var response = CreateGate(host, $"/api/playlists/{playlist.Id}/tracks");
 
             var pending = collection.OpenCommand.ExecuteAsync(null);
-            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.Search.Tracks);
+            var detail = host.ViewModel.CreateCollectionDetail();
             detail.Activate();
             try
             {

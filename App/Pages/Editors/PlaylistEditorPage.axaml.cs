@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services.Artwork;
@@ -12,7 +12,7 @@ using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Pages.Editors
 {
-    public partial class PlaylistEditorPage : View<LibraryViewModel>, ICoverPickerTarget
+    public partial class PlaylistEditorPage : View<PlaylistEditorViewModel>, ICoverPickerTarget
     {
         readonly CoverPicker _cover;
 
@@ -24,13 +24,13 @@ namespace Musify.Native.Pages.Editors
             AttachedToVisualTree += (_, _) =>
             {
                 FocusInitialElement();
-                ViewModel?.Editor.Playlist.CoAuthors.LoadCommand.Execute(null);
+                ViewModel?.CoAuthors.LoadCommand.Execute(null);
             };
 
             DetachedFromVisualTree += (_, _) =>
             {
-                ViewModel?.Editor.Playlist.CoAuthors.LoadCommand.Cancel();
-                ViewModel?.Editor.Playlist.CoAuthors.SearchCommand.Cancel();
+                ViewModel?.CoAuthors.LoadCommand.Cancel();
+                ViewModel?.CoAuthors.SearchCommand.Cancel();
                 _cover.Clear();
             };
 
@@ -38,7 +38,7 @@ namespace Musify.Native.Pages.Editors
             {
                 if (eventArgs.Key == Key.Escape && ViewModel != null && ViewModel.IsLoading == false)
                 {
-                    ViewModel.Editor.CancelEditorCommand.Execute(null);
+                    ViewModel.CancelCommand.Execute(null);
                     eventArgs.Handled = true;
                 }
             };
@@ -57,11 +57,11 @@ namespace Musify.Native.Pages.Editors
         void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
             SelectedCoverPreview.Source = cover.Preview;
-            ViewModel?.Editor.Playlist.SetCover(cover.Asset);
+            ViewModel?.SetCover(cover.Asset);
         }
 
         void ICoverPickerTarget.ClearCover() => SelectedCoverPreview.Source = null;
 
-        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.Playlist.ShowValidation(message);
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.ShowValidation(message);
     }
 }

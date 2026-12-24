@@ -19,9 +19,9 @@ namespace Musify.Native.VisualTests.Pages.Library
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.SelectedCollection != null);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
+            fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Browser.Selected != null);
 
             var page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             var title = page.FindControl<TextBlock>("TitleDisplay")!;
@@ -57,7 +57,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             VisualHarness.Pump(window);
             Wait(window, () => !fixture.ViewModel.Shell.IsLoading
-                              && fixture.ViewModel.Library.SelectedCollection?.Title == "Saved audit title");
+                              && fixture.ViewModel.Browser.Selected?.Title == "Saved audit title");
             Check(!fixture.ViewModel.Shell.HasError, "A successful retry saves and closes the title editor");
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -74,7 +74,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             VisualHarness.Pump(window);
             Wait(window, () => !fixture.ViewModel.Shell.IsLoading
-                              && fixture.ViewModel.Library.SelectedCollection?.Subtitle == "Saved audit description");
+                              && fixture.ViewModel.Browser.Selected?.Subtitle == "Saved audit description");
 
             page = (CollectionDetailPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             VisualHarness.Capture(window, directory, "playlist-inline-saved");
@@ -102,7 +102,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             Check(confirmation.IsOpen, "Pointer opens playlist deletion confirmation");
             PageInteractionChecks.Click(window, confirmation.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.Content as string == UiText.Cancel));
-            Check(!confirmation.IsOpen && fixture.ViewModel.Library.Playlists.Count > 0,
+            Check(!confirmation.IsOpen && fixture.ViewModel.Catalog.Playlists.Count > 0,
                 "Pointer cancels playlist deletion without changing the library");
 
             PageInteractionChecks.Navigate(window, view, 1360, "Library");

@@ -207,41 +207,22 @@ namespace Musify.Native.Core.Tests.Library
                 cancellationToken: TestContext.Current.CancellationToken);
             await store.RefreshAsync(loadLease);
 
-            var navigation = new NavigationService();
-            var errors = new RecordingErrorReporter();
-            var rows = new TrackRowRegistry();
-            using var library = new LibraryViewModel(
-                api,
-                session,
-                store,
-                new TrackLibraryService(api, session, store),
-                new PlaylistLibraryService(api, session, store),
-                new AlbumLibraryService(api, session, store),
-                new ImmediateUiDispatcher(),
-                navigation,
-                new InertLibraryPlayBack(),
-                errors,
-                new DirectLoadingScope(),
-                new ArtistNameDirectory(session),
-                rows,
-                new TrackLikes(session, store, new DirectLoadingScope(), rows),
-                new PlayBackSources(),
-                TimeProvider.System);
+            using var library = new TestLibrary(api, session, store);
 
-            library.Editor.BeginPlaylistCreation();
-            library.Editor.Playlist.Name = created.Name;
+            library.PlaylistEditor.CreateCommand.Execute(null);
+            library.PlaylistEditor.Name = created.Name;
             failedPlaylistDetailId = created.Id;
 
             await library.Edits.CreatePlaylistAsync(
                 new PlaylistWriteRequest(created.Name, null, PlaylistVisibility.Private, null),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(navigation.CurrentRoute == NativeRoute.Library && library.Editor.Playlist.Name.Length == 0
-                  && createCount == 1 && errors.HasError
+            Check(library.Navigation.CurrentRoute == NativeRoute.Library && library.PlaylistEditor.Name.Length == 0
+                  && createCount == 1 && library.Errors.HasError
                   && store.Snapshot.Playlists.Select(item => item.Playlist.Id).SequenceEqual([original.Id]),
                 "A confirmed playlist create closes and clears its form after detail failures without retrying or inventing a count");
 
-            library.Editor.OpenPlaylistEditor(library.Playlists.Single());
+            library.PlaylistEditor.EditCommand.Execute(library.Catalog.Playlists.Single());
             failedPlaylistDetailId = original.Id;
 
             await library.Edits.ChangePlaylistAsync(
@@ -249,8 +230,8 @@ namespace Musify.Native.Core.Tests.Library
                 new ChangePlaylistRequest(updated.Name, updated.Description, updated.Visibility),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(updateCount == 1 && library.SelectedCollection?.Playlist?.Name == updated.Name
-                  && library.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name
+            Check(updateCount == 1 && library.Browser.Selected?.Playlist?.Name == updated.Name
+                  && library.Catalog.Playlists.Single(item => item.Playlist?.Id == original.Id).Playlist?.Name == updated.Name
                   && store.Snapshot.Playlists.Single(item => item.Playlist.Id == original.Id).TrackCount == null,
                 "A confirmed update opens the returned playlist when its summary detail is omitted");
         }

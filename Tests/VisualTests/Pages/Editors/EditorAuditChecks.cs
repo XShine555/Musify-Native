@@ -34,7 +34,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 1360, "Library");
             var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -57,7 +57,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             fixture.AllowPlaylistWrites();
             Click(window, editor.FindControl<Button>("SaveButton")!);
             Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.Shell.IsLoading);
-            Check(fixture.ViewModel.Library.Playlists.Any(playlist => playlist.Title == "Created fixture playlist")
+            Check(fixture.ViewModel.Catalog.Playlists.Any(playlist => playlist.Title == "Created fixture playlist")
                   && !fixture.ViewModel.Shell.HasError,
                 "Successful fixture playlist creation closes the dialog and refreshes the library");
 
@@ -71,7 +71,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 390, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.Playlists.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.Playlists.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 390, "Library");
             var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -98,8 +98,8 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(!publicSwitch.IsEffectivelyVisible,
                 "Creating a playlist on mobile only asks for the cover, name and description");
 
-            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
-            fixture.ViewModel.Library.Editor.EditPlaylistCommand.Execute(fixture.ViewModel.Library.Playlists[0]);
+            fixture.ViewModel.Editors.ReturnCommand.Execute(null);
+            fixture.ViewModel.PlaylistEditor.EditCommand.Execute(fixture.ViewModel.Catalog.Playlists[0]);
             VisualHarness.Pump(window);
             var existing = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
             Check(existing.GetVisualDescendants().OfType<ToggleButton>()
@@ -118,7 +118,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 1025, Height = 560, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
+            fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
             VisualHarness.Pump(window);
 
             var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
@@ -148,7 +148,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 1100, Height = 560, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null);
+            fixture.ViewModel.AlbumEditor.CreateCommand.Execute(null);
             VisualHarness.Pump(window);
 
             var page = (AlbumEditorPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -168,7 +168,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 1360, "Music");
             var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -209,7 +209,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             var cancel = restoredHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "DesktopCancelButton");
             Click(window, cancel);
-            Check(!restoredHost.IsVisible && fixture.ViewModel.Library.MyTracks[0].Title != title,
+            Check(!restoredHost.IsVisible && fixture.ViewModel.Catalog.MyTracks[0].Title != title,
                 "Pointer cancellation discards the unsaved title and restores the song row");
 
             fixture.AllowTrackUpdates();
@@ -229,7 +229,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Wait(window, () => !fixture.ViewModel.Shell.IsLoading
                                && !view.GetVisualDescendants().OfType<TrackEditorPage>()
                                    .Any(control => control.IsEffectivelyVisible));
-            Check(fixture.ViewModel.Library.MyTracks.Any(track => track.Title == "Saved fixture song")
+            Check(fixture.ViewModel.Catalog.MyTracks.Any(track => track.Title == "Saved fixture song")
                   && !fixture.ViewModel.Shell.HasError,
                 "A successful fixture save refreshes the song row and closes its song dialog");
 
@@ -244,7 +244,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 390, Height = 560, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
+            fixture.ViewModel.Editors.UploadCommand.Execute(null);
             VisualHarness.Pump(window);
 
             var page = (UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -333,7 +333,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var window = new Window { Width = 390, Height = 844, Content = view };
             window.Show();
             VisualHarness.Pump(window);
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 390, "Albums");
             var page = (AlbumsPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -345,7 +345,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(editor.FindControl<StackPanel>("MobileSongs")!.IsVisible,
                 "The mobile album editor advances to song selection");
 
-            var track = fixture.ViewModel.Library.MyTracks[0];
+            var track = fixture.ViewModel.Catalog.MyTracks[0];
             var trackRow = editor.GetVisualDescendants().OfType<Grid>().First(grid => ReferenceEquals(grid.Tag, track));
             var selection = trackRow.GetVisualDescendants().OfType<CheckBox>().Single();
             Click(window, selection);

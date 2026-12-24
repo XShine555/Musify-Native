@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Errors;
@@ -8,15 +9,22 @@ using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class TrackEditorViewModel : ObservableObject
     {
-        readonly LibraryViewModel _library;
+        readonly LibraryEdits _edits;
+
+        readonly EditorNavigation _editors;
 
         readonly INavigationService _navigation;
+
+        readonly ILoadingScope _loading;
+
+        readonly IErrorReporter _errors;
 
         string _title = string.Empty;
 
@@ -25,22 +33,43 @@ namespace Musify.Native.Core.Pages.Editors
         bool _isSaving;
 
         public TrackEditorViewModel(
-            LibraryViewModel library,
+            LibraryEdits edits,
+            LibraryCatalog catalog,
+            GenreCatalog genres,
+            CoAuthorEditorViewModel coAuthors,
+            EditorNavigation editors,
             INavigationService navigation,
-            CoAuthorEditorViewModel coAuthors)
+            SessionState session,
+            ILoadingScope loading,
+            IErrorReporter errors)
         {
-            _library = library;
+            _edits = edits;
+            _editors = editors;
             _navigation = navigation;
+            _loading = loading;
+            _errors = errors;
+            Genres = genres;
             CoAuthors = coAuthors;
-            CoAuthors.PropertyChanged += (_, eventArgs) =>
-            {
-                if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
-                    NotifySaveStateChanged();
-            };
+
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
+            EditCommand = new RelayCommand<TrackViewModel>(
+                BeginEdit,
+                track => track != null && session.AccountId == track.Track.OwnerUserId);
+            CancelCommand = new RelayCommand(Cancel);
+
+            CoAuthors.PropertyChanged += OnCoAuthorsPropertyChanged;
+            loading.LoadingChanged += NotifySaveStateChanged;
+            catalog.Updated += EditCommand.NotifyCanExecuteChanged;
+            catalog.AccountSwitched += Clear;
         }
 
         public IAsyncRelayCommand SaveCommand { get; }
+
+        public IRelayCommand<TrackViewModel> EditCommand { get; }
+
+        public IRelayCommand CancelCommand { get; }
+
+        public GenreCatalog Genres { get; }
 
         public CoAuthorEditorViewModel CoAuthors { get; }
 
@@ -98,9 +127,9 @@ namespace Musify.Native.Core.Pages.Editors
             && !IsSaving
             && Track != null
             && (!CoAuthors.IsEnabled || CoAuthors.IsReady)
-            && !_library.IsLoading;
+            && !_loading.IsLoading;
 
-        public void Load(TrackViewModel track)
+        void Load(TrackViewModel track)
         {
             Track = track;
             CoAuthors.Reset(CoAuthorResource.Track, track.Id, track.Track.OwnerUserId, isEnabled: true);
@@ -112,7 +141,7 @@ namespace Musify.Native.Core.Pages.Editors
             NotifyTrackChanged();
         }
 
-        public void Clear()
+        void Clear()
         {
             Track = null;
             CoAuthors.Reset(CoAuthorResource.Track, null, null, isEnabled: false);
@@ -125,11 +154,30 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void SetCover(UploadAsset? asset) => CoverAsset = asset;
 
-        public void NotifyLoadingChanged() => NotifySaveStateChanged();
-
         public void ShowValidation(string message) => ValidationMessage = message;
 
         public void ClearValidation() => ValidationMessage = string.Empty;
+
+        void BeginEdit(TrackViewModel? track)
+        {
+            if (track == null)
+                return;
+
+            Load(track);
+            _editors.Open(NativeRoute.TrackEditor, new NavigationTarget(NativeRoute.Music));
+        }
+
+        void Cancel()
+        {
+            if (!IsSaving)
+                _editors.ReturnCommand.Execute(null);
+        }
+
+        void OnCoAuthorsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
+                NotifySaveStateChanged();
+        }
 
         void NotifySaveStateChanged()
         {
@@ -200,7 +248,7 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (Exception exception)
             {
-                _library.RecordFailure(exception, "Save track");
+                _errors.Record(exception, "Save track");
                 ValidationMessage = UiTextFormatter.Format(
                     UiText.UnableToSaveChangesFormat,
                     UserFacingError.Describe(exception));
@@ -218,11 +266,11 @@ namespace Musify.Native.Core.Pages.Editors
         {
             var coverAsset = CoverAsset;
             if (coverAsset == null)
-                return await _library.Edits.ChangeTrackAsync(trackId, request, cancellationToken);
+                return await _edits.ChangeTrackAsync(trackId, request, cancellationToken);
 
             await using var content = await coverAsset.OpenRead();
 
-            return await _library.Edits.ChangeTrackWithCoverAsync(
+            return await _edits.ChangeTrackWithCoverAsync(
                 trackId,
                 request,
                 new PictureUploadRequest(coverAsset.FileType, coverAsset.ContentType, coverAsset.SizeBytes),

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 
@@ -23,8 +24,9 @@ namespace Musify.Native.Core.Pages.Search
 
         SearchCategory _category = SearchCategory.All;
 
-        public SearchResultsViewModel(SearchViewModel search, IErrorReporter errors)
+        public SearchResultsViewModel(SearchViewModel search, ViewedProfileViewModel profile, IErrorReporter errors)
         {
+            OpenUserProfileCommand = profile.OpenUserProfileCommand;
             _search = search;
             _errors = errors;
             _category = string.IsNullOrWhiteSpace(search.SelectedGenre) ? SearchCategory.All : SearchCategory.Songs;
@@ -42,6 +44,8 @@ namespace Musify.Native.Core.Pages.Search
         }
 
         public IRelayCommand<SearchCategory> SelectCategoryCommand { get; }
+
+        public IAsyncRelayCommand<UserSummary> OpenUserProfileCommand { get; }
 
         public SearchCategory Category => _category;
 

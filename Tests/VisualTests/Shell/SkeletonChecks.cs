@@ -46,7 +46,7 @@ namespace Musify.Native.VisualTests.Shell
 
             fixture.Composition.NavigationService.Navigate(NativeRoute.AlbumEditor, recordHistory: true);
             if (width < 760)
-                fixture.ViewModel.Library.Editor.Album.MobileSubmitCommand.Execute(null);
+                fixture.ViewModel.AlbumEditor.MobileSubmitCommand.Execute(null);
 
             Capture(window, outputDirectory, $"album-editor-{width}");
 
@@ -71,7 +71,7 @@ namespace Musify.Native.VisualTests.Shell
             using var fixture = new VisualFixture(VisualState.Filled);
             var (view, window) = ShowLoaded(fixture, width);
             fixture.HoldRequests("/api/playlists/");
-            var opened = fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null);
+            var opened = fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null);
             Capture(window, outputDirectory, $"collection-{width}");
 
             Release(fixture, window, "collection");

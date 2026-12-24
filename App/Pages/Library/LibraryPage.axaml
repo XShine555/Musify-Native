@@ -1,8 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Library"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:routes="using:Musify.Native.Core.Services.Navigation"
-             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
               xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
               xmlns:layout="using:Musify.Native.Shared.Components.Layout"
               xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
@@ -12,7 +13,7 @@
               xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Pages.Library.LibraryPage"
              x:Name="LibraryRoot"
-             x:DataType="lib:LibraryViewModel">
+             x:DataType="page:LibraryViewModel">
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="PlaylistDesktopPanel">
             <VirtualizingStackPanel Orientation="Horizontal" />
@@ -59,7 +60,7 @@
                                    Description="{x:Static uitext:UiText.LibraryPageSubtitle}">
                 <navigation:PageHeader.Actions>
                     <Button x:Name="CreateAction" Content="{x:Static uitext:UiText.CreatePlaylist}"
-                            Command="{Binding Editor.CreatePlaylistCommand}" Classes="primary-action"
+                            Command="{Binding CreatePlaylistCommand}" Classes="primary-action"
                             IsVisible="{Binding HasPlaylists}" />
                 </navigation:PageHeader.Actions>
             </navigation:PageHeader>
@@ -125,7 +126,7 @@
                                        Description="{x:Static uitext:UiText.CreateYourFirstPlaylistToStart}"
                                        IconKind="PlusOutlined"
                                        ActionLabel="{x:Static uitext:UiText.CreatePlaylist}"
-                                       ActionCommand="{Binding Editor.CreatePlaylistCommand}"
+                                       ActionCommand="{Binding CreatePlaylistCommand}"
                                        ActionSize="Small"
                                        Centered="True" ContentSized="True"
                                        BadgeTone="Raised" />
@@ -135,7 +136,7 @@
         <Button x:Name="MobileCreate" Classes="library-mobile-create" behaviors:ViewportClasses.IsTracked="True"
                 Classes.has-playlists="{Binding HasPlaylists}"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                Command="{Binding Editor.CreatePlaylistCommand}"
+                Command="{Binding CreatePlaylistCommand}"
                 AutomationProperties.Name="{x:Static uitext:UiText.CreatePlaylist}">
             <icons:MusifyIcon Kind="PlusOutlined" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
         </Button>

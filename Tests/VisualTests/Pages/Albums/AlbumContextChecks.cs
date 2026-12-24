@@ -35,9 +35,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
-            var albumViewModel = fixture.ViewModel.Library.Albums[0];
+            var albumViewModel = fixture.ViewModel.Catalog.Albums[0];
             var album = albumViewModel.Album
                 ?? throw new InvalidOperationException("The fixture did not load its owned album.");
 
@@ -116,7 +116,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
             WaitForClose(contextMenu);
             Check(view.FindControl<ContentControl>("PageHost")!.Content is AlbumsPage,
                 "Escape leaves the user on the album gallery");
-            Check(fixture.ViewModel.Library.SelectedCollection == null,
+            Check(fixture.ViewModel.Browser.Selected == null,
                 "Opening and dismissing an album menu does not open an album collection");
             Check(fixture.AlbumPlaylistWrites.Count == 0, "Dismissing the menu does not send an album playlist write");
 
@@ -125,9 +125,9 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Check(reopenedMenu != null && reopenedMenu.IsOpen, "The album menu can be reopened for the supported action");
             var addToPlaylist = Flatten(reopenedMenu!.Items)
                 .Single(item => MenuHeaderText(item) == UiText.AddAlbumToPlaylist);
-            var playlist = fixture.ViewModel.Library.Playlists.First(item => item.Playlist != null).Playlist!;
+            var playlist = fixture.ViewModel.Catalog.Playlists.First(item => item.Playlist != null).Playlist!;
             var playlistItem = addToPlaylist.Items.OfType<MenuItem>()
-                .Single(item => MenuHeaderText(item) == fixture.ViewModel.Library.Playlists
+                .Single(item => MenuHeaderText(item) == fixture.ViewModel.Catalog.Playlists
                     .First(model => model.Playlist?.Id == playlist.Id)
                     .Title);
             Click(window, addToPlaylist);

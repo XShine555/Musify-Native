@@ -1,7 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Editors"
              xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:lib="using:Musify.Native.Core.Pages.Library"
+             xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:layout="using:Musify.Native.Shared.Components.Layout"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
@@ -10,7 +11,7 @@
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              x:Class="Musify.Native.Pages.Editors.AlbumEditorPage"
              x:Name="AlbumEditorRoot"
-             x:DataType="lib:LibraryViewModel">
+             x:DataType="page:AlbumEditorViewModel">
     <UserControl.Resources>
         <DataTemplate x:Key="AlbumSongIdentity" x:DataType="vm:TrackViewModel">
             <Grid ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.Compact}">
@@ -248,7 +249,7 @@
                                 <Grid>
                                     <Image x:Name="DesktopCoverPreview" Stretch="UniformToFill" />
                                     <StackPanel x:Name="DesktopCoverHint"
-                                                IsVisible="{Binding Editor.Album.ShowCoverHint}"
+                                                IsVisible="{Binding ShowCoverHint}"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                     <TextBlock x:Name="CoverFileName" Text="{x:Static uitext:UiText.AddCover}" FontSize="{StaticResource Musify.Typography.FontSize.Medium}"
                                                FontWeight="Medium" TextWrapping="Wrap"
@@ -260,13 +261,13 @@
 
                             <StackPanel Grid.Row="3" Classes="album-metadata-field album-title-field" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.ALBUMTITLE}" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
+                                <TextBox Text="{Binding Title, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
                                          Classes="album-field" Height="46" />
                             </StackPanel>
                             <StackPanel Grid.Row="4" Classes="album-metadata-field album-description-field" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                 <TextBlock Text="{x:Static uitext:UiText.DESCRIPTION}" Classes="album-field-label" />
-                                <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
+                                <TextBox Text="{Binding Description, Mode=TwoWay}"
                                          PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
                                          AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                          Height="88" VerticalContentAlignment="Top" />
@@ -276,16 +277,16 @@
 
                             <StackPanel Grid.Row="6" Classes="album-metadata-field album-actions" Orientation="Horizontal"
                                         HorizontalAlignment="Right" Spacing="22">
-                                <Button Content="{x:Static uitext:UiText.CreateAlbum}" Command="{Binding Editor.Album.SaveCommand}" Classes="primary-action"
+                                <Button Content="{x:Static uitext:UiText.CreateAlbum}" Command="{Binding SaveCommand}" Classes="primary-action"
                                         IsEnabled="{Binding !IsLoading}" />
                                 <Button Content="{x:Static uitext:UiText.Cancel}"
-                                        Command="{Binding Editor.CancelAlbumCommand}"
+                                        Command="{Binding CancelCommand}"
                                         Classes="secondary-action album-cancel"
                                         IsEnabled="{Binding !IsLoading}" />
                             </StackPanel>
                             <TextBlock x:Name="ValidationMessage" Grid.Row="7" Classes="album-metadata-field"
                                        Foreground="{DynamicResource Musify.Brush.Status.Error}" TextWrapping="Wrap"
-                                       Text="{Binding Editor.Album.ValidationMessage}" IsVisible="{Binding Editor.Album.HasValidationMessage}" />
+                                       Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" />
                         </layout:ResponsiveGrid>
                     </ScrollViewer>
                 </Border>
@@ -304,7 +305,7 @@
                                         <icons:MusifyIcon Kind="SearchOutlined" Size="{StaticResource Musify.Size.Icon.Small}" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                         <TextBox x:Name="DesktopSongSearch" Grid.Column="1" Classes="album-search-input"
-                                                 Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}"
+                                                 Text="{Binding SongSearchText, Mode=TwoWay}"
                                                  PlaceholderText="{x:Static uitext:UiText.SearchByName}"
                                                  AutomationProperties.Name="{x:Static uitext:UiText.SearchAvailableSongs}" />
                                     </Grid>
@@ -331,7 +332,7 @@
                                 </ItemsControl>
                             </skeletons:SkeletonHost>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="AvailableSongs" ItemsSource="{Binding Editor.Album.AvailableSongs}">
+                                <ItemsControl x:Name="AvailableSongs" ItemsSource="{Binding AvailableSongs}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
@@ -363,7 +364,7 @@
                             <TextBlock Text="{x:Static uitext:UiText.AddedSongs}" Classes="section-title"
                                        Margin="0,0,0,16" MinHeight="40" VerticalAlignment="Center" />
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="AddedSongs" ItemsSource="{Binding Editor.Album.AddedSongs}">
+                                <ItemsControl x:Name="AddedSongs" ItemsSource="{Binding AddedSongs}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
@@ -395,25 +396,25 @@
         <Grid x:Name="MobileEditor" Classes="album-editor-mobile" behaviors:ViewportClasses.IsTracked="True" RowDefinitions="72,*,Auto">
             <Grid ColumnDefinitions="56,*,56" Height="72" Margin="{StaticResource Musify.Thickness.RowInset}">
                 <Button x:Name="MobileCancelButton" Content="{x:Static uitext:UiText.Cancel}"
-                        Command="{Binding Editor.CancelAlbumCommand}" IsVisible="{Binding Editor.Album.IsDetailsStep}"
+                        Command="{Binding CancelCommand}" IsVisible="{Binding IsDetailsStep}"
                         Classes="mobile-header-action" VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
                 <Button x:Name="MobileBackButton" Grid.Column="0" Content="{x:Static uitext:UiText.ChevronLeft}"
-                        Command="{Binding Editor.Album.MobileBackCommand}"
+                        Command="{Binding MobileBackCommand}"
                         AutomationProperties.Name="{x:Static uitext:UiText.Back}"
-                        IsVisible="{Binding Editor.Album.IsChoosingSongs}" Classes="mobile-header-action"/>
-                <TextBlock x:Name="MobileHeaderTitle" Grid.Column="1" Text="{Binding Editor.Album.MobileHeaderTitle}"
+                        IsVisible="{Binding IsChoosingSongs}" Classes="mobile-header-action"/>
+                <TextBlock x:Name="MobileHeaderTitle" Grid.Column="1" Text="{Binding MobileHeaderTitle}"
                            FontSize="{StaticResource Musify.Typography.FontSize.HeadingSmall}" FontWeight="SemiBold" HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </Grid>
 
             <ScrollViewer x:Name="MobileBody" Grid.Row="1" VerticalScrollBarVisibility="Auto"><Grid>
-                <StackPanel x:Name="MobileDetails" IsVisible="{Binding Editor.Album.IsDetailsStep}" Margin="16,24" Spacing="{StaticResource Musify.Spacing.Large}" VerticalAlignment="Center">
+                <StackPanel x:Name="MobileDetails" IsVisible="{Binding IsDetailsStep}" Margin="16,24" Spacing="{StaticResource Musify.Spacing.Large}" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static uitext:UiText.Step1Of2AddAlbum}" Classes="page-subtitle" LineHeight="{StaticResource Musify.Typography.LineHeight.Size17}" />
                     <Button Classes="album-cover-picker" Width="144" Height="144"
                             HorizontalAlignment="Center" Click="OnChooseCoverClicked">
                         <Grid>
                             <Image x:Name="MobileCoverPreview" Stretch="UniformToFill" />
-                            <StackPanel x:Name="MobileCoverHint" IsVisible="{Binding Editor.Album.ShowCoverHint}"
+                            <StackPanel x:Name="MobileCoverHint" IsVisible="{Binding ShowCoverHint}"
                                         HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <icons:MusifyIcon Kind="UploadCloudRounded" Size="{StaticResource Musify.Size.Icon.Default}"
                                 Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
@@ -426,13 +427,13 @@
                     <StackPanel Spacing="{StaticResource Musify.Spacing.Large}">
                         <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.AlbumTitle}" Classes="album-field-label" />
-                            <TextBox Text="{Binding Editor.Album.Title, Mode=TwoWay}"
+                            <TextBox Text="{Binding Title, Mode=TwoWay}"
                                      PlaceholderText="{x:Static uitext:UiText.EnterTheAlbumTitle}" MaxLength="200"
                                      Classes="album-field" Height="48" />
                         </StackPanel>
                         <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.Description}" Classes="album-field-label" />
-                            <TextBox Text="{Binding Editor.Album.Description, Mode=TwoWay}"
+                            <TextBox Text="{Binding Description, Mode=TwoWay}"
                                      PlaceholderText="{x:Static uitext:UiText.TellUsAboutThisAlbum}" MaxLength="256"
                                      AcceptsReturn="True" TextWrapping="Wrap" Classes="album-field"
                                      MinHeight="160" VerticalContentAlignment="Top" />
@@ -441,11 +442,11 @@
                     <TextBlock Text="{x:Static uitext:UiText.YouCanEditTheseDetailsLater}" Classes="page-subtitle" />
                 </StackPanel>
 
-                <StackPanel x:Name="MobileSongs" IsVisible="{Binding Editor.Album.IsChoosingSongs}" Margin="16,16,16,24" Spacing="{StaticResource Musify.Spacing.Large}">
-                    <TextBlock x:Name="MobileSongsCount" Text="{Binding Editor.Album.SelectedSongsText}"
+                <StackPanel x:Name="MobileSongs" IsVisible="{Binding IsChoosingSongs}" Margin="16,16,16,24" Spacing="{StaticResource Musify.Spacing.Large}">
+                    <TextBlock x:Name="MobileSongsCount" Text="{Binding SelectedSongsText}"
                                Classes="page-subtitle" />
                     <TextBox x:Name="MobileSongSearch" Classes="album-field" Height="48"
-                             Text="{Binding Editor.Album.SongSearchText, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.SearchSongs}" />
+                             Text="{Binding SongSearchText, Mode=TwoWay}" PlaceholderText="{x:Static uitext:UiText.SearchSongs}" />
                     <skeletons:SkeletonHost IsActive="{Binding ContentLoad.IsPending}">
                         <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
                             <ItemsControl.ItemTemplate>
@@ -460,7 +461,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </skeletons:SkeletonHost>
-                    <ItemsControl x:Name="MobileAvailableSongs" ItemsSource="{Binding Editor.Album.MatchingSongs}">
+                    <ItemsControl x:Name="MobileAvailableSongs" ItemsSource="{Binding MatchingSongs}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -487,10 +488,10 @@
 
             <StackPanel Grid.Row="2" Margin="16,8,16,32">
                 <TextBlock x:Name="MobileValidationMessage" Foreground="{DynamicResource Musify.Brush.Status.Error}"
-                           TextWrapping="Wrap" Text="{Binding Editor.Album.ValidationMessage}"
-                           IsVisible="{Binding Editor.Album.HasValidationMessage}" Margin="0,0,0,8"/>
-                <Button x:Name="MobileSubmitButton" Content="{Binding Editor.Album.MobileSubmitText}" Classes="mobile-album-action"
-                        Command="{Binding Editor.Album.MobileSubmitCommand}" />
+                           TextWrapping="Wrap" Text="{Binding ValidationMessage}"
+                           IsVisible="{Binding HasValidationMessage}" Margin="0,0,0,8"/>
+                <Button x:Name="MobileSubmitButton" Content="{Binding MobileSubmitText}" Classes="mobile-album-action"
+                        Command="{Binding MobileSubmitCommand}" />
             </StackPanel>
         </Grid>
     </Grid>

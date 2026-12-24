@@ -18,7 +18,7 @@ using Musify.Native.Shared.Components.Tracks;
 
 namespace Musify.Native.Pages.Albums
 {
-    public partial class AlbumsPage : View<MusifyViewModel>
+    public partial class AlbumsPage : View<AlbumsViewModel>
     {
         readonly BackgroundWork _background;
 
@@ -40,11 +40,9 @@ namespace Musify.Native.Pages.Albums
             DetachedFromVisualTree += (_, _) => _activeAlbumMenu?.Close();
         }
 
-        AlbumsViewModel? AlbumsModel => ViewModel?.Albums;
-
         void OnAlbumCardClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button card || card.DataContext is not CollectionViewModel collection || AlbumsModel == null)
+            if (sender is not Button card || card.DataContext is not CollectionViewModel collection || ViewModel == null)
                 return;
 
             var album = collection.Album;
@@ -172,7 +170,7 @@ namespace Musify.Native.Pages.Albums
 
         MenuItem CreatePlaylistPicker(Album album)
         {
-            var playlists = AlbumsModel?.PlaylistTargets() ?? [];
+            var playlists = ViewModel?.PlaylistTargets() ?? [];
 
             return _items.CreateSubmenu(
                 UiText.AddAlbumToPlaylist,
@@ -187,8 +185,8 @@ namespace Musify.Native.Pages.Albums
 
         async Task AddAlbumToPlaylistAsync(Guid albumId, Guid playlistId, CancellationToken cancellationToken)
         {
-            if (AlbumsModel != null)
-                await AlbumsModel.AddAlbumToPlaylistAsync(albumId, playlistId, cancellationToken);
+            if (ViewModel != null)
+                await ViewModel.AddAlbumToPlaylistAsync(albumId, playlistId, cancellationToken);
         }
 
         void OnAlbumCardKeyDown(object? sender, KeyEventArgs eventArgs)

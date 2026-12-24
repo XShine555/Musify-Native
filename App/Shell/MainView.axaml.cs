@@ -83,7 +83,7 @@ namespace Musify.Native.Shell
                 ? CompositionPageTransition.Sheet()
                 : null;
             ArtworkImage.SetLoader(this, composition.ArtworkLoader);
-            _musicContextMenu = new MusicContextMenuController(this, _viewModel, _dialogService);
+            _musicContextMenu = new MusicContextMenuController(this, _viewModel.MusicMenu, _dialogService);
 
             DesktopNavigation.PageRequested += RequestNavigation;
             var layoutPreferences = composition.LayoutPreferences;
@@ -159,7 +159,6 @@ namespace Musify.Native.Shell
             || TryCancelConfirmation()
             || TryCloseNowPlaying()
             || AdminDeletionHosts().Any(host => host.TryDismiss())
-            || _viewModel.Music.TryDismiss()
             || (PageHost.Content is Control page
                 && page.DataContext is IDismissibleOverlay overlay
                 && overlay.TryDismiss());
@@ -230,7 +229,7 @@ namespace Musify.Native.Shell
             if (!_viewModel.Player.HasCurrentTrack || NowPlayingHost.Content != null)
                 return;
 
-            var page = new NowPlayingPage { DataContext = _viewModel };
+            var page = new NowPlayingPage { DataContext = _viewModel.NowPlaying };
             page.CloseRequested += CloseNowPlaying;
             NowPlayingHost.IsTransitionReversed = false;
             NowPlayingHost.Content = page;

@@ -40,14 +40,14 @@ namespace Musify.Native.VisualTests.Support
                     new MusifyApiOptions { BaseAddress = new Uri("http://localhost:5111/") },
                     authentication,
                     NullLoggerFactory.Instance);
-                var composition = VisualComposition.Create(api, playBack, authentication, new InMemoryRemoteQueue(), http);
-                var model = composition.ViewModel;
-                var view = new MainView(composition);
+                var app = VisualComposition.Create(api, playBack, authentication, new InMemoryRemoteQueue(), http);
+                var model = app.ViewModels;
+                var view = new MainView(app.Composition);
                 var window = new MainWindow(view) { Width = width, Height = 844 };
                 window.Show();
                 Wait(window, model);
                 Check(model);
-                Console.WriteLine($"Live payload replay: {model.Library.MyTracks.Count} managed tracks, {model.Library.FavoriteTracks.Count} favorites, {model.Library.Playlists.Count} playlists, {model.Library.Albums.Count} albums.");
+                Console.WriteLine($"Live payload replay: {model.Catalog.MyTracks.Count} managed tracks, {model.Catalog.FavoriteTracks.Count} favorites, {model.Catalog.Playlists.Count} playlists, {model.Catalog.Albums.Count} albums.");
 
                 foreach (var destination in new[] { "Home", "Music", "Library", "Favorites", "Albums" })
                 {
@@ -64,32 +64,32 @@ namespace Musify.Native.VisualTests.Support
                 Check(model);
                 VisualHarness.Capture(window, directory, $"live-profile-{width}");
 
-                if (model.Library.Playlists.Count > 0)
+                if (model.Catalog.Playlists.Count > 0)
                 {
-                    model.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+                    model.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
                     Wait(window, model);
                     Check(model);
                     VisualHarness.Capture(window, directory, $"live-collection-{width}");
                 }
 
                 VisualHarness.Navigate(view, width, "Music");
-                if (model.Library.MyTracks.Count > 0)
+                if (model.Catalog.MyTracks.Count > 0)
                 {
-                    model.Library.Editor.EditTrackCommand.Execute(model.Library.MyTracks[0]);
+                    model.TrackEditor.EditCommand.Execute(model.Catalog.MyTracks[0]);
                     Wait(window, model);
                     Check(model);
                     VisualHarness.Capture(window, directory, $"live-track-editor-{width}");
-                    model.Library.Editor.CancelEditorCommand.Execute(null);
+                    model.Editors.ReturnCommand.Execute(null);
                 }
 
-                model.Library.Editor.CreateAlbumCommand.Execute(null);
+                model.AlbumEditor.CreateCommand.Execute(null);
                 Wait(window, model);
                 Check(model);
                 VisualHarness.Capture(window, directory, $"live-album-editor-{width}");
-                model.Library.Editor.CancelEditorCommand.Execute(null);
+                model.Editors.ReturnCommand.Execute(null);
 
                 VisualHarness.Navigate(view, width, "Music");
-                model.Library.Editor.UploadCommand.Execute(null);
+                model.Editors.UploadCommand.Execute(null);
                 Wait(window, model);
                 Check(model);
                 VisualHarness.Capture(window, directory, $"live-upload-{width}");
@@ -108,7 +108,7 @@ namespace Musify.Native.VisualTests.Support
                 : string.Empty);
         }
 
-        static void Wait(Window window, MusifyViewModel model)
+        static void Wait(Window window, TestViewModels model)
         {
             var started = Environment.TickCount64;
             do
@@ -123,7 +123,7 @@ namespace Musify.Native.VisualTests.Support
             throw new TimeoutException("Live payload replay did not become idle.");
         }
 
-        static void Check(MusifyViewModel model)
+        static void Check(TestViewModels model)
         {
             if (model.Shell.HasError)
                 throw new InvalidOperationException("Live payload replay: " + model.Shell.ErrorMessage);

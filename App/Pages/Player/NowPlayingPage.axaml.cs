@@ -3,15 +3,14 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Player;
-using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Player
 {
-    public partial class NowPlayingPage : View<MusifyViewModel>
+    public partial class NowPlayingPage : View<NowPlayingViewModel>
     {
-        MusifyViewModel? _observedViewModel;
+        NowPlayingViewModel? _observedViewModel;
 
         public event Action? CloseRequested;
 

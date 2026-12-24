@@ -230,7 +230,7 @@
                     <Button.Flyout>
                         <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-4" FlyoutPresenterClasses="profile-menu device-menu"
                                 Opening="OnDeviceFlyoutOpening" Closed="OnDeviceFlyoutClosed">
-                            <playBack:PlayBackDeviceMenu DeviceChosen="OnDeviceChosen" />
+                            <playBack:PlayBackDeviceMenu DataContext="{Binding Player}" DeviceChosen="OnDeviceChosen" />
                         </Flyout>
                     </Button.Flyout>
                 </Button>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
@@ -13,7 +14,7 @@ namespace Musify.Native.Core.Pages.Favorites
 {
     public sealed class FavoritesViewModel : ObservableObject, IDisposable
     {
-        readonly LibraryViewModel _library;
+        readonly LibraryCatalog _catalog;
 
         readonly ILibraryPlayBack _playBack;
 
@@ -21,21 +22,31 @@ namespace Musify.Native.Core.Pages.Favorites
 
         string _searchText = string.Empty;
 
-        public FavoritesViewModel(LibraryViewModel library, ILibraryPlayBack playBack)
+        public FavoritesViewModel(
+            LibraryCatalog catalog,
+            ILibraryPlayBack playBack,
+            SearchDebouncerFactory debouncers)
         {
-            _library = library;
+            _catalog = catalog;
             _playBack = playBack;
-            _searchDebouncer = library.CreateSearchDebouncer(SearchDebouncer.SearchDelay, ShowMatches);
-            PlayCommand = new AsyncRelayCommand(PlayAsync, () => _library.HasFavoriteTracks);
-            _library.FavoritesChanged += Refresh;
+            _searchDebouncer = debouncers.Create(SearchDebouncer.SearchDelay, ShowMatches);
+            PlayCommand = new AsyncRelayCommand(PlayAsync, () => HasTracks);
+            _catalog.FavoritesChanged += Refresh;
+            ContentLoad.PropertyChanged += OnContentLoadChanged;
             Refresh();
         }
+
+        public PendingLoad ContentLoad => _catalog.ContentLoad;
+
+        public bool HasTracks => _catalog.HasFavoriteTracks;
+
+        public bool ShowsEmptyState => !HasTracks && !ContentLoad.IsPending;
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
         public IAsyncRelayCommand PlayCommand { get; }
 
-        public int TrackCount => _library.FavoriteTracks.Count;
+        public int TrackCount => _catalog.FavoriteTracks.Count;
 
         public string DurationText => DurationFormatter.MinutesAndSeconds(TotalSeconds);
 
@@ -63,11 +74,12 @@ namespace Musify.Native.Core.Pages.Favorites
             }
         }
 
-        double TotalSeconds => _library.FavoriteTracks.Sum(track => Math.Max(0, track.Track.Duration));
+        double TotalSeconds => _catalog.FavoriteTracks.Sum(track => Math.Max(0, track.Track.Duration));
 
         public void Dispose()
         {
-            _library.FavoritesChanged -= Refresh;
+            _catalog.FavoritesChanged -= Refresh;
+            ContentLoad.PropertyChanged -= OnContentLoadChanged;
             _searchDebouncer.Dispose();
         }
 
@@ -79,12 +91,17 @@ namespace Musify.Native.Core.Pages.Favorites
         void Refresh()
         {
             ShowMatches();
+            OnPropertyChanged(nameof(HasTracks));
+            OnPropertyChanged(nameof(ShowsEmptyState));
             OnPropertyChanged(nameof(TrackCount));
             OnPropertyChanged(nameof(DurationText));
             OnPropertyChanged(nameof(MetadataText));
             PlayCommand.NotifyCanExecuteChanged();
         }
 
-        void ShowMatches() => DisplayedTracks.ShowMatches(_library.FavoriteTracks, SearchText);
+        void OnContentLoadChanged(object? sender, PropertyChangedEventArgs eventArgs) =>
+            OnPropertyChanged(nameof(ShowsEmptyState));
+
+        void ShowMatches() => DisplayedTracks.ShowMatches(_catalog.FavoriteTracks, SearchText);
     }
 }

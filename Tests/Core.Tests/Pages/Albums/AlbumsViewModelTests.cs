@@ -64,7 +64,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
 
             Assert.Equal(
                 UiTextFormatter.Format(UiText.AlbumAddedToPlaylistFormat, "Night Sessions", "Late"),
-                host.ViewModel.Library.Edits.AlbumActionMessage);
+                host.ViewModel.Edits.AlbumActionMessage);
             Assert.Contains(server.Requests,
                 request => request.Method == HttpMethod.Get && request.Path == $"/api/albums/{album.Id:D}/tracks");
             Assert.Single(server.Requests,
@@ -89,7 +89,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
 
             Assert.Equal(
                 UiTextFormatter.Format(UiText.AlbumAlreadyInPlaylistFormat, "Night Sessions", "Late"),
-                host.ViewModel.Library.Edits.AlbumActionMessage);
+                host.ViewModel.Edits.AlbumActionMessage);
             Assert.False(host.ViewModel.Shell.HasError);
         }
 

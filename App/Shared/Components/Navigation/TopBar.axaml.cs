@@ -128,14 +128,14 @@ namespace Musify.Native.Shared.Components.Navigation
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
             _searchDebouncer?.Dispose();
-            _searchDebouncer = ViewModel?.Library.CreateSearchDebouncer(
+            _searchDebouncer = ViewModel?.Debouncers.Create(
                 SearchDebouncer.NavigationDelay,
                 () => SearchRequested?.Invoke());
 
             if (ViewModel != null)
             {
                 ViewModel.Account.PropertyChanged += OnAccountPropertyChanged;
-                ViewModel.Library.PropertyChanged += OnLibraryPropertyChanged;
+                ViewModel.Browser.PropertyChanged += OnBrowserPropertyChanged;
                 UpdateAccountInitials(ViewModel.Account.AccountName);
                 UpdateGreeting(ViewModel.Account.IsSignedIn);
                 if (ViewModel.Account.IsSignedIn)
@@ -156,10 +156,10 @@ namespace Musify.Native.Shared.Components.Navigation
             }
         }
 
-        void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        void OnBrowserPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
             if (_page == NativeRoute.Collection
-                && eventArgs.PropertyName == nameof(ViewModel.Library.SelectedCollection))
+                && eventArgs.PropertyName == nameof(ViewModel.Browser.Selected))
                 UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
         }
 
@@ -186,7 +186,7 @@ namespace Musify.Native.Shared.Components.Navigation
             if (_page == NativeRoute.UserProfile && _createdSongsCreatorName != null)
                 return PageSubtitles.ForCreatedSongs(_createdSongsCreatorName);
 
-            var collection = ViewModel?.Library.SelectedCollection;
+            var collection = ViewModel?.Browser.Selected;
             if (_page == NativeRoute.Collection && collection != null)
                 return PageSubtitles.ForCollection(collection);
 

@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services.Artwork;
@@ -10,7 +10,7 @@ using Musify.Native.Shared.Components.Inputs;
 
 namespace Musify.Native.Pages.Editors
 {
-    public sealed partial class TrackEditorPage : View<LibraryViewModel>, ICoverPickerTarget, IDisposable
+    public sealed partial class TrackEditorPage : View<TrackEditorViewModel>, ICoverPickerTarget, IDisposable
     {
         readonly CoverPicker _cover;
 
@@ -26,24 +26,24 @@ namespace Musify.Native.Pages.Editors
             AttachedToVisualTree += (_, _) =>
             {
                 _background.Run(LoadGenreOptionsAsync, "Load track editor genres");
-                ViewModel?.Editor.Track.CoAuthors.LoadCommand.Execute(null);
+                ViewModel?.CoAuthors.LoadCommand.Execute(null);
             };
             DetachedFromVisualTree += (_, _) =>
             {
                 _cover.Cancel();
-                ViewModel?.Editor.Track.CoAuthors.LoadCommand.Cancel();
-                ViewModel?.Editor.Track.CoAuthors.SearchCommand.Cancel();
+                ViewModel?.CoAuthors.LoadCommand.Cancel();
+                ViewModel?.CoAuthors.SearchCommand.Cancel();
             };
         }
 
         async Task LoadGenreOptionsAsync(CancellationToken cancellationToken)
         {
-            var library = ViewModel;
-            if (library == null)
+            var genres = ViewModel?.Genres;
+            if (genres == null)
                 return;
 
-            await library.LoadAvailableGenresAsync(cancellationToken);
-            SongGenres.SetOptions(library.AvailableGenres);
+            await genres.LoadAsync(cancellationToken);
+            SongGenres.SetOptions(genres.Genres);
         }
 
         public void Dispose() => _cover.Clear();
@@ -53,28 +53,27 @@ namespace Musify.Native.Pages.Editors
         void ICoverPickerTarget.ShowCover(PickedCover cover)
         {
             CoverPreview.Source = cover.Preview;
-            ViewModel?.Editor.Track.SetCover(cover.Asset);
+            ViewModel?.SetCover(cover.Asset);
         }
 
         void ICoverPickerTarget.ClearCover() => CoverPreview.Source = null;
 
-        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.Editor.Track.ShowValidation(message);
+        void ICoverPickerTarget.ShowCoverError(string message) => ViewModel?.ShowValidation(message);
 
         void InitializeFields()
         {
             var viewModel = ViewModel;
-            if (viewModel == null || viewModel.Editor.SelectedTrack == null)
+            if (viewModel == null || viewModel.Track == null)
                 return;
 
-            var editor = viewModel.Editor.Track;
-            SongGenres.SetSelected(editor.Tags);
+            SongGenres.SetSelected(viewModel.Tags);
             _cover.Clear();
         }
 
         void OnGenresChanged(object? sender, EventArgs eventArgs)
         {
             if (sender is GenrePicker picker && ViewModel != null)
-                ViewModel.Editor.Track.Tags = picker.SelectedGenres;
+                ViewModel.Tags = picker.SelectedGenres;
         }
     }
 }

@@ -39,7 +39,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 NullLoggerFactory.Instance);
             using var session = new SessionState(new TestAuthentication(new AuthenticatedUser("owner", "Owner")), NullLogger<SessionState>.Instance);
             using var store = TestLibrary.CreateStore(api, session);
-            using var library = TestLibrary.Create(api, session, store);
+            using var library = new TestLibrary(api, session, store);
             var playlists = Enumerable.Range(1, 4).Select(index => new CollectionViewModel(
                 $"Playlist {index}",
                 null,
@@ -51,8 +51,8 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 cover: null,
                 artistName: null)).ToArray();
             foreach (var playlist in playlists)
-                library.Playlists.Add(playlist);
-            var localHome = CreateHome(api, session, library);
+                library.Catalog.Playlists.Add(playlist);
+            var localHome = library.CreateHome();
 
             using var localLease = session.Capture(
                 AuthRequirement.Required,
@@ -102,8 +102,8 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 authentication,
                 NullLoggerFactory.Instance);
             using var store = TestLibrary.CreateStore(api, session);
-            using var library = TestLibrary.Create(api, session, store);
-            var home = CreateHome(api, session, library);
+            using var library = new TestLibrary(api, session, store);
+            var home = library.CreateHome();
             using var lease = session.Capture(
                 AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -140,8 +140,8 @@ namespace Musify.Native.Core.Tests.Pages.Home
                 authentication,
                 NullLoggerFactory.Instance);
             using var store = TestLibrary.CreateStore(api, session);
-            using var library = TestLibrary.Create(api, session, store);
-            var home = CreateHome(api, session, library);
+            using var library = new TestLibrary(api, session, store);
+            var home = library.CreateHome();
             session.Changed += _ => home.InvalidatePendingRequests();
             using var lease = session.Capture(
                 AuthRequirement.Required,
@@ -160,22 +160,6 @@ namespace Musify.Native.Core.Tests.Pages.Home
 
             Check(home.RecentTracks.Count == 0,
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");
-        }
-
-        static HomeViewModel CreateHome(MusifyApiClient api, SessionState session, LibraryViewModel library) =>
-            new HomeViewModel(
-                api,
-                library,
-                library,
-                session,
-                new DirectLoadingScope(),
-                new PlayBackSources());
-
-        sealed class InertCollectionActions : ICollectionActions
-        {
-            public Task OpenAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
-
-            public Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken) => Task.CompletedTask;
         }
 
         static Track TrackOf(int index, string title) => new Track(

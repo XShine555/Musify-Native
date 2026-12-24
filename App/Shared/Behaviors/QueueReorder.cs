@@ -4,6 +4,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.ViewModels;
 
@@ -81,7 +82,7 @@ namespace Musify.Native.Shared.Behaviors
             eventArgs.Pointer.Capture(null);
             eventArgs.Handled = true;
 
-            if (session.List.DataContext is not MusifyViewModel viewModel)
+            if (session.List.DataContext is not NowPlayingViewModel viewModel)
                 return;
 
             var targetIndex = FindTargetIndex(session, viewModel.Queue.Upcoming, offsetY);

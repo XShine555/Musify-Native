@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Player"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:queue="using:Musify.Native.Core.Pages.Queue"
@@ -10,7 +11,7 @@
              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
              x:Class="Musify.Native.Shared.Components.PlayBack.QueuePanel"
              x:Name="QueueRoot"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="page:NowPlayingViewModel">
     <UserControl.Styles>
         <Style Selector="Border.queue-surface">
             <Setter Property="Padding" Value="16" />

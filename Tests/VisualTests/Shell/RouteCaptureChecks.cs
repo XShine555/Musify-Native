@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Components.Navigation;
 
@@ -37,7 +38,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Navigate(view, width, "Library");
             VisualHarness.Capture(window, outputDirectory, $"native-library-{width}");
 
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+            fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             var collectionHost = view.FindControl<ContentControl>("PageHost")!;
             if (collectionHost.Content is not Musify.Native.Pages.Collections.CollectionDetailPage ||
                 !view.FindControl<Border>("Workspace")!.IsVisible || !view.FindControl<TopBar>("TopBar")!.IsVisible)
@@ -50,11 +51,11 @@ namespace Musify.Native.VisualTests.Shell
             if (width <= 1024)
                 VerifyListViewport(view, "CollectionScroll", 0);
 
-            fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
+            fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
             if (view.FindControl<ContentControl>("DialogHost")!.Content is not Musify.Native.Pages.Editors.PlaylistEditorPage)
                 throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
             VisualHarness.Capture(window, outputDirectory, $"native-playlist-editor-{width}");
-            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
+            fixture.ViewModel.Editors.ReturnCommand.Execute(null);
             if (view.FindControl<ContentControl>("DialogHost")!.IsVisible)
                 throw new InvalidOperationException("The playlist dialog did not close.");
 
@@ -84,10 +85,10 @@ namespace Musify.Native.VisualTests.Shell
 
             VisualHarness.Navigate(view, width, "Music");
             VisualHarness.Capture(window, outputDirectory, $"native-music-{width}");
-            fixture.ViewModel.Library.Editor.EditTrackCommand.Execute(fixture.ViewModel.Library.MyTracks[0]);
+            fixture.ViewModel.TrackEditor.EditCommand.Execute(fixture.ViewModel.Catalog.MyTracks[0]);
             VisualHarness.Capture(window, outputDirectory, $"native-track-editor-{width}");
-            fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
-            fixture.ViewModel.Library.Editor.UploadCommand.Execute(null);
+            fixture.ViewModel.Editors.ReturnCommand.Execute(null);
+            fixture.ViewModel.Editors.UploadCommand.Execute(null);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
             VisualHarness.Capture(window, outputDirectory, $"native-upload-{width}");
             var uploadPage = (Musify.Native.Pages.Editors.UploadPage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -119,7 +120,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, outputDirectory, $"native-albums-{width}");
             if (width <= 1024)
                 VerifyListViewport(view, "AlbumScroll", 24);
-            fixture.ViewModel.Library.Editor.CreateAlbumCommand.Execute(null);
+            fixture.ViewModel.AlbumEditor.CreateCommand.Execute(null);
             VisualHarness.Capture(window, outputDirectory, $"native-album-editor-{width}");
 
             fixture.PrepareSearch();
@@ -161,7 +162,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Close(window, view);
         }
 
-        static void VerifyPlayerInteraction(Window window, MusifyViewModel viewModel)
+        static void VerifyPlayerInteraction(Window window, TestViewModels viewModel)
         {
             var slider = window.GetVisualDescendants().OfType<Slider>().Single(control => control.Name == "ProgressSlider");
             var point = slider.TranslatePoint(
@@ -201,9 +202,9 @@ namespace Musify.Native.VisualTests.Shell
                 throw new InvalidOperationException($"{name} does not fill the available list area: bottom={bottom}, page={page.Bounds.Height}.");
         }
 
-        static void StartReferencePlayBack(MusifyViewModel viewModel)
+        static void StartReferencePlayBack(TestViewModels viewModel)
         {
-            var referenceTrack = viewModel.Library.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
+            var referenceTrack = viewModel.Catalog.MyTracks.FirstOrDefault(track => track.Title == "Raging Wolf")
                 ?? throw new InvalidOperationException("The filled fixture is missing its initial player track.");
             var playTask = referenceTrack.PlayCommand.ExecuteAsync(null);
             var started = Environment.TickCount64;
@@ -214,7 +215,7 @@ namespace Musify.Native.VisualTests.Shell
             }
 
             playTask.CompleteSynchronously();
-            viewModel.Library.MyTracks.Remove(referenceTrack);
+            viewModel.Catalog.MyTracks.Remove(referenceTrack);
             viewModel.Player.Volume = 0.67;
             viewModel.Player.SeekAsync(19, CancellationToken.None).CompleteSynchronously();
             Dispatcher.UIThread.RunJobs();

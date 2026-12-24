@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Player"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
@@ -10,7 +11,7 @@
              xmlns:queue="using:Musify.Native.Core.Pages.Queue"
              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
              x:Class="Musify.Native.Pages.Player.NowPlayingPage"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="page:NowPlayingViewModel">
     <UserControl.Resources>
         <converters:ClampedProportionConverter x:Key="TransportSpacing" Scale="0.07" Minimum="16" Maximum="28" />
     </UserControl.Resources>
@@ -106,7 +107,7 @@
                                                RenderTransform="rotate(180deg)"
                                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                     </Button>
-                    <playBack:PlayBackDeviceButton Grid.Column="2" Margin="0,0,-12,0" />
+                    <playBack:PlayBackDeviceButton DataContext="{Binding Player}" Grid.Column="2" Margin="0,0,-12,0" />
                 </Grid>
 
                 <artwork:ArtworkStagePanel x:Name="StagePanel" Grid.Row="1" HorizontalAlignment="Stretch"

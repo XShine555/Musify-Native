@@ -44,21 +44,21 @@ namespace Musify.Native.Core.Tests.Workflows
             await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(!viewModel.Shell.HasError, "Signed-in initialization completes");
-            Check(viewModel.Library.Playlists.Single().TrackCount == 1,
+            Check(viewModel.Catalog.Playlists.Single().TrackCount == 1,
                 "Playlist summaries use the API's authoritative song count");
             Check(viewModel.Home.HomePlaylists.Single().TrackCount == 1,
                 "Home playlist cards reuse their loaded playlist song count");
-            Check(viewModel.Library.MyTracks.Count == 1 && viewModel.Library.MyTracks[0].Track.OwnerUserId == "owner",
+            Check(viewModel.Catalog.MyTracks.Count == 1 && viewModel.Catalog.MyTracks[0].Track.OwnerUserId == "owner",
                 "Management excludes coauthored tracks owned by another user");
 
-            viewModel.Library.Editor.CreateAlbumCommand.Execute(null);
-            viewModel.Library.Editor.CancelEditorCommand.Execute(null);
+            viewModel.AlbumEditor.CreateCommand.Execute(null);
+            viewModel.Editors.ReturnCommand.Execute(null);
 
             Check(navigation.CurrentRoute == NativeRoute.Albums,
                 "Cancelling album creation returns to the albums page");
 
-            viewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
-            viewModel.Library.Editor.CancelEditorCommand.Execute(null);
+            viewModel.PlaylistEditor.CreateCommand.Execute(null);
+            viewModel.Editors.ReturnCommand.Execute(null);
 
             Check(navigation.CurrentRoute == NativeRoute.Library,
                 "Cancelling playlist creation still returns to the library");
@@ -71,8 +71,8 @@ namespace Musify.Native.Core.Tests.Workflows
             handler.FailAlbumLibrary = true;
             await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            Check(viewModel.Shell.HasError && viewModel.Library.MyTracks.Count == 1 && viewModel.Library.Playlists.Count == 1 &&
-                  viewModel.Library.FavoriteTracks.Count == 1,
+            Check(viewModel.Shell.HasError && viewModel.Catalog.MyTracks.Count == 1 && viewModel.Catalog.Playlists.Count == 1 &&
+                  viewModel.Catalog.FavoriteTracks.Count == 1,
                 "One failed library endpoint does not block other signed-in collections");
 
             handler.FailAlbumLibrary = false;
@@ -80,18 +80,18 @@ namespace Musify.Native.Core.Tests.Workflows
 
             Check(!viewModel.Shell.HasError, "A successful library retry clears partial-load failures");
 
-            var ownedTrack = viewModel.Library.MyTracks[0];
+            var ownedTrack = viewModel.Catalog.MyTracks[0];
             ownedTrack.IsAlbumTrackSelected = true;
             var ownedTrackCollectionChanges = 0;
-            viewModel.Library.MyTracks.CollectionChanged += (_, _) => ownedTrackCollectionChanges++;
+            viewModel.Catalog.MyTracks.CollectionChanged += (_, _) => ownedTrackCollectionChanges++;
             await viewModel.Search.Tracks[0].ToggleLikeCommand.ExecuteAsync(null);
 
-            Check(ownedTrackCollectionChanges == 0 && viewModel.Library.MyTracks[0].IsAlbumTrackSelected,
+            Check(ownedTrackCollectionChanges == 0 && viewModel.Catalog.MyTracks[0].IsAlbumTrackSelected,
                 "Like-only library snapshots preserve owned-track row identity and album selection without collection resets");
             Check(viewModel.Search.Tracks[0].IsLiked && viewModel.Home.RecentTracks[0].IsLiked
-                  && viewModel.Library.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
+                  && viewModel.Catalog.MyTracks[0].IsLiked && viewModel.Search.Tracks[0].IsLiked,
                 "Favorite state stays consistent across independent rows");
-            Check(viewModel.Library.FavoriteTracks.Count == 1, "Favorite result uses backend state");
+            Check(viewModel.Catalog.FavoriteTracks.Count == 1, "Favorite result uses backend state");
 
             handler.RejectNextSearch = true;
             await viewModel.Search.SearchAsync(TestContext.Current.CancellationToken);
@@ -104,7 +104,7 @@ namespace Musify.Native.Core.Tests.Workflows
 
             using var uploadAudio = new MemoryStream([1, 2, 3]);
             using var uploadCover = new MemoryStream([4, 5, 6]);
-            var uploading = viewModel.Library.Edits.UploadTrackAsync(
+            var uploading = viewModel.Edits.UploadTrackAsync(
                 new TrackUploadRequest(
                     "Pending upload",
                     ["Pop"],
@@ -122,7 +122,7 @@ namespace Musify.Native.Core.Tests.Workflows
             await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             await uploading.WaitAsync(TimeSpan.FromSeconds(3));
 
-            Check(handler.UploadWasCancelled && viewModel.Library.MyTracks.Count == 0,
+            Check(handler.UploadWasCancelled && viewModel.Catalog.MyTracks.Count == 0,
                 "Sign-out cancels a pending upload before it can create a track");
 
             auth.SetUser(new AuthenticatedUser("owner", "Owner"));
@@ -148,7 +148,7 @@ namespace Musify.Native.Core.Tests.Workflows
             viewModel.Player.PlayPauseCommand.CanExecuteChanged -= OnCanExecuteChanged;
 
             Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
-            Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 &&
+            Check(viewModel.Catalog.MyTracks.Count == 0 && viewModel.Catalog.FavoriteTracks.Count == 0 &&
                   viewModel.Queue.Items.Count == 0 && viewModel.Player.CurrentTrack == null,
                 "Sign-out clears private music and playback state");
 
@@ -161,7 +161,7 @@ namespace Musify.Native.Core.Tests.Workflows
             delayedLibrary.SetResult();
             await refreshTask;
 
-            Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.Playlists.Count == 0,
+            Check(viewModel.Catalog.MyTracks.Count == 0 && viewModel.Catalog.Playlists.Count == 0,
                 "Private responses arriving after sign-out cannot repopulate the library");
 
             handler.PlaylistDetailDelay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -172,8 +172,8 @@ namespace Musify.Native.Core.Tests.Workflows
             handler.PlaylistDetailDelay.SetResult();
             await playlistRefreshTask;
 
-            Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.Playlists.Count == 0
-                  && viewModel.Library.Albums.Count == 0,
+            Check(viewModel.Catalog.MyTracks.Count == 0 && viewModel.Catalog.Playlists.Count == 0
+                  && viewModel.Catalog.Albums.Count == 0,
                 "A delayed playlist detail response cannot repopulate private data after sign-out");
 
             await RunAccountChangeCheckAsync();

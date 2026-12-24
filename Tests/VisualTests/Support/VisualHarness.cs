@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Components.Navigation;
 
@@ -38,7 +39,7 @@ namespace Musify.Native.VisualTests.Support
             return window;
         }
 
-        internal static void WaitUntilIdle(MusifyViewModel viewModel)
+        internal static void WaitUntilIdle(TestViewModels viewModel)
         {
             var started = Environment.TickCount64;
             do

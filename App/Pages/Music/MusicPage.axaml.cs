@@ -12,7 +12,7 @@ using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Music
 {
-    public partial class MusicPage : View<MusifyViewModel>
+    public partial class MusicPage : View<MusicLibraryViewModel>
     {
         const double LoadMoreThresholdPixels = 240;
 
@@ -65,7 +65,7 @@ namespace Musify.Native.Pages.Music
         void BindViewModel()
         {
             UnbindViewModel();
-            _music = ViewModel?.Music;
+            _music = ViewModel;
 
             if (_music == null)
                 return;

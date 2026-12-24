@@ -52,7 +52,7 @@ namespace Musify.Native.VisualTests.Shell
             var window = VisualHarness.Show(view, width);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
             VisualHarness.Navigate(view, width, "Library");
-            fixture.ViewModel.Library.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
+            fixture.ViewModel.Catalog.Playlists[0].OpenCommand.ExecuteAsync(null).CompleteSynchronously();
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
             VisualHarness.Pump(window);
 
@@ -69,7 +69,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = VisualHarness.Show(view, width);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
-            fixture.ViewModel.Library.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync(null)
+            fixture.ViewModel.Catalog.MyTracks.First(track => track.CanPlay).PlayCommand.ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
 
@@ -95,7 +95,7 @@ namespace Musify.Native.VisualTests.Shell
             var view = new MainView(fixture.Composition);
             var window = VisualHarness.Show(view, width);
             VisualHarness.WaitUntilIdle(fixture.ViewModel);
-            fixture.ViewModel.Library.Editor.BeginAlbumCreation();
+            fixture.ViewModel.AlbumEditor.CreateCommand.Execute(null);
             VisualHarness.Pump(window);
 
             var editor = Page<AlbumEditorPage>(view);
@@ -103,7 +103,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Pump(window);
             Report(window, "AlbumEditor MobileAvailableSongs", width,
                 editor.FindControl<ItemsControl>("MobileAvailableSongs")!,
-                fixture.ViewModel.Library.Editor.Album.MatchingSongs);
+                fixture.ViewModel.AlbumEditor.MatchingSongs);
             VisualHarness.Close(window, view);
         }
 

@@ -63,7 +63,7 @@ namespace Musify.Native.Pages.Collections
 
         void OnAddSongsRequested(object? sender, RoutedEventArgs eventArgs)
         {
-            if (ViewModel?.Library.CanManageSelectedCollection != true)
+            if (ViewModel?.CanManagePlaylist != true)
                 return;
 
             AddSongsPanel.IsVisible = true;

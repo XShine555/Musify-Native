@@ -143,7 +143,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             await using var host = new ViewModelHost(server, signedIn: true);
             var token = TestContext.Current.CancellationToken;
             await host.InitializeAsync();
-            Assert.Equal(50, host.ViewModel.Library.MyTracks.Count);
+            Assert.Equal(50, host.ViewModel.Catalog.MyTracks.Count);
 
             var music = host.ViewModel.Music;
             await music.ReloadAsync(token);
@@ -154,14 +154,14 @@ namespace Musify.Native.Core.Tests.Pages.Music
             Assert.Equal(55, music.DisplayedTracks.Count);
             Assert.Same(first, music.DisplayedTracks[0]);
             Assert.Equal("Song 55", music.DisplayedTracks[^1].Title);
-            host.ViewModel.Library.Editor.OpenTrackEditor(music.DisplayedTracks[^1]);
+            host.ViewModel.TrackEditor.EditCommand.Execute(music.DisplayedTracks[^1]);
 
             var requests = server.Requests.Count;
             await music.LoadNextPageAsync(token);
             Assert.Equal(requests, server.Requests.Count);
 
-            await host.ViewModel.Library.LoadAllOwnedTracksAsync(token);
-            Assert.Equal(55, host.ViewModel.Library.MyTracks.Count);
+            await host.ViewModel.Catalog.LoadAllOwnedTracksAsync(token);
+            Assert.Equal(55, host.ViewModel.Catalog.MyTracks.Count);
         }
 
         [Fact]
@@ -201,7 +201,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             await using var host = await CreateHostAsync();
             var music = host.ViewModel.Music;
 
-            music.RequestDelete(host.ViewModel.Library.MyTracks[0]);
+            music.RequestDelete(host.ViewModel.Catalog.MyTracks[0]);
 
             Assert.True(music.IsDeleteConfirmationOpen);
             Assert.Equal("Delete ‘Alpha’ permanently?", music.DeleteConfirmationMessage);
@@ -212,7 +212,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
         {
             await using var host = await CreateHostAsync();
             var music = host.ViewModel.Music;
-            music.RequestDelete(host.ViewModel.Library.MyTracks[0]);
+            music.RequestDelete(host.ViewModel.Catalog.MyTracks[0]);
 
             Assert.True(music.TryDismiss());
 
@@ -235,7 +235,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
         {
             await using var host = await CreateHostAsync();
             var music = host.ViewModel.Music;
-            var alpha = host.ViewModel.Library.MyTracks[0];
+            var alpha = host.ViewModel.Catalog.MyTracks[0];
             music.RequestDelete(alpha);
 
             await music.ConfirmDeleteAsync(TestContext.Current.CancellationToken);

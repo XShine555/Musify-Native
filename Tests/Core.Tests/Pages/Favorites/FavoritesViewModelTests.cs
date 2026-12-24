@@ -131,7 +131,6 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
         public async Task HeaderTextsDescribeTheLikedSongs()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
 
             Assert.Equal("6 min 00 s", host.ViewModel.Favorites.DurationText);
             Assert.Equal("3 songs · 6 min 0 s · Public", host.ViewModel.Favorites.MetadataText);

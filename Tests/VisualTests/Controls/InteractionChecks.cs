@@ -75,7 +75,7 @@ namespace Musify.Native.VisualTests.Controls
                 Check(root.FindControl<ContentControl>("PageHost")!.Content is Musify.Native.Pages.Search.SearchPage,
                     "Typing in the top bar opens search");
 
-                fixture.ViewModel.Library.Editor.CreatePlaylistCommand.Execute(null);
+                fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
                 VisualHarness.Pump(window);
                 var editor = (PlaylistEditorPage)root.FindControl<ContentControl>("DialogHost")!.Content!;
                 var name = editor.FindControl<TextBox>("NameInput")!;
@@ -93,7 +93,7 @@ namespace Musify.Native.VisualTests.Controls
                     $"Multiline descriptions preserve line breaks ({theme}, focused={description.IsFocused}, visible={description.IsEffectivelyVisible}, enabled={description.IsEffectivelyEnabled}, focus={TopLevel.GetTopLevel(window)?.FocusManager?.GetFocusedElement()}, text='{description.Text?.Replace("\r", "\\r").Replace("\n", "\\n")}')");
                 Save(window, outputDirectory, $"native-input-multiline-{theme}");
 
-                fixture.ViewModel.Library.Editor.CancelEditorCommand.Execute(null);
+                fixture.ViewModel.Editors.ReturnCommand.Execute(null);
                 VisualHarness.Pump(window);
 
                 var primary = root.GetVisualDescendants()
@@ -225,7 +225,7 @@ namespace Musify.Native.VisualTests.Controls
         static void VerifySearchDebounce()
         {
             using var fixture = new VisualFixture(VisualState.Filled);
-            var topBar = new TopBar { DataContext = fixture.ViewModel };
+            var topBar = new TopBar { DataContext = fixture.ViewModel.Root };
             var count = 0;
             topBar.SearchRequested += () => count++;
             var window = new Window { Width = 1360, Height = 120, Content = topBar };

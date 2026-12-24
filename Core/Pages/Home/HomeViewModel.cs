@@ -30,7 +30,9 @@ namespace Musify.Native.Core.Pages.Home
 
         readonly ITrackViewModelFactory _trackFactory;
 
-        readonly LibraryViewModel _library;
+        readonly LibraryCatalog _catalog;
+
+        readonly ICollectionActions _collectionActions;
 
         readonly SessionState _session;
 
@@ -43,14 +45,16 @@ namespace Musify.Native.Core.Pages.Home
         public HomeViewModel(
             IMusifyApi api,
             ITrackViewModelFactory trackFactory,
-            LibraryViewModel library,
+            LibraryCatalog catalog,
+            ICollectionActions collectionActions,
             SessionState session,
             ILoadingScope loading,
             PlayBackSources sources)
         {
             _api = api;
             _trackFactory = trackFactory;
-            _library = library;
+            _catalog = catalog;
+            _collectionActions = collectionActions;
             _session = session;
             _loading = loading;
             sources.Register(PlayBackSourceKind.SingleTracks, RecentTracks);
@@ -59,7 +63,7 @@ namespace Musify.Native.Core.Pages.Home
                 () => SignInRequested?.Invoke(),
                 () => !_loading.IsLoading && _session.IsConfigured);
             loading.LoadingChanged += SignInCommand.NotifyCanExecuteChanged;
-            library.PlaylistsChanged += ShowLibraryPlaylists;
+            catalog.PlaylistsChanged += ShowLibraryPlaylists;
             ShowLibraryPlaylists();
 
             RecentTracks.CollectionChanged += (_, _) =>
@@ -210,7 +214,7 @@ namespace Musify.Native.Core.Pages.Home
             return errors.OfType<Exception>().ToArray();
         }
 
-        void ShowLibraryPlaylists() => HomePlaylists.ReplaceAll(_library.Playlists.Take(HomePlaylistCount));
+        void ShowLibraryPlaylists() => HomePlaylists.ReplaceAll(_catalog.Playlists.Take(HomePlaylistCount));
 
         async Task<Exception?> LoadPartAsync<T>(
             Func<Task<T>> fetch,
@@ -241,7 +245,7 @@ namespace Musify.Native.Core.Pages.Home
                 mix.Title,
                 mix.Subtitle,
                 mix.ItemCount,
-                _library,
+                _collectionActions,
                 mix: mix,
                 playlist: null,
                 album: null,

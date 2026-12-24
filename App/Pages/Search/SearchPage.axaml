@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Search"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels" xmlns:models="using:Musify.Native.Core.Models.Users"
              xmlns:search="using:Musify.Native.Core.Pages.Search"
@@ -9,7 +10,7 @@
              xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:tracks="using:Musify.Native.Shared.Components.Tracks"
-             x:Class="Musify.Native.Pages.Search.SearchPage" x:Name="SearchRoot" x:DataType="vm:MusifyViewModel">
+             x:Class="Musify.Native.Pages.Search.SearchPage" x:Name="SearchRoot" x:DataType="page:SearchResultsViewModel">
     <UserControl.Resources>
         <DataTemplate x:Key="SongSkeleton" x:DataType="x:Int32">
             <Button Classes="search-song">
@@ -205,29 +206,29 @@
     <Grid RowDefinitions="Auto,*">
         <ScrollViewer x:Name="ResultsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageContent" Classes="search-content" behaviors:ViewportClasses.IsTracked="True"
-                    Classes.songs-category="{Binding Results.IsSongsCategory}" Spacing="{StaticResource Musify.Spacing.Medium}">
-            <navigation:PageHeader x:Name="ResultsHeader" Title="{Binding Results.HeaderTitle}" Description="{Binding Results.HeaderSubtitle}" />
+                    Classes.songs-category="{Binding IsSongsCategory}" Spacing="{StaticResource Musify.Spacing.Medium}">
+            <navigation:PageHeader x:Name="ResultsHeader" Title="{Binding HeaderTitle}" Description="{Binding HeaderSubtitle}" />
             <WrapPanel x:Name="SearchFilters" Classes="search-filters"
                        ItemSpacing="{StaticResource Musify.Spacing.Small}" LineSpacing="{StaticResource Musify.Spacing.ExtraSmall}"
-                       IsVisible="{Binding !Results.IsLoadingInitial}">
+                       IsVisible="{Binding !IsLoadingInitial}">
                 <Button x:Name="AllCategory" Classes="search-category active"
-                        Content="{x:Static uitext:UiText.All}" IsVisible="{Binding Results.AllCategoryVisible}" Command="{Binding Results.SelectCategoryCommand}"
+                        Content="{x:Static uitext:UiText.All}" IsVisible="{Binding AllCategoryVisible}" Command="{Binding SelectCategoryCommand}"
                         CommandParameter="{x:Static search:SearchCategory.All}" />
                 <Button x:Name="SongsCategory" Classes="search-category"
-                        Content="{x:Static uitext:UiText.Songs}" IsVisible="{Binding Results.SongsCategoryVisible}"
-                        Command="{Binding Results.SelectCategoryCommand}"
+                        Content="{x:Static uitext:UiText.Songs}" IsVisible="{Binding SongsCategoryVisible}"
+                        Command="{Binding SelectCategoryCommand}"
                         CommandParameter="{x:Static search:SearchCategory.Songs}" />
                 <Button x:Name="AlbumsCategory" Classes="search-category"
                         Content="{x:Static uitext:UiText.Albums}"
-                        IsVisible="{Binding Results.AlbumsCategoryVisible}"
-                        Command="{Binding Results.SelectCategoryCommand}"
+                        IsVisible="{Binding AlbumsCategoryVisible}"
+                        Command="{Binding SelectCategoryCommand}"
                         CommandParameter="{x:Static search:SearchCategory.Albums}" />
                 <Button x:Name="UsersCategory" Classes="search-category"
-                        Content="{x:Static uitext:UiText.Users}" IsVisible="{Binding Results.UsersCategoryVisible}"
-                        Command="{Binding Results.SelectCategoryCommand}"
+                        Content="{x:Static uitext:UiText.Users}" IsVisible="{Binding UsersCategoryVisible}"
+                        Command="{Binding SelectCategoryCommand}"
                         CommandParameter="{x:Static search:SearchCategory.Users}" />
             </WrapPanel>
-            <skeletons:SkeletonHost IsActive="{Binding Results.IsLoadingInitial}">
+            <skeletons:SkeletonHost IsActive="{Binding IsLoadingInitial}">
                 <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Small}">
                         <skeletons:SkeletonBone Width="44" Height="{StaticResource Musify.Size.SearchChip}" />
@@ -235,7 +236,7 @@
                         <skeletons:SkeletonBone Width="72" Height="{StaticResource Musify.Size.SearchChip}" />
                         <skeletons:SkeletonBone Width="62" Height="{StaticResource Musify.Size.SearchChip}" />
                     </StackPanel>
-                    <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding Results.IsLoadingOverview}">
+                    <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding IsLoadingOverview}">
                         <TextBlock Text="{x:Static uitext:UiText.TopResult}" Classes="section-title" />
                         <Border Classes="search-top" behaviors:ViewportClasses.IsTracked="True">
                             <Grid Classes="top-result-layout" ColumnDefinitions="Auto,*,Auto">
@@ -293,13 +294,13 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel IsVisible="{Binding Results.IsLoadingSongs}">
+                    <StackPanel IsVisible="{Binding IsLoadingSongs}">
                         <ItemsControl x:Name="SongSkeletons" Classes="skeleton-rows search-song-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Eight}" ItemTemplate="{StaticResource SongSkeleton}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel IsVisible="{Binding Results.IsLoadingUsers}">
+                    <StackPanel IsVisible="{Binding IsLoadingUsers}">
                         <ItemsControl x:Name="UserSkeletons" Classes="skeleton-rows search-user-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Four}" ItemTemplate="{StaticResource UserSkeleton}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -307,10 +308,10 @@
                     </StackPanel>
                 </StackPanel>
             </skeletons:SkeletonHost>
-            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding !Results.IsLoadingInitial}">
-            <StackPanel x:Name="TopSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding Results.TopSectionVisible}">
+            <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding !IsLoadingInitial}">
+            <StackPanel x:Name="TopSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding TopSectionVisible}">
                 <TextBlock Text="{x:Static uitext:UiText.TopResult}" Classes="section-title" />
-                <ContentControl x:Name="TopResultHost" Content="{Binding Results.TopResult}">
+                <ContentControl x:Name="TopResultHost" Content="{Binding TopResult}">
                     <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Border Classes="search-top" behaviors:ViewportClasses.IsTracked="True">
                             <Grid Classes="top-result-layout" ColumnDefinitions="Auto,*,Auto">
@@ -339,20 +340,20 @@
                     </DataTemplate></ContentControl.ContentTemplate>
                 </ContentControl>
             </StackPanel>
-            <StackPanel x:Name="SongsSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding Results.SongsSectionVisible}">
+            <StackPanel x:Name="SongsSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding SongsSectionVisible}">
                 <Grid x:Name="SongsHeading" ColumnDefinitions="*,Auto" MinHeight="{StaticResource Musify.Size.SearchSectionHeading}"
-                      IsVisible="{Binding Results.SongsHeadingVisible}">
+                      IsVisible="{Binding SongsHeadingVisible}">
                     <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                         <TextBlock Text="{x:Static uitext:UiText.Songs}" Classes="section-title" />
-                        <TextBlock x:Name="SongCount" Classes="page-subtitle" Text="{Binding Results.SongCountText}" />
+                        <TextBlock x:Name="SongCount" Classes="page-subtitle" Text="{Binding SongCountText}" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="{x:Static uitext:UiText.SeeAll}"
-                            Command="{Binding Results.SelectCategoryCommand}"
+                            Command="{Binding SelectCategoryCommand}"
                             CommandParameter="{x:Static search:SearchCategory.Songs}" Classes="text-action"
                             VerticalAlignment="Center" />
                 </Grid>
-                <ItemsControl x:Name="SongResults" Classes="search-song-list" Classes.songs-only="{Binding !Results.IsAllCategory}"
-                              ItemsSource="{Binding Results.Songs}">
+                <ItemsControl x:Name="SongResults" Classes="search-song-list" Classes.songs-only="{Binding !IsAllCategory}"
+                              ItemsSource="{Binding Songs}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Button Classes="search-song" Command="{Binding PlayCommand}">
@@ -375,12 +376,12 @@
                     </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel x:Name="AlbumsSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding Results.AlbumsSectionVisible}">
-                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" IsVisible="{Binding Results.IsAllCategory}">
+            <StackPanel x:Name="AlbumsSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding AlbumsSectionVisible}">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" IsVisible="{Binding IsAllCategory}">
                     <TextBlock Text="{x:Static uitext:UiText.Albums}" Classes="section-title" />
-                    <TextBlock x:Name="AlbumCount" Classes="page-subtitle" Text="{Binding Results.AlbumCountText}" />
+                    <TextBlock x:Name="AlbumCount" Classes="page-subtitle" Text="{Binding AlbumCountText}" />
                 </StackPanel>
-                <ItemsControl x:Name="AlbumResults" Classes="search-album-list" ItemsSource="{Binding Results.Albums}">
+                <ItemsControl x:Name="AlbumResults" Classes="search-album-list" ItemsSource="{Binding Albums}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <layout:UniformWrapPanel />
@@ -407,12 +408,12 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel x:Name="UsersSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding Results.UsersSectionVisible}">
-                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" IsVisible="{Binding Results.IsAllCategory}">
+            <StackPanel x:Name="UsersSection" Spacing="{StaticResource Musify.Spacing.Medium}" IsVisible="{Binding UsersSectionVisible}">
+                <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}" IsVisible="{Binding IsAllCategory}">
                     <TextBlock Text="{x:Static uitext:UiText.Users}" Classes="section-title" />
-                    <TextBlock x:Name="UserCount" Classes="page-subtitle" Text="{Binding Results.UserCountText}" />
+                    <TextBlock x:Name="UserCount" Classes="page-subtitle" Text="{Binding UserCountText}" />
                 </StackPanel>
-                <ItemsControl x:Name="UserResults" Classes="search-user-list" ItemsSource="{Binding Results.Users}">
+                <ItemsControl x:Name="UserResults" Classes="search-user-list" ItemsSource="{Binding Users}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <layout:UniformWrapPanel />
@@ -421,7 +422,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:UserSummary">
                             <Button Classes="search-song search-user"
-                                    Command="{Binding #SearchRoot.DataContext.Profile.OpenUserProfileCommand}"
+                                    Command="{Binding #SearchRoot.DataContext.OpenUserProfileCommand}"
                                     CommandParameter="{Binding}" HorizontalContentAlignment="Stretch">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
                                     <Border Classes="search-song-cover search-user-cover"
@@ -435,17 +436,17 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <layout:EmptyState x:Name="NoResults" Title="{Binding Results.NoResultsTitle}"
-                                   Description="{Binding Results.NoResultsDescription}" IconKind="Search"
-                                   Centered="True" IsVisible="{Binding Results.NoResultsVisible}" />
+            <layout:EmptyState x:Name="NoResults" Title="{Binding NoResultsTitle}"
+                                   Description="{Binding NoResultsDescription}" IconKind="Search"
+                                   Centered="True" IsVisible="{Binding NoResultsVisible}" />
             </StackPanel>
-            <skeletons:SkeletonHost IsActive="{Binding Results.IsLoadingMoreSongs}">
+            <skeletons:SkeletonHost IsActive="{Binding IsLoadingMoreSongs}">
                         <ItemsControl x:Name="MoreSongSkeletons" Classes="skeleton-rows search-song-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Two}" ItemTemplate="{StaticResource SongSkeleton}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
             </skeletons:SkeletonHost>
-            <skeletons:SkeletonHost IsActive="{Binding Results.IsLoadingMoreUsers}">
+            <skeletons:SkeletonHost IsActive="{Binding IsLoadingMoreUsers}">
                         <ItemsControl x:Name="MoreUserSkeletons" Classes="skeleton-rows search-user-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Two}" ItemTemplate="{StaticResource UserSkeleton}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

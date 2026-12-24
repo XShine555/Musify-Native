@@ -157,7 +157,7 @@
             <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" VerticalOffset="8" FlyoutPresenterClasses="profile-menu notifications-menu"
                         Opening="OnNotificationsOpening">
-                    <navigation:NotificationList />
+                    <navigation:NotificationList DataContext="{Binding Notifications}" />
                 </Flyout>
             </Button.Flyout>
         </Button>

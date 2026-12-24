@@ -1,12 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Editors"
              xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:lib="using:Musify.Native.Core.Pages.Library"
              xmlns:dialogs="using:Musify.Native.Shared.Components.Dialogs"
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              xmlns:inputs="using:Musify.Native.Shared.Components.Inputs" xmlns:components="using:Musify.Native.Shared.Components"
-             x:Class="Musify.Native.Pages.Editors.TrackEditorPage" x:DataType="lib:LibraryViewModel">
-    <dialogs:EditDialog Title="{x:Static uitext:UiText.EditSong}" IsBusy="{Binding Editor.Track.IsSaving}"
-                           CloseCommand="{Binding Editor.CancelEditorCommand}">
+             x:Class="Musify.Native.Pages.Editors.TrackEditorPage" x:DataType="page:TrackEditorViewModel">
+    <dialogs:EditDialog Title="{x:Static uitext:UiText.EditSong}" IsBusy="{Binding IsSaving}"
+                           CloseCommand="{Binding CancelCommand}">
         <dialogs:EditDialog.Fields>
             <StackPanel Spacing="{StaticResource Musify.Spacing.Medium}">
                 <StackPanel HorizontalAlignment="Center" Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
@@ -17,8 +17,8 @@
                             <Grid>
                                 <TextBlock Text="{x:Static uitext:UiText.AddCover}" Classes="page-subtitle"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <artwork:ArtworkImage Cover="{Binding Editor.SelectedTrack.Cover}" ShowsPlaceholder="False"
-                                                         IsVisible="{Binding !Editor.Track.ShowCoverPlaceholder}" />
+                                <artwork:ArtworkImage Cover="{Binding Track.Cover}" ShowsPlaceholder="False"
+                                                         IsVisible="{Binding !ShowCoverPlaceholder}" />
                                 <Image x:Name="CoverPreview" Stretch="UniformToFill" />
                             </Grid>
                         </Border>
@@ -27,11 +27,11 @@
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Title}" Classes="edit-field-label" />
                     <TextBox x:Name="SongTitleInput" Classes="edit-text-field" MaxLength="200"
-                             Text="{Binding Editor.Track.Title, Mode=TwoWay}"
+                             Text="{Binding Title, Mode=TwoWay}"
                              PlaceholderText="{x:Static uitext:UiText.EnterSongTitle}"
                              AutomationProperties.Name="{x:Static uitext:UiText.SongTitle}" />
                 </StackPanel>
-                <inputs:CoAuthorField DataContext="{Binding Editor.Track.CoAuthors}" />
+                <inputs:CoAuthorField DataContext="{Binding CoAuthors}" />
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <TextBlock Text="{x:Static uitext:UiText.Genres}" Classes="edit-field-label" />
                     <Border Classes="edit-genre-surface">
@@ -40,21 +40,21 @@
                     </Border>
                 </StackPanel>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
-                    <ToggleButton Classes="musify-switch" IsChecked="{Binding Editor.Track.IsExplicit, Mode=OneWay}"
+                    <ToggleButton Classes="musify-switch" IsChecked="{Binding IsExplicit, Mode=OneWay}"
                                   IsEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="{x:Static uitext:UiText.ExplicitContent}" />
                     <StackPanel Grid.Column="1" Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                         <TextBlock Classes="switch-label" Text="{x:Static uitext:UiText.ExplicitContent}" />
                         <TextBlock Text="{x:Static uitext:UiText.ExplicitContentReadOnly}" Classes="page-subtitle" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
-                <TextBlock x:Name="SongValidationMessage" Text="{Binding Editor.Track.ValidationMessage}"
-                           IsVisible="{Binding Editor.Track.HasValidationMessage}" TextWrapping="Wrap"
+                <TextBlock x:Name="SongValidationMessage" Text="{Binding ValidationMessage}"
+                           IsVisible="{Binding HasValidationMessage}" TextWrapping="Wrap"
                            Foreground="{DynamicResource Musify.Brush.Status.Error}" />
             </StackPanel>
         </dialogs:EditDialog.Fields>
         <dialogs:EditDialog.Actions>
-            <Button x:Name="SongSaveButton" Content="{Binding Editor.Track.SaveLabel}"
-                    Command="{Binding Editor.Track.SaveCommand}" Classes="primary-action"
+            <Button x:Name="SongSaveButton" Content="{Binding SaveLabel}"
+                    Command="{Binding SaveCommand}" Classes="primary-action"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </dialogs:EditDialog.Actions>
     </dialogs:EditDialog>

@@ -33,7 +33,7 @@ namespace Musify.Native.VisualTests.Controls
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 1360, Height = 900, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
             Check(TextOptions.GetTextRenderingMode(window) == TextRenderingMode.Antialias,
                 "Application windows use grayscale text antialiasing like WebApp");
 
@@ -60,7 +60,7 @@ namespace Musify.Native.VisualTests.Controls
 
             PageInteractionChecks.Navigate(window, view, 1360, "Music");
             var music = (MusicPage)view.FindControl<ContentControl>("PageHost")!.Content!;
-            Wait(window, () => fixture.ViewModel.Library.MyTracks.Count > 0 &&
+            Wait(window, () => fixture.ViewModel.Catalog.MyTracks.Count > 0 &&
                                fixture.ViewModel.Music.GenreFilter.Options.Count > 1);
             var navigation = view.FindControl<Control>("DesktopNavigation")!;
             CaptureTextBlocks("Navigation", navigation, samples);

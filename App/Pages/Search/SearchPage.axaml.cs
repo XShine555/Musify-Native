@@ -1,12 +1,11 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Musify.Native.Core.Pages.Search;
-using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared;
 
 namespace Musify.Native.Pages.Search
 {
-    public partial class SearchPage : View<MusifyViewModel>
+    public partial class SearchPage : View<SearchResultsViewModel>
     {
         const double LoadMoreDistance = 200;
 
@@ -24,7 +23,7 @@ namespace Musify.Native.Pages.Search
         void BindResults()
         {
             UnbindResults();
-            _results = ViewModel?.Results;
+            _results = ViewModel;
 
             if (_results == null)
                 return;

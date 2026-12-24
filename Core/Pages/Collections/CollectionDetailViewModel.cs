@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
@@ -14,6 +16,16 @@ namespace Musify.Native.Core.Pages.Collections
 {
     public sealed partial class CollectionDetailViewModel : ObservableObject, IDismissibleOverlay
     {
+        readonly CollectionBrowser _browser;
+
+        readonly LibraryCatalog _catalog;
+
+        readonly LibraryEdits _edits;
+
+        readonly PlaylistAccess _access;
+
+        readonly ILoadingScope _loading;
+
         readonly SearchDebouncer _searchDebouncer;
 
         CollectionViewModel? _collection;
@@ -24,27 +36,52 @@ namespace Musify.Native.Core.Pages.Collections
 
         string _searchText = string.Empty;
 
-        public CollectionDetailViewModel(LibraryViewModel library, ObservableCollection<TrackViewModel> exploreTracks)
+        public CollectionDetailViewModel(
+            CollectionBrowser browser,
+            LibraryCatalog catalog,
+            LibraryEdits edits,
+            PlaylistAccess access,
+            PlaylistEditorViewModel playlistEditor,
+            SearchDebouncerFactory debouncers,
+            ILoadingScope loading,
+            SearchViewModel search)
         {
-            Library = library;
-            _searchDebouncer = library.CreateSearchDebouncer(SearchDebouncer.SearchDelay, RefreshTracks);
-            ExploreTracks = exploreTracks;
+            _browser = browser;
+            _catalog = catalog;
+            _edits = edits;
+            _access = access;
+            _loading = loading;
+            _searchDebouncer = debouncers.Create(SearchDebouncer.SearchDelay, RefreshTracks);
+            ExploreTracks = search.Tracks;
+            EditPlaylistCommand = playlistEditor.EditCommand;
             RequestDeletePlaylistCommand = new RelayCommand(RequestDeletePlaylist);
             ConfirmDeletePlaylistCommand = new AsyncRelayCommand(ConfirmDeletePlaylistAsync);
-            LeavePlaylistCommand = new AsyncRelayCommand(token => Library.SelectedCollection?.Playlist is Playlist playlist
-                ? Library.Edits.LeavePlaylistAsync(playlist.Id, token)
-                : Task.CompletedTask);
+            LeavePlaylistCommand = new AsyncRelayCommand(LeavePlaylistAsync);
+            AddTrackCommand = new AsyncRelayCommand<TrackViewModel>(AddTrackAsync, _ => CanManagePlaylist);
+            RemoveTrackCommand = new AsyncRelayCommand<TrackViewModel>(RemoveTrackAsync, _ => CanManagePlaylist);
         }
 
-        public LibraryViewModel Library { get; }
+        public CollectionViewModel? SelectedCollection => _browser.Selected;
+
+        public bool CanManagePlaylist => _access.CanManageSelected;
+
+        public bool CanDeletePlaylist => _access.CanDeleteSelected;
+
+        public bool CanLeavePlaylist => _access.CanLeaveSelected;
 
         public ObservableCollection<TrackViewModel> ExploreTracks { get; }
+
+        public IRelayCommand<CollectionViewModel> EditPlaylistCommand { get; }
 
         public IRelayCommand RequestDeletePlaylistCommand { get; }
 
         public IAsyncRelayCommand ConfirmDeletePlaylistCommand { get; }
 
         public IAsyncRelayCommand LeavePlaylistCommand { get; }
+
+        public IAsyncRelayCommand<TrackViewModel> AddTrackCommand { get; }
+
+        public IAsyncRelayCommand<TrackViewModel> RemoveTrackCommand { get; }
 
         public ObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
 
@@ -64,7 +101,7 @@ namespace Musify.Native.Core.Pages.Collections
 
         public bool ShowDescription =>
             !string.IsNullOrWhiteSpace(_collection?.Subtitle)
-            || (_collection?.IsPlaylist == true && Library.CanManageSelectedCollection);
+            || (_collection?.IsPlaylist == true && CanManagePlaylist);
 
         public bool ShowDescriptionAfterEdit =>
             !string.IsNullOrWhiteSpace(_collection?.Playlist?.Description)
@@ -92,8 +129,8 @@ namespace Musify.Native.Core.Pages.Collections
         public partial string DescriptionText { get; private set; } = string.Empty;
 
         public bool CanEditMetadata =>
-            Library.CanManageSelectedCollection
-            && !Library.IsLoading
+            CanManagePlaylist
+            && !_loading.IsLoading
             && _collection?.Playlist != null;
 
         [ObservableProperty]
@@ -114,10 +151,12 @@ namespace Musify.Native.Core.Pages.Collections
                 return;
 
             _isActive = true;
-            Library.PropertyChanged += OnLibraryPropertyChanged;
-            Library.CollectionTracksChanged += OnCollectionTracksChanged;
+            _browser.PropertyChanged += OnBrowserPropertyChanged;
+            _browser.TracksChanged += OnCollectionTracksChanged;
+            _access.PropertyChanged += OnAccessPropertyChanged;
+            _catalog.Updated += NotifyTrackCommandsChanged;
 
-            SetCollection(Library.SelectedCollection);
+            NotifySelectionChanged();
         }
 
         public void Deactivate()
@@ -126,8 +165,10 @@ namespace Musify.Native.Core.Pages.Collections
                 return;
 
             _isActive = false;
-            Library.PropertyChanged -= OnLibraryPropertyChanged;
-            Library.CollectionTracksChanged -= OnCollectionTracksChanged;
+            _browser.PropertyChanged -= OnBrowserPropertyChanged;
+            _browser.TracksChanged -= OnCollectionTracksChanged;
+            _access.PropertyChanged -= OnAccessPropertyChanged;
+            _catalog.Updated -= NotifyTrackCommandsChanged;
             _searchDebouncer.Cancel();
 
             SetCollection(null);
@@ -171,7 +212,7 @@ namespace Musify.Native.Core.Pages.Collections
                 return MetadataSaveOutcome.ValidationFailed;
 
             var description = isTitle ? playlist.Description : string.IsNullOrWhiteSpace(value) ? null : value;
-            var outcome = await Library.Edits.ChangePlaylistAsync(
+            var outcome = await _edits.ChangePlaylistAsync(
                 playlist.Id,
                 new ChangePlaylistRequest(isTitle ? value : playlist.Name, description, playlist.Visibility),
                 cancellationToken);
@@ -189,7 +230,7 @@ namespace Musify.Native.Core.Pages.Collections
         {
             var playlist = _collection?.Playlist;
 
-            if (!Library.CanDeleteSelectedPlaylist || playlist == null)
+            if (!CanDeletePlaylist || playlist == null)
                 return;
 
             _playlistPendingDelete = playlist.Id;
@@ -214,7 +255,7 @@ namespace Musify.Native.Core.Pages.Collections
 
             _playlistPendingDelete = null;
 
-            return Library.Edits.DeletePlaylistAsync(playlistId, cancellationToken);
+            return _edits.DeletePlaylistAsync(playlistId, cancellationToken);
         }
 
         static bool IsTitle(CollectionMetadataField field) => field switch
@@ -227,13 +268,58 @@ namespace Musify.Native.Core.Pages.Collections
         static string ToDescriptionText(string value) =>
             string.IsNullOrWhiteSpace(value) ? UiText.AddADescription : value;
 
-        void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        Task LeavePlaylistAsync(CancellationToken cancellationToken)
         {
-            if (eventArgs.PropertyName == nameof(LibraryViewModel.SelectedCollection))
-                SetCollection(Library.SelectedCollection);
+            var playlist = SelectedCollection?.Playlist;
 
-            if (eventArgs.PropertyName == nameof(LibraryViewModel.CanManageSelectedCollection))
-                OnPropertyChanged(nameof(ShowDescription));
+            return playlist != null ? _edits.LeavePlaylistAsync(playlist.Id, cancellationToken) : Task.CompletedTask;
+        }
+
+        Task AddTrackAsync(TrackViewModel? track, CancellationToken cancellationToken)
+        {
+            var playlist = SelectedCollection?.Playlist;
+
+            return playlist != null && track != null
+                ? _edits.AddTrackToPlaylistAsync(playlist.Id, track.Id, cancellationToken)
+                : Task.CompletedTask;
+        }
+
+        Task RemoveTrackAsync(TrackViewModel? track, CancellationToken cancellationToken)
+        {
+            var playlist = SelectedCollection?.Playlist;
+
+            return playlist != null && track != null
+                ? _edits.RemoveTrackFromPlaylistAsync(playlist.Id, track.Id, cancellationToken)
+                : Task.CompletedTask;
+        }
+
+        void OnBrowserPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(CollectionBrowser.Selected))
+                NotifySelectionChanged();
+        }
+
+        void OnAccessPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => NotifyAccessChanged();
+
+        void NotifySelectionChanged()
+        {
+            OnPropertyChanged(nameof(SelectedCollection));
+            NotifyAccessChanged();
+            SetCollection(SelectedCollection);
+        }
+
+        void NotifyAccessChanged()
+        {
+            OnPropertyChanged(nameof(CanManagePlaylist));
+            OnPropertyChanged(nameof(CanDeletePlaylist));
+            OnPropertyChanged(nameof(CanLeavePlaylist));
+            OnPropertyChanged(nameof(ShowDescription));
+        }
+
+        void NotifyTrackCommandsChanged()
+        {
+            AddTrackCommand.NotifyCanExecuteChanged();
+            RemoveTrackCommand.NotifyCanExecuteChanged();
         }
 
         void SetCollection(CollectionViewModel? collection)

@@ -15,9 +15,9 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task OpeningASongLoadsItsFormAndCoauthors()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Track;
+            var editor = host.ViewModel.TrackEditor;
 
-            host.ViewModel.Library.Editor.OpenTrackEditor(host.ViewModel.Library.MyTracks[0]);
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
             Assert.False(editor.CanSave);
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
 
@@ -33,8 +33,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task SaveNeedsANonBlankTitleAndAtLeastOneGenre()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Track;
-            editor.Load(host.ViewModel.Library.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
+            editor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
 
             editor.Title = "   ";
@@ -50,9 +50,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task SaveSendsTheTrimmedTitleAndGenresThenReturnsToMusic()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
             editor.Title = "  Renamed  ";
             editor.Tags = ["Pop", "Rock"];
@@ -74,9 +73,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task SavingShowsTheReturnedSongWithoutReloadingTheLibrary()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
             editor.Title = "Renamed";
             host.Server.Requests.Clear();
@@ -84,7 +82,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await editor.SaveCommand.ExecuteAsync(null);
 
             Assert.Equal(HttpMethod.Put, Assert.Single(host.Server.Requests).Method);
-            Assert.Equal(["Renamed", "Beta"], library.MyTracks.Select(track => track.Title));
+            Assert.Equal(["Renamed", "Beta"], host.ViewModel.Catalog.MyTracks.Select(track => track.Title));
         }
 
         [Fact]
@@ -93,9 +91,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var host = await CreateHostAsync();
             host.Server.Intercept = request => request.Method == HttpMethod.Put
                 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : null;
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
             editor.Title = "Unsaved";
 
@@ -113,9 +110,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
             await using var storage = new TestUploadServer();
             await using var host = await CreateHostAsync();
             host.Server.StorageUploadUrl = storage.UploadUrl;
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
             editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
 
@@ -127,7 +123,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
                 request => request.Method == HttpMethod.Post && request.Path == "/api/tracks/upload-picture");
             Assert.Single(
                 host.Server.Requests,
-                request => request.Method == HttpMethod.Put && request.Path == $"/api/tracks/{library.MyTracks[0].Id:D}");
+                request => request.Method == HttpMethod.Put && request.Path == $"/api/tracks/{host.ViewModel.Catalog.MyTracks[0].Id:D}");
             Assert.Equal(NativeRoute.Music, host.Navigation.CurrentRoute);
         }
 
@@ -135,9 +131,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task ZeroByteCoverIsRejectedWithoutAnUpdate()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
             editor.SetCover(TestUploads.Cover(size: 0, name: "cover.png"));
 
@@ -151,8 +146,8 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task CoverPlaceholderHidesOnceACoverIsChosen()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Track;
-            editor.Load(host.ViewModel.Library.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
+            editor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
 
             editor.SetCover(TestUploads.Cover(size: 3, name: "cover.png"));
@@ -161,14 +156,14 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
-        public async Task ClearEmptiesTheForm()
+        public async Task SigningOutEmptiesTheForm()
         {
             await using var host = await CreateHostAsync();
-            var editor = host.ViewModel.Library.Editor.Track;
-            editor.Load(host.ViewModel.Library.MyTracks[1]);
+            var editor = host.ViewModel.TrackEditor;
+            editor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[1]);
             await editor.CoAuthors.LoadAsync(TestContext.Current.CancellationToken);
 
-            editor.Clear();
+            await host.ViewModel.Session.SignOutAsync(TestContext.Current.CancellationToken);
 
             Assert.Null(editor.Track);
             Assert.Equal(string.Empty, editor.Title);
@@ -180,10 +175,9 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         public async Task AFailedInvitationCanBeRetriedWithoutRemovingTheSameMemberAgain()
         {
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            library.Editor.OpenTrackEditor(library.MyTracks[0]);
-            var editor = library.Editor.Track;
-            var membersPath = $"/api/tracks/{library.MyTracks[0].Id:D}/co-authors";
+            host.ViewModel.TrackEditor.EditCommand.Execute(host.ViewModel.Catalog.MyTracks[0]);
+            var editor = host.ViewModel.TrackEditor;
+            var membersPath = $"/api/tracks/{host.ViewModel.Catalog.MyTracks[0].Id:D}/co-authors";
             var pending = new CoAuthorMember("101", "Existing invite", CoAuthorStatus.Pending, "owner",
                 DateTime.UnixEpoch, null);
             var invitee = new CoAuthorMember("102", "New invite", CoAuthorStatus.Pending, "owner",

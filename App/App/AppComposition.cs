@@ -9,7 +9,10 @@ using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Admin;
+using Musify.Native.Core.Pages.Admin.Lists;
 using Musify.Native.Core.Pages.Albums;
+using Musify.Native.Core.Pages.Collections;
+using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Pages.Favorites;
 using Musify.Native.Core.Pages.Home;
 using Musify.Native.Core.Pages.Library;
@@ -149,6 +152,8 @@ namespace Musify.Native.App
             services.AddSingleton<ArtworkLoader>();
             AddSharedState(services);
             AddPlayBackServices(services);
+            AddLibraryServices(services);
+            AddEditors(services);
             AddPageViewModels(services);
         }
 
@@ -353,12 +358,45 @@ namespace Musify.Native.App
             services.AddSingleton<QueueViewModel>();
         }
 
+        static void AddLibraryServices(IServiceCollection services)
+        {
+            services.AddSingleton<ITrackActions, TrackRowActions>();
+            services.AddSingleton<TrackRowFactory>();
+            services.AddSingleton<ITrackViewModelFactory>(provider => provider.GetRequiredService<TrackRowFactory>());
+            services.AddSingleton<CollectionTracksLoader>();
+            services.AddSingleton<CollectionBrowser>();
+            services.AddSingleton<ICollectionActions>(provider => provider.GetRequiredService<CollectionBrowser>());
+            services.AddSingleton<CollectionRowFactory>();
+            services.AddSingleton<ICollectionViewModelFactory>(
+                provider => provider.GetRequiredService<CollectionRowFactory>());
+            services.AddSingleton<LibraryCatalog>();
+            services.AddSingleton<PlaylistAccess>();
+            services.AddSingleton<GenreCatalog>();
+            services.AddSingleton<LibraryEdits>();
+        }
+
+        static void AddEditors(IServiceCollection services)
+        {
+            services.AddSingleton<EditorNavigation>();
+            services.AddTransient<CoAuthorEditorViewModel>();
+            services.AddSingleton<PlaylistEditorViewModel>();
+            services.AddSingleton<AlbumEditorViewModel>();
+            services.AddSingleton<TrackEditorViewModel>();
+            services.AddTransient<UploadViewModel>();
+            services.AddSingleton<Func<UploadViewModel>>(
+                provider => () => provider.GetRequiredService<UploadViewModel>());
+        }
+
         static void AddPageViewModels(IServiceCollection services)
         {
+            services.AddSingleton<SearchDebouncerFactory>();
             services.AddSingleton<LibraryViewModel>();
-            services.AddSingleton<ITrackViewModelFactory>(provider => provider.GetRequiredService<LibraryViewModel>());
-            services.AddSingleton<ICollectionViewModelFactory>(
-                provider => provider.GetRequiredService<LibraryViewModel>());
+            services.AddTransient<CollectionDetailViewModel>();
+            services.AddSingleton<Func<CollectionDetailViewModel>>(
+                provider => () => provider.GetRequiredService<CollectionDetailViewModel>());
+            services.AddSingleton<NowPlayingViewModel>();
+            services.AddSingleton<MusicMenuViewModel>();
+            services.AddSingleton<IAdminCatalogActions, AdminCatalogActions>();
             services.AddSingleton<SearchViewModel>();
             services.AddSingleton<IFollowStateSink>(provider => provider.GetRequiredService<SearchViewModel>());
             services.AddSingleton<SearchResultsViewModel>();

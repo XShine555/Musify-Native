@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Music;
@@ -23,7 +24,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                 var window = new Window { Width = width, Height = 844, Content = view };
                 window.Show();
                 VisualHarness.Pump(window);
-                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
                 var customTracks = Enumerable.Range(1, 12)
                     .Select(index => new TrackViewModel(
                         new Track(
@@ -144,7 +145,7 @@ namespace Musify.Native.VisualTests.Pages.Music
             }
         }
 
-        static void CheckWideRowPlayBack(Window window, MusicPage page, MusifyViewModel viewModel,
+        static void CheckWideRowPlayBack(Window window, MusicPage page, TestViewModels viewModel,
             ScrollViewer scroll)
         {
             var wheelPoint = scroll.TranslatePoint(
@@ -156,7 +157,7 @@ namespace Musify.Native.VisualTests.Pages.Music
                 VisualHarness.Pump(window);
             }
 
-            var track = viewModel.Library.MyTracks[0];
+            var track = viewModel.Catalog.MyTracks[0];
             var row = FindWideSummary(page, track.Id);
             var title = row.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == track.Title);
             PageInteractionChecks.Click(window, title);
@@ -164,7 +165,7 @@ namespace Musify.Native.VisualTests.Pages.Music
             Check(viewModel.Player.CurrentTrack?.Id == track.Id,
                 "Wide song title pointer playback uses the fixture player");
 
-            var secondTrack = viewModel.Library.MyTracks[1];
+            var secondTrack = viewModel.Catalog.MyTracks[1];
             var secondRow = FindWideSummary(page, secondTrack.Id);
             secondRow.Focus();
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);

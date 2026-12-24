@@ -15,12 +15,11 @@ namespace Musify.Native.Core.Tests.Pages.Library
         {
             var remaining = new TaskCompletionSource<Page<Track>>();
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists);
-            var firstPageShown = WaitForTracksAsync(library);
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists);
+            var firstPageShown = WaitForTracksAsync(host);
 
             host.Server.PlaylistPage = pageNumber => pageNumber == 1 ? Task.FromResult(CreatePage(1)) : remaining.Task;
-            var opening = library.OpenAsync(playlist, TestContext.Current.CancellationToken);
+            var opening = host.ViewModel.Browser.OpenAsync(playlist, TestContext.Current.CancellationToken);
             await firstPageShown.WaitAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(["Track 1"], playlist.Tracks.Select(track => track.Title));
@@ -38,15 +37,14 @@ namespace Musify.Native.Core.Tests.Pages.Library
         {
             var remaining = new TaskCompletionSource<Page<Track>>();
             await using var host = await CreateHostAsync();
-            var library = host.ViewModel.Library;
-            var playlist = Assert.Single(library.Playlists);
-            var firstPageShown = WaitForTracksAsync(library);
+            var playlist = Assert.Single(host.ViewModel.Catalog.Playlists);
+            var firstPageShown = WaitForTracksAsync(host);
             host.Server.PlaylistTracks[playlist.Playlist!.Id] = [.. CreatePage(1).Items, .. CreatePage(2).Items];
             host.Server.PlaylistPage = pageNumber => pageNumber == 1 ? Task.FromResult(CreatePage(1)) : remaining.Task;
-            var opening = library.OpenAsync(playlist, TestContext.Current.CancellationToken);
+            var opening = host.ViewModel.Browser.OpenAsync(playlist, TestContext.Current.CancellationToken);
             await firstPageShown.WaitAsync(TestContext.Current.CancellationToken);
 
-            await library.PlayAsync(playlist.Tracks[0], TestContext.Current.CancellationToken);
+            await host.ViewModel.PlayBack.PlayTrackAsync(playlist.Tracks[0], TestContext.Current.CancellationToken);
 
             Assert.False(opening.IsCompleted);
             Assert.Single(host.PlayBack.PlayedUris);
@@ -64,10 +62,9 @@ namespace Musify.Native.Core.Tests.Pages.Library
             server.PlaylistTracks[playlist.Id] = [LibrarySeed.Track(1, "Pending", TrackAudioStatus.Pending), playable];
             await using var host = new ViewModelHost(server, signedIn: false);
             await host.InitializeAsync();
-            var library = host.ViewModel.Library;
 
-            await library.PlayAsync(
-                library.CreatePlaylist(playlist, count: 2),
+            await host.ViewModel.Browser.PlayAsync(
+                host.ViewModel.CollectionRows.CreatePlaylist(playlist, trackCount: 2),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(playable.Id, host.ViewModel.Player.CurrentTrack?.Id);
@@ -114,27 +111,26 @@ namespace Musify.Native.Core.Tests.Pages.Library
             host.Server.Intercept = request => request.RequestUri?.AbsolutePath == $"/api/mixes/{mix.Id:D}"
                 ? TestResponses.Json(mix, HttpStatusCode.OK)
                 : null;
-            var library = host.ViewModel.Library;
             var collection = new CollectionViewModel(
                 mix.Title,
                 mix.Subtitle,
                 mix.ItemCount,
-                library,
+                host.ViewModel.Browser,
                 playlist: null,
                 album: null,
                 mix: mix,
                 cover: null,
                 artistName: null);
 
-            await library.OpenAsync(collection, TestContext.Current.CancellationToken);
+            await host.ViewModel.Browser.OpenAsync(collection, TestContext.Current.CancellationToken);
 
             return collection;
         }
 
-        static Task WaitForTracksAsync(LibraryViewModel library)
+        static Task WaitForTracksAsync(ViewModelHost host)
         {
             var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            library.CollectionTracksChanged += _ => shown.TrySetResult();
+            host.ViewModel.Browser.TracksChanged += _ => shown.TrySetResult();
 
             return shown.Task;
         }

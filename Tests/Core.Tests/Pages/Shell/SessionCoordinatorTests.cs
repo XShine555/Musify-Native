@@ -15,11 +15,11 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             await using var host = CreateHost(server, dispatcher: null);
 
             var initialization = host.InitializeAsync();
-            await WaitUntilAsync(() => host.ViewModel.Library.IsContentLoaded && !host.ViewModel.Home.ContentLoad.IsPending);
+            await WaitUntilAsync(() => host.ViewModel.Catalog.IsContentLoaded && !host.ViewModel.Home.ContentLoad.IsPending);
 
             Assert.False(initialization.IsCompleted);
-            Assert.False(host.ViewModel.Library.ContentLoad.IsPending);
-            Assert.Single(host.ViewModel.Library.FavoriteTracks);
+            Assert.False(host.ViewModel.Catalog.ContentLoad.IsPending);
+            Assert.Single(host.ViewModel.Catalog.FavoriteTracks);
 
             searchGate.SetResult();
             await initialization;

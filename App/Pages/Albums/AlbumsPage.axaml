@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Albums"
              xmlns:uitext="using:Musify.Native.Core.Localization"
              xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
@@ -10,7 +11,7 @@
              xmlns:layout="using:Musify.Native.Shared.Components.Layout"
              x:Class="Musify.Native.Pages.Albums.AlbumsPage"
              x:Name="AlbumsRoot"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="page:AlbumsViewModel">
     <UserControl.Styles>
         <Style Selector="Grid.albums-content"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContent}" /></Style>
         <Style Selector="Grid.albums-content.viewport-compact"><Setter Property="Margin" Value="{StaticResource Musify.Thickness.PageContentCompact}" /></Style>
@@ -32,18 +33,18 @@
             <navigation:PageHeader x:Name="AlbumsHeader" Title="{x:Static uitext:UiText.Albums}"
                                    Description="{x:Static uitext:UiText.AlbumsPageDescription}"
                                    CompactDescription="{x:Static uitext:UiText.AlbumsPageCompactDescription}" />
-            <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding Library.Edits.AlbumActionMessage}"
+            <TextBlock x:Name="AlbumActionStatus" Grid.Row="0" Text="{Binding ActionMessage}"
                        Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
                        HorizontalAlignment="Left" VerticalAlignment="Top"
                        AutomationProperties.LiveSetting="Polite" />
             <ScrollViewer x:Name="AlbumScroll" Classes="albums-scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                          behaviors:ViewportClasses.IsTracked="True" Classes.no-albums="{Binding Albums.IsEmpty}">
+                          behaviors:ViewportClasses.IsTracked="True" Classes.no-albums="{Binding IsEmpty}">
             <Grid>
             <StackPanel x:Name="DesktopGallery" Classes="albums-desktop-gallery" behaviors:ViewportClasses.IsTracked="True"
                         Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" VerticalAlignment="Top">
             <Button x:Name="DesktopCreateCard" Classes="library-gallery-card album-gallery-card"
                     Background="{DynamicResource Musify.Brush.Background.Raised}"
-                    Command="{Binding Library.Editor.CreateAlbumCommand}" Width="205"
+                    Command="{Binding CreateAlbumCommand}" Width="205"
                     AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
                 <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraSmall}">
                     <Border Classes="library-gallery-cover" Width="185" Height="185" CornerRadius="13" ClipToBounds="True"
@@ -58,7 +59,7 @@
                     </StackPanel>
                 </StackPanel>
             </Button>
-            <ItemsControl x:Name="AlbumGallery" ItemsSource="{Binding Albums.Items}">
+            <ItemsControl x:Name="AlbumGallery" ItemsSource="{Binding Items}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <VirtualizingStackPanel Orientation="Horizontal" />
@@ -84,7 +85,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <skeletons:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
+            <skeletons:SkeletonHost IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Top">
                 <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Musify.Spacing.Medium}" /></ItemsPanelTemplate>
@@ -107,7 +108,7 @@
             </skeletons:SkeletonHost>
             </StackPanel>
             <Panel x:Name="MobileAlbumSkeleton" Classes="albums-mobile-skeleton" behaviors:ViewportClasses.IsTracked="True">
-                <skeletons:SkeletonHost IsActive="{Binding Library.ContentLoad.IsPending}" VerticalAlignment="Top">
+                <skeletons:SkeletonHost IsActive="{Binding ContentLoad.IsPending}" VerticalAlignment="Top">
                     <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:Int32">
@@ -127,7 +128,7 @@
                 </skeletons:SkeletonHost>
             </Panel>
             <ItemsControl x:Name="MobileAlbumGallery" Classes="albums-mobile-gallery" behaviors:ViewportClasses.IsTracked="True"
-                          Classes.has-albums="{Binding Albums.HasAlbums}" ItemsSource="{Binding Albums.Items}" Margin="0,0,0,-8">
+                          Classes.has-albums="{Binding HasAlbums}" ItemsSource="{Binding Items}" Margin="0,0,0,-8">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -154,7 +155,7 @@
             </Grid>
             </ScrollViewer>
             <Border x:Name="EmptyArea" Classes="albums-empty" Grid.Row="1" behaviors:ViewportClasses.IsTracked="True"
-                    Classes.no-albums="{Binding Albums.IsEmpty}"
+                    Classes.no-albums="{Binding IsEmpty}"
                     Background="{DynamicResource Musify.Brush.Background.Surface}"
                     CornerRadius="{DynamicResource Musify.Radius.ExtraLarge}"
                     Padding="{StaticResource Musify.Thickness.EmptyStateCompact}">
@@ -162,14 +163,14 @@
                 <layout:EmptyState Title="{x:Static uitext:UiText.NoAlbumsYet}"
                                        Description="{x:Static uitext:UiText.CreateAnAlbumForYourMusic}"
                                        IconKind="PlusOutlined" ActionLabel="{x:Static uitext:UiText.CreateAlbum}"
-                                       ActionCommand="{Binding Library.Editor.CreateAlbumCommand}"
+                                       ActionCommand="{Binding CreateAlbumCommand}"
                                        Centered="True" ContentSized="True" BadgeTone="Raised" Gap="16"
                                        ActionAlignment="Stretch" />
                 </ScrollViewer>
             </Border>
             <Button x:Name="MobileCreate" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="library-mobile-create"
-                    behaviors:ViewportClasses.IsTracked="True" Classes.has-albums="{Binding Albums.HasAlbums}"
-                    Command="{Binding Library.Editor.CreateAlbumCommand}"
+                    behaviors:ViewportClasses.IsTracked="True" Classes.has-albums="{Binding HasAlbums}"
+                    Command="{Binding CreateAlbumCommand}"
                     AutomationProperties.Name="{x:Static uitext:UiText.CreateAlbum}">
                 <icons:MusifyIcon Kind="PlusOutlined" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.OnAccent}" />
             </Button>

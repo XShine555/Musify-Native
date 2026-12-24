@@ -1,13 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:page="using:Musify.Native.Core.Pages.Player"
              xmlns:uitext="using:Musify.Native.Core.Localization"
-             xmlns:vm="using:Musify.Native.Core.ViewModels"
              xmlns:playBack="using:Musify.Native.Shared.Components.PlayBack"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              x:Class="Musify.Native.Shared.Components.PlayBack.PlayBackDeviceButton"
-             x:DataType="vm:MusifyViewModel">
+             x:DataType="page:PlayerViewModel">
     <Button x:Name="DeviceButton" Classes="icon-button" Width="48" Height="48" CornerRadius="24"
-            IsVisible="{Binding Player.CanChoosePlayBackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
+            IsVisible="{Binding CanChoosePlayBackDevice}" ToolTip.Tip="{x:Static uitext:UiText.ConnectToADevice}"
             AutomationProperties.Name="{x:Static uitext:UiText.ConnectToADevice}">
         <icons:MusifyIcon x:Name="DeviceActionIcon" Kind="Monitor" Size="{StaticResource Musify.Size.Icon.Default}"
                                Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />

@@ -1,18 +1,35 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Musify.Native.Core.Api;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Pages.Library;
+using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.Session;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class PlaylistEditorViewModel : ObservableObject
     {
-        readonly LibraryViewModel _library;
+        readonly LibraryEdits _edits;
+
+        readonly CollectionBrowser _browser;
+
+        readonly EditorNavigation _editors;
+
+        readonly INavigationService _navigation;
+
+        readonly SessionState _session;
+
+        readonly ILoadingScope _loading;
+
+        readonly IErrorReporter _errors;
 
         string _name = string.Empty;
 
@@ -20,22 +37,55 @@ namespace Musify.Native.Core.Pages.Editors
 
         bool _isSaving;
 
-        public PlaylistEditorViewModel(LibraryViewModel library, CoAuthorEditorViewModel coAuthors)
+        public PlaylistEditorViewModel(
+            LibraryEdits edits,
+            LibraryCatalog catalog,
+            CollectionBrowser browser,
+            PlaylistAccess access,
+            CoAuthorEditorViewModel coAuthors,
+            EditorNavigation editors,
+            INavigationService navigation,
+            SessionState session,
+            ILoadingScope loading,
+            IErrorReporter errors)
         {
-            _library = library;
+            _edits = edits;
+            _browser = browser;
+            _editors = editors;
+            _navigation = navigation;
+            _session = session;
+            _loading = loading;
+            _errors = errors;
             CoAuthors = coAuthors;
-            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !_library.IsLoading && !IsSaving
+
+            SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsLoading && !IsSaving
                 && (!CoAuthors.IsEnabled || CoAuthors.IsReady));
-            CoAuthors.PropertyChanged += (_, eventArgs) =>
-            {
-                if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
-                    SaveCommand.NotifyCanExecuteChanged();
-            };
+            CreateCommand = new RelayCommand(BeginCreation);
+            EditCommand = new RelayCommand<CollectionViewModel>(
+                BeginEdit,
+                collection => access.CanEdit(collection?.Playlist));
+
+            CoAuthors.PropertyChanged += OnCoAuthorsPropertyChanged;
+            _browser.PropertyChanged += OnBrowserPropertyChanged;
+            _loading.LoadingChanged += NotifyLoadingChanged;
+            catalog.Updated += EditCommand.NotifyCanExecuteChanged;
+            catalog.AccountSwitched += ResetForCreation;
+            _edits.PlaylistCreated += FinishCreation;
         }
 
         public CoAuthorEditorViewModel CoAuthors { get; }
 
         public IAsyncRelayCommand SaveCommand { get; }
+
+        public IRelayCommand CreateCommand { get; }
+
+        public IRelayCommand<CollectionViewModel> EditCommand { get; }
+
+        public IRelayCommand CancelCommand => _editors.ReturnCommand;
+
+        public bool IsLoading => _loading.IsLoading;
+
+        public CoverSource? ExistingCover => _browser.Selected?.Cover;
 
         public string Name
         {
@@ -60,7 +110,7 @@ namespace Musify.Native.Core.Pages.Editors
             set => Visibility = value ? PlaylistVisibility.Public : PlaylistVisibility.Private;
         }
 
-        public bool IsEditing => _library.SelectedCollection?.Playlist != null;
+        public bool IsEditing => _browser.Selected?.Playlist != null;
 
         public string DialogTitle => IsEditing ? UiText.EditPlaylist : UiText.CreatePlaylist;
 
@@ -99,7 +149,7 @@ namespace Musify.Native.Core.Pages.Editors
 
         public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
-        public void ResetForCreation()
+        void ResetForCreation()
         {
             CoAuthors.Reset(CoAuthorResource.Playlist, null, null, isEnabled: false);
             Name = Description = string.Empty;
@@ -108,9 +158,9 @@ namespace Musify.Native.Core.Pages.Editors
             ValidationMessage = string.Empty;
         }
 
-        public void LoadPlaylist(Playlist playlist)
+        void LoadPlaylist(Playlist playlist)
         {
-            CoAuthors.Reset(CoAuthorResource.Playlist, playlist.Id, _library.CurrentAccountId,
+            CoAuthors.Reset(CoAuthorResource.Playlist, playlist.Id, _session.AccountId,
                 isEnabled: playlist.Role == ResourceRole.Owner);
             Name = playlist.Name;
             Description = playlist.Description ?? string.Empty;
@@ -123,11 +173,52 @@ namespace Musify.Native.Core.Pages.Editors
 
         public void SetCover(UploadAsset? asset) => CoverAsset = asset;
 
-        public void NotifyLoadingChanged() => SaveCommand.NotifyCanExecuteChanged();
-
         public void ShowValidation(string message) => ValidationMessage = message;
 
         public void ClearValidation() => ValidationMessage = string.Empty;
+
+        void BeginCreation()
+        {
+            _browser.Select(null);
+            ResetForCreation();
+            _editors.Open(NativeRoute.PlaylistEditor, new NavigationTarget(NativeRoute.Library));
+        }
+
+        void BeginEdit(CollectionViewModel? collection)
+        {
+            var playlist = collection?.Playlist;
+            if (collection == null || playlist == null)
+                return;
+
+            _browser.Select(collection);
+            LoadPlaylist(playlist);
+            _editors.Open(NativeRoute.PlaylistEditor, new CollectionTarget(collection));
+        }
+
+        void FinishCreation()
+        {
+            _browser.Select(null);
+            ResetForCreation();
+            _navigation.Navigate(NativeRoute.Library, recordHistory: true);
+        }
+
+        void NotifyLoadingChanged()
+        {
+            OnPropertyChanged(nameof(IsLoading));
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+
+        void OnCoAuthorsPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(CoAuthors.IsReady))
+                SaveCommand.NotifyCanExecuteChanged();
+        }
+
+        void OnBrowserPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(CollectionBrowser.Selected))
+                OnPropertyChanged(nameof(ExistingCover));
+        }
 
         async Task SaveAsync(CancellationToken cancellationToken)
         {
@@ -137,7 +228,7 @@ namespace Musify.Native.Core.Pages.Editors
                 return;
             }
 
-            if (_library.IsLoading)
+            if (IsLoading)
                 return;
 
             ValidationMessage = string.Empty;
@@ -147,7 +238,7 @@ namespace Musify.Native.Core.Pages.Editors
             IsSaving = true;
             try
             {
-                var playlist = _library.SelectedCollection?.Playlist;
+                var playlist = _browser.Selected?.Playlist;
                 var outcome = playlist == null
                     ? await CreateAsync(name, description, cancellationToken)
                     : await ChangeAsync(playlist, name, description, cancellationToken);
@@ -157,7 +248,7 @@ namespace Musify.Native.Core.Pages.Editors
             }
             catch (Exception exception)
             {
-                _library.RecordFailure(exception, "Save playlist");
+                _errors.Record(exception, "Save playlist");
                 ValidationMessage = UiTextFormatter.Format(
                     UiText.UnableToSavePlaylistFormat,
                     UserFacingError.Describe(exception));
@@ -171,14 +262,14 @@ namespace Musify.Native.Core.Pages.Editors
         async Task<OperationOutcome> CreateAsync(string name, string? description, CancellationToken cancellationToken)
         {
             if (CoverAsset == null)
-                return await _library.Edits.CreatePlaylistAsync(
+                return await _edits.CreatePlaylistAsync(
                     new PlaylistWriteRequest(name, description, Visibility, null),
                     cancellationToken);
 
             var (picture, stream) = await OpenCoverAsync(CoverAsset);
             await using var content = stream;
 
-            return await _library.Edits.CreatePlaylistWithCoverAsync(
+            return await _edits.CreatePlaylistWithCoverAsync(
                 name,
                 description,
                 Visibility,
@@ -197,12 +288,12 @@ namespace Musify.Native.Core.Pages.Editors
 
             var request = new ChangePlaylistRequest(name, description, Visibility);
             if (CoverAsset == null)
-                return await _library.Edits.ChangePlaylistAsync(playlist.Id, request, cancellationToken);
+                return await _edits.ChangePlaylistAsync(playlist.Id, request, cancellationToken);
 
             var (picture, stream) = await OpenCoverAsync(CoverAsset);
             await using var content = stream;
 
-            return await _library.Edits.ChangePlaylistWithCoverAsync(
+            return await _edits.ChangePlaylistWithCoverAsync(
                 playlist.Id,
                 request,
                 picture,

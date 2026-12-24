@@ -24,9 +24,8 @@ namespace Musify.Native.Core.Pages.Admin
             TimeProvider time,
             INavigationService navigation,
             IErrorReporter errors,
-            LibraryViewModel library)
+            IAdminCatalogActions actions)
         {
-            var actions = new AdminCatalogActions(library, api);
             var editors = new AdminEditorFactory(api, session, background, time, errors);
             Overview = new AdminOverviewViewModel(api, session, background, navigation, errors, time);
             Songs = new AdminSongsViewModel(api, session, background, time, errors, actions, editors);

@@ -16,7 +16,7 @@ namespace Musify.Native.VisualTests.Pages.Music
             var view = new MainView(fixture.Composition);
             var window = new Window { Width = 390, Height = 844, Content = view };
             window.Show();
-            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+            Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
             PageInteractionChecks.Navigate(window, view, 390, "Music");
             var track = window.GetVisualDescendants().OfType<Button>()

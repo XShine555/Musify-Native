@@ -92,7 +92,7 @@ namespace Musify.Native.VisualTests.Pages.Profile
                 .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
 
-            var playableTrack = fixture.ViewModel.Library.MyTracks.FirstOrDefault(track => track.CanPlay)
+            var playableTrack = fixture.ViewModel.Catalog.MyTracks.FirstOrDefault(track => track.CanPlay)
                 ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
             playableTrack.PlayCommand.ExecuteAsync(null).CompleteSynchronously();
             for (var index = 1; index <= 30; index++)

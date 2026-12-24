@@ -23,7 +23,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
 
             await host.InitializeAsync();
 
-            Assert.Equal(7, Assert.Single(host.ViewModel.Library.Playlists).TrackCount);
+            Assert.Equal(7, Assert.Single(host.ViewModel.Catalog.Playlists).TrackCount);
             Assert.DoesNotContain(server.Requests, request => request.Path == $"/api/playlists/{playlist.Id:D}/tracks");
         }
 
@@ -35,14 +35,13 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             server.OwnedPlaylists.Add(playlist);
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
-            var library = host.ViewModel.Library;
             var token = TestContext.Current.CancellationToken;
-            await library.OpenAsync(Assert.Single(library.Playlists), token);
+            await host.ViewModel.Browser.OpenAsync(Assert.Single(host.ViewModel.Catalog.Playlists), token);
 
-            Assert.True(library.CanManageSelectedCollection);
-            Assert.True(library.CanLeaveSelectedPlaylist);
-            Assert.False(library.CanDeleteSelectedPlaylist);
-            await library.Edits.DeletePlaylistAsync(playlist.Id, token);
+            Assert.True(host.ViewModel.PlaylistAccess.CanManageSelected);
+            Assert.True(host.ViewModel.PlaylistAccess.CanLeaveSelected);
+            Assert.False(host.ViewModel.PlaylistAccess.CanDeleteSelected);
+            await host.ViewModel.Edits.DeletePlaylistAsync(playlist.Id, token);
 
             Assert.DoesNotContain(server.Requests, request => request.Method == HttpMethod.Delete);
         }
@@ -277,7 +276,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 mix: null,
                 cover: null,
                 artistName: null);
-            await host.Host.ViewModel.Library.OpenAsync(foreign, TestContext.Current.CancellationToken);
+            await host.Host.ViewModel.Browser.OpenAsync(foreign, TestContext.Current.CancellationToken);
 
             Assert.False(host.Detail.CanEditMetadata);
             Assert.Null(host.Detail.BeginMetadataEdit(CollectionMetadataField.Title));
@@ -358,8 +357,8 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                 ];
             var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
-            await host.ViewModel.Library.OpenAsync(host.ViewModel.Library.Playlists[0], TestContext.Current.CancellationToken);
-            var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.Search.Tracks);
+            await host.ViewModel.Browser.OpenAsync(host.ViewModel.Catalog.Playlists[0], TestContext.Current.CancellationToken);
+            var detail = host.ViewModel.CreateCollectionDetail();
             detail.Activate();
             return new OpenDetail(host, detail);
         }

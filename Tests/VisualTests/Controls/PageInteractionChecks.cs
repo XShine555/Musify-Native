@@ -29,7 +29,7 @@ namespace Musify.Native.VisualTests.Controls
                 var height = width == 1025 ? 560 : 844;
                 var window = new Window { Width = width, Height = height, Content = view };
                 window.Show();
-                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Library.MyTracks.Count > 0);
+                Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.ViewModel.Catalog.MyTracks.Count > 0);
 
                 Navigate(window, view, width, "Music");
                 Require(Page(view) is MusicPage, "Music route");
@@ -86,14 +86,14 @@ namespace Musify.Native.VisualTests.Controls
                         window,
                         Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == UiText.AddSongToAlbum));
                     Require(
-                        fixture.ViewModel.Library.MyTracks.Any(track => track.IsAlbumTrackSelected),
+                        fixture.ViewModel.Catalog.MyTracks.Any(track => track.IsAlbumTrackSelected),
                         "Album song selection is reachable");
                     Click(
                         window,
                         Buttons(Page(view))
                             .First(button => AutomationProperties.GetName(button) == UiText.RemoveSongFromAlbum));
                     Require(
-                        fixture.ViewModel.Library.MyTracks.All(track => !track.IsAlbumTrackSelected),
+                        fixture.ViewModel.Catalog.MyTracks.All(track => !track.IsAlbumTrackSelected),
                         "Album song removal is reachable");
                 }
 

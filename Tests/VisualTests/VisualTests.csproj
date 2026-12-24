@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../App/App.csproj" />
+    <Compile Include="../Core.Tests/Support/TestViewModels.cs" Link="Support/TestViewModels.cs" />
     <Compile Include="../Core.Tests/Support/InMemoryRemoteQueue.cs" Link="Support/InMemoryRemoteQueue.cs" />
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>

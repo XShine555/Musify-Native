@@ -20,7 +20,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             window.Show();
             VisualHarness.Pump(window);
 
-            fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
+            fixture.ViewModel.Catalog.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
             view.FindControl<PlayerBar>("PlayerBar")!.IsEnabled = false;
@@ -45,7 +45,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             window.Show();
             VisualHarness.Pump(window);
 
-            fixture.ViewModel.Library.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
+            fixture.ViewModel.Catalog.MyTracks.First(track => track.Title == "Raging Wolf").PlayCommand.ExecuteAsync(null)
                 .CompleteSynchronously();
             VisualHarness.Pump(window);
 

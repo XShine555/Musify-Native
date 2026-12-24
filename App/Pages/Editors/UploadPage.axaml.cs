@@ -120,7 +120,7 @@ namespace Musify.Native.Pages.Editors
 
             var viewModel = ViewModel;
             if (viewModel != null)
-                await viewModel.Library.LoadAvailableGenresAsync(cancellationToken);
+                await viewModel.Genres.LoadAsync(cancellationToken);
 
             PrepareRows();
         }
@@ -273,7 +273,7 @@ namespace Musify.Native.Pages.Editors
             if (viewModel == null || !viewModel.OpenEditor(draft))
                 return;
 
-            EditorGenres.SetOptions(viewModel.Library.AvailableGenres);
+            EditorGenres.SetOptions(viewModel.Genres.Genres);
             EditorGenres.SetSelected(draft.Tags);
             EditorCoverPreview.Source = _previews.GetValueOrDefault(draft);
 
