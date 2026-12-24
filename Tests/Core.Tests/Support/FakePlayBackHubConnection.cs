@@ -10,7 +10,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public int StartFailures { get; set; }
 
-        public bool RejectHeartbeats { get; set; }
+        public int RejectedHeartbeats { get; set; }
 
         public List<string> History { get; } = [];
 
@@ -61,7 +61,12 @@ namespace Musify.Native.Core.Tests.Support
         {
             Record("Heartbeat");
 
-            return RejectHeartbeats ? Task.FromException(new InvalidOperationException("Unknown device.")) : Task.CompletedTask;
+            if (RejectedHeartbeats == 0)
+                return Task.CompletedTask;
+
+            RejectedHeartbeats--;
+
+            return Task.FromException(new InvalidOperationException("Unknown device."));
         }
 
         public Task UnregisterDeviceAsync(Guid deviceId, CancellationToken cancellationToken)

@@ -61,7 +61,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task ARejectedHeartbeatRegistersTheDeviceAgain()
         {
             var rig = new PresenceRig();
-            rig.Connection.RejectHeartbeats = true;
+            rig.Connection.RejectedHeartbeats = 1;
 
             var running = rig.Presence.RunAsync(rig.Cancellation.Token);
             await rig.Connection.WaitForCallAsync("Register", TestContext.Current.CancellationToken);
