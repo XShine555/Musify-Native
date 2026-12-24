@@ -3,17 +3,20 @@ using System.Net.Http.Headers;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Services.Caching
 {
-    sealed class CachingRig : IDisposable
+    sealed class CachingRig : IAsyncDisposable
     {
         public static readonly Uri ApiBase = new Uri("https://musify.test/api/");
 
         readonly string _directory = Path.Combine(Path.GetTempPath(), $"musify-cache-{Guid.NewGuid():N}");
+
+        readonly BackgroundWork _background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
 
         readonly SessionState _session;
 
@@ -23,14 +26,14 @@ namespace Musify.Native.Core.Tests.Services.Caching
         {
             Authentication = new TestAuthentication(signedIn ? new AuthenticatedUser("user-1", "One") : null);
             _session = new SessionState(Authentication, NullLogger<SessionState>.Instance);
-            Store = new FileResponseStore(
+            var files = new FileResponseStore(
                 _directory,
                 maximumBytes: 1024 * 1024,
                 TimeProvider.System,
                 NullLogger<FileResponseStore>.Instance);
             Connectivity = new ApiConnectivity();
             var handler = new ApiCachingHandler(
-                Store,
+                new BackgroundResponseStore(files, _background),
                 _session,
                 Connectivity,
                 ApiBase)
@@ -41,8 +44,6 @@ namespace Musify.Native.Core.Tests.Services.Caching
         }
 
         public TestAuthentication Authentication { get; }
-
-        public FileResponseStore Store { get; }
 
         public ApiConnectivity Connectivity { get; }
 
@@ -62,10 +63,11 @@ namespace Musify.Native.Core.Tests.Services.Caching
             Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
         };
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
             _client.Dispose();
             _session.Dispose();
+            await _background.DisposeAsync();
             if (Directory.Exists(_directory))
                 Directory.Delete(_directory, recursive: true);
         }

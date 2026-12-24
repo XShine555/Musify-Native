@@ -1,14 +1,17 @@
 using System.Net;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Services.Caching
 {
-    public sealed class ArtworkCachingHandlerTests : IDisposable
+    public sealed class ArtworkCachingHandlerTests : IAsyncLifetime
     {
         readonly string _directory = Path.Combine(Path.GetTempPath(), $"musify-art-{Guid.NewGuid():N}");
+
+        readonly BackgroundWork _background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
 
         [Fact]
         public async Task AVersionedCoverIsServedFromDiskWithoutTheNetwork()
@@ -63,8 +66,11 @@ namespace Musify.Native.Core.Tests.Services.Caching
                 () => client.GetByteArrayAsync(address, TestContext.Current.CancellationToken));
         }
 
-        public void Dispose()
+        public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+        public async ValueTask DisposeAsync()
         {
+            await _background.DisposeAsync();
             if (Directory.Exists(_directory))
                 Directory.Delete(_directory, recursive: true);
         }
@@ -85,7 +91,7 @@ namespace Musify.Native.Core.Tests.Services.Caching
                 TimeProvider.System,
                 NullLogger<FileResponseStore>.Instance);
 
-            return new HttpClient(new ArtworkCachingHandler(store) { InnerHandler = new DelegatingTestHandler(send) });
+            return new HttpClient(new ArtworkCachingHandler(new BackgroundResponseStore(store, _background)) { InnerHandler = new DelegatingTestHandler(send) });
         }
     }
 }

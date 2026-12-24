@@ -313,12 +313,17 @@ namespace Musify.Native.App
             return new HttpClient(handler);
         }
 
-        static FileResponseStore CreateResponseStore(IServiceProvider provider, string directory, long maximumBytes) =>
-            new FileResponseStore(
-                directory,
-                maximumBytes,
-                provider.GetRequiredService<TimeProvider>(),
-                provider.GetRequiredService<ILogger<FileResponseStore>>());
+        static BackgroundResponseStore CreateResponseStore(
+            IServiceProvider provider,
+            string directory,
+            long maximumBytes) =>
+            new BackgroundResponseStore(
+                new FileResponseStore(
+                    directory,
+                    maximumBytes,
+                    provider.GetRequiredService<TimeProvider>(),
+                    provider.GetRequiredService<ILogger<FileResponseStore>>()),
+                provider.GetRequiredService<BackgroundWork>());
 
         static void AddSharedState(IServiceCollection services)
         {

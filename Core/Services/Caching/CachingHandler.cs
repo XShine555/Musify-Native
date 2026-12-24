@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 
 namespace Musify.Native.Core.Services.Caching
 {
-    public abstract class CachingHandler(FileResponseStore store, string cachedMediaType, long maximumBodyBytes)
+    public abstract class CachingHandler(BackgroundResponseStore store, string cachedMediaType, long maximumBodyBytes)
         : DelegatingHandler
     {
         protected abstract bool CanStore(CacheKey key, HttpRequestMessage request, HttpResponseMessage response);
@@ -99,7 +99,7 @@ namespace Musify.Native.Core.Services.Caching
             {
                 await response.Content.LoadIntoBufferAsync(maximumBodyBytes, cancellationToken).ConfigureAwait(false);
                 var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-                await store.WriteAsync(key, body, cancellationToken).ConfigureAwait(false);
+                store.Write(key, body);
             }
             catch
             {

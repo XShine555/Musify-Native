@@ -53,6 +53,7 @@ namespace Musify.Native.Core.Services.Caching
             {
                 Directory.CreateDirectory(ScopeDirectory(key.Scope));
                 await File.WriteAllBytesAsync(temporaryPath, body, cancellationToken).ConfigureAwait(false);
+                File.SetLastWriteTimeUtc(temporaryPath, time.GetUtcNow().UtcDateTime);
                 File.Move(temporaryPath, path, overwrite: true);
             }
             catch (Exception exception) when (exception.IsFileAccessFailure())
@@ -67,6 +68,8 @@ namespace Musify.Native.Core.Services.Caching
             if (Interlocked.Increment(ref _writeCount) % WritesPerPrune == 0)
                 Prune();
         }
+
+        public void Delete(CacheKey key) => TryDelete(PathFor(key));
 
         public void DeleteScope(string scope)
         {

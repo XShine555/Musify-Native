@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Services.Caching;
+using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Services.Caching
 {
@@ -8,6 +10,8 @@ namespace Musify.Native.Core.Tests.Services.Caching
         const int MaximumBytes = 1000;
 
         readonly string _directory = Path.Combine(Path.GetTempPath(), $"musify-store-{Guid.NewGuid():N}");
+
+        readonly FakeTimeProvider _time = TestClock.Create();
 
         [Fact]
         public async Task AWrittenBodyIsReadBack()
@@ -60,7 +64,10 @@ namespace Musify.Native.Core.Tests.Services.Caching
             var store = CreateStore();
             const int bodyBytes = 100;
             for (var index = 0; index < 64; index++)
+            {
+                _time.Advance(TimeSpan.FromSeconds(1));
                 await store.WriteAsync(new CacheKey("a", $"key-{index}"), new byte[bodyBytes], TestContext.Current.CancellationToken);
+            }
 
             var remainingBytes = new DirectoryInfo(_directory)
                 .EnumerateFiles("*.bin", SearchOption.AllDirectories)
@@ -90,6 +97,6 @@ namespace Musify.Native.Core.Tests.Services.Caching
         }
 
         FileResponseStore CreateStore() =>
-            new FileResponseStore(_directory, MaximumBytes, TimeProvider.System, NullLogger<FileResponseStore>.Instance);
+            new FileResponseStore(_directory, MaximumBytes, _time, NullLogger<FileResponseStore>.Instance);
     }
 }

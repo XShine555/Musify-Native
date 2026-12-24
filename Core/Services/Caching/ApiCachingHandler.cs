@@ -12,7 +12,11 @@ namespace Musify.Native.Core.Services.Caching
 
         const long MaximumBodyBytes = 16L * 1024 * 1024;
 
-        readonly FileResponseStore _store;
+        const string AdministrationPath = "admin/";
+
+        static readonly string[] _searchParameters = ["name=", "title=", "usernameSearch=", "search="];
+
+        readonly BackgroundResponseStore _store;
 
         readonly SessionState _session;
 
@@ -21,7 +25,7 @@ namespace Musify.Native.Core.Services.Caching
         readonly Uri _apiBaseAddress;
 
         public ApiCachingHandler(
-            FileResponseStore store,
+            BackgroundResponseStore store,
             SessionState session,
             ApiConnectivity connectivity,
             Uri apiBaseAddress)
@@ -70,7 +74,16 @@ namespace Musify.Native.Core.Services.Caching
         bool IsCacheable(HttpMethod method, Uri uri) =>
             method == HttpMethod.Get
             && _apiBaseAddress.IsBaseOf(uri)
-            && !uri.AbsolutePath.EndsWith(StreamSuffix, StringComparison.Ordinal);
+            && !uri.AbsolutePath.EndsWith(StreamSuffix, StringComparison.Ordinal)
+            && !IsAdministration(uri)
+            && !IsSearch(uri);
+
+        bool IsAdministration(Uri uri) =>
+            _apiBaseAddress.MakeRelativeUri(uri).OriginalString.StartsWith(AdministrationPath, StringComparison.Ordinal);
+
+        static bool IsSearch(Uri uri) =>
+            uri.Query.TrimStart('?').Split('&').Any(parameter =>
+                _searchParameters.Any(name => parameter.StartsWith(name, StringComparison.Ordinal)));
 
         void OnSessionChanged(SessionChange change)
         {

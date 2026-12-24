@@ -2,7 +2,7 @@ using Musify.Native.Core.Services.Artwork;
 
 namespace Musify.Native.Core.Services.Caching
 {
-    public sealed class ArtworkCachingHandler(FileResponseStore store)
+    public sealed class ArtworkCachingHandler(BackgroundResponseStore store)
         : CachingHandler(store, FallbackMediaType, ArtworkDownloader.MaximumArtworkBytes)
     {
         const string Scope = "artwork";
