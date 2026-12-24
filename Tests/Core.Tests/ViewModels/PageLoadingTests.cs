@@ -1,7 +1,6 @@
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Collections;
 using Musify.Native.Core.Pages.Profile;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -157,7 +156,7 @@ namespace Musify.Native.Core.Tests.ViewModels
         }
 
         static ViewModelHost CreateHost(LibraryServer server, bool signedIn) =>
-            new ViewModelHost(server, signedIn, new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            new ViewModelHost(server, signedIn);
 
         static TaskCompletionSource CreateGate(ViewModelHost host, string path)
         {

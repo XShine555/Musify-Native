@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Editors;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -189,7 +188,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
                 LibrarySeed.Track(1, "Alpha", status: TrackAudioStatus.Completed),
                 LibrarySeed.Track(2, "Beta", status: TrackAudioStatus.Completed)
             ]);
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             return host;
         }

@@ -114,7 +114,7 @@ namespace Musify.Native.Core.PlayBack
 
         public void ApplyRemoteSnapshot(PlayBackSnapshot snapshot)
         {
-            if (!_remoteQueue.IsRemoteSession || _remoteSnapshots.IsOutdated(snapshot))
+            if (_remoteSnapshots.IsOutdated(snapshot))
                 return;
 
             var change = _remoteSnapshots.Advance(snapshot, _remoteQueue.OwnsPlayBack);

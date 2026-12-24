@@ -2,7 +2,6 @@ using System.ComponentModel;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Albums;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Albums
@@ -13,12 +12,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
         public async Task ItemsAreTheLibraryAlbumsAndHasAlbumsFollowsThem()
         {
             var server = new LibraryServer();
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             var albums = host.ViewModel.Albums;
             var notified = new List<string?>();
@@ -41,12 +35,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
                 LibrarySeed.Playlist(1, "Road trip", description: null),
                 LibrarySeed.Playlist(2, "Focus", description: null)
             ]);
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             var targets = host.ViewModel.Albums.PlaylistTargets();
@@ -68,12 +57,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             server.AlbumTracks[album.Id] = [track];
             server.OwnedAlbums.Add(album);
             server.OwnedPlaylists.Add(playlist);
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
@@ -98,12 +82,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             server.PlaylistTracks[playlist.Id] = [track];
             server.OwnedAlbums.Add(album);
             server.OwnedPlaylists.Add(playlist);
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
@@ -120,12 +99,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             var playlist = LibrarySeed.Playlist(2, "Late", description: null);
             var server = new LibraryServer();
             server.OwnedPlaylists.Add(playlist);
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             await host.ViewModel.Albums.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id, TestContext.Current.CancellationToken);

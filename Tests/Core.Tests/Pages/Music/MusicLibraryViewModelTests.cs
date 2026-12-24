@@ -1,6 +1,5 @@
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Pages.Music;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Music
@@ -69,12 +68,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
         [Fact]
         public async Task EmptyLibraryShowsTheMusicHeadingWithoutTheNoMatchState()
         {
-            await using var host = new ViewModelHost(
-                new LibraryServer(),
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(new LibraryServer(), signedIn: true);
             await host.InitializeAsync();
 
             var music = host.ViewModel.Music;
@@ -146,8 +140,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             for (var index = 1; index <= 55; index++)
                 server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
 
-            await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             var token = TestContext.Current.CancellationToken;
             await host.InitializeAsync();
             Assert.Equal(50, host.ViewModel.Library.MyTracks.Count);
@@ -181,8 +174,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
             server.Intercept = request => request.RequestUri?.Query.Contains("pageNumber=2", StringComparison.Ordinal) == true
                 ? TestResponses.Empty(System.Net.HttpStatusCode.ServiceUnavailable)
                 : null;
-            await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             var music = host.ViewModel.Music;
             var token = TestContext.Current.CancellationToken;
             await music.ReloadAsync(token);
@@ -201,24 +193,6 @@ namespace Musify.Native.Core.Tests.Pages.Music
             music.SearchText = "Song 51";
             await music.ReloadAsync(token);
             Assert.Equal("Song 51", Assert.Single(music.DisplayedTracks).Title);
-        }
-
-        [Fact]
-        public async Task LocalPlayBackCanQueueSongsBeyondTheDisplayedPage()
-        {
-            var server = new LibraryServer();
-            for (var index = 1; index <= 51; index++)
-                server.OwnedTracks.Add(LibrarySeed.Track(index, $"Song {index}", TrackAudioStatus.Completed));
-
-            await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
-            var music = host.ViewModel.Music;
-            await music.ReloadAsync(TestContext.Current.CancellationToken);
-
-            await music.DisplayedTracks[0].PlayCommand.ExecuteAsync(null);
-
-            Assert.Equal(50, music.DisplayedTracks.Count);
-            Assert.Contains(host.ViewModel.Queue.Items, item => item.Track.Id == server.OwnedTracks[^1].Id);
         }
 
         [Fact]
@@ -364,7 +338,7 @@ namespace Musify.Native.Core.Tests.Pages.Music
                 LibrarySeed.Track(3, "Gamma", TrackAudioStatus.Processing, "Rock", "Pop"),
                 LibrarySeed.Track(4, "Delta", TrackAudioStatus.Failed),
             ]);
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             await host.ViewModel.Music.ReloadAsync(TestContext.Current.CancellationToken);
             return host;

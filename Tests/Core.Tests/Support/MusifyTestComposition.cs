@@ -62,7 +62,6 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<ILoadingScope>(provider => provider.GetRequiredService<ShellViewModel>());
             services.AddSingleton<TrackLikes>();
             services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
-            services.AddSingleton<IRandomSource, SystemRandomSource>();
             services.AddSingleton<IAudioPreferencesStore, MemoryAudioPreferencesStore>();
             services.AddSingleton<PlayBackSources>();
             services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());

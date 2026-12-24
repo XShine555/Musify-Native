@@ -76,8 +76,6 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         public Guid DeviceId => _device.Id;
 
-        public bool IsRemoteSession => true;
-
         public PlayBackSnapshot? Snapshot
         {
             get

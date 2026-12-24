@@ -16,7 +16,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 queueHandler: null,
                 dispatcher: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), TestContext.Current.CancellationToken);
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
 
             rig.Time.Advance(TimeSpan.FromSeconds(2));
             rig.PlayBack.Advance(2);
@@ -36,7 +36,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 queueHandler: null,
                 dispatcher: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), TestContext.Current.CancellationToken);
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
 
             rig.Time.Advance(TimeSpan.FromSeconds(2));
             rig.PlayBack.Advance(2);
@@ -54,7 +54,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 queueHandler: null,
                 dispatcher: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), TestContext.Current.CancellationToken);
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
 
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
             rig.Time.Advance(TimeSpan.FromSeconds(5));
@@ -73,7 +73,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 queueHandler: null,
                 dispatcher: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), TestContext.Current.CancellationToken);
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
 
             await rig.Coordinator.SeekAsync(50, cancellationToken: TestContext.Current.CancellationToken);
             await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
@@ -90,7 +90,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 signedIn: true,
                 queueHandler: null,
                 dispatcher: null);
-            await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200), TestContext.Current.CancellationToken);
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
             rig.Time.Advance(TimeSpan.FromSeconds(2));
             rig.PlayBack.Advance(2);
 

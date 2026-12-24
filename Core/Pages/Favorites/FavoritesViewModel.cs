@@ -71,12 +71,10 @@ namespace Musify.Native.Core.Pages.Favorites
             _searchDebouncer.Dispose();
         }
 
-        Task PlayAsync(CancellationToken cancellationToken) => _playBack.UsesRemoteQueue
-            ? _playBack.StartRemotePlayBackAsync(
-                new FavoritesPlayBackContext(),
-                new BeginningPlayBackStart(),
-                cancellationToken)
-            : _playBack.PlayTracksAsync(_library.FavoriteTracks.ToArray(), cancellationToken);
+        Task PlayAsync(CancellationToken cancellationToken) => _playBack.StartRemotePlayBackAsync(
+            new FavoritesPlayBackContext(),
+            new BeginningPlayBackStart(),
+            cancellationToken);
 
         void Refresh()
         {

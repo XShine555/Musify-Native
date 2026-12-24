@@ -1,9 +1,9 @@
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Support;
 using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
-using Musify.Native.Core.PlayBack.MediaSession;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
@@ -36,6 +36,23 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.True(state.CanGoNext);
             Assert.True(state.CanGoPrevious);
             Assert.Equal(200, state.DurationSeconds);
+        }
+
+        [Fact]
+        public async Task AnonymousPlayBackShowsItsControls()
+        {
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false,
+                queueHandler: new RemoteQueueHandler(),
+                dispatcher: null,
+                server: null);
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+
+            await PlayAsync(rig, count: 1);
+
+            Assert.Equal("Track 1", presenter.Shown[^1].Title);
+            Assert.True(presenter.Shown[^1].IsPlaying);
         }
 
         [Fact]
@@ -211,10 +228,9 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             var tracks = Enumerable.Range(1, count)
                 .Select(number => CoordinatorHarness.Row(number, status: TrackAudioStatus.Completed, duration: 200))
-                .ToList();
-            rig.Harness.Sources.Add(tracks);
+                .ToArray();
 
-            await rig.Coordinator.PlayTrackAsync(tracks[0], TestContext.Current.CancellationToken);
+            await rig.PlayAsync(tracks);
         }
 
         static ControllerHandle CreateController(CoordinatorRig rig, RecordingMediaSessionPresenter presenter) =>

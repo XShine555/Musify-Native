@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Editors;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -87,12 +86,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         {
             var server = new LibraryServer();
             server.OwnedPlaylists.Add(LibrarySeed.Playlist(1, "Mix", "Old"));
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             var library = host.ViewModel.Library;
             library.Editor.OpenPlaylistEditor(library.Playlists[0]);
@@ -174,12 +168,7 @@ namespace Musify.Native.Core.Tests.Pages.Editors
 
         static async Task<ViewModelHost> CreateHostAsync()
         {
-            var host = new ViewModelHost(
-                new LibraryServer(),
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            var host = new ViewModelHost(new LibraryServer(), signedIn: true);
             await host.InitializeAsync();
             return host;
         }

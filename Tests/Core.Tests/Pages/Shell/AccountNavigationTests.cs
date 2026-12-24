@@ -1,4 +1,3 @@
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -9,12 +8,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         [Fact]
         public async Task TheAccountRouteOpensTheProfileOfTheSignedInUser()
         {
-            await using var host = new ViewModelHost(
-                new LibraryServer(),
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(new LibraryServer(), signedIn: true);
             await host.InitializeAsync();
             var profileOpened = new TaskCompletionSource<NativeRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
             host.Navigation.NavigationRequested += route => profileOpened.TrySetResult(route);

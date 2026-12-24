@@ -179,20 +179,9 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
-        public async Task PollingWithoutARemoteQueueIsANoOp()
+        public async Task AnonymousPlayBackIsOwnedByThisDevice()
         {
-            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
-
-            rig.Coordinator.StartRemotePolling(TestContext.Current.CancellationToken);
-
-            Assert.False(rig.Coordinator.HasRemoteQueue);
-            Assert.Empty(rig.Harness.Errors);
-        }
-
-        [Fact]
-        public async Task OwnershipPropertiesReflectTheRemoteQueueWithoutAQueue()
-        {
-            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            await using var rig = CoordinatorRig.Create(signedIn: false, queueHandler: null, dispatcher: null, server: null);
 
             Assert.True(rig.Coordinator.IsPlayBackOwnedByThisDevice);
             Assert.False(rig.Coordinator.IsPlayingOnAnotherDevice);

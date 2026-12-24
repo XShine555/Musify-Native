@@ -5,8 +5,6 @@ namespace Musify.Native.Core.PlayBack
 {
     public interface IPlayBackSourceProvider
     {
-        IEnumerable<IEnumerable<TrackViewModel>> Sources { get; }
-
-        PlayBackContext? FindContext(TrackViewModel track);
+        PlayBackContext FindContext(TrackViewModel track);
     }
 }

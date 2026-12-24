@@ -1,4 +1,3 @@
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 
@@ -20,15 +19,12 @@ namespace Musify.Native.Core.Tests.Pages.Queue
 
             Assert.True(queue.IsEmpty);
 
-            await host.ViewModel.PlayBack.PlayTracksAsync([
-                host.ViewModel.Search.Tracks[0],
-                host.ViewModel.Search.Tracks[1]
-            ], TestContext.Current.CancellationToken);
+            await host.PlaySelectionAsync(host.ViewModel.Search.Tracks[0], host.ViewModel.Search.Tracks[1]);
 
             Assert.Equal(2, queue.Items.Count);
             Assert.False(queue.IsEmpty);
             Assert.True(queue.HasCurrentTrack);
-            Assert.Same(host.ViewModel.Search.Tracks[0], queue.CurrentTrack);
+            Assert.Equal(host.ViewModel.Search.Tracks[0].Id, queue.CurrentTrack?.Id);
             Assert.True(emptyChanges >= 1);
 
             await host.ViewModel.PlayBack.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
@@ -46,12 +42,9 @@ namespace Musify.Native.Core.Tests.Pages.Queue
 
             Assert.False(queue.HasUpcoming);
 
-            await host.ViewModel.PlayBack.PlayTracksAsync([
-                host.ViewModel.Search.Tracks[0],
-                host.ViewModel.Search.Tracks[1]
-            ], TestContext.Current.CancellationToken);
+            await host.PlaySelectionAsync(host.ViewModel.Search.Tracks[0], host.ViewModel.Search.Tracks[1]);
 
-            Assert.Equal(new[] { host.ViewModel.Search.Tracks[1] }, queue.Upcoming.ToArray());
+            Assert.Equal([host.ViewModel.Search.Tracks[1].Id], queue.Upcoming.Select(track => track.Id));
             Assert.True(queue.HasUpcoming);
             Assert.Equal("0 songs added to the queue", queue.UpcomingSummary);
 
@@ -63,39 +56,22 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         }
 
         [Fact]
-        public async Task QueueEditsNeedARemoteQueue()
-        {
-            await using var host = await CreateSignedInHostAsync();
-            await host.ViewModel.PlayBack.PlayTracksAsync([
-                host.ViewModel.Search.Tracks[0],
-                host.ViewModel.Search.Tracks[1]
-            ], TestContext.Current.CancellationToken);
-            var queue = host.ViewModel.Queue;
-
-            Assert.False(queue.PlayNextCommand.CanExecute(host.ViewModel.Search.Tracks[1]));
-            Assert.False(queue.AddToQueueCommand.CanExecute(host.ViewModel.Search.Tracks[1]));
-            Assert.False(queue.ClearUpcomingCommand.CanExecute(null));
-        }
-
-        [Fact]
         public async Task RemoveCommandRequiresATrackWithAQueueEntry()
         {
             await using var host = await CreateSignedInHostAsync();
-            await host.ViewModel.PlayBack.PlayTracksAsync([host.ViewModel.Search.Tracks[0]], TestContext.Current.CancellationToken);
-            var localRow = host.ViewModel.Search.Tracks[0];
+            await host.PlaySelectionAsync(host.ViewModel.Search.Tracks[0]);
+            var searchRow = host.ViewModel.Search.Tracks[0];
 
             Assert.False(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(null));
-            Assert.False(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(localRow));
+            Assert.False(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(searchRow));
+            Assert.True(host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecute(host.ViewModel.Queue.Items[0]));
         }
 
         [Fact]
         public async Task MoveCommandRequiresAMoveRequestParameter()
         {
             await using var host = await CreateSignedInHostAsync();
-            await host.ViewModel.PlayBack.PlayTracksAsync([
-                host.ViewModel.Search.Tracks[0],
-                host.ViewModel.Search.Tracks[1]
-            ], TestContext.Current.CancellationToken);
+            await host.PlaySelectionAsync(host.ViewModel.Search.Tracks[0], host.ViewModel.Search.Tracks[1]);
             var request = new QueueEntryMoveRequest(Guid.NewGuid(), Guid.NewGuid());
 
             Assert.False(host.ViewModel.Queue.MoveQueueEntryCommand.CanExecute(null));
@@ -110,26 +86,24 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             host.ViewModel.Queue.RemoveQueueEntryCommand.CanExecuteChanged += (_, _) => notified++;
             host.ViewModel.Queue.MoveQueueEntryCommand.CanExecuteChanged += (_, _) => notified++;
 
-            await host.ViewModel.PlayBack.PlayTracksAsync([host.ViewModel.Search.Tracks[0]], TestContext.Current.CancellationToken);
+            await host.PlaySelectionAsync(host.ViewModel.Search.Tracks[0]);
 
             Assert.True(notified > 0);
         }
 
         [Fact]
-        public async Task AnonymousQueueReportsNotSignedIn()
+        public async Task AnonymousListenersCannotEditTheQueue()
         {
             var server = new LibraryServer();
             server.SearchTracks.Add(TestData.Track(1, owner: "owner", title: null));
-            await using var host = new ViewModelHost(
-                server,
-                signedIn: false,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: false);
             await host.InitializeAsync();
 
-            Assert.False(host.ViewModel.Queue.IsSignedIn);
-            Assert.True(host.ViewModel.Queue.IsEmpty);
+            var queue = host.ViewModel.Queue;
+            Assert.False(queue.IsSignedIn);
+            Assert.True(queue.IsEmpty);
+            Assert.False(queue.PlayNextCommand.CanExecute(host.ViewModel.Search.Tracks[0]));
+            Assert.False(queue.AddToQueueCommand.CanExecute(host.ViewModel.Search.Tracks[0]));
         }
 
         static async Task<ViewModelHost> CreateSignedInHostAsync()
@@ -139,7 +113,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
                 TestData.Track(1, owner: "owner", title: null),
                 TestData.Track(2, owner: "owner", title: null)
             ]);
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             return host;
         }

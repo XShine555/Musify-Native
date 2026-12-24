@@ -1,5 +1,4 @@
 using Musify.Native.Core.Models.Tracks;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Support;
 
@@ -146,7 +145,7 @@ namespace Musify.Native.Core.Tests.Pages.Favorites
                 LibrarySeed.Track(2, "Beta Song", status: TrackAudioStatus.Completed),
                 LibrarySeed.Track(3, "Gamma Tune", status: TrackAudioStatus.Completed),
             ]);
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             return host;
         }

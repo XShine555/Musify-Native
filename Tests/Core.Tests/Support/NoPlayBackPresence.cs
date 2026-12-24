@@ -1,6 +1,7 @@
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.PlayBack.Hub;
 
-namespace Musify.Native.Core.PlayBack.Hub
+namespace Musify.Native.Core.Tests.Support
 {
     public sealed class NoPlayBackPresence : IPlayBackPresence
     {

@@ -108,11 +108,7 @@ namespace Musify.Native.Core.PlayBack
                 : RunRemoteOperationAsync(new InsertPlayBackOperation(context, placement), cancellationToken);
         }
 
-        public void StartRemotePolling(CancellationToken cancellationToken)
-        {
-            if (_remoteQueue.IsRemoteSession)
-                _remotePolling.Start(cancellationToken);
-        }
+        public void StartRemotePolling(CancellationToken cancellationToken) => _remotePolling.Start(cancellationToken);
 
         Guid? CurrentRemoteEntryId => _remoteQueue.Snapshot?.State.CurrentEntryId;
 
@@ -137,7 +133,7 @@ namespace Musify.Native.Core.PlayBack
             Func<PlayBackSnapshot, CancellationToken, Task> onApplied,
             CancellationToken cancellationToken)
         {
-            if (!UsesRemoteQueue)
+            if (!IsSignedIn)
                 return;
 
             await _loading.RunAsync(async token =>

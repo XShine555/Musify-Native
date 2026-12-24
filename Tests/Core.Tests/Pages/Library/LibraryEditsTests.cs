@@ -1,6 +1,5 @@
 using System.Net;
 using Musify.Native.Core.Models.CoAuthors;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -83,12 +82,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
             server.OwnedPlaylists.Add(playlist);
             server.PlaylistTracks[playlist.Id] = [];
             server.OwnedTracks.Add(TestData.Track(1, owner: LibraryServer.OwnerId, title: "Alpha"));
-            var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             return host;

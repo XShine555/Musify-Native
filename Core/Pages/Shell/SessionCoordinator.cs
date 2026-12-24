@@ -265,7 +265,7 @@ namespace Musify.Native.Core.Pages.Shell
 
         async Task RestoreRemoteQueueAsync(SessionLease lease)
         {
-            if (!_remoteQueue.IsRemoteSession)
+            if (lease.UserId == null)
                 return;
 
             try

@@ -7,8 +7,6 @@ namespace Musify.Native.Core.PlayBack.Queues
     {
         Guid DeviceId { get; }
 
-        bool IsRemoteSession { get; }
-
         PlayBackSnapshot? Snapshot { get; }
 
         bool OwnsPlayBack { get; }

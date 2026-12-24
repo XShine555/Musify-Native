@@ -6,14 +6,7 @@ namespace Musify.Native.Core.Tests.Support
 {
     public sealed class InertLibraryPlayBack : ILibraryPlayBack
     {
-        public bool HasRemoteQueue => false;
-
-        public bool UsesRemoteQueue => false;
-
         public Task PlayTrackAsync(TrackViewModel track, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task PlayTracksAsync(IReadOnlyList<TrackViewModel> tracks, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
 
         public Task StartRemotePlayBackAsync(
             PlayBackContext context,

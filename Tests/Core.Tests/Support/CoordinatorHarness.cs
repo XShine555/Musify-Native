@@ -19,12 +19,6 @@ namespace Musify.Native.Core.Tests.Support
 
         public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayBack playBack, SessionState session,
             IRemoteQueue remoteQueue, IUiDispatcher? dispatcher)
-            : this(api, playBack, session, remoteQueue, dispatcher, new ScriptedRandomSource())
-        {
-        }
-
-        public CoordinatorHarness(IMusifyApi api, RecordingMediaPlayBack playBack, SessionState session,
-            IRemoteQueue remoteQueue, IUiDispatcher? dispatcher, IRandomSource random)
         {
             PlayBack = playBack;
             Session = session;
@@ -47,7 +41,6 @@ namespace Musify.Native.Core.Tests.Support
                 PlayBackSources,
                 new QueueTrackFactory(api, _store, rows),
                 new TrackLikes(session, _store, loading, rows),
-                random,
                 Time,
                 NullLogger<PlayBackCoordinator>.Instance);
             Coordinator.RemoteSessionReset += () => RemoteSessionResets++;
@@ -65,7 +58,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public RecordingErrorReporter Reporter { get; } = new RecordingErrorReporter();
 
-        public ListPlayBackSources PlayBackSources { get; } = new ListPlayBackSources();
+        public PlayBackSources PlayBackSources { get; } = new PlayBackSources();
 
         public List<Exception> Errors => Reporter.Reported;
 
@@ -74,8 +67,6 @@ namespace Musify.Native.Core.Tests.Support
         public int ClearErrorCount => Reporter.ClearCount;
 
         public int RemoteSessionResets { get; private set; }
-
-        public List<IEnumerable<TrackViewModel>> Sources => PlayBackSources.Lists;
 
         public static TrackViewModel Row(int id, TrackAudioStatus status, double duration) =>
             new TrackViewModel(

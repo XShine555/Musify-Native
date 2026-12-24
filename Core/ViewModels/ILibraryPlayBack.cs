@@ -5,13 +5,7 @@ namespace Musify.Native.Core.ViewModels
 {
     public interface ILibraryPlayBack
     {
-        bool HasRemoteQueue { get; }
-
-        bool UsesRemoteQueue { get; }
-
         Task PlayTrackAsync(TrackViewModel track, CancellationToken cancellationToken);
-
-        Task PlayTracksAsync(IReadOnlyList<TrackViewModel> tracks, CancellationToken cancellationToken);
 
         Task StartRemotePlayBackAsync(PlayBackContext context, PlayBackStart start, CancellationToken cancellationToken);
 

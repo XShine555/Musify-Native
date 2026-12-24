@@ -325,7 +325,6 @@ namespace Musify.Native.App
 
         static void AddPlayBackServices(IServiceCollection services)
         {
-            services.AddSingleton<IRandomSource, SystemRandomSource>();
             services.AddSingleton<PlayBackSources>();
             services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();

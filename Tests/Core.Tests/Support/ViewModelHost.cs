@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Models.PlayBack.Contexts;
+using Musify.Native.Core.Models.PlayBack.Starts;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
@@ -12,6 +14,16 @@ namespace Musify.Native.Core.Tests.Support
 {
     public sealed class ViewModelHost : IAsyncDisposable
     {
+        public ViewModelHost(LibraryServer server, bool signedIn)
+            : this(
+                server,
+                signedIn,
+                new InMemoryRemoteQueue { ResolveTracks = server.ResolvePlayBackTracks },
+                playBack: null,
+                dispatcher: null)
+        {
+        }
+
         public ViewModelHost(LibraryServer server, bool signedIn, IRemoteQueue remoteQueue,
             RecordingMediaPlayBack? playBack, IUiDispatcher? dispatcher)
         {
@@ -58,6 +70,12 @@ namespace Musify.Native.Core.Tests.Support
 
         public Task InitializeAsync() =>
             ViewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        public Task PlaySelectionAsync(params TrackViewModel[] tracks) =>
+            ViewModel.PlayBack.StartRemotePlayBackAsync(
+                new SelectionPlayBackContext(tracks.Select(track => track.Id).ToArray()),
+                new BeginningPlayBackStart(),
+                TestContext.Current.CancellationToken);
 
         public async ValueTask DisposeAsync()
         {

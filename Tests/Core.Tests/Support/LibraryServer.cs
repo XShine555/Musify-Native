@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
@@ -121,6 +122,29 @@ namespace Musify.Native.Core.Tests.Support
 
         public IReadOnlyList<Album> AlbumsFor(string userId) =>
             userId == OwnerId ? OwnedAlbums : UserAlbums.GetValueOrDefault(userId) ?? [];
+
+        public IReadOnlyList<PlayBackTrack> ResolvePlayBackTracks(PlayBackContext context)
+        {
+            IEnumerable<Track?> tracks = context switch
+            {
+                TrackPlayBackContext track => [FindTrack(track.Id)],
+                SelectionPlayBackContext selection => selection.TrackIds.Select(FindTrack),
+                PlaylistPlayBackContext playlist => PlaylistTracks.GetValueOrDefault(playlist.Id) ?? [],
+                AlbumPlayBackContext album => AlbumTracks.GetValueOrDefault(album.Id) ?? [],
+                FavoritesPlayBackContext => Likes,
+                _ => []
+            };
+
+            return tracks
+                .OfType<Track>()
+                .Select(track => new PlayBackTrack(
+                    track.Id,
+                    track.Title,
+                    track.Artist ?? string.Empty,
+                    track.OwnerUserId,
+                    track.Duration))
+                .ToArray();
+        }
 
         async Task<HttpResponseMessage> StreamAsync(Guid trackId, CancellationToken cancellationToken)
         {

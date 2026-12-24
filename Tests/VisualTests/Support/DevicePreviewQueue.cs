@@ -31,8 +31,6 @@ namespace Musify.Native.VisualTests.Support
 
         public Guid DeviceId => _devices[0].Id;
 
-        public bool IsRemoteSession => true;
-
         public PlayBackSnapshot Snapshot { get; private set; }
 
         public bool OwnsPlayBack => Snapshot.State.ActiveDeviceId == DeviceId;

@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Hub;
@@ -9,12 +11,15 @@ using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
     sealed class CoordinatorRig : IAsyncDisposable
     {
         readonly HttpClient? _remoteHttp;
+
+        readonly Dictionary<Guid, PlayBackTrack> _catalog;
 
         CoordinatorRig(
             LibraryServer server,
@@ -24,8 +29,10 @@ namespace Musify.Native.Core.Tests.PlayBack
             SessionState session,
             IRemoteQueue remote,
             HttpClient? remoteHttp,
-            CoordinatorHarness harness)
+            CoordinatorHarness harness,
+            Dictionary<Guid, PlayBackTrack> catalog)
         {
+            _catalog = catalog;
             Server = server;
             Http = http;
             Api = api;
@@ -73,7 +80,11 @@ namespace Musify.Native.Core.Tests.PlayBack
             var session = new SessionState(authentication, NullLogger<SessionState>.Instance);
 
             HttpClient? remoteHttp = null;
-            IRemoteQueue remote = new LocalOnlyQueue();
+            var catalog = new Dictionary<Guid, PlayBackTrack>();
+            IRemoteQueue remote = new InMemoryRemoteQueue
+            {
+                ResolveTracks = context => ResolveTracks(catalog, context)
+            };
             if (queueHandler != null)
             {
                 remoteHttp = new HttpClient(queueHandler);
@@ -87,8 +98,32 @@ namespace Musify.Native.Core.Tests.PlayBack
             }
 
             var harness = new CoordinatorHarness(api, new RecordingMediaPlayBack(), session, remote, dispatcher);
-            return new CoordinatorRig(server, http, api, authentication, session, remote, remoteHttp, harness);
+            return new CoordinatorRig(server, http, api, authentication, session, remote, remoteHttp, harness, catalog);
         }
+
+        public Task PlayAsync(params TrackViewModel[] tracks)
+        {
+            foreach (var track in tracks)
+                _catalog[track.Id] = new PlayBackTrack(
+                    track.Id,
+                    track.Title,
+                    track.ArtistName,
+                    track.Track.OwnerUserId,
+                    track.Track.Duration);
+
+            Harness.PlayBackSources.Register(PlayBackSourceKind.List, tracks);
+
+            return Coordinator.PlayTrackAsync(tracks[0], TestContext.Current.CancellationToken);
+        }
+
+        static IReadOnlyList<PlayBackTrack> ResolveTracks(
+            IReadOnlyDictionary<Guid, PlayBackTrack> catalog,
+            PlayBackContext context) => context switch
+            {
+                TrackPlayBackContext track => [catalog[track.Id]],
+                SelectionPlayBackContext selection => selection.TrackIds.Select(id => catalog[id]).ToArray(),
+                _ => []
+            };
 
         public async ValueTask DisposeAsync()
         {

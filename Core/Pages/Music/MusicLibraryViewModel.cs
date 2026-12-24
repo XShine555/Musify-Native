@@ -17,8 +17,7 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Pages.Music
 {
-    public sealed partial class MusicLibraryViewModel : ObservableObject, IDisposable, IPartialTrackList,
-        IDismissibleOverlay
+    public sealed partial class MusicLibraryViewModel : ObservableObject, IDisposable, IDismissibleOverlay
     {
         const string LoadOperation = "Load music";
 
@@ -71,7 +70,6 @@ namespace Musify.Native.Core.Pages.Music
             _request = new LatestRequest(session, time);
             _library.AvailableGenres.CollectionChanged += OnGenresChanged;
             _library.Edits.TrackChanged += OnTrackChanged;
-            _library.RegisterPartialList(this);
             sources.Register(PlayBackSourceKind.List, DisplayedTracks);
             GenreFilter.SelectionChanged += (_, _) => SelectedGenre = GenreFilter.Selected;
             RequestDeleteCommand = new RelayCommand<TrackViewModel?>(RequestDelete);
@@ -81,8 +79,6 @@ namespace Musify.Native.Core.Pages.Music
         }
 
         public BatchedObservableCollection<TrackViewModel> DisplayedTracks { get; } = [];
-
-        public bool Contains(TrackViewModel track) => DisplayedTracks.Contains(track);
 
         public GenreFilterViewModel GenreFilter { get; } = new GenreFilterViewModel();
 
@@ -110,10 +106,6 @@ namespace Musify.Native.Core.Pages.Music
         public bool ShowsLibrary => HasTracks || IsPending;
 
         public bool ShowEmptyState => !HasTracks && !IsLoading && !HasLoadError;
-
-        public bool IsPartial =>
-            _hasMore || !string.IsNullOrWhiteSpace(SearchText) || SelectedGenre != null
-            || SelectedStatus != MusicStatusFilter.All;
 
         public string? SelectedGenre
         {

@@ -58,10 +58,6 @@ namespace Musify.Native.Core.Pages.Library
 
         readonly TrackRowRegistry _rows;
 
-        readonly List<IPartialTrackList> _partialLists = [];
-
-        int _trackPlayRequest;
-
         LibrarySnapshot _snapshot;
 
         CollectionViewModel? _selectedCollection;
@@ -222,47 +218,20 @@ namespace Musify.Native.Core.Pages.Library
         public CollectionViewModel CreatePlaylist(Playlist playlist, int? count) =>
             _projection.CreatePlaylist(playlist, count);
 
-        public async Task PlayAsync(TrackViewModel track, CancellationToken cancellationToken)
-        {
-            var request = Interlocked.Increment(ref _trackPlayRequest);
-            var generation = _session.Generation;
-
-            var collection = SelectedCollection;
-            if (!_playBack.HasRemoteQueue
-                && _collectionTracks.IsPartial
-                && collection != null
-                && collection.Tracks.Contains(track))
-            {
-                await _collectionTracks.WaitForAllTracksAsync(cancellationToken);
-                if (request != Volatile.Read(ref _trackPlayRequest) || generation != _session.Generation)
-                    return;
-
-                track = collection.Tracks.FirstOrDefault(item => item.Id == track.Id) ?? track;
-            }
-
-            if (track.CanPlay && ShouldQueueAllOwnedTracks(track))
-            {
-                await LoadAllOwnedTracksAsync(cancellationToken);
-                if (request != Volatile.Read(ref _trackPlayRequest) || generation != _session.Generation)
-                    return;
-
-                track = MyTracks.FirstOrDefault(item => item.Id == track.Id) ?? track;
-            }
-
-            await _playBack.PlayTrackAsync(track, cancellationToken);
-        }
+        public Task PlayAsync(TrackViewModel track, CancellationToken cancellationToken) =>
+            _playBack.PlayTrackAsync(track, cancellationToken);
 
         public async Task PlayAsync(CollectionViewModel collection, CancellationToken cancellationToken)
         {
-            var context = _playBack.UsesRemoteQueue ? collection.ToPlayBackContext() : null;
-            if (context != null)
+            if (_session.CurrentUser == null)
             {
-                await _playBack.StartRemotePlayBackAsync(context, new BeginningPlayBackStart(), cancellationToken);
+                await PlayFirstTrackAsync(collection, cancellationToken);
                 return;
             }
 
-            await OpenAsync(collection, cancellationToken);
-            await _playBack.PlayTracksAsync(collection.Tracks.ToList(), cancellationToken);
+            var context = collection.ToPlayBackContext();
+            if (context != null)
+                await _playBack.StartRemotePlayBackAsync(context, new BeginningPlayBackStart(), cancellationToken);
         }
 
         public Task SelectQueueEntryAsync(Guid queueEntryId, CancellationToken cancellationToken) =>
@@ -273,16 +242,9 @@ namespace Musify.Native.Core.Pages.Library
 
         public void RecordFailure(Exception exception, string operation) => _errors.Record(exception, operation);
 
-        public void RegisterPartialList(IPartialTrackList list) => _partialLists.Add(list);
-
         public void SelectCollection(CollectionViewModel? collection) => SelectedCollection = collection;
 
         public void ResetAlbumCreation() => Edits.ResetAlbumCreation();
-
-        bool ShouldQueueAllOwnedTracks(TrackViewModel track) =>
-            _session.CurrentUser != null
-            && !_playBack.HasRemoteQueue
-            && _partialLists.Any(list => list.IsPartial && list.Contains(track));
 
         public bool CanEditPlaylist(CollectionViewModel collection) => CanEditPlaylist(collection.Playlist);
 
@@ -398,6 +360,15 @@ namespace Musify.Native.Core.Pages.Library
             _session.CurrentUser != null
             && playlist != null
             && Playlists.Any(item => item.Playlist?.Id == playlist.Id && item.Playlist.Role != ResourceRole.None);
+
+        async Task PlayFirstTrackAsync(CollectionViewModel collection, CancellationToken cancellationToken)
+        {
+            await OpenAsync(collection, cancellationToken);
+
+            var track = collection.Tracks.FirstOrDefault(item => item.CanPlay);
+            if (track != null)
+                await _playBack.PlayTrackAsync(track, cancellationToken);
+        }
 
         void NotifyEmptyStates()
         {

@@ -55,7 +55,7 @@ namespace Musify.Native.Core.Pages.Queue
                 CanQueueCollection);
             ClearUpcomingCommand = new AsyncRelayCommand(
                 _playBack.ClearUpcomingQueueAsync,
-                () => ManualCount > 0 && _playBack.HasRemoteQueue);
+                () => ManualCount > 0);
             ToggleAutoplayCommand = new AsyncRelayCommand(
                 _playBack.ToggleAutoplayAsync,
                 () => _playBack.IsAutoplayEnabled.HasValue);
@@ -145,12 +145,9 @@ namespace Musify.Native.Core.Pages.Queue
 
         bool CanQueueTrack(TrackViewModel? track) => track != null
             && track.CanPlay
-            && _playBack.IsSignedIn
-            && _playBack.HasRemoteQueue;
+            && _playBack.IsSignedIn;
 
-        bool CanQueueCollection(CollectionViewModel? collection) => collection != null
-            && _playBack.IsSignedIn
-            && _playBack.HasRemoteQueue;
+        bool CanQueueCollection(CollectionViewModel? collection) => collection != null && _playBack.IsSignedIn;
 
         void RefreshUpcoming()
         {

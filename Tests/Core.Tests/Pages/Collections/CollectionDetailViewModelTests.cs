@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Pages.Collections;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Support;
@@ -20,8 +19,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             var server = new LibraryServer();
             var playlist = TestData.Playlist(1, "Mix") with { TrackCount = 7 };
             server.OwnedPlaylists.Add(playlist);
-            await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
 
             await host.InitializeAsync();
 
@@ -35,8 +33,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
             var server = new LibraryServer();
             var playlist = TestData.Playlist(1, "Shared") with { Role = ResourceRole.CoAuthor, TrackCount = 0 };
             server.OwnedPlaylists.Add(playlist);
-            await using var host = new ViewModelHost(
-                server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             var library = host.ViewModel.Library;
             var token = TestContext.Current.CancellationToken;
@@ -359,7 +356,7 @@ namespace Musify.Native.Core.Tests.Pages.Collections
                     TestData.Track(1, title: "Alpha", owner: "owner"),
                     TestData.Track(2, title: "Beta", owner: "owner")
                 ];
-            var host = new ViewModelHost(server, signedIn: true, remoteQueue: new LocalOnlyQueue(), playBack: null, dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
             await host.ViewModel.Library.OpenAsync(host.ViewModel.Library.Playlists[0], TestContext.Current.CancellationToken);
             var detail = new CollectionDetailViewModel(host.ViewModel.Library, host.ViewModel.Search.Tracks);

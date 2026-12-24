@@ -1,5 +1,4 @@
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 
@@ -72,12 +71,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             server.OwnedPlaylists.Add(LibrarySeed.Playlist(2, "Second", description: null));
             server.Profiles["101"] = CreateProfile("101");
             server.Profiles["102"] = CreateProfile("102");
-            var host = new ViewModelHost(
-                server,
-                signedIn: true,
-                remoteQueue: new LocalOnlyQueue(),
-                playBack: null,
-                dispatcher: null);
+            var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
             return host;

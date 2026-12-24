@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Api.Http;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Tests.Scenarios;
@@ -29,14 +29,18 @@ namespace Musify.Native.Core.Tests.Workflows
                 auth,
                 NullLoggerFactory.Instance);
             var navigation = new NavigationService();
+            var queue = new InMemoryRemoteQueue();
             await using var host = new MusifyTestComposition(
                 api,
                 audio,
                 auth,
                 navigation: navigation,
-                remoteQueue: new LocalOnlyQueue(),
+                remoteQueue: queue,
                 dispatcher: new ImmediateUiDispatcher());
             var viewModel = host.ViewModel;
+            queue.ResolveTracks = _ => viewModel.Search.Tracks
+                .Select(row => new PlayBackTrack(row.Id, row.Title, row.ArtistName, row.Track.OwnerUserId, row.Track.Duration))
+                .ToArray();
             await viewModel.Session.InitializeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Check(!viewModel.Shell.HasError, "Signed-in initialization completes");
@@ -193,7 +197,7 @@ namespace Musify.Native.Core.Tests.Workflows
                 new TestPlayBack(),
                 accountAuth,
                 dispatcher: queuedDispatcher,
-                remoteQueue: new LocalOnlyQueue(),
+                remoteQueue: new InMemoryRemoteQueue(),
                 navigation: new NavigationService());
             var accountViewModel = accountHost.ViewModel;
 

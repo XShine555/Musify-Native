@@ -9,6 +9,7 @@ using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Albums;
 using Musify.Native.Core.Models.Mixes;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Models.Shared;
 using Musify.Native.Core.Models.Tracks;
@@ -18,6 +19,7 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Session;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shell.Services;
 
@@ -34,7 +36,7 @@ namespace Musify.Native.VisualTests.Support
         readonly FixtureApiHandler _handler;
 
         public VisualFixture(VisualState state)
-            : this(state, new LocalOnlyQueue())
+            : this(state, new InMemoryRemoteQueue())
         {
         }
 
@@ -44,7 +46,7 @@ namespace Musify.Native.VisualTests.Support
         }
 
         public VisualFixture(VisualState state, bool isAdministrator)
-            : this(state, new LocalOnlyQueue(), isAdministrator)
+            : this(state, new InMemoryRemoteQueue(), isAdministrator)
         {
         }
 
@@ -67,6 +69,8 @@ namespace Musify.Native.VisualTests.Support
                 NullLoggerFactory.Instance);
             Composition = VisualComposition.Create(api, _playBack, authentication, remoteQueue, _httpClient);
             ViewModel = Composition.ViewModel;
+            if (remoteQueue is InMemoryRemoteQueue queue)
+                queue.ResolveTracks = ResolvePlayBackTracks;
         }
 
         public MusifyViewModel ViewModel { get; }
@@ -132,6 +136,38 @@ namespace Musify.Native.VisualTests.Support
             ReleaseCatalogRequests();
             ReleaseHeldRequests();
             Composition.DisposeAsync().CompleteSynchronously();
+        }
+
+        IReadOnlyList<PlayBackTrack> ResolvePlayBackTracks(PlayBackContext context)
+        {
+            var shown = ViewModel.Library.MyTracks
+                .Concat(ViewModel.Library.FavoriteTracks)
+                .Concat(ViewModel.Library.SelectedCollection?.Tracks ?? [])
+                .Concat(ViewModel.Music.DisplayedTracks)
+                .Concat(ViewModel.Search.Tracks)
+                .Concat(ViewModel.Home.RecentTracks)
+                .Concat(ViewModel.Profile.ProfileTracks)
+                .Select(row => row.Track)
+                .DistinctBy(track => track.Id)
+                .ToDictionary(track => track.Id);
+
+            var trackIds = context switch
+            {
+                TrackPlayBackContext track => [track.Id],
+                SelectionPlayBackContext selection => selection.TrackIds,
+                FavoritesPlayBackContext => ViewModel.Library.FavoriteTracks.Select(row => row.Id).ToArray(),
+                _ => ViewModel.Library.SelectedCollection?.Tracks.Select(row => row.Id).ToArray() ?? []
+            };
+
+            return trackIds
+                .Select(id => shown[id])
+                .Select(track => new PlayBackTrack(
+                    track.Id,
+                    track.Title,
+                    track.Artist ?? string.Empty,
+                    track.OwnerUserId,
+                    track.Duration))
+                .ToArray();
         }
 
         sealed partial class FixtureApiHandler(bool isFilled) : HttpMessageHandler

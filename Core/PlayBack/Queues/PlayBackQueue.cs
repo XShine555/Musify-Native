@@ -3,10 +3,8 @@ using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.PlayBack.Queues
 {
-    public sealed class PlayBackQueue(IRandomSource random)
+    public sealed class PlayBackQueue
     {
-        readonly ShuffleOrder _shuffleOrder = new ShuffleOrder(random);
-
         int _currentIndex = -1;
 
         public BatchedObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -15,11 +13,10 @@ namespace Musify.Native.Core.PlayBack.Queues
 
         public TrackViewModel? Upcoming => _currentIndex < 0 ? null : TrackAt(_currentIndex + 1);
 
-        public void Replace(IReadOnlyList<TrackViewModel> tracks, int startIndex)
+        public void ShowSingle(TrackViewModel track)
         {
-            _currentIndex = startIndex;
-            _shuffleOrder.Rebuild(tracks.Count, startIndex);
-            Tracks.ReplaceAll(tracks);
+            _currentIndex = 0;
+            Tracks.ReplaceAll([track]);
         }
 
         public void Show(IReadOnlyList<TrackViewModel> tracks, Guid? currentEntryId)
@@ -36,44 +33,10 @@ namespace Musify.Native.Core.PlayBack.Queues
         public void Clear()
         {
             _currentIndex = -1;
-            _shuffleOrder.Clear();
             Tracks.Clear();
         }
 
         public TrackViewModel? Find(Guid entryId) => TrackAt(IndexOf(entryId));
-
-        public void StartShuffle() => _shuffleOrder.Rebuild(Tracks.Count, _currentIndex);
-
-        public TrackViewModel? MoveNext(bool isShuffle, bool isRepeat)
-        {
-            var nextIndex = FindNextIndex(isShuffle, isRepeat);
-            if (!nextIndex.HasValue)
-                return null;
-
-            _currentIndex = nextIndex.Value;
-
-            return Current;
-        }
-
-        public TrackViewModel? MovePrevious(bool isShuffle)
-        {
-            _currentIndex = isShuffle
-                ? _shuffleOrder.MovePrevious() ?? _currentIndex
-                : Math.Max(0, _currentIndex - 1);
-
-            return Current;
-        }
-
-        int? FindNextIndex(bool isShuffle, bool isRepeat)
-        {
-            if (isShuffle)
-                return _shuffleOrder.MoveNext(isRepeat);
-
-            if (_currentIndex < Tracks.Count - 1)
-                return _currentIndex + 1;
-
-            return isRepeat ? 0 : null;
-        }
 
         int IndexOf(Guid entryId)
         {

@@ -8,9 +8,9 @@ using Musify.Native.App;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Session;
+using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shell.Services;
 
@@ -40,7 +40,7 @@ namespace Musify.Native.VisualTests.Support
                     new MusifyApiOptions { BaseAddress = new Uri("http://localhost:5111/") },
                     authentication,
                     NullLoggerFactory.Instance);
-                var composition = VisualComposition.Create(api, playBack, authentication, new LocalOnlyQueue(), http);
+                var composition = VisualComposition.Create(api, playBack, authentication, new InMemoryRemoteQueue(), http);
                 var model = composition.ViewModel;
                 var view = new MainView(composition);
                 var window = new MainWindow(view) { Width = width, Height = 844 };

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
 using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
@@ -78,7 +79,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var bodies = Answer(handler, rig.Remote.DeviceId, [1], [1, 2, 3]);
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
             var rows = new[] { CreateRow(1), CreateRow(2), CreateRow(3) };
-            rig.Harness.Sources.Add(rows);
+            rig.Harness.PlayBackSources.Register(PlayBackSourceKind.List, rows);
 
             await rig.Coordinator.PlayTrackAsync(rows[1], TestContext.Current.CancellationToken);
 
@@ -173,9 +174,9 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
-        public async Task InsertingWithoutARemoteQueueDoesNothing()
+        public async Task InsertingWithoutASignedInListenerDoesNothing()
         {
-            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            await using var rig = CoordinatorRig.Create(signedIn: false, queueHandler: null, dispatcher: null, server: null);
 
             await rig.Coordinator.InsertTrackAsync(CreateRow(1), PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
 

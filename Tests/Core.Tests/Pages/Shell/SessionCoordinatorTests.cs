@@ -1,5 +1,8 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.Tests.PlayBack;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Shell
@@ -26,6 +29,29 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         }
 
         [Fact]
+        public async Task AnAnonymousStartDoesNotAskForTheSignedInQueue()
+        {
+            var authentication = new TestAuthentication(null);
+            var remote = new RemoteQueueClient(
+                new HttpClient(new RemoteQueueHandler()),
+                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
+                authentication,
+                TestDevice.Create(),
+                new NoPlayBackPresence(),
+                NullLogger<RemoteQueueClient>.Instance);
+            await using var host = new ViewModelHost(
+                new LibraryServer(),
+                signedIn: false,
+                remote,
+                playBack: null,
+                dispatcher: null);
+
+            await host.InitializeAsync();
+
+            Assert.False(host.ViewModel.Shell.HasError);
+        }
+
+        [Fact]
         public async Task ABackgroundFailureReachesTheScreenThroughTheDispatcher()
         {
             var dispatcher = new QueuedDispatcher();
@@ -41,7 +67,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         static ViewModelHost CreateHost(LibraryServer server, QueuedDispatcher? dispatcher) => new ViewModelHost(
             server,
             signedIn: true,
-            remoteQueue: new LocalOnlyQueue(),
+            remoteQueue: new InMemoryRemoteQueue(),
             playBack: null,
             dispatcher);
 

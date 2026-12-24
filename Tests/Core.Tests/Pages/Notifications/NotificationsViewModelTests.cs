@@ -1,5 +1,4 @@
 using System.Net;
-using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Notifications
@@ -19,7 +18,7 @@ namespace Musify.Native.Core.Tests.Pages.Notifications
                     _ => null
                 }
             };
-            await using var host = new ViewModelHost(server, signedIn: true, new LocalOnlyQueue(), null, null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             var notifications = host.ViewModel.Notifications;
             var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             server.PathGates["/api/notifications"] = response.Task;
@@ -66,7 +65,7 @@ namespace Musify.Native.Core.Tests.Pages.Notifications
                     _ => null
                 }
             };
-            await using var host = new ViewModelHost(server, signedIn: true, new LocalOnlyQueue(), null, null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             var notifications = host.ViewModel.Notifications;
 
             await notifications.LoadCommand.ExecuteAsync(null);
@@ -117,7 +116,7 @@ namespace Musify.Native.Core.Tests.Pages.Notifications
                     return null;
                 }
             };
-            await using var host = new ViewModelHost(server, signedIn: true, new LocalOnlyQueue(), null, null);
+            await using var host = new ViewModelHost(server, signedIn: true);
             var notifications = host.ViewModel.Notifications;
 
             await notifications.LoadCommand.ExecuteAsync(null);

@@ -7,7 +7,7 @@ namespace Musify.Native.Core.PlayBack
 {
     public sealed partial class PlayBackCoordinator
     {
-        public bool CanChoosePlayBackDevice => IsSignedIn && _remoteQueue.IsRemoteSession;
+        public bool CanChoosePlayBackDevice => IsSignedIn;
 
         public bool IsPlayBackConnectionLost => CanChoosePlayBackDevice && !_remoteQueue.IsConnected;
 
@@ -40,7 +40,7 @@ namespace Musify.Native.Core.PlayBack
 
         public async Task TransferPlayBackAsync(Guid deviceId, CancellationToken cancellationToken)
         {
-            if (!_remoteQueue.IsRemoteSession)
+            if (!IsSignedIn)
                 return;
 
             if (deviceId == _remoteQueue.DeviceId)
