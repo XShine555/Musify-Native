@@ -1,5 +1,7 @@
+using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Tests.Support;
+using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Core.Tests.Pages.Shell
 {
@@ -13,14 +15,14 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             var listed = host.ViewModel.Catalog.MyTracks.Single(track => track.Title == "Alpha");
             var other = host.ViewModel.Catalog.MyTracks.Single(track => track.Title == "Beta");
 
-            Assert.Null(menu.FindOpenPlaylistWith(listed));
+            Assert.DoesNotContain(UiText.RemoveFromPlaylist, Labels(menu.BuildTrackActions(listed)));
 
             await host.ViewModel.Browser.OpenAsync(
                 host.ViewModel.Catalog.Playlists[0],
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal("Mix", menu.FindOpenPlaylistWith(listed)?.Name);
-            Assert.Null(menu.FindOpenPlaylistWith(other));
+            Assert.Contains(UiText.RemoveFromPlaylist, Labels(menu.BuildTrackActions(listed)));
+            Assert.DoesNotContain(UiText.RemoveFromPlaylist, Labels(menu.BuildTrackActions(other)));
         }
 
         [Theory]
@@ -29,20 +31,15 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         public async Task APlaylistIsDeletedOnlyAfterItIsConfirmed(bool isConfirmed, int remaining)
         {
             await using var host = await CreateHostAsync(ResourceRole.Owner);
-            var menu = host.ViewModel.MusicMenu;
-            var playlist = Assert.Single(menu.Playlists);
-            Assert.True(menu.CanDelete(playlist));
-            var asked = 0;
+            var dialogs = new ScriptedDialogService(isConfirmed);
+            var collection = Assert.Single(host.ViewModel.Catalog.Playlists);
 
-            menu.Delete(playlist, _ =>
-            {
-                asked++;
-
-                return Task.FromResult(isConfirmed);
-            });
+            host.ViewModel.MusicMenu.BuildCollectionActions(collection, dialogs)
+                .Single(action => action.Label == UiText.DeletePlaylist)
+                .Invoke();
             await WaitUntilAsync(() => host.ViewModel.Catalog.Playlists.Count == remaining);
 
-            Assert.Equal(1, asked);
+            Assert.Contains("Mix", Assert.Single(dialogs.Questions), StringComparison.Ordinal);
             Assert.Equal(remaining, host.Server.OwnedPlaylists.Count);
         }
 
@@ -50,12 +47,46 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         public async Task ACoAuthorLeavesAPlaylistInsteadOfDeletingIt()
         {
             await using var host = await CreateHostAsync(ResourceRole.CoAuthor);
-            var menu = host.ViewModel.MusicMenu;
-            var playlist = Assert.Single(menu.Playlists);
+            var collection = Assert.Single(host.ViewModel.Catalog.Playlists);
 
-            Assert.False(menu.CanDelete(playlist));
-            Assert.True(menu.CanLeave(playlist));
+            var labels = Labels(host.ViewModel.MusicMenu.BuildCollectionActions(
+                collection,
+                new ScriptedDialogService(isConfirmed: true)));
+
+            Assert.Contains(UiText.LeavePlaylist, labels);
+            Assert.DoesNotContain(UiText.DeletePlaylist, labels);
         }
+
+        [Fact]
+        public async Task ASongIsAddedToTheChosenPlaylist()
+        {
+            await using var host = await CreateHostAsync(ResourceRole.Owner);
+            var other = host.ViewModel.Catalog.MyTracks.Single(track => track.Title == "Beta");
+            var playlistId = host.Server.OwnedPlaylists[0].Id;
+
+            host.ViewModel.MusicMenu.BuildTrackActions(other)
+                .Single(action => action.Label == UiText.AddToPlaylist)
+                .Children.Single(playlist => playlist.Label == "Mix")
+                .Invoke();
+            await WaitUntilAsync(() => host.Server.PlaylistTracks[playlistId].Count == 2);
+
+            Assert.Contains(host.Server.PlaylistTracks[playlistId], track => track.Title == "Beta");
+        }
+
+        [Fact]
+        public async Task AVisitorCannotSaveOrCollectASong()
+        {
+            var server = new LibraryServer();
+            await using var host = new ViewModelHost(server, signedIn: false);
+            await host.InitializeAsync();
+            var track = host.ViewModel.TrackRows.CreateTrack(TestData.Track(1, owner: "someone", title: "Alpha"));
+
+            var labels = Labels(host.ViewModel.MusicMenu.BuildTrackActions(track));
+
+            Assert.Equal([UiText.PlayNow, UiText.PlayNext, UiText.AddToQueue], labels);
+        }
+
+        static string[] Labels(IReadOnlyList<MenuAction> actions) => actions.Select(action => action.Label).ToArray();
 
         static async Task WaitUntilAsync(Func<bool> condition)
         {

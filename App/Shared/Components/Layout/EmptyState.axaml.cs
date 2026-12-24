@@ -27,8 +27,8 @@ namespace Musify.Native.Shared.Components.Layout
         public static readonly StyledProperty<string> DescriptionProperty =
             AvaloniaProperty.Register<EmptyState, string>(nameof(Description), string.Empty);
 
-        public static readonly StyledProperty<string> IconKindProperty =
-            AvaloniaProperty.Register<EmptyState, string>(nameof(IconKind), "Search");
+        public static readonly StyledProperty<Core.Services.Ui.IconKind> IconKindProperty =
+            AvaloniaProperty.Register<EmptyState, Core.Services.Ui.IconKind>(nameof(IconKind), Core.Services.Ui.IconKind.Search);
 
         public static readonly StyledProperty<string> ActionLabelProperty =
             AvaloniaProperty.Register<EmptyState, string>(nameof(ActionLabel), string.Empty);
@@ -90,7 +90,7 @@ namespace Musify.Native.Shared.Components.Layout
             set => SetValue(DescriptionProperty, value);
         }
 
-        public string IconKind
+        public Core.Services.Ui.IconKind IconKind
         {
             get => GetValue(IconKindProperty);
             set => SetValue(IconKindProperty, value);
@@ -174,7 +174,7 @@ namespace Musify.Native.Shared.Components.Layout
             if (actionSize == "small" || actionSize == "medium" || actionSize == "large" || actionSize == "compact")
                 ActionButton.Classes.Add($"size-{actionSize}");
 
-            IconBadge.IsVisible = !string.IsNullOrWhiteSpace(IconKind);
+            IconBadge.IsVisible = IconKind != Core.Services.Ui.IconKind.Unknown;
             ActionButton.IsVisible = !string.IsNullOrWhiteSpace(ActionLabel);
         }
     }

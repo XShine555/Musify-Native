@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Shared.Components.PlayBack;
 using Musify.Native.Shell;
 using Musify.Native.VisualTests.Support;
@@ -29,7 +30,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             var studio = entries.Single(entry =>
                 entry.DataContext is PlayBackDeviceViewModel device && device.Name == "Studio PC");
             Check(entries.Any(entry => entry.DataContext is PlayBackDeviceViewModel device
-                && device.Name == "Pixel 8" && device.Icon == "DevicePhone"), "The device picker shows the phone");
+                && device.Name == "Pixel 8" && device.Icon == IconKind.DevicePhone), "The device picker shows the phone");
             Check(fixture.ViewModel.Player.ActiveDeviceName == "This device", "The current device is selected");
             studio.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             VisualHarness.WaitUntilIdle(fixture.ViewModel);

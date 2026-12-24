@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Services.Ui;
+using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.Icons;
@@ -70,14 +72,14 @@ namespace Musify.Native.Shared.Components.PlayBack
         void ShowDeviceSheet(PlayerViewModel player)
         {
             var actions = player.OtherDevices
-                .Select(device => new SheetAction(
+                .Select(device => MenuAction.Create(
                     device.Name,
                     device.Icon,
                     isEnabled: true,
                     () => player.TransferPlayBackCommand.Execute(device)))
                 .ToArray();
             if (actions.Length == 0)
-                actions = [SheetAction.Notice(UiText.NoOtherDevicesAvailable)];
+                actions = [MenuAction.Unavailable(UiText.NoOtherDevicesAvailable, IconKind.Unknown)];
 
             OptionSheet.ShowActionList(DeviceButton, UiText.ConnectToADevice, actions);
         }

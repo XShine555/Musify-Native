@@ -28,7 +28,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
         }
 
         [Fact]
-        public async Task PlaylistTargetsListLibraryPlaylistsInLibraryOrder()
+        public async Task AnAlbumCanBeAddedToTheLibraryPlaylistsInTheirOrder()
         {
             var server = new LibraryServer();
             server.OwnedPlaylists.AddRange([
@@ -38,13 +38,13 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
-            var targets = host.ViewModel.Albums.PlaylistTargets();
+            var actions = host.ViewModel.Albums.BuildActions(LibrarySeed.Album(1, "First Album"));
 
-            Assert.Equal(new[]
-            {
-                new AlbumPlaylistTarget(LibrarySeed.Playlist(1, "Road trip", description: null).Id, "Road trip"),
-                new AlbumPlaylistTarget(LibrarySeed.Playlist(2, "Focus", description: null).Id, "Focus"),
-            }, targets);
+            Assert.Equal(
+                [UiText.PlayNext, UiText.AddToQueue, UiText.AddAlbumToPlaylist],
+                actions.Select(action => action.Label));
+            Assert.Equal([false, false, true], actions.Select(action => action.IsEnabled));
+            Assert.Equal(["Road trip", "Focus"], actions[^1].Children.Select(playlist => playlist.Label));
         }
 
         [Fact]
@@ -60,7 +60,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
-            await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
+            await host.ViewModel.Edits.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
 
             Assert.Equal(
                 UiTextFormatter.Format(UiText.AlbumAddedToPlaylistFormat, "Night Sessions", "Late"),
@@ -85,7 +85,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
-            await host.ViewModel.Albums.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
+            await host.ViewModel.Edits.AddAlbumToPlaylistAsync(album.Id, playlist.Id, TestContext.Current.CancellationToken);
 
             Assert.Equal(
                 UiTextFormatter.Format(UiText.AlbumAlreadyInPlaylistFormat, "Night Sessions", "Late"),
@@ -102,7 +102,7 @@ namespace Musify.Native.Core.Tests.Pages.Albums
             await using var host = new ViewModelHost(server, signedIn: true);
             await host.InitializeAsync();
 
-            await host.ViewModel.Albums.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id, TestContext.Current.CancellationToken);
+            await host.ViewModel.Edits.AddAlbumToPlaylistAsync(Guid.NewGuid(), playlist.Id, TestContext.Current.CancellationToken);
 
             Assert.True(host.ViewModel.Shell.HasError);
             Assert.Contains("no longer in your library", host.ViewModel.Shell.ErrorMessage, StringComparison.Ordinal);

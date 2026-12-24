@@ -14,8 +14,8 @@ namespace Musify.Native.Pages.Admin.Fields
         public static readonly StyledProperty<CoverSource?> CoverProperty =
             AvaloniaProperty.Register<AdminCoverField, CoverSource?>(nameof(Cover));
 
-        public static readonly StyledProperty<string> CoverKindProperty =
-            AvaloniaProperty.Register<AdminCoverField, string>(nameof(CoverKind), "Song");
+        public static readonly StyledProperty<IconKind> CoverKindProperty =
+            AvaloniaProperty.Register<AdminCoverField, IconKind>(nameof(CoverKind), IconKind.Song);
 
         CoverPicker? _picker;
 
@@ -31,7 +31,7 @@ namespace Musify.Native.Pages.Admin.Fields
             set => SetValue(CoverProperty, value);
         }
 
-        public string CoverKind
+        public IconKind CoverKind
         {
             get => GetValue(CoverKindProperty);
             set => SetValue(CoverKindProperty, value);

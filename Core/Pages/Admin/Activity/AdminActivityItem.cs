@@ -1,6 +1,7 @@
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Admin;
 using Musify.Native.Core.Pages.Admin.Lists;
+using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Core.Pages.Admin.Activity
 {
@@ -29,11 +30,11 @@ namespace Musify.Native.Core.Pages.Admin.Activity
 
         public string ActorAndDateText => UiTextFormatter.Format(UiText.CommaSeparatedPairFormat, Actor, DateText);
 
-        public string CoverKind => ResourceKind switch
+        public IconKind CoverKind => ResourceKind switch
         {
-            AdminResourceKind.Playlist => "Playlist",
-            AdminResourceKind.Album => "Album",
-            _ => "Song"
+            AdminResourceKind.Playlist => IconKind.Playlist,
+            AdminResourceKind.Album => IconKind.Album,
+            _ => IconKind.Song
         };
 
         public static AdminActivityItem? Create(AdminActivity activity)

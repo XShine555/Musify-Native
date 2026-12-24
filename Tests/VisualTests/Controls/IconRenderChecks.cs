@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Shared.Components.Icons;
 using Musify.Native.Shared.Components.PlayBack;
 
@@ -22,14 +23,18 @@ namespace Musify.Native.VisualTests.Controls
                 File.ReadAllText(Path.Combine(nativeRoot, "App", "Assets", "Icons", "Icons.json")));
             var entries = document.RootElement
                 .EnumerateObject()
-                .Select(item => new IconEntry(item.Name, item.Name, 1, 1))
+                .Select(item => new IconEntry(item.Name, Enum.Parse<IconKind>(item.Name), 1, 1))
                 .OrderBy(item => item.Name)
                 .ToList();
+            var packaged = entries.Select(entry => entry.Kind).Append(IconKind.Unknown).Append(IconKind.Brand);
+            if (!Enum.GetValues<IconKind>().Order().SequenceEqual(packaged.Order()))
+                throw new InvalidOperationException("Every icon kind needs exactly one packaged drawing.");
+
             entries.AddRange(new[]
             {
-                new IconEntry("OpticalPlay", "Play", 16.0 / 11, 10.0 / 7),
-                new IconEntry("OpticalSkip", "Next", 23.0 / 13, 1.775),
-                new IconEntry("OpticalHeart", "Heart", 1.1, 1.1)
+                new IconEntry("OpticalPlay", IconKind.Play, 16.0 / 11, 10.0 / 7),
+                new IconEntry("OpticalSkip", IconKind.Next, 23.0 / 13, 1.775),
+                new IconEntry("OpticalHeart", IconKind.Heart, 1.1, 1.1)
             });
 
             const int width = 640;
@@ -88,16 +93,16 @@ namespace Musify.Native.VisualTests.Controls
             var player = root.FindControl<PlayerBar>("PlayerBar")!;
 
             fixture.ViewModel.Player.Volume = 0.25;
-            if (player.FindControl<MusifyIcon>("VolumeIcon")!.Kind != "VolumeDown")
+            if (player.FindControl<MusifyIcon>("VolumeIcon")!.Kind != IconKind.VolumeDown)
                 throw new InvalidOperationException("Low volume is missing its web icon.");
 
             fixture.ViewModel.Player.Volume = 0;
-            if (player.FindControl<MusifyIcon>("VolumeIcon")!.Kind != "VolumeOff")
+            if (player.FindControl<MusifyIcon>("VolumeIcon")!.Kind != IconKind.VolumeOff)
                 throw new InvalidOperationException("Muted volume is missing its web icon.");
 
             fixture.ViewModel.Player.CurrentTrack!.IsLiked = true;
             var like = player.GetVisualDescendants().OfType<LikeIcon>().Single();
-            if (like.GetVisualDescendants().OfType<MusifyIcon>().Single().Kind != "LikeFilled")
+            if (like.GetVisualDescendants().OfType<MusifyIcon>().Single().Kind != IconKind.LikeFilled)
                 throw new InvalidOperationException("Liking the current track does not select the filled heart.");
 
             fixture.ViewModel.Player.ToggleShuffleCommand.ExecuteAsync(null).CompleteSynchronously();
@@ -111,6 +116,6 @@ namespace Musify.Native.VisualTests.Controls
             Console.WriteLine("PASS: Player icons follow volume, favorites, shuffle and repeat states.");
         }
 
-        sealed record IconEntry(string Name, string Kind, double ScaleX, double ScaleY);
+        sealed record IconEntry(string Name, IconKind Kind, double ScaleX, double ScaleY);
     }
 }

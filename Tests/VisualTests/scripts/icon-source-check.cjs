@@ -177,7 +177,7 @@ function readUsedKinds() {
 		'HomeActive', 'MusicActive', 'LibraryActive', 'HeartActive',
 		'Pause', 'LikeFilled', 'VolumeDown', 'VolumeOff'
 	]);
-	const expression = /(?:Kind|CoverKind|IconKind)\s*=\s*["']([A-Za-z][A-Za-z0-9]*)["']/g;
+	const expression = /(?:(?:Kind|CoverKind|IconKind)\s*=\s*["']|\bIconKind\.)([A-Za-z][A-Za-z0-9]*)/g;
 	for (const file of walk(nativeRoot).filter((file) => /\.(?:axaml|cs)$/.test(file))) {
 		const text = fs.readFileSync(file, 'utf8');
 		for (const match of text.matchAll(expression)) kinds.add(match[1]);

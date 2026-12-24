@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Musify.Native.Core.Api;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services.Artwork;
 using Musify.Native.Shared.Components.Icons;
 
@@ -16,8 +17,8 @@ namespace Musify.Native.Shared.Components.Artwork
         public static readonly AttachedProperty<ArtworkLoader?> LoaderProperty =
             AvaloniaProperty.RegisterAttached<ArtworkImage, Control, ArtworkLoader?>("Loader", inherits: true);
 
-        public static readonly StyledProperty<string> CoverKindProperty =
-            AvaloniaProperty.Register<ArtworkImage, string>(nameof(CoverKind), "Song");
+        public static readonly StyledProperty<IconKind> CoverKindProperty =
+            AvaloniaProperty.Register<ArtworkImage, IconKind>(nameof(CoverKind), IconKind.Song);
 
         public static readonly StyledProperty<IBrush?> PlaceholderForegroundProperty =
             AvaloniaProperty.Register<ArtworkImage, IBrush?>(nameof(PlaceholderForeground), Brushes.White);
@@ -53,7 +54,7 @@ namespace Musify.Native.Shared.Components.Artwork
             set => SetValue(CoverProperty, value);
         }
 
-        public string CoverKind
+        public IconKind CoverKind
         {
             get => GetValue(CoverKindProperty);
             set => SetValue(CoverKindProperty, value);
@@ -105,7 +106,7 @@ namespace Musify.Native.Shared.Components.Artwork
 
             var size = Math.Min(
                 56,
-                Math.Min(Bounds.Width, Bounds.Height) * (CoverKind == "Favorite" ? 0.357142857 : 0.35));
+                Math.Min(Bounds.Width, Bounds.Height) * (CoverKind == IconKind.Favorite ? 0.357142857 : 0.35));
             MusifyIcon.Draw(
                 context,
                 CoverKind,

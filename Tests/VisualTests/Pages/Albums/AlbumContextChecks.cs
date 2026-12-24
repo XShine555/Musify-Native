@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Pages.Albums;
 using Musify.Native.Shared.Components.Icons;
 
@@ -19,7 +20,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
     {
         sealed record MenuStyleSample(string Element, string? Text, string? ControlForeground,
             string? TextForeground, string? PresenterForeground, string? Background, double EffectiveOpacity,
-            double FontSize, double Height, double Width, string? IconKind, double? IconSize, string? TextTrimming);
+            double FontSize, double Height, double Width, IconKind? Icon, double? IconSize, string? TextTrimming);
 
         sealed record MenuVisualSample(string ParentText, string Type, string? Name, string? Text,
             double X, double Y, double Width, double Height);
@@ -85,10 +86,10 @@ namespace Musify.Native.VisualTests.Pages.Albums
             Check(menuSamples.Any(sample => sample.Element == "ContextMenu" && Math.Abs(sample.Width - 240) < 1),
                 "Album context menu width matches the WebApp 240 px menu");
             Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
-                                            sample.IconKind == "QueuePlayNext"),
+                                            sample.Icon == IconKind.QueuePlayNext),
                 "Disabled Play next action uses the matching packaged icon");
             Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.AddToQueue &&
-                                            sample.IconKind == "QueueAdd"),
+                                            sample.Icon == IconKind.QueueAdd),
                 "Disabled Add to queue action uses the matching packaged icon");
             Check(menuSamples.Any(sample => sample.Element == "MenuItem" && sample.Text == UiText.PlayNext &&
                                             sample.IconSize == 18) &&

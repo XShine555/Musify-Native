@@ -1,12 +1,8 @@
-using System.Globalization;
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Musify.Native.Core.Localization;
-using Musify.Native.Core.Models.Playlists;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
@@ -17,18 +13,13 @@ namespace Musify.Native.Shared.Components.Tracks
 {
     public sealed class MusicContextMenuController : IDisposable
     {
-        static readonly CompositeFormat _deletePlaylistConfirmation =
-            CompositeFormat.Parse(UiText.DeletePlaylistConfirmationFormat);
-
         readonly Control _host;
 
         readonly MusicMenuViewModel _menu;
 
         readonly IDialogService _dialogService;
 
-        readonly MusicMenuItemFactory _items;
-
-        ContextMenu? _activeMenu;
+        readonly ActionMenu _actions;
 
         bool _disposed;
 
@@ -37,7 +28,7 @@ namespace Musify.Native.Shared.Components.Tracks
             _host = host;
             _menu = menu;
             _dialogService = dialogService;
-            _items = new MusicMenuItemFactory(host);
+            _actions = new ActionMenu(host);
             host.AddHandler(Control.ContextRequestedEvent, OnContextRequested);
             host.AddHandler(InputElement.HoldingEvent, OnHolding);
             host.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, true);
@@ -62,8 +53,7 @@ namespace Musify.Native.Shared.Components.Tracks
             _host.RemoveHandler(InputElement.HoldingEvent, OnHolding);
             _host.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
             _host.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
-            _activeMenu?.Close();
-            _activeMenu = null;
+            _actions.Close();
         }
 
         void OnContextRequested(object? sender, ContextRequestedEventArgs eventArgs)
@@ -81,7 +71,7 @@ namespace Musify.Native.Shared.Components.Tracks
                 || eventArgs.PointerType != PointerType.Touch || eventArgs.Source is not Visual source)
                 return;
 
-            if (_activeMenu?.IsOpen == true)
+            if (_actions.IsOpen)
                 return;
 
             if (ShowMenu(source))
@@ -97,43 +87,15 @@ namespace Musify.Native.Shared.Components.Tracks
             if (target == null)
                 return false;
 
-            var items = BuildItems(target);
-            if (items.Count == 0)
-                return false;
-
-            if (ViewportClasses.IsPhone(source))
-            {
-                if (OptionSheet.IsAnyOpen)
-                    return true;
-
-                _activeMenu?.Close();
-                OptionSheet.ShowMenuItems(source, target.Title, items);
+            if (ViewportClasses.IsPhone(source) && OptionSheet.IsAnyOpen)
                 return true;
-            }
 
-            _activeMenu?.Close();
+            _actions.Show(target.Anchor, target.Title, target.Actions);
 
-            var menu = new ContextMenu { Classes = { "musify-album-context" }, Placement = PlacementMode.Pointer };
-            foreach (var item in items)
-                menu.Items.Add(item);
-
-            MenuExitMotion.Attach(menu);
-
-            menu.Closed += (_, _) =>
-            {
-                if (ReferenceEquals(_activeMenu, menu))
-                    _activeMenu = null;
-                if (ReferenceEquals(target.Anchor.ContextMenu, menu))
-                    target.Anchor.ContextMenu = null;
-            };
-
-            _activeMenu = menu;
-            target.Anchor.ContextMenu = menu;
-            menu.Open(target.Anchor);
             return true;
         }
 
-        static MenuTarget? ResolveTarget(Visual source)
+        MenuTarget? ResolveTarget(Visual source)
         {
             for (Visual? visual = source; visual != null; visual = visual.GetVisualParent())
             {
@@ -141,135 +103,18 @@ namespace Musify.Native.Shared.Components.Tracks
                     continue;
 
                 if (control.DataContext is TrackViewModel track)
-                    return new TrackMenuTarget(control, track);
+                    return new MenuTarget(control, track.Title, _menu.BuildTrackActions(track));
 
                 if (control.DataContext is CollectionViewModel collection && !collection.IsAlbum)
-                    return new CollectionMenuTarget(control, collection);
+                    return new MenuTarget(
+                        control,
+                        collection.Title,
+                        _menu.BuildCollectionActions(collection, _dialogService));
             }
 
             return null;
         }
 
-        List<MenuItem> BuildItems(MenuTarget target) => target switch
-        {
-            TrackMenuTarget trackTarget => BuildTrackItems(trackTarget.Track),
-            CollectionMenuTarget collectionTarget => BuildCollectionItems(collectionTarget.Collection),
-            _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Unknown menu target.")
-        };
-
-        List<MenuItem> BuildTrackItems(TrackViewModel track)
-        {
-            var queue = _menu.Queue;
-            var items = new List<MenuItem>
-            {
-                _items.CreateAction(UiText.PlayNow, "PlayOutlined", track.CanPlay, () => track.PlayCommand.Execute(null)),
-                _items.CreateAction(
-                    UiText.PlayNext,
-                    "QueuePlayNext",
-                    queue.PlayNextCommand.CanExecute(track),
-                    () => queue.PlayNextCommand.Execute(track)),
-                _items.CreateAction(
-                    UiText.AddToQueue,
-                    "QueueAdd",
-                    queue.AddToQueueCommand.CanExecute(track),
-                    () => queue.AddToQueueCommand.Execute(track))
-            };
-
-            if (_menu.IsSignedIn)
-            {
-                items.Add(_items.CreateAction(track.IsLiked ? UiText.RemoveFromFavorites : UiText.AddToFavorites, "Heart", isEnabled: true,
-                    () => track.ToggleLikeCommand.Execute(null)));
-                items.Add(BuildPlaylistPicker(track));
-            }
-
-            if (track.QueueEntryId != null && _menu.Queue.RemoveQueueEntryCommand.CanExecute(track))
-                items.Add(_items.CreateAction(
-                    UiText.RemoveFromQueue,
-                    "TrashOutlined",
-                    isEnabled: true,
-                    () => _menu.Queue.RemoveQueueEntryCommand.Execute(track)));
-
-            var openPlaylist = _menu.FindOpenPlaylistWith(track);
-            if (openPlaylist != null)
-                items.Add(_items.CreateAction(
-                    UiText.RemoveFromPlaylist,
-                    "TrashOutlined",
-                    isEnabled: true,
-                    () => _menu.RemoveFromPlaylist(openPlaylist, track)));
-
-            return items;
-        }
-
-        MenuItem BuildPlaylistPicker(TrackViewModel track)
-        {
-            var playlists = _menu.Playlists
-                .Select(playlist => _items.CreatePlaylist(
-                    playlist.Name,
-                    () => _menu.AddToPlaylist(playlist, track)))
-                .ToArray();
-            var picker = _items.CreateSubmenu(UiText.AddToPlaylist, playlists);
-            picker.Icon = _items.CreateIcon("Playlist");
-
-            return picker;
-        }
-
-        List<MenuItem> BuildCollectionItems(CollectionViewModel collection)
-        {
-            var hasTracks = collection.TrackCount == null || collection.TrackCount > 0;
-            var queue = _menu.Queue;
-
-            var canQueue = hasTracks && (collection.Playlist != null || collection.Mix != null);
-            var items = new List<MenuItem>
-            {
-                _items.CreateAction(
-                    collection.IsMix ? UiText.PlayMix : UiText.PlayPlaylist,
-                    "PlayOutlined",
-                    hasTracks,
-                    () => collection.PlayCommand.Execute(null)),
-                _items.CreateAction(
-                    UiText.PlayNext,
-                    "QueuePlayNext",
-                    canQueue && queue.PlayCollectionNextCommand.CanExecute(collection),
-                    () => queue.PlayCollectionNextCommand.Execute(collection)),
-                _items.CreateAction(
-                    UiText.AddToQueue,
-                    "QueueAdd",
-                    canQueue && queue.AddCollectionToQueueCommand.CanExecute(collection),
-                    () => queue.AddCollectionToQueueCommand.Execute(collection))
-            };
-
-            var playlist = collection.Playlist;
-
-            if (playlist != null)
-                items.Add(_items.CreateUnavailable(UiText.SharePlaylist, "ShareAltOutlined"));
-
-            if (playlist != null && _menu.CanLeave(playlist))
-                items.Add(_items.CreateAction(
-                    UiText.LeavePlaylist,
-                    "Logout",
-                    isEnabled: true,
-                    () => _menu.Leave(playlist)));
-
-            if (playlist != null && _menu.CanDelete(playlist))
-                items.Add(_items.CreateAction(
-                    UiText.DeletePlaylist,
-                    "TrashOutlined",
-                    isEnabled: true,
-                    () => _menu.Delete(playlist, token => ConfirmDeletionAsync(playlist, token))));
-
-            return items;
-        }
-
-        Task<bool> ConfirmDeletionAsync(Playlist playlist, CancellationToken cancellationToken) =>
-            _dialogService.ConfirmAsync(
-                string.Format(CultureInfo.CurrentCulture, _deletePlaylistConfirmation, playlist.Name),
-                cancellationToken);
-
-        abstract record MenuTarget(Control Anchor, string Title);
-
-        sealed record TrackMenuTarget(Control Anchor, TrackViewModel Track) : MenuTarget(Anchor, Track.Title);
-
-        sealed record CollectionMenuTarget(Control Anchor, CollectionViewModel Collection)
-            : MenuTarget(Anchor, Collection.Title);
+        sealed record MenuTarget(Control Anchor, string Title, IReadOnlyList<MenuAction> Actions);
     }
 }

@@ -10,7 +10,6 @@ using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
-using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Shared.Components.Dialogs
 {
@@ -32,7 +31,7 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         readonly Stack<SheetLevel> _levels = new Stack<SheetLevel>();
 
-        IReadOnlyList<SheetAction> _actions = [];
+        IReadOnlyList<MenuAction> _actions = [];
 
         bool _isClosing;
 
@@ -109,10 +108,7 @@ namespace Musify.Native.Shared.Components.Dialogs
             OptionList.ItemsSource = options?.ToArray();
         }
 
-        public static void ShowMenuItems(Visual host, string title, IEnumerable<MenuItem> items) =>
-            ShowActionList(host, title, items.Select(ToAction).ToArray());
-
-        public static void ShowActionList(Visual host, string title, IReadOnlyList<SheetAction> actions)
+        public static void ShowActionList(Visual host, string title, IReadOnlyList<MenuAction> actions)
         {
             var topLevel = TopLevel.GetTopLevel(host);
             var overlay = OverlayLayer.GetOverlayLayer(host);
@@ -126,14 +122,7 @@ namespace Musify.Native.Shared.Components.Dialogs
             sheet.Open(topLevel);
         }
 
-        static SheetAction ToAction(MenuItem item) => new SheetAction(
-            item.Header is TextBlock header ? header.Text ?? string.Empty : item.Header?.ToString() ?? string.Empty,
-            item.Icon is MusifyIcon icon ? icon.Kind : null,
-            item.IsEnabled,
-            () => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)),
-            item.Items.OfType<MenuItem>().Select(ToAction).ToArray());
-
-        void ShowActions(string title, IReadOnlyList<SheetAction> actions)
+        void ShowActions(string title, IReadOnlyList<MenuAction> actions)
         {
             OptionList.ItemsSource = null;
             _levels.Clear();
@@ -357,10 +346,10 @@ namespace Musify.Native.Shared.Components.Dialogs
 
         void OnActionClicked(object? sender, RoutedEventArgs eventArgs)
         {
-            if (sender is not Button button || button.DataContext is not SheetAction action || !action.IsEnabled)
+            if (sender is not Button button || button.DataContext is not MenuAction action || !action.IsEnabled)
                 return;
 
-            if (action.HasChildren)
+            if (action.Children.Count > 0)
             {
                 _levels.Push(new SheetLevel(Title, _actions));
                 ShowLevel(new SheetLevel(action.Label, action.Children));

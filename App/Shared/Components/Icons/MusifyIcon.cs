@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Platform;
 using AvaloniaSize = Avalonia.Size;
+using Musify.Native.Core.Services.Ui;
 
 namespace Musify.Native.Shared.Components.Icons
 {
@@ -18,15 +19,15 @@ namespace Musify.Native.Shared.Components.Icons
 
         static readonly Vector _naturalScale = new Vector(1, 1);
 
-        static readonly Lazy<IReadOnlyDictionary<string, IconData>> _icons =
-            new Lazy<IReadOnlyDictionary<string, IconData>>(LoadIcons);
+        static readonly Lazy<IReadOnlyDictionary<IconKind, IconData>> _icons =
+            new Lazy<IReadOnlyDictionary<IconKind, IconData>>(LoadIcons);
 
         IconTone _tone;
 
         public IconTone Tone => _tone;
 
-        public static readonly StyledProperty<string> KindProperty =
-            AvaloniaProperty.Register<MusifyIcon, string>(nameof(Kind), "Music");
+        public static readonly StyledProperty<IconKind> KindProperty =
+            AvaloniaProperty.Register<MusifyIcon, IconKind>(nameof(Kind), IconKind.Music);
 
         public static readonly StyledProperty<double> SizeProperty =
             AvaloniaProperty.Register<MusifyIcon, double>(nameof(Size), 24);
@@ -43,7 +44,7 @@ namespace Musify.Native.Shared.Components.Icons
             AffectsMeasure<MusifyIcon>(SizeProperty);
         }
 
-        public string Kind
+        public IconKind Kind
         {
             get => GetValue(KindProperty);
             set => SetValue(KindProperty, value);
@@ -80,8 +81,8 @@ namespace Musify.Native.Shared.Components.Icons
         {
             base.Render(context);
 
-            var width = Math.Min(Bounds.Width, Kind == "Brand" ? 40 : Size);
-            var height = Math.Min(Bounds.Height, Kind == "Brand" ? 30 : Size);
+            var width = Math.Min(Bounds.Width, Kind == IconKind.Brand ? 40 : Size);
+            var height = Math.Min(Bounds.Height, Kind == IconKind.Brand ? 30 : Size);
             Draw(
                 context,
                 Kind,
@@ -90,17 +91,17 @@ namespace Musify.Native.Shared.Components.Icons
                 ArtworkScale);
         }
 
-        internal static void Draw(DrawingContext context, string kind, Rect bounds, IBrush? foreground) =>
+        internal static void Draw(DrawingContext context, IconKind kind, Rect bounds, IBrush? foreground) =>
             Draw(context, kind, bounds, foreground, _naturalScale);
 
         static void Draw(
             DrawingContext context,
-            string kind,
+            IconKind kind,
             Rect bounds,
             IBrush? foreground,
             Vector artworkScale)
         {
-            if (kind == "Brand")
+            if (kind == IconKind.Brand)
             {
                 DrawBrand(context, bounds, foreground);
                 return;
@@ -151,12 +152,12 @@ namespace Musify.Native.Shared.Components.Icons
                 bounds.Y + (bounds.Height - height * scale) / 2);
         }
 
-        static IReadOnlyDictionary<string, IconData> LoadIcons()
+        static IReadOnlyDictionary<IconKind, IconData> LoadIcons()
         {
             using var stream = AssetLoader.Open(new Uri("avares://Musify.Native/Assets/Icons/Icons.json"));
             using var document = JsonDocument.Parse(stream);
 
-            return document.RootElement.EnumerateObject().ToDictionary(item => item.Name, item => new IconData(
+            return document.RootElement.EnumerateObject().ToDictionary(item => Enum.Parse<IconKind>(item.Name), item => new IconData(
                 item.Value.GetProperty("width").GetDouble(), item.Value.GetProperty("height").GetDouble(),
                 item.Value.GetProperty("paths").EnumerateArray()
                     .Select(path => ParsePath(path.GetString() ?? throw new InvalidDataException("Icon path is missing.")))

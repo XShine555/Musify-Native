@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Shared;
 using Musify.Native.Shared.Components.Icons;
 
@@ -81,7 +82,7 @@ namespace Musify.Native.Pages.Player
             if (viewModel == null)
                 return;
 
-            PlayIcon.Kind = viewModel.Player.IsPlaying ? "Pause" : "Play";
+            PlayIcon.Kind = viewModel.Player.IsPlaying ? IconKind.Pause : IconKind.Play;
             SetAccent(ShuffleIcon, viewModel.Player.IsShuffle);
             SetAccent(RepeatIcon, viewModel.Player.IsRepeat);
         }

@@ -70,16 +70,16 @@
                         <StackPanel>
                         <ItemsControl x:Name="ActionList">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="dialogs:SheetAction">
+                                <DataTemplate x:DataType="viewmodels:MenuAction">
                                     <Button Classes="sheet-option" IsEnabled="{Binding IsEnabled}" Click="OnActionClicked"
                                             AutomationProperties.Name="{Binding Label}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                                            <icons:MusifyIcon Kind="{Binding Icon, TargetNullValue=Music}" Size="{StaticResource Musify.Size.Icon.Default}"
+                                            <icons:MusifyIcon Kind="{Binding Icon}" Size="{StaticResource Musify.Size.Icon.Default}"
                                                               IsVisible="{Binding HasIcon}"
                                                               Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             <icons:MusifyIcon Grid.Column="2" Kind="ChevronRight" Size="{StaticResource Musify.Size.Icon.Default}"
-                                                              IsVisible="{Binding HasChildren}"
+                                                              IsVisible="{Binding Children.Count}"
                                                               Foreground="{DynamicResource Musify.Brush.Icon.Secondary}" />
                                         </Grid>
                                     </Button>

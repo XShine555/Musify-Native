@@ -121,8 +121,8 @@ namespace Musify.Native.Shared.Components.Navigation
                 AccountButton,
                 account.AccountName,
                 [
-                    new SheetAction(UiText.ViewProfile, "User", isEnabled: true, () => RouteRequested?.Invoke(NativeRoute.Account)),
-                    new SheetAction(UiText.LogOut, "Logout", isEnabled: true, () => account.SignOutCommand.Execute(null))
+                    MenuAction.Create(UiText.ViewProfile, IconKind.User, isEnabled: true, () => RouteRequested?.Invoke(NativeRoute.Account)),
+                    MenuAction.Create(UiText.LogOut, IconKind.Logout, isEnabled: true, () => account.SignOutCommand.Execute(null))
                 ]);
         }
 

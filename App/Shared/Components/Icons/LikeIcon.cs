@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Logging;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
@@ -25,7 +26,7 @@ namespace Musify.Native.Shared.Components.Icons
 
         readonly MusifyIcon _icon = new MusifyIcon
         {
-            Kind = "Heart",
+            Kind = IconKind.Heart,
             RenderTransform = new ScaleTransform(1, 1),
             RenderTransformOrigin = RelativePoint.Center
         };
@@ -115,7 +116,7 @@ namespace Musify.Native.Shared.Components.Icons
         void UpdateState()
         {
             var liked = Track?.IsLiked == true;
-            _icon.Kind = liked ? "LikeFilled" : "Heart";
+            _icon.Kind = liked ? IconKind.LikeFilled : IconKind.Heart;
             _icon.Bind(
                 MusifyIcon.ForegroundProperty,
                 this.GetResourceObservable(liked ? "Musify.Brush.Icon.Accent" : "Musify.Brush.Icon.Secondary"));

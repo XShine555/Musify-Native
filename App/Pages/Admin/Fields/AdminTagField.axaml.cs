@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Admin.Editing;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Shared.Components.Icons;
 
 namespace Musify.Native.Pages.Admin.Fields
@@ -114,7 +115,7 @@ namespace Musify.Native.Pages.Admin.Fields
                     Classes = { "admin-tag-remove" },
                     Command = RemoveCommand,
                     CommandParameter = tag.Key,
-                    Content = new MusifyIcon { Kind = "Close", Size = 14 }
+                    Content = new MusifyIcon { Kind = IconKind.Close, Size = 14 }
                 };
                 AutomationProperties.SetName(remove, string.Format(CultureInfo.InvariantCulture, _remove, tag.Label));
                 content.Children.Add(remove);

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 
@@ -21,8 +22,8 @@ namespace Musify.Native.Shared.Components.Tracks
         public static readonly StyledProperty<string> RemoveLabelProperty =
             AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveLabel), UiText.Remove);
 
-        public static readonly StyledProperty<string> RemoveIconProperty =
-            AvaloniaProperty.Register<SongTableRow, string>(nameof(RemoveIcon), "ClosePlain");
+        public static readonly StyledProperty<IconKind> RemoveIconProperty =
+            AvaloniaProperty.Register<SongTableRow, IconKind>(nameof(RemoveIcon), IconKind.ClosePlain);
 
         public static readonly StyledProperty<bool> IsRemoveVisibleProperty =
             AvaloniaProperty.Register<SongTableRow, bool>(nameof(IsRemoveVisible), true);
@@ -82,7 +83,7 @@ namespace Musify.Native.Shared.Components.Tracks
             set => SetValue(RemoveLabelProperty, value);
         }
 
-        public string RemoveIcon
+        public IconKind RemoveIcon
         {
             get => GetValue(RemoveIconProperty);
             set => SetValue(RemoveIconProperty, value);

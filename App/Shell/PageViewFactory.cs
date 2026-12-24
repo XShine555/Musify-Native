@@ -47,7 +47,7 @@ namespace Musify.Native.Shell
             {
                 [NativeRoute.Home] = () => new HomePage(),
                 [NativeRoute.Search] = () => new SearchPage(),
-                [NativeRoute.Albums] = () => new AlbumsPage(background),
+                [NativeRoute.Albums] = () => new AlbumsPage(),
                 [NativeRoute.Library] = CreateLibraryPage,
                 [NativeRoute.Favorites] = () => new FavoritesPage(),
                 [NativeRoute.Music] = () => new MusicPage(),

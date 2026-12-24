@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 
 namespace Musify.Native.Shared.Components.Navigation
@@ -53,7 +54,7 @@ namespace Musify.Native.Shared.Components.Navigation
         {
             Classes.Set(CollapsedClass, isCollapsed);
             Width = isCollapsed ? CollapsedWidth : ExpandedWidth;
-            CollapseIcon.Kind = isCollapsed ? "SidebarExpand" : "SidebarCollapse";
+            CollapseIcon.Kind = isCollapsed ? IconKind.SidebarExpand : IconKind.SidebarCollapse;
 
             var label = isCollapsed ? UiText.ExpandSidebar : UiText.CollapseSidebar;
             ToolTip.SetTip(CollapseButton, label);

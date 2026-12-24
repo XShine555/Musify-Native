@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Pages.Player;
+using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Icons;
@@ -153,9 +154,9 @@ namespace Musify.Native.Shared.Components.PlayBack
         void UpdateVolumeIcon(bool isMuted, double volume)
         {
             if (isMuted || volume <= 0)
-                VolumeIcon.Kind = "VolumeOff";
+                VolumeIcon.Kind = IconKind.VolumeOff;
             else
-                VolumeIcon.Kind = volume <= 0.5 ? "VolumeDown" : "Volume";
+                VolumeIcon.Kind = volume <= 0.5 ? IconKind.VolumeDown : IconKind.Volume;
 
             var label = isMuted ? UiText.Unmute : UiText.Mute;
             ToolTip.SetTip(MuteButton, label);
@@ -164,6 +165,6 @@ namespace Musify.Native.Shared.Components.PlayBack
 
         static IconTone ToTone(bool accent) => accent ? IconTone.Accent : IconTone.Secondary;
 
-        void UpdatePlayBackIcon(bool isPlaying) => PlayBackActionIcon.Kind = isPlaying ? "Pause" : "Play";
+        void UpdatePlayBackIcon(bool isPlaying) => PlayBackActionIcon.Kind = isPlaying ? IconKind.Pause : IconKind.Play;
     }
 }
