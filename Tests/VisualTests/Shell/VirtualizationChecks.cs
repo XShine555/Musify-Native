@@ -6,11 +6,16 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Musify.Native.Core.Models.Tracks;
+using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Search;
+using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
 using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Player;
+using Musify.Native.Pages.Profile;
+using Musify.Native.Pages.Search;
 using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.VisualTests.Shell
@@ -28,6 +33,8 @@ namespace Musify.Native.VisualTests.Shell
             MeasureNowPlaying(1360);
             MeasureNowPlaying(390);
             MeasureMobileAlbumEditor();
+            MeasureSearch(390);
+            MeasureProfileSongs(1360);
         }
 
         static void MeasureFavorites(int width, string listName)
@@ -88,6 +95,44 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Close(window, view);
         }
 
+        static void MeasureSearch(int width)
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            fixture.PrepareSearch();
+            var view = new MainView(fixture.Composition);
+            var window = VisualHarness.Show(view, width);
+            VisualHarness.WaitUntilIdle(fixture.ViewModel);
+            fixture.ViewModel.Search.Query = "midnight";
+            fixture.Composition.NavigationService.Navigate(NativeRoute.Search, recordHistory: true);
+            fixture.ViewModel.Search.SearchCommand.ExecuteAsync(null).CompleteSynchronously();
+            VisualHarness.WaitUntilIdle(fixture.ViewModel);
+
+            var page = Page<SearchPage>(view);
+            var results = (SearchResultsViewModel)page.DataContext!;
+            results.SelectCategoryCommand.Execute(SearchCategory.Songs);
+            VisualHarness.Pump(window);
+            Report(window, "Search SongResults", width, page.FindControl<ItemsControl>("SongResults")!, results.Songs);
+            VisualHarness.Close(window, view);
+        }
+
+        static void MeasureProfileSongs(int width)
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            fixture.PrepareProfile();
+            var view = new MainView(fixture.Composition);
+            var window = VisualHarness.Show(view, width);
+            VisualHarness.WaitUntilIdle(fixture.ViewModel);
+            fixture.Profile.LoadUserProfileAsync(VisualFixture.LayoutUserId, CancellationToken.None).CompleteSynchronously();
+            VisualHarness.WaitUntilIdle(fixture.ViewModel);
+
+            var page = Page<UserProfilePage>(view);
+            var profile = (UserProfilePageViewModel)page.DataContext!;
+            profile.ShowAllSongsCommand.ExecuteAsync(null).CompleteSynchronously();
+            VisualHarness.Pump(window);
+            Report(window, "Profile AllSongsList", width, page.FindControl<ItemsControl>("AllSongsList")!, fixture.Profile.AllTracks);
+            VisualHarness.Close(window, view);
+        }
+
         static void MeasureMobileAlbumEditor()
         {
             const int width = 390;
@@ -144,7 +189,7 @@ namespace Musify.Native.VisualTests.Shell
             var firstTitle = (visibleRows.FirstOrDefault().Row?.DataContext as TrackViewModel)?.Title ?? "none";
             Console.WriteLine(
                 $"    scrolled {pageScroll.Name ?? "unnamed"} to the middle: realized {list.ItemsPanelRoot.Children.Count}, " +
-                $"{visibleRows.Length} rows inside the viewport, first visible '{firstTitle}'");
+                $"{visibleRows.Length} rows inside the viewport of {rows.Count}, first visible '{firstTitle}'");
         }
 
         static TrackViewModel CreateTrack(string title)

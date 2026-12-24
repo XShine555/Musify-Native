@@ -23,10 +23,8 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Assert.True(page.PlaylistsSectionVisible);
             Assert.True(page.AlbumsSectionVisible);
             Assert.True(page.CreatedSongsSectionVisible);
-            Assert.True(page.CreatedSongsHeadingVisible);
-            Assert.True(page.SeeAllSongsVisible);
+            Assert.False(page.AllSongsSectionVisible);
             Assert.False(page.AllSongsNavigationVisible);
-            Assert.Equal("1 song", page.AllSongsCountText);
             Assert.Equal("1,234 followers · 2 following", page.ProfileCountsText);
             Assert.Equal("1,234 followers", page.FollowersText);
             Assert.Equal("2 following", page.FollowingText);
@@ -42,16 +40,47 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             var page = new UserProfilePageViewModel(host.ViewModel.Profile);
             page.Activate();
 
-            page.ShowAllSongs = true;
+            await page.ShowAllSongsCommand.ExecuteAsync(null);
 
             Assert.False(page.ProfileHeaderVisible);
             Assert.False(page.PlaylistsSectionVisible);
             Assert.False(page.AlbumsSectionVisible);
-            Assert.True(page.CreatedSongsSectionVisible);
-            Assert.False(page.CreatedSongsHeadingVisible);
-            Assert.False(page.SeeAllSongsVisible);
+            Assert.False(page.CreatedSongsSectionVisible);
+            Assert.True(page.AllSongsSectionVisible);
+            Assert.False(page.IsLoadingAllSongs);
+            Assert.Equal("1 song", page.AllSongsCountText);
             Assert.True(page.AllSongsNavigationVisible);
             Assert.Equal(PageSubtitles.ForCreatedSongs(host.ViewModel.Profile.ProfileUser?.Name ?? string.Empty), page.Subtitle);
+        }
+
+        [Fact]
+        public async Task TheOverviewLoadsOnlyTheHighlightedSongsUntilAllAreRequested()
+        {
+            await using var host = await LoadProfileAsync(VisitorId, populated: true);
+            host.Server.UserTracks[VisitorId] =
+                [.. Enumerable.Range(1, 130).Select(index => TestData.Track(index, owner: VisitorId, title: null))];
+            var profile = host.ViewModel.Profile;
+            await profile.LoadUserProfileAsync(VisitorId, TestContext.Current.CancellationToken);
+            Assert.Equal(4, profile.ProfileTracks.Count);
+            Assert.Empty(profile.AllTracks);
+
+            await profile.LoadAllTracksAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(130, profile.AllTracks.Count);
+            Assert.Equal(4, profile.ProfileTracks.Count);
+        }
+
+        [Fact]
+        public async Task OpeningAnotherProfileForgetsTheSongsOfThePreviousOne()
+        {
+            await using var host = await LoadProfileAsync(VisitorId, populated: true);
+            var profile = host.ViewModel.Profile;
+            await profile.LoadAllTracksAsync(TestContext.Current.CancellationToken);
+            Assert.Single(profile.AllTracks);
+
+            await profile.LoadUserProfileAsync(LibraryServer.OwnerId, TestContext.Current.CancellationToken);
+
+            Assert.Empty(profile.AllTracks);
         }
 
         [Fact]
@@ -66,7 +95,6 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Assert.False(page.PlaylistsSectionVisible);
             Assert.False(page.AlbumsSectionVisible);
             Assert.False(page.CreatedSongsSectionVisible);
-            Assert.Equal("0 songs", page.AllSongsCountText);
         }
 
         [Fact]

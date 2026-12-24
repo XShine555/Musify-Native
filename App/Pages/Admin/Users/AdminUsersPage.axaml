@@ -62,7 +62,7 @@
                     <TextBlock Grid.Column="1" Classes="admin-heading end" Text="{x:Static uitext:UiText.Account}" />
                     <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Role}" />
                 </Grid>
-                <ItemsControl behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
+                <ItemsControl ItemsPanel="{StaticResource Musify.VirtualizedRows}" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="users:AdminUserRow">
                             <Border Classes="admin-row">
@@ -83,7 +83,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
+            <ItemsControl ItemsPanel="{StaticResource Musify.VirtualizedRows}" Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="users:AdminUserRow">
                         <Border Classes="admin-user-row">

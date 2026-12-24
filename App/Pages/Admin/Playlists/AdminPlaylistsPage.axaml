@@ -41,7 +41,7 @@
                     <TextBlock Grid.Column="2" Classes="admin-heading end" Text="{x:Static uitext:UiText.Songs}" />
                     <TextBlock Grid.Column="3" Classes="admin-heading end" Text="{x:Static uitext:UiText.Visibility}" />
                 </Grid>
-                <ItemsControl behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
+                <ItemsControl ItemsPanel="{StaticResource Musify.VirtualizedRows}" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="playlists:AdminPlaylistRow">
                             <Border Classes="admin-row activatable" Tapped="OnRowTapped">
@@ -68,7 +68,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <ItemsControl Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
+            <ItemsControl ItemsPanel="{StaticResource Musify.VirtualizedRows}" Classes="admin-compact" behaviors:ViewportClasses.IsTracked="True" behaviors:ViewportItems.IsCompact="True" behaviors:ViewportItems.Source="{Binding Items}" IsVisible="{Binding !IsPending}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="playlists:AdminPlaylistRow">
                         <Border Classes="admin-compact-row activatable" Tapped="OnRowTapped">

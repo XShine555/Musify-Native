@@ -310,8 +310,6 @@ namespace Musify.Native.VisualTests.Pages.Library
                 .CompleteSynchronously();
             Wait(window, () => !fixture.ViewModel.Shell.IsLoading && fixture.Profile.ProfileUser != null);
             StartPlayer(fixture.ViewModel);
-            for (var index = 1; index <= 30; index++)
-                fixture.Profile.ProfileTracks.Add(CreateTrack($"Audit profile track {index}", ["Pop"]));
             for (var index = fixture.Profile.ProfilePlaylists.Count + 1; index <= 8; index++)
                 fixture.Profile.ProfilePlaylists.Add(CreatePlaylistCollection($"Audit profile playlist {index}"));
             for (var index = fixture.Profile.ProfileAlbums.Count + 1; index <= 8; index++)

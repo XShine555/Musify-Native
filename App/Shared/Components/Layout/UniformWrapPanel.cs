@@ -127,25 +127,8 @@ namespace Musify.Native.Shared.Components.Layout
             return finalSize;
         }
 
-        ColumnLayout ResolveColumns(double availableWidth)
-        {
-            if (double.IsInfinity(availableWidth))
-                return new ColumnLayout(Math.Max(1, Columns), Math.Min(MinItemWidth, MaxItemWidth));
-
-            var count = Columns > 0 ? Columns : CountColumnsThatFit(availableWidth);
-            var gaps = (count - 1) * ColumnSpacing;
-            var itemWidth = Math.Min(Math.Max(0, availableWidth - gaps) / count, MaxItemWidth);
-
-            return new ColumnLayout(count, itemWidth);
-        }
-
-        int CountColumnsThatFit(double availableWidth)
-        {
-            var count = (int)Math.Floor((availableWidth + ColumnSpacing) / (MinItemWidth + ColumnSpacing));
-
-            return Math.Clamp(count, Math.Max(1, MinColumns), Math.Max(1, MaxColumns));
-        }
-
-        readonly record struct ColumnLayout(int Count, double ItemWidth);
+        ColumnLayout ResolveColumns(double availableWidth) =>
+            new ColumnRules(Columns, MinColumns, MaxColumns, MinItemWidth, MaxItemWidth, ColumnSpacing)
+                .Resolve(availableWidth);
     }
 }

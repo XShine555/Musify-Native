@@ -18,6 +18,13 @@ namespace Musify.Native.Core.Pages.Profile
 {
     public sealed class ViewedProfileViewModel : ObservableObject
     {
+        const int HighlightedTrackCount = 4;
+
+        const int HighlightsPageSize = 20;
+
+        static readonly UserTrackFilters _publishedTracks =
+            new UserTrackFilters(Search: null, Genre: null, TrackAudioStatus.Completed);
+
         readonly IMusifyApi _api;
 
         readonly SessionState _session;
@@ -41,6 +48,10 @@ namespace Musify.Native.Core.Pages.Profile
         bool _isFollowingProfile;
 
         readonly LatestRequest _request;
+
+        readonly LatestRequest _allTracksRequest;
+
+        string? _allTracksUserId;
 
         int _loadingCount;
 
@@ -66,6 +77,7 @@ namespace Musify.Native.Core.Pages.Profile
             _followStates = followStates;
             _artistNames = artistNames;
             _request = new LatestRequest(session, time);
+            _allTracksRequest = new LatestRequest(session, time);
             loading.LoadingChanged += NotifyApplicationLoadingChanged;
 
             ToggleFollowCommand = new AsyncRelayCommand(ToggleFollowAsync, CanToggleFollow);
@@ -110,6 +122,10 @@ namespace Musify.Native.Core.Pages.Profile
 
         public BatchedObservableCollection<TrackViewModel> ProfileTracks { get; } = [];
 
+        public BatchedObservableCollection<TrackViewModel> AllTracks { get; } = [];
+
+        public PendingLoad AllTracksLoad { get; } = new PendingLoad();
+
         public BatchedObservableCollection<CollectionViewModel> ProfileAlbums { get; } = [];
 
         public BatchedObservableCollection<CollectionViewModel> ProfilePlaylists { get; } = [];
@@ -153,7 +169,39 @@ namespace Musify.Native.Core.Pages.Profile
                 cancellationToken);
         }
 
-        public void InvalidatePendingRequests() => _request.Cancel();
+        public async Task LoadAllTracksAsync(CancellationToken cancellationToken)
+        {
+            var userId = ProfileUser?.Id;
+            if (userId == null || userId == _allTracksUserId)
+                return;
+
+            using var pending = AllTracksLoad.Begin(hasContent: false);
+            var result = await _allTracksRequest.RunAsync(
+                async (_, token) =>
+                {
+                    var tracks = await PageCollector.CollectAllAsync(
+                        (pageNumber, pageSize, pageToken) => _api.Tracks.GetUserTracksAsync(
+                            userId, pageNumber, pageSize, _publishedTracks, pageToken),
+                        token);
+                    token.ThrowIfCancellationRequested();
+
+                    AllTracks.ReplaceAll(tracks
+                        .Where(track => IsPublishedBy(track, userId))
+                        .Select(_trackFactory.CreateTrack));
+                    _allTracksUserId = userId;
+                },
+                TimeSpan.Zero,
+                cancellationToken);
+
+            if (result.Error != null)
+                _errors.Report(result.Error);
+        }
+
+        public void InvalidatePendingRequests()
+        {
+            _request.Cancel();
+            _allTracksRequest.Cancel();
+        }
 
         public void ClearForViewerChange()
         {
@@ -166,8 +214,38 @@ namespace Musify.Native.Core.Pages.Profile
             ProfileUser = null;
             IsFollowingProfile = false;
             ProfileTracks.Clear();
+            ClearAllTracks();
             ProfileAlbums.Clear();
             ProfilePlaylists.Clear();
+        }
+
+        void ClearAllTracks()
+        {
+            _allTracksRequest.Cancel();
+            _allTracksUserId = null;
+            AllTracks.Clear();
+        }
+
+        static bool IsPublishedBy(Track track, string userId) =>
+            track.OwnerUserId == userId && track.AudioStatus == TrackAudioStatus.Completed;
+
+        async Task<IReadOnlyList<Track>> LoadHighlightedTracksAsync(string userId, CancellationToken cancellationToken)
+        {
+            var highlighted = new List<Track>();
+            for (var pageNumber = 1; pageNumber <= PageCollector.MaximumPageCount; pageNumber++)
+            {
+                var page = await _api.Tracks.GetUserTracksAsync(
+                    userId,
+                    pageNumber,
+                    HighlightsPageSize,
+                    _publishedTracks,
+                    cancellationToken);
+                highlighted.AddRange(page.Items.Where(track => IsPublishedBy(track, userId)));
+                if (highlighted.Count >= HighlightedTrackCount || !page.HasNextPage)
+                    break;
+            }
+
+            return highlighted.Take(HighlightedTrackCount).ToArray();
         }
 
         void NotifyApplicationLoadingChanged() => ToggleFollowCommand.NotifyCanExecuteChanged();
@@ -183,9 +261,7 @@ namespace Musify.Native.Core.Pages.Profile
             try
             {
                 var profileTask = _api.Users.GetUserProfileAsync(userId, cancellationToken);
-                var tracksTask = PageCollector.CollectAllAsync(
-                    (pageNumber, pageSize, token) => _api.Tracks.GetUserTracksAsync(userId, pageNumber, pageSize, token),
-                    cancellationToken);
+                var tracksTask = LoadHighlightedTracksAsync(userId, cancellationToken);
                 var albumsTask = PageCollector.CollectAllAsync(
                     (pageNumber, pageSize, token) => _api.Albums.GetUserAlbumsAsync(userId, pageNumber, pageSize, token),
                     cancellationToken);
@@ -200,11 +276,8 @@ namespace Musify.Native.Core.Pages.Profile
                 ProfileUser = profile;
                 IsFollowingProfile = profile.IsFollowing;
 
-                ProfileTracks.ReplaceAll((await tracksTask)
-                    .Where(track =>
-                        track.OwnerUserId == userId
-                        && track.AudioStatus == TrackAudioStatus.Completed)
-                    .Select(_trackFactory.CreateTrack));
+                ClearAllTracks();
+                ProfileTracks.ReplaceAll((await tracksTask).Select(_trackFactory.CreateTrack));
                 ProfileAlbums.ReplaceAll((await albumsTask).Select(_collectionFactory.CreateAlbum));
                 ProfilePlaylists.ReplaceAll(profilePlaylists);
             }

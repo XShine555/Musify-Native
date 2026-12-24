@@ -20,13 +20,13 @@ namespace Musify.Native.Core.Pages.Profile
         public UserProfilePageViewModel(ViewedProfileViewModel profile)
         {
             _profile = profile;
-            ShowAllSongsCommand = new RelayCommand(() => ShowAllSongs = true);
+            ShowAllSongsCommand = new AsyncRelayCommand(ShowAllSongsAsync);
             BackToProfileCommand = new RelayCommand(() => ShowAllSongs = false);
         }
 
         public event Action? PresentationChanged;
 
-        public IRelayCommand ShowAllSongsCommand { get; }
+        public IAsyncRelayCommand ShowAllSongsCommand { get; }
 
         public IRelayCommand BackToProfileCommand { get; }
 
@@ -60,6 +60,12 @@ namespace Musify.Native.Core.Pages.Profile
         public partial bool AllSongsNavigationVisible { get; private set; }
 
         [ObservableProperty]
+        public partial bool AllSongsSectionVisible { get; private set; }
+
+        [ObservableProperty]
+        public partial bool IsLoadingAllSongs { get; private set; }
+
+        [ObservableProperty]
         public partial bool PlaylistsSectionVisible { get; private set; }
 
         [ObservableProperty]
@@ -67,12 +73,6 @@ namespace Musify.Native.Core.Pages.Profile
 
         [ObservableProperty]
         public partial bool AlbumsSectionVisible { get; private set; }
-
-        [ObservableProperty]
-        public partial bool CreatedSongsHeadingVisible { get; private set; }
-
-        [ObservableProperty]
-        public partial bool SeeAllSongsVisible { get; private set; }
 
         [ObservableProperty]
         public partial bool FollowButtonVisible { get; private set; }
@@ -103,7 +103,9 @@ namespace Musify.Native.Core.Pages.Profile
             _isActive = true;
             _profile.PropertyChanged += OnProfilePropertyChanged;
             _profile.ContentLoad.PropertyChanged += OnContentLoadChanged;
+            _profile.AllTracksLoad.PropertyChanged += OnContentLoadChanged;
             _profile.ProfileTracks.CollectionChanged += OnCollectionChanged;
+            _profile.AllTracks.CollectionChanged += OnCollectionChanged;
             _profile.ProfileAlbums.CollectionChanged += OnCollectionChanged;
             _profile.ProfilePlaylists.CollectionChanged += OnCollectionChanged;
 
@@ -118,9 +120,18 @@ namespace Musify.Native.Core.Pages.Profile
             _isActive = false;
             _profile.PropertyChanged -= OnProfilePropertyChanged;
             _profile.ContentLoad.PropertyChanged -= OnContentLoadChanged;
+            _profile.AllTracksLoad.PropertyChanged -= OnContentLoadChanged;
             _profile.ProfileTracks.CollectionChanged -= OnCollectionChanged;
+            _profile.AllTracks.CollectionChanged -= OnCollectionChanged;
             _profile.ProfileAlbums.CollectionChanged -= OnCollectionChanged;
             _profile.ProfilePlaylists.CollectionChanged -= OnCollectionChanged;
+        }
+
+        Task ShowAllSongsAsync(CancellationToken cancellationToken)
+        {
+            ShowAllSongs = true;
+
+            return _profile.LoadAllTracksAsync(cancellationToken);
         }
 
         void OnProfilePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -147,6 +158,8 @@ namespace Musify.Native.Core.Pages.Profile
                 CreatedSongsSectionVisible = false;
                 AlbumsSectionVisible = false;
                 AllSongsNavigationVisible = false;
+                AllSongsSectionVisible = false;
+                IsLoadingAllSongs = false;
                 return;
             }
 
@@ -160,13 +173,15 @@ namespace Musify.Native.Core.Pages.Profile
             ProfileHeaderVisible = !ShowAllSongs;
             EmptyProfileVisible = emptyVisitor && !ShowAllSongs;
             AllSongsNavigationVisible = ShowAllSongs;
+            IsLoadingAllSongs = ShowAllSongs && _profile.AllTracksLoad.IsPending;
+            AllSongsSectionVisible = ShowAllSongs && !IsLoadingAllSongs;
             PlaylistsSectionVisible = !emptyVisitor && !ShowAllSongs;
-            CreatedSongsSectionVisible = !emptyVisitor || ShowAllSongs;
+            CreatedSongsSectionVisible = !emptyVisitor && !ShowAllSongs;
             AlbumsSectionVisible = !emptyVisitor && !ShowAllSongs;
-            CreatedSongsHeadingVisible = !ShowAllSongs;
-            SeeAllSongsVisible = !ShowAllSongs;
 
-            AllSongsCountText = UiTextFormatter.Count(trackCount, UiText.SongCountSingularFormat, UiText.SongCountFormat);
+            AllSongsCountText = IsLoadingAllSongs
+                ? UiText.Songs
+                : UiTextFormatter.Count(_profile.AllTracks.Count, UiText.SongCountSingularFormat, UiText.SongCountFormat);
             FollowersText = UiTextFormatter.Format(UiText.FollowersCountFormat, FormatCount(profile.FollowersCount));
             FollowingText = UiTextFormatter.Format(UiText.FollowingCountFormat, FormatCount(profile.FollowingCount));
             ProfileCountsText = UiTextFormatter.Format(UiText.MetadataPairFormat, FollowersText, FollowingText);

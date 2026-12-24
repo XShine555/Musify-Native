@@ -95,8 +95,6 @@ namespace Musify.Native.VisualTests.Pages.Profile
             var playableTrack = fixture.ViewModel.Catalog.MyTracks.FirstOrDefault(track => track.CanPlay)
                 ?? throw new InvalidOperationException("Profile audit fixture has no playable player track.");
             playableTrack.PlayCommand.ExecuteAsync(null).CompleteSynchronously();
-            for (var index = 1; index <= 30; index++)
-                fixture.Profile.ProfileTracks.Add(CreateTrack($"Audit profile song {index}"));
             Pump(window);
 
             var page = (UserProfilePage)view.FindControl<ContentControl>("PageHost")!.Content!;
@@ -104,21 +102,24 @@ namespace Musify.Native.VisualTests.Pages.Profile
             var seeAll = page.FindControl<Button>("SeeAllSongsButton")!;
             Require(seeAll.IsVisible, $"See all is visible on the profile at {width}x{height}");
             var previewCards = page.FindControl<ItemsControl>("CreatedSongsList")!.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.Classes.Contains("created-song-card") && button.IsVisible)
+                .Where(button => button.Classes.Contains("created-song-card") && button.IsEffectivelyVisible)
                 .ToArray();
             Require(previewCards.Length == (width <= 1024 ? 1 : 4),
                 $"Profile preview shows {(width <= 1024 ? "one compact song" : "four desktop songs")} at {width}x{height}");
 
             Click(window, seeAll);
+            Wait(window, () => page.FindControl<ItemsControl>("AllSongsList")!.IsVisible);
+            for (var index = 1; index <= 30; index++)
+                fixture.Profile.AllTracks.Add(CreateTrack($"Audit profile song {index}"));
             Pump(window);
             Require(page.FindControl<StackPanel>("AllSongsNavigation")!.IsVisible,
                 $"See all opens the full created-songs mode at {width}x{height}");
             Require(page.FindControl<TextBlock>("AllSongsCount")!.Text == "34 songs",
                 "Full created-songs view shows the complete song count");
-            var songs = page.FindControl<ItemsControl>("CreatedSongsList")!;
-            var cards = songs.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.Classes.Contains("created-song-card")).ToArray();
-            Require(cards.Length == 34, "Full created-songs mode displays every profile track");
+            var songs = page.FindControl<ItemsControl>("AllSongsList")!;
+            var cards = CreatedSongCards(songs);
+            Require(cards.Length > 4 && (width > 1024 || cards.Length < 34),
+                "Full created-songs mode creates only the cards near the viewport");
             VisualHarness.Capture(window, directory, $"profile-all-songs-{width}");
 
             var firstCover = cards[0].GetVisualDescendants().OfType<Border>()
@@ -129,8 +130,6 @@ namespace Musify.Native.VisualTests.Pages.Profile
                     firstCover.Bounds.Width == (width <= 1024 ? 32 : 64) && firstTitle.FontSize == 16,
                 $"Created-song rows match Web dimensions at {width}x{height}");
 
-            var lastSong = cards.Single(button =>
-                (button.DataContext as TrackViewModel)?.Title == "Audit profile song 30");
             scroll.ScrollToHome();
             Pump(window);
             var pointer = scroll.TranslatePoint(
@@ -143,7 +142,8 @@ namespace Musify.Native.VisualTests.Pages.Profile
             {
                 window.MouseWheel(pointer, new Vector(0, -1), RawInputModifiers.None);
                 Pump(window);
-                observedLastSong |= IsInside(scroll, lastSong);
+                observedLastSong |= CreatedSongCards(songs).Any(button =>
+                    (button.DataContext as TrackViewModel)?.Title == "Audit profile song 30" && IsInside(scroll, button));
             }
 
             Require(observedLastSong,
@@ -158,9 +158,7 @@ namespace Musify.Native.VisualTests.Pages.Profile
             VisualHarness.Capture(window, directory, $"profile-preview-{width}");
             if (width <= 1024)
             {
-                var visibleCards = songs.GetVisualDescendants().OfType<Button>()
-                    .Where(button => button.Classes.Contains("created-song-card") && button.IsVisible)
-                    .ToArray();
+                var visibleCards = CreatedSongCards(page.FindControl<ItemsControl>("CreatedSongsList")!);
                 Require(visibleCards.Length == 1, "Compact profile preview shows one created song before See all");
                 var previewCover = visibleCards[0].GetVisualDescendants().OfType<Border>()
                     .Single(border => border.Classes.Contains("created-song-cover"));
@@ -172,6 +170,10 @@ namespace Musify.Native.VisualTests.Pages.Profile
             view.Dispose();
             Dispatcher.UIThread.RunJobs();
         }
+
+        static Button[] CreatedSongCards(ItemsControl list) => list.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.Classes.Contains("created-song-card") && button.IsEffectivelyVisible)
+            .ToArray();
 
         static TrackViewModel CreateTrack(string title)
         {

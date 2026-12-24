@@ -127,18 +127,18 @@
 
         <Style Selector="ItemsControl.songs-only artwork|ArtworkImage"><Setter Property="ShowsPlaceholder" Value="False" /></Style>
 
-        <Style Selector="ItemsControl.search-song-list layout|UniformWrapPanel,
-                         ItemsControl.search-user-list layout|UniformWrapPanel">
+        <Style Selector="ItemsControl.search-song-list layout|VirtualizingUniformWrapPanel,
+                         ItemsControl.search-user-list layout|VirtualizingUniformWrapPanel">
             <Setter Property="Columns" Value="4" />
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
             <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
-        <Style Selector="StackPanel.search-content.songs-category ItemsControl.search-song-list layout|UniformWrapPanel">
+        <Style Selector="StackPanel.search-content.songs-category ItemsControl.search-song-list layout|VirtualizingUniformWrapPanel">
             <Setter Property="Columns" Value="0" />
             <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.SearchSong.MinWidth}" />
         </Style>
-        <Style Selector="StackPanel.search-content.viewport-compact ItemsControl.search-song-list layout|UniformWrapPanel,
-                         StackPanel.search-content.viewport-compact ItemsControl.search-user-list layout|UniformWrapPanel">
+        <Style Selector="StackPanel.search-content.viewport-compact ItemsControl.search-song-list layout|VirtualizingUniformWrapPanel,
+                         StackPanel.search-content.viewport-compact ItemsControl.search-user-list layout|VirtualizingUniformWrapPanel">
             <Setter Property="Columns" Value="1" />
         </Style>
         <Style Selector="Button.search-song">
@@ -173,13 +173,13 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.SearchSong.HeightCompact}" />
         </Style>
 
-        <Style Selector="ItemsControl.search-album-list layout|UniformWrapPanel">
+        <Style Selector="ItemsControl.search-album-list layout|VirtualizingUniformWrapPanel">
             <Setter Property="MinItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
             <Setter Property="MaxItemWidth" Value="{StaticResource Musify.Size.CollectionShelfCard.Width}" />
             <Setter Property="ColumnSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
             <Setter Property="RowSpacing" Value="{StaticResource Musify.Spacing.Medium}" />
         </Style>
-        <Style Selector="StackPanel.search-content.viewport-compact ItemsControl.search-album-list layout|UniformWrapPanel">
+        <Style Selector="StackPanel.search-content.viewport-compact ItemsControl.search-album-list layout|VirtualizingUniformWrapPanel">
             <Setter Property="Columns" Value="2" />
             <Setter Property="MinItemWidth" Value="0" />
             <Setter Property="MaxItemWidth" Value="{x:Static x:Double.PositiveInfinity}" />
@@ -259,14 +259,14 @@
                         </StackPanel>
                         <ItemsControl x:Name="OverviewSongSkeletons" Classes="skeleton-rows search-song-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Four}" ItemTemplate="{StaticResource SongSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                         <StackPanel Spacing="{StaticResource Musify.Spacing.ExtraExtraSmall}">
                             <TextBlock Text="{x:Static uitext:UiText.Albums}" Classes="section-title" />
                             <skeletons:SkeletonBone Classes="line" Width="64" Height="{StaticResource Musify.Typography.LineHeight.Large}" />
                         </StackPanel>
                         <ItemsControl x:Name="OverviewAlbumSkeletons" Classes="search-album-list" ItemsSource="{x:Static skeletons:SkeletonRows.Six}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:Int32">
                                     <Button Classes="search-album">
@@ -291,19 +291,19 @@
                         </StackPanel>
                         <ItemsControl x:Name="OverviewUserSkeletons" Classes="skeleton-rows search-user-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Four}" ItemTemplate="{StaticResource UserSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding IsLoadingSongs}">
                         <ItemsControl x:Name="SongSkeletons" Classes="skeleton-rows search-song-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Eight}" ItemTemplate="{StaticResource SongSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding IsLoadingUsers}">
                         <ItemsControl x:Name="UserSkeletons" Classes="skeleton-rows search-user-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Four}" ItemTemplate="{StaticResource UserSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
                 </StackPanel>
@@ -354,7 +354,7 @@
                 </Grid>
                 <ItemsControl x:Name="SongResults" Classes="search-song-list" Classes.songs-only="{Binding !IsAllCategory}"
                               ItemsSource="{Binding Songs}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TrackViewModel">
                         <Button Classes="search-song" Command="{Binding PlayCommand}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Musify.Spacing.Small}">
@@ -384,7 +384,7 @@
                 <ItemsControl x:Name="AlbumResults" Classes="search-album-list" ItemsSource="{Binding Albums}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <layout:UniformWrapPanel />
+                            <layout:VirtualizingUniformWrapPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -416,7 +416,7 @@
                 <ItemsControl x:Name="UserResults" Classes="search-user-list" ItemsSource="{Binding Users}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <layout:UniformWrapPanel />
+                            <layout:VirtualizingUniformWrapPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -443,13 +443,13 @@
             <skeletons:SkeletonHost IsActive="{Binding IsLoadingMoreSongs}">
                         <ItemsControl x:Name="MoreSongSkeletons" Classes="skeleton-rows search-song-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Two}" ItemTemplate="{StaticResource SongSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
             </skeletons:SkeletonHost>
             <skeletons:SkeletonHost IsActive="{Binding IsLoadingMoreUsers}">
                         <ItemsControl x:Name="MoreUserSkeletons" Classes="skeleton-rows search-user-list"
                                       ItemsSource="{x:Static skeletons:SkeletonRows.Two}" ItemTemplate="{StaticResource UserSkeleton}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:UniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><layout:VirtualizingUniformWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
             </skeletons:SkeletonHost>
         </StackPanel>
