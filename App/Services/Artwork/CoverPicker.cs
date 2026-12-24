@@ -72,14 +72,6 @@ namespace Musify.Native.Services.Artwork
             ReplacePreview(null);
         }
 
-        public Bitmap? TakePreview()
-        {
-            var preview = _preview;
-            _preview = null;
-
-            return preview;
-        }
-
         async Task ChooseAsync(CancellationToken cancellationToken)
         {
             Cancel();

@@ -2,9 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Session;
-using Musify.Native.PlayBack;
 using Musify.Native.Platforms.Desktop.SessionStores;
 using Musify.Native.Services;
 using Musify.Native.Shared.Behaviors;
@@ -21,7 +21,7 @@ namespace Musify.Native.Platforms.Desktop
             services.AddSingleton(provider => CreateSessionStore(provider.GetRequiredService<ILoggerFactory>()));
             services.AddSingleton(new PlayBackDeviceDescription(Environment.MachineName, PlayBackDeviceType.Desktop));
             services.AddSingleton<IMediaSessionPresenter, NoMediaSessionPresenter>();
-            services.AddMediaEngine<VlcMediaPlayBack>();
+            services.AddSingleton<IMediaPlayBack, VlcMediaPlayBack>();
         }
 
         static ISecureSessionStore CreateSessionStore(ILoggerFactory loggerFactory)

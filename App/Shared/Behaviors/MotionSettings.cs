@@ -1,11 +1,6 @@
 using Avalonia;
 using Avalonia.Animation.Easings;
 using NativeApp = Musify.Native.App.App;
-#if ANDROID
-using Musify.Native.Platforms.Android;
-#else
-using Musify.Native.Platforms.Desktop;
-#endif
 
 namespace Musify.Native.Shared.Behaviors
 {

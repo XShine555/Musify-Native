@@ -8,6 +8,7 @@ using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Errors;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Pages.Admin;
 using Musify.Native.Core.Pages.Admin.Lists;
 using Musify.Native.Core.Pages.Albums;
@@ -23,7 +24,6 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
-using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Audio;
 using Musify.Native.Core.PlayBack.Devices;
@@ -42,7 +42,6 @@ using Musify.Native.Core.Session;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.State.Library;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.PlayBack;
 using Musify.Native.Services;
 using Musify.Native.Services.Artwork;
 using Musify.Native.Shared.Behaviors;
@@ -452,7 +451,6 @@ namespace Musify.Native.App
                     new LogFile(AppDataPaths.Log, LogMaximumBytes),
                     provider.GetRequiredService<TimeProvider>()));
 #if DEBUG
-                builder.AddFilter(typeof(TracingMediaPlayBack).FullName, LogLevel.Debug);
                 builder.AddConsole();
 #endif
             });

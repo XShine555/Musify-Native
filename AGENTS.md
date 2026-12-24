@@ -144,6 +144,9 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - Font: Avalonia's bundled Inter. Avalonia 12 does not support variable fonts, so do not use WebApp's variable DM Sans.
 - Package fonts, images, and assets as Avalonia resources (`avares://`). Do not fetch visual assets from the network.
 - `AvaloniaUseCompiledBindingsByDefault` is on. Set an accurate `x:DataType` on every view. Do not weaken bindings to silence errors.
+- Lists that grow with paging are virtualized: `VirtualizingStackPanel` for rows, `VirtualizingUniformWrapPanel` for grids of equal cards.
+- Menus are lists of `MenuAction` built in view models. `ActionMenu` shows them as a context menu, or as a sheet on phones.
+- Icons are `IconKind` values, one per drawing in `Assets/Icons/Icons.json`.
 - Reusable styles go in `Styles/`. Do not duplicate a token that already exists.
 - Width-dependent layout uses viewport classes and styles, not `UpdateResponsiveLayout` methods.
 - Keep keyboard navigation, visible focus, accessible names, and layouts that fit desktop and phone.
@@ -186,6 +189,7 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 ## Typing and async rules
 
 - Never block a task: `.Result`, `.Wait()`, and `.GetAwaiter().GetResult()` are forbidden. A type that releases asynchronous resources implements `IAsyncDisposable`.
+- Discard outdated responses with `LatestRequest`, never with a hand-made counter.
 - No unowned tasks: `_ = XAsync()` is forbidden. Background work goes through the background work service, which logs its errors and is awaited on shutdown.
 - Services come from the dependency injection container. No `X? x = null` locals filled in later to be cleaned up in a `catch`.
 - `null` is not an operating mode: a dependency that may be missing is another type or another configuration, never a nullable parameter.

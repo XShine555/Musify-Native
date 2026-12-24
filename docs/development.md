@@ -49,7 +49,3 @@ The default run captures every route at 390, 768, 1025, 1200 and 1360 px (95 PNG
 - The harness also checks remote queue conflicts, timeout retries, account changes, device ownership and paused-session restoration. It does not validate a live OIDC registration, object-storage uploads or HLS playback; check those with the configured services on a target device before release.
 - `node Tests/VisualTests/scripts/icon-source-check.cjs` compares the packaged icon paths with the Iconify modules the local WebApp imports (`--write` regenerates the map). It is a developer-only check.
 - Native packages static DM Sans weights and local Iconify geometry, with licenses under `App/Assets`. Only the dark theme is active.
-
-## Playback trace
-
-`TracingMediaPlayBack` (App/PlayBack) wraps the media engine when the `Musify.Native.PlayBack.TracingMediaPlayBack` category logs at Debug level. Debug builds enable it. It logs two `PlayBack trace:` lines for pause and resume: when the command is sent to the engine, and how long the engine took to flip its state flag. The sound can play on briefly after the flag changes, until the audio output buffer drains. The trace does not measure the wait before the command reaches the engine, so a slow button in a signed-in session may still be waiting on the remote queue round trip rather than on libvlc.

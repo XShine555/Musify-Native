@@ -4,8 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Platform;
-using AvaloniaSize = Avalonia.Size;
 using Musify.Native.Core.Services.Ui;
+using AvaloniaSize = Avalonia.Size;
 
 namespace Musify.Native.Shared.Components.Icons
 {

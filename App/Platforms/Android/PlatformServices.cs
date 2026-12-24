@@ -2,9 +2,9 @@ using Android.OS;
 using Microsoft.Extensions.DependencyInjection;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Models.PlayBack;
+using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Session;
-using Musify.Native.PlayBack;
 using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Platforms.Android
@@ -19,7 +19,7 @@ namespace Musify.Native.Platforms.Android
             services.AddSingleton<ISecureSessionStore, AndroidKeystoreSessionStore>();
             services.AddSingleton(new PlayBackDeviceDescription(Build.Model, PlayBackDeviceType.Mobile));
             services.AddSingleton<IMediaSessionPresenter, AndroidMediaSessionPresenter>();
-            services.AddMediaEngine<AndroidMediaPlayBack>();
+            services.AddSingleton<IMediaPlayBack, AndroidMediaPlayBack>();
         }
     }
 }
