@@ -132,11 +132,11 @@ namespace Musify.Native.VisualTests.Shell
                         Require(host.Content is UploadPage, "The empty Music upload action remains reachable");
                     if (route == "Library")
                     {
-                        var dialog = view.FindControl<ContentControl>("DialogHost")!;
-                        Require(dialog.IsVisible, "The empty Library create action remains reachable");
+                        var dialog = view.Dialogs;
+                        Require(dialog.IsOpen, "The empty Library create action remains reachable");
                         PageInteractionChecks.Click(
                             window,
-                            dialog.GetVisualDescendants()
+                            dialog.Top!.GetVisualDescendants()
                                 .OfType<Button>()
                                 .First(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel));
                     }
@@ -200,6 +200,10 @@ namespace Musify.Native.VisualTests.Shell
             Require(
                 !page.FindControl<EmptyState>("NoResults")!.IsVisible,
                 "API error does not present a successful empty result");
+            Require(
+                view.FindControl<Border>("ErrorNotice")!.IsEffectivelyVisible,
+                "API error is shown to the user");
+            VisualHarness.CaptureError(window, directory, $"search-failed-{width}x{height}");
 
             fixture.FailCatalogRequests(fail: false);
             Type(window, search, "Midnight City");

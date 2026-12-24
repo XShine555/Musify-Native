@@ -52,11 +52,11 @@ namespace Musify.Native.VisualTests.Shell
                 VerifyListViewport(view, "CollectionScroll", 0);
 
             fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
-            if (view.FindControl<ContentControl>("DialogHost")!.Content is not Musify.Native.Pages.Editors.PlaylistEditorPage)
+            if (view.Dialogs.Top is not Musify.Native.Pages.Editors.PlaylistEditorPage)
                 throw new InvalidOperationException("PlaylistEditor route did not attach its dialog page.");
             VisualHarness.Capture(window, outputDirectory, $"native-playlist-editor-{width}");
             fixture.ViewModel.Editors.ReturnCommand.Execute(null);
-            if (view.FindControl<ContentControl>("DialogHost")!.IsVisible)
+            if (view.Dialogs.IsOpen)
                 throw new InvalidOperationException("The playlist dialog did not close.");
 
             VisualHarness.Navigate(view, width, "Favorites");

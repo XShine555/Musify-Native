@@ -28,11 +28,6 @@ namespace Musify.Native.Core.Pages.Editors
             Batch = new UploadBatchViewModel(new LibraryTrackUploader(edits, session), errors);
 
             Editor = new UploadDraftEditorViewModel();
-            Editor.PropertyChanged += (_, eventArgs) =>
-            {
-                if (eventArgs.PropertyName == nameof(UploadDraftEditorViewModel.IsOpen))
-                    OnPropertyChanged(nameof(HasDialog));
-            };
             UploadCommand = new AsyncRelayCommand(UploadAsync);
             RequestRemovalCommand = new RelayCommand<UploadDraftViewModel?>(RequestRemoval);
         }
@@ -57,10 +52,7 @@ namespace Musify.Native.Core.Pages.Editors
         [ObservableProperty]
         public partial bool IsErrorVisible { get; private set; }
 
-        public bool HasDialog => IsRemovalOpen || Editor.IsOpen;
-
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasDialog))]
         public partial bool IsRemovalOpen { get; set; }
 
         [ObservableProperty]

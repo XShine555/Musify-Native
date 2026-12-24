@@ -33,6 +33,17 @@ namespace Musify.Native.Core.Tests.Navigation
             Assert.True(navigation.PreviousRoute == null && !navigation.GoBack());
         }
 
+        [Fact]
+        public void GoingBackOrHomeOpensHomeWithoutHistory()
+        {
+            var navigation = new NavigationService();
+            navigation.Navigate(NativeRoute.Library, recordHistory: false);
+
+            Assert.True(navigation.GoBackOrHome());
+            Assert.Equal(NativeRoute.Home, navigation.CurrentRoute);
+            Assert.False(navigation.GoBackOrHome());
+        }
+
         [Fact(DisplayName = "Repeating a collection route emits a refresh request without adding history")]
         public void RepeatingCollectionRouteRefreshesWithoutHistory()
         {

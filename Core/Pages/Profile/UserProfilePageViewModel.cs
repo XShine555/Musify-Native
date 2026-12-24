@@ -4,11 +4,12 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Shared;
 
 namespace Musify.Native.Core.Pages.Profile
 {
-    public sealed partial class UserProfilePageViewModel : ObservableObject
+    public sealed partial class UserProfilePageViewModel : ObservableObject, IPageSubtitle
     {
         readonly ViewedProfileViewModel _profile;
 
@@ -33,13 +34,19 @@ namespace Musify.Native.Core.Pages.Profile
 
         public bool IsPending => _profile.ContentLoad.IsPending && _profile.ProfileUser?.Id != _profile.RequestedUserId;
 
+        public string? Subtitle =>
+            ShowAllSongs ? PageSubtitles.ForCreatedSongs(_profile.ProfileUser?.Name ?? string.Empty) : null;
+
         public bool ShowAllSongs
         {
             get => _showAllSongs;
             set
             {
-                if (SetProperty(ref _showAllSongs, value))
-                    Refresh();
+                if (!SetProperty(ref _showAllSongs, value))
+                    return;
+
+                OnPropertyChanged(nameof(Subtitle));
+                Refresh();
             }
         }
 

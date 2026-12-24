@@ -140,25 +140,25 @@ namespace Musify.Native.VisualTests.Pages.Admin
             var edit = page.GetVisualDescendants().OfType<Button>()
                 .First(button => button.IsEffectivelyVisible && button.Command == songs.EditCommand);
             PageInteractionChecks.Click(window, edit);
-            var host = view.FindControl<ContentControl>("AdminEditorHost")!;
-            Require(host.IsVisible && host.Content is AdminSongEditorDialog, "Edit opens the song editor over the window");
+            var host = view.Dialogs;
+            Require(host.IsOpen && host.Top is AdminSongEditorDialog, "Edit opens the song editor over the window");
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-song-editor-{width}");
             songs.CloseEditorCommand.Execute(null);
             Pump(window);
-            Require(!host.IsVisible, "Closing the editor removes the dialog");
+            Require(!host.IsOpen, "Closing the editor removes the dialog");
 
             var delete = page.GetVisualDescendants().OfType<Button>()
                 .First(button => button.IsEffectivelyVisible && button.Command == songs.RequestDeleteCommand);
             PageInteractionChecks.Click(window, delete);
-            var modalHost = view.FindControl<ContentControl>("AdminModalHost")!;
-            Require(modalHost.IsVisible && modalHost.Content is AdminDeleteConfirmation && songs.Deletion != null,
+            var modalHost = view.Dialogs;
+            Require(modalHost.IsOpen && modalHost.Top is AdminDeleteConfirmation && songs.Deletion != null,
                 "Delete asks for confirmation over the window");
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-delete-confirmation-{width}");
             songs.CancelDeleteCommand.Execute(null);
             Pump(window);
-            Require(!modalHost.IsVisible && songs.Items.Count == 2, "Cancelling the confirmation keeps the song");
+            Require(!modalHost.IsOpen && songs.Items.Count == 2, "Cancelling the confirmation keeps the song");
 
             Open(fixture, NativeRoute.AdminPlaylists);
             var playlists = fixture.ViewModel.Admin.Playlists;
@@ -167,7 +167,7 @@ namespace Musify.Native.VisualTests.Pages.Admin
             VisualHarness.Capture(window, directory, $"native-admin-playlists-{width}");
             playlists.EditCommand.Execute(playlists.Items[0]);
             Wait(window, () => playlists.Editor?.Songs.HasSongs == true);
-            Require(host.Content is AdminPlaylistEditorDialog && playlists.Editor?.Songs.Songs.Count == 3,
+            Require(host.Top is AdminPlaylistEditorDialog && playlists.Editor?.Songs.Songs.Count == 3,
                 "The playlist editor loads the songs of the playlist");
             Settle(window);
             VisualHarness.Capture(window, directory, $"native-admin-playlist-editor-{width}");

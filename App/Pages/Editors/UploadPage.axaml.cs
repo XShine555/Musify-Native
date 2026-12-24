@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -12,6 +13,7 @@ using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Services.Artwork;
 using Musify.Native.Shared;
+using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Pages.Editors
 {
@@ -22,6 +24,8 @@ namespace Musify.Native.Pages.Editors
         readonly BackgroundWork _background;
 
         readonly IErrorReporter _errors;
+
+        readonly IDialogStack _dialogs;
 
         readonly CoverPicker _cover;
 
@@ -35,23 +39,23 @@ namespace Musify.Native.Pages.Editors
 
         CancellationTokenSource? _filePickerCancellation;
 
-        public event Action? EditorVisibilityChanged;
-
         public bool IsEditorOpen => ViewModel?.Editor.IsOpen == true;
-
-        public bool HasDialog => ViewModel?.HasDialog == true;
-
-        public bool HasFiles => ViewModel?.Batch.HasDrafts == true;
 
         public UploadBatchViewModel? Batch => ViewModel?.Batch;
 
-        public UploadPage(IFilePickerService filePicker, BackgroundWork background, IErrorReporter errors)
+        public UploadPage(
+            IFilePickerService filePicker,
+            BackgroundWork background,
+            IErrorReporter errors,
+            IDialogStack dialogs)
         {
             _filePicker = filePicker;
             _background = background;
             _errors = errors;
+            _dialogs = dialogs;
             _cover = CoverPicker.Create(this, filePicker, background, errors, ImagePickerPurpose.UploadCover);
             InitializeComponent();
+            DetachDialogs();
             UploadEmpty.ActionCommand = new RelayCommand(() => OnChooseAudioClicked(this, new RoutedEventArgs()));
             RemoveConfirmation.ConfirmCommand = new RelayCommand(OnRemoveConfirmed);
             DataContextChanged += (_, _) => AttachViewModel();
@@ -73,6 +77,8 @@ namespace Musify.Native.Pages.Editors
             {
                 _detached = true;
                 _filePickerCancellation?.Cancel();
+                _dialogs.Close(RemoveConfirmation);
+                _dialogs.Close(DraftEditor);
 
                 _cover.Clear();
                 foreach (var preview in _previews.Values)
@@ -81,13 +87,14 @@ namespace Musify.Native.Pages.Editors
             };
         }
 
-        public Control TakeDialogLayer()
-        {
-            if (UploadDialogs.Parent is Panel parent)
-                parent.Children.Remove(UploadDialogs);
+        void DetachDialogs() => UploadDialogs.Children.Clear();
 
-            UploadDialogs.DataContext = ViewModel;
-            return UploadDialogs;
+        void ShowDialog(Control dialog, bool isOpen, DialogSize size)
+        {
+            if (isOpen && ViewModel != null)
+                _dialogs.Show(dialog, ViewModel, size);
+            else
+                _dialogs.Close(dialog);
         }
 
         void AttachViewModel()
@@ -98,20 +105,23 @@ namespace Musify.Native.Pages.Editors
 
             _isRowsStale = true;
 
-            viewModel.Batch.PropertyChanged += (_, _) => EditorVisibilityChanged?.Invoke();
-            viewModel.Editor.Closed += OnEditorClosed;
-            viewModel.PropertyChanged += (_, eventArgs) =>
-            {
-                if (eventArgs.PropertyName == nameof(UploadViewModel.HasDialog))
-                    EditorVisibilityChanged?.Invoke();
-            };
-            EditorVisibilityChanged?.Invoke();
+            DraftEditor.DataContext = viewModel;
+            RemoveConfirmation.DataContext = viewModel;
+            viewModel.Editor.Closed += _cover.Clear;
+            viewModel.Editor.PropertyChanged += OnEditorPropertyChanged;
+            viewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
 
-        void OnEditorClosed()
+        void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            _cover.Clear();
-            EditorVisibilityChanged?.Invoke();
+            if (eventArgs.PropertyName == nameof(UploadDraftEditorViewModel.IsOpen))
+                ShowDialog(DraftEditor, IsEditorOpen, DialogSize.FullPageOnPhone);
+        }
+
+        void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(UploadViewModel.IsRemovalOpen))
+                ShowDialog(RemoveConfirmation, ViewModel?.IsRemovalOpen == true, DialogSize.Card);
         }
 
         async Task PrepareAttachedPageAsync(CancellationToken cancellationToken)
@@ -222,8 +232,6 @@ namespace Musify.Native.Pages.Editors
             {
                 if (ReferenceEquals(_filePickerCancellation, pickerCancellation))
                     _filePickerCancellation = null;
-                if (!_detached)
-                    EditorVisibilityChanged?.Invoke();
             }
         }
 
@@ -276,8 +284,6 @@ namespace Musify.Native.Pages.Editors
             EditorGenres.SetOptions(viewModel.Genres.Genres);
             EditorGenres.SetSelected(draft.Tags);
             EditorCoverPreview.Source = _previews.GetValueOrDefault(draft);
-
-            EditorVisibilityChanged?.Invoke();
         }
 
         void OnSaveEditorClicked(object? sender, RoutedEventArgs eventArgs)

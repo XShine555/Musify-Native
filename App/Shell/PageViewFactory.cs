@@ -20,6 +20,7 @@ using Musify.Native.Pages.Music;
 using Musify.Native.Pages.Notifications;
 using Musify.Native.Pages.Profile;
 using Musify.Native.Pages.Search;
+using Musify.Native.Shared.Components.Dialogs;
 using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.Shell
@@ -28,30 +29,35 @@ namespace Musify.Native.Shell
     {
         readonly IPageViewModels _viewModels;
 
+        readonly INavigationService _navigation;
+
         readonly Dictionary<NativeRoute, Func<Control>> _views;
 
         public PageViewFactory(
             IPageViewModels viewModels,
+            INavigationService navigation,
+            IDialogStack dialogs,
             IFilePickerService filePicker,
             BackgroundWork background,
             IErrorReporter errors)
         {
             _viewModels = viewModels;
+            _navigation = navigation;
             _views = new Dictionary<NativeRoute, Func<Control>>
             {
                 [NativeRoute.Home] = () => new HomePage(),
                 [NativeRoute.Search] = () => new SearchPage(),
                 [NativeRoute.Albums] = () => new AlbumsPage(background),
-                [NativeRoute.Library] = () => new LibraryPage(),
+                [NativeRoute.Library] = CreateLibraryPage,
                 [NativeRoute.Favorites] = () => new FavoritesPage(),
                 [NativeRoute.Music] = () => new MusicPage(),
-                [NativeRoute.Upload] = () => new UploadPage(filePicker, background, errors),
+                [NativeRoute.Upload] = () => new UploadPage(filePicker, background, errors, dialogs),
                 [NativeRoute.PlaylistEditor] = () => new PlaylistEditorPage(filePicker, background, errors),
                 [NativeRoute.AlbumEditor] = () => new AlbumEditorPage(filePicker, background, errors),
                 [NativeRoute.TrackEditor] = () => new TrackEditorPage(filePicker, background, errors),
                 [NativeRoute.Collection] = () => new CollectionDetailPage(background),
-                [NativeRoute.Queue] = () => new QueuePanel(),
-                [NativeRoute.Notifications] = () => new NotificationsPage(),
+                [NativeRoute.Queue] = CreateQueuePage,
+                [NativeRoute.Notifications] = CreateNotificationsPage,
                 [NativeRoute.UserProfile] = () => new UserProfilePage(),
                 [NativeRoute.AdminOverview] = () => new AdminOverviewPage(),
                 [NativeRoute.AdminSongs] = () => new AdminSongsPage(),
@@ -73,6 +79,31 @@ namespace Musify.Native.Shell
             return page;
         }
 
-        public TView Create<TView>(NativeRoute route) where TView : Control => (TView)Create(route);
+        public static bool IsDialog(NativeRoute route) =>
+            route == NativeRoute.PlaylistEditor || route == NativeRoute.TrackEditor;
+
+        LibraryPage CreateLibraryPage()
+        {
+            var page = new LibraryPage();
+            page.PageRequested += route => _navigation.Navigate(route, recordHistory: true);
+
+            return page;
+        }
+
+        QueuePanel CreateQueuePage()
+        {
+            var page = new QueuePanel();
+            page.CloseRequested += () => _navigation.GoBackOrHome();
+
+            return page;
+        }
+
+        NotificationsPage CreateNotificationsPage()
+        {
+            var page = new NotificationsPage();
+            page.CloseRequested += () => _navigation.GoBackOrHome();
+
+            return page;
+        }
     }
 }

@@ -121,6 +121,8 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 - Classes receive `ILogger<T>` (Core references only the abstractions). `AppComposition` owns the `ILoggerFactory` and disposes it.
 - Navigate with `INavigationService.Navigate(NativeRoute.X)`, never with route strings.
 - Reach dialogs, file pickers, and the dispatcher through their interfaces.
+- Every modal surface opens and closes through `IDialogStack`, which owns the order, the blocked background and what Back dismisses. The shell never checks for a concrete dialog or page.
+- Report a failure to `IErrorReporter`: the shell shows it in the error notice, except on the pages that show their own.
 - Closed values are enums. Convert API strings at the boundary.
 - Do not add forwarding-only layers, duplicated models, or view models that mix unrelated features.
 

@@ -108,11 +108,11 @@ namespace Musify.Native.VisualTests.Pages.Library
             PageInteractionChecks.Navigate(window, view, 1360, "Library");
             library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             PageInteractionChecks.Click(window, library.FindControl<Button>("CreateAction")!);
-            var dialog = view.FindControl<ContentControl>("DialogHost")!;
-            Check(dialog.IsVisible, "Pointer opens playlist creation dialog");
-            PageInteractionChecks.Click(window, dialog.GetVisualDescendants().OfType<Button>()
+            var dialog = view.Dialogs;
+            Check(dialog.IsOpen, "Pointer opens playlist creation dialog");
+            PageInteractionChecks.Click(window, dialog.Top!.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.IsEffectivelyVisible && button.Content as string == UiText.Cancel));
-            Check(!dialog.IsVisible, "Pointer cancels playlist creation dialog");
+            Check(!dialog.IsOpen, "Pointer cancels playlist creation dialog");
 
             window.Close();
             view.DisposeAsync().CompleteSynchronously();

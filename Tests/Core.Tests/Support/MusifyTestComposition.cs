@@ -63,6 +63,7 @@ namespace Musify.Native.Core.Tests.Support
             services.AddSingleton<ArtistNameDirectory>();
             services.AddSingleton<IArtistNames>(provider => provider.GetRequiredService<ArtistNameDirectory>());
             services.AddSingleton<ShellViewModel>();
+            services.AddSingleton<ErrorNoticeViewModel>();
             services.AddSingleton<IErrorReporter>(provider => provider.GetRequiredService<ShellViewModel>());
             services.AddSingleton<ILoadingScope>(provider => provider.GetRequiredService<ShellViewModel>());
             services.AddSingleton<TrackLikes>();

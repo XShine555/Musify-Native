@@ -84,6 +84,7 @@
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightTablet">80</x:Double>
     <x:Double x:Key="Musify.Size.Shell.BottomBarHeightCompact">72</x:Double>
     <x:Double x:Key="Musify.Size.Shell.QueueWidth">285</x:Double>
+    <x:Double x:Key="Musify.Size.Shell.ErrorNoticeMaxWidth">480</x:Double>
     <TransformOperations x:Key="Musify.Transform.ShellQueueClosed">translateX(293px)</TransformOperations>
     <TransformOperations x:Key="Musify.Transform.ShellQueueOpen">translateX(0px)</TransformOperations>
     <TransformOperations x:Key="Musify.Transform.FullscreenQueueClosed">translateX(56px)</TransformOperations>
@@ -93,6 +94,8 @@
     <Thickness x:Key="Musify.Thickness.ShellPlayerCompact">8,0,8,0</Thickness>
     <Thickness x:Key="Musify.Thickness.ShellBottomNavigation">0,8,0,0</Thickness>
     <Thickness x:Key="Musify.Thickness.OfflineNotice">16,6</Thickness>
+    <Thickness x:Key="Musify.Thickness.ErrorNotice">16,8,8,8</Thickness>
+    <Thickness x:Key="Musify.Thickness.ErrorNoticeMargin">16</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBar">24,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarCompact">16,0</Thickness>
     <Thickness x:Key="Musify.Thickness.TopBarIntegrated">24,0,0,0</Thickness>

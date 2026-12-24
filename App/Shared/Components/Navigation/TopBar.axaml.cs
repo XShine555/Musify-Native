@@ -23,7 +23,7 @@ namespace Musify.Native.Shared.Components.Navigation
     {
         NativeRoute _page = NativeRoute.Home;
 
-        string? _createdSongsCreatorName;
+        IPageSubtitle? _pageSubtitle;
 
         SearchDebouncer? _searchDebouncer;
 
@@ -51,8 +51,6 @@ namespace Musify.Native.Shared.Components.Navigation
         public void SetPage(NativeRoute page)
         {
             _page = page;
-            if (page != NativeRoute.UserProfile)
-                _createdSongsCreatorName = null;
 
             if (page != NativeRoute.Search && ViewModel != null)
                 ViewModel.Search.Query = string.Empty;
@@ -60,16 +58,23 @@ namespace Musify.Native.Shared.Components.Navigation
             UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
         }
 
-        public void ShowCreatedSongs(string creatorName)
+        public void SetPageSubtitle(IPageSubtitle? pageSubtitle)
         {
-            _createdSongsCreatorName = creatorName;
+            if (_pageSubtitle != null)
+                _pageSubtitle.PropertyChanged -= OnPageSubtitleChanged;
+
+            _pageSubtitle = pageSubtitle;
+
+            if (_pageSubtitle != null)
+                _pageSubtitle.PropertyChanged += OnPageSubtitleChanged;
+
             UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
         }
 
-        public void HideCreatedSongs()
+        void OnPageSubtitleChanged(object? sender, PropertyChangedEventArgs eventArgs)
         {
-            _createdSongsCreatorName = null;
-            UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
+            if (eventArgs.PropertyName == nameof(IPageSubtitle.Subtitle))
+                UpdateGreeting(ViewModel?.Account.IsSignedIn == true);
         }
 
         void OnSearchKeyDown(object? sender, KeyEventArgs eventArgs)
@@ -183,8 +188,9 @@ namespace Musify.Native.Shared.Components.Navigation
 
         string GetSubtitle()
         {
-            if (_page == NativeRoute.UserProfile && _createdSongsCreatorName != null)
-                return PageSubtitles.ForCreatedSongs(_createdSongsCreatorName);
+            var pageSubtitle = _pageSubtitle?.Subtitle;
+            if (pageSubtitle != null)
+                return pageSubtitle;
 
             var collection = ViewModel?.Browser.Selected;
             if (_page == NativeRoute.Collection && collection != null)

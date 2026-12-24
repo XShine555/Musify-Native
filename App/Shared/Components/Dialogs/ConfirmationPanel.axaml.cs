@@ -5,10 +5,11 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Musify.Native.Core.Localization;
+using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Shared.Components.Dialogs
 {
-    public partial class ConfirmationPanel : UserControl
+    public partial class ConfirmationPanel : UserControl, IDismissibleOverlay
     {
         public static readonly StyledProperty<string> MessageProperty =
             AvaloniaProperty.Register<ConfirmationPanel, string>(nameof(Message), string.Empty);
@@ -96,6 +97,16 @@ namespace Musify.Native.Shared.Components.Dialogs
         {
             IsOpen = false;
             Cancelled?.Invoke(this, EventArgs.Empty);
+        }
+
+        public bool TryDismiss()
+        {
+            if (!IsOpen)
+                return false;
+
+            Cancel();
+
+            return true;
         }
     }
 }

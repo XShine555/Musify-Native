@@ -1,26 +1,16 @@
-using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Services.Navigation;
-using Musify.Native.Pages.Collections;
 using Musify.Native.Pages.Editors;
-using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
-using Musify.Native.Pages.Notifications;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Dialogs;
-using Musify.Native.Shared.Components.Navigation;
-using Musify.Native.Shared.Components.PlayBack;
 
 namespace Musify.Native.Shell
 {
-    public partial class MainView : INavigationGuard
+    public partial class MainView
     {
-        bool IsConfirmationDialogOpen => DialogHost.Content is ConfirmationPanel;
-
-        public bool CanNavigate(NativeRoute route) => !IsConfirmationDialogOpen;
-
         void RequestNavigation(NativeRoute route)
         {
             if (route == _navigation.CurrentRoute)
@@ -34,45 +24,12 @@ namespace Musify.Native.Shell
             CloseNowPlaying();
             UpdateWindowTitle();
 
-            var previousTrackEditor = _activeTrackEditor;
-            if (previousTrackEditor != null)
+            var closedDialog = CloseRouteDialog();
+            if (PageViewFactory.IsDialog(pageRoute))
             {
-                if (ReferenceEquals(TrackEditorHost.Content, previousTrackEditor))
-                {
-                    TrackEditorHost.IsVisible = false;
-                    TrackEditorHost.Content = null;
-                }
-
-                _activeTrackEditor = null;
-                previousTrackEditor.Dispose();
-            }
-
-            if (pageRoute == NativeRoute.PlaylistEditor)
-            {
-                DialogHost.Content = _pageViews.Create(pageRoute);
-                DialogHost.IsVisible = true;
-                SetDialogBackgroundState(isOpen: true);
+                ShowRouteDialog(pageRoute);
                 return;
             }
-
-            DialogHost.IsVisible = false;
-            DialogHost.Content = null;
-            UploadDialogHost.Content = null;
-            SetDialogBackgroundState(isOpen: false);
-
-            if (pageRoute == NativeRoute.TrackEditor)
-            {
-                var editor = _pageViews.Create<TrackEditorPage>(pageRoute);
-                _activeTrackEditor = editor;
-
-                SetDialogBackgroundState(isOpen: true);
-                TrackEditorHost.Content = editor;
-                TrackEditorHost.IsVisible = true;
-                return;
-            }
-
-            TrackEditorHost.IsVisible = false;
-            TrackEditorHost.Content = null;
 
             if (pageRoute == NativeRoute.Queue && !ViewportClasses.IsWide(RootGrid))
             {
@@ -83,7 +40,7 @@ namespace Musify.Native.Shell
             RootGrid.Classes.Set(QueuePageClass, false);
             TopBar.SetPage(pageRoute);
 
-            if (pageRoute == NativeRoute.Music && previousTrackEditor != null && PageHost.Content is MusicPage)
+            if (pageRoute == NativeRoute.Music && closedDialog is TrackEditorPage && PageHost.Content is MusicPage)
             {
                 NavigationBar.SetActivePage(pageRoute);
                 DesktopNavigation.SetActivePage(pageRoute);
@@ -95,6 +52,26 @@ namespace Musify.Native.Shell
 
             NavigationBar.SetActivePage(pageRoute);
             DesktopNavigation.SetActivePage(pageRoute);
+        }
+
+        void ShowRouteDialog(NativeRoute route)
+        {
+            _routeDialog = _pageViews.Create(route);
+            _dialogs.Show(_routeDialog, _routeDialogOverlay, DialogSize.FullPageOnPhone);
+        }
+
+        Control? CloseRouteDialog()
+        {
+            var closed = _routeDialog;
+            _routeDialog = null;
+            if (closed == null)
+                return null;
+
+            _dialogs.Close(closed);
+            if (closed is IDisposable disposable)
+                disposable.Dispose();
+
+            return closed;
         }
 
         void ApplyPageTransition(NativeRoute pageRoute)
@@ -114,73 +91,19 @@ namespace Musify.Native.Shell
 
         void ShowPage(Control page)
         {
-            ReleasePage();
             PageHost.Content = page;
-
-            if (page.DataContext is UserProfilePageViewModel profileViewModel)
-                profileViewModel.PropertyChanged += OnProfilePagePropertyChanged;
-
-            if (page is UploadPage uploadPage)
-            {
-                UploadDialogHost.Content = uploadPage.TakeDialogLayer();
-                uploadPage.EditorVisibilityChanged += OnUploadEditorVisibilityChanged;
-            }
-
-            if (page is QueuePanel queuePage)
-                queuePage.CloseRequested += CloseQueuePage;
-
-            if (page is LibraryPage libraryPage)
-                libraryPage.PageRequested += RequestNavigation;
-
-            if (page is NotificationsPage notificationsPage)
-                notificationsPage.CloseRequested += CloseQueuePage;
+            TopBar.SetPageSubtitle(page.DataContext is IPageSubtitle subtitle ? subtitle : null);
         }
 
-        void ReleasePage()
-        {
-            if (PageHost.Content is Control current && current.DataContext is UserProfilePageViewModel profileViewModel)
-                profileViewModel.PropertyChanged -= OnProfilePagePropertyChanged;
-
-            if (PageHost.Content is UploadPage uploadPage)
-                uploadPage.EditorVisibilityChanged -= OnUploadEditorVisibilityChanged;
-
-            if (PageHost.Content is QueuePanel queuePage)
-                queuePage.CloseRequested -= CloseQueuePage;
-
-            if (PageHost.Content is LibraryPage libraryPage)
-                libraryPage.PageRequested -= RequestNavigation;
-
-            if (PageHost.Content is NotificationsPage notificationsPage)
-                notificationsPage.CloseRequested -= CloseQueuePage;
-        }
-
-        void OnProfilePagePropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
-        {
-            if (eventArgs.PropertyName != nameof(UserProfilePageViewModel.ShowAllSongs)
-                || sender is not UserProfilePageViewModel profilePage)
-                return;
-
-            if (profilePage.ShowAllSongs)
-                TopBar.ShowCreatedSongs(profilePage.Profile.ProfileUser?.Name ?? string.Empty);
-            else
-                TopBar.HideCreatedSongs();
-        }
-
-        void OnUploadEditorVisibilityChanged()
-        {
-            if (PageHost.Content is not UploadPage uploadPage)
-                return;
-
-            SetDialogBackgroundState(uploadPage.HasDialog);
-        }
-
-        public void SetDialogBackgroundState(bool isOpen)
+        void OnDialogsChanged()
         {
             foreach (var control in new Control[] { Workspace, DesktopNavigation, NavigationBar, TopBar, PlayerBar })
             {
-                control.IsHitTestVisible = !isOpen;
-                control.Effect = isOpen ? new BlurEffect { Radius = 3 } : null;
+                control.IsHitTestVisible = !_dialogs.IsOpen;
+                control.Effect = _dialogs.IsOpen ? new BlurEffect { Radius = 3 } : null;
             }
+
+            ApplySystemBarColor();
         }
     }
 }

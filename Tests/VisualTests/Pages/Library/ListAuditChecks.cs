@@ -134,8 +134,8 @@ namespace Musify.Native.VisualTests.Pages.Library
             VisualHarness.Capture(window, directory, "native-list-audit-music-1025x560");
 
             Click(window, lastEdit);
-            var dialogHost = view.FindControl<ContentControl>("TrackEditorHost")!;
-            Require(dialogHost.IsVisible && dialogHost.Content is TrackEditorPage && lastRow.IsVisible,
+            var dialogHost = view.Dialogs;
+            Require(dialogHost.IsOpen && dialogHost.Top is TrackEditorPage && lastRow.IsVisible,
                 "The last desktop Music row opens the song dialog and keeps its read-only summary");
             fixture.ViewModel.Editors.ReturnCommand.Execute(null);
             Pump(window);

@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Microsoft.Extensions.Logging;
 using Musify.Native.App;
-using Musify.Native.Core.Pages.Editors;
 using Musify.Native.Core.Pages.Player;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
@@ -13,8 +12,7 @@ using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Shared;
 using Musify.Native.Core.ViewModels;
-using Musify.Native.Pages.Editors;
-using Musify.Native.Pages.Music;
+using Musify.Native.Pages.Admin.Common;
 using Musify.Native.Pages.Player;
 using Musify.Native.PlayBack;
 using Musify.Native.Services.Artwork;
@@ -29,7 +27,7 @@ using Musify.Native.Shell.Services;
 
 namespace Musify.Native.Shell
 {
-    public partial class MainView : UserControl, IAsyncDisposable, IDialogBackdrop, ITopLevelProvider
+    public partial class MainView : UserControl, IAsyncDisposable, ITopLevelProvider
     {
         const string QueueDockedClass = "queue-docked";
 
@@ -45,7 +43,13 @@ namespace Musify.Native.Shell
 
         readonly PageViewFactory _pageViews;
 
-        readonly IDialogService _dialogService;
+        readonly AvaloniaDialogService _dialogService;
+
+        readonly DialogStack _dialogs;
+
+        readonly RouteDialogOverlay _routeDialogOverlay;
+
+        readonly AdminDialogs _adminDialogs;
 
         readonly MusifyViewModel _viewModel;
 
@@ -58,7 +62,7 @@ namespace Musify.Native.Shell
 
         bool _initialized;
 
-        TrackEditorPage? _activeTrackEditor;
+        Control? _routeDialog;
 
         Task? _disposeTask;
 
@@ -68,12 +72,17 @@ namespace Musify.Native.Shell
             if (OperatingSystem.IsAndroid())
                 Classes.Add("touch-input");
             _composition = composition;
+            _dialogs = new DialogStack(DialogHost);
+            _dialogs.Changed += OnDialogsChanged;
             _shellServices = composition.ShellServicesFactory.Create(this);
             _viewModel = composition.ViewModel;
             _navigation = composition.NavigationService;
             _dialogService = _shellServices.DialogService;
+            _routeDialogOverlay = new RouteDialogOverlay(_navigation);
             _pageViews = new PageViewFactory(
                 composition.PageViewModels,
+                _navigation,
+                _dialogs,
                 _shellServices.FilePickerService,
                 _viewModel.Background,
                 _viewModel.Shell);
@@ -97,12 +106,17 @@ namespace Musify.Native.Shell
             PlayerBar.QueueRequested += ToggleQueue;
             PlayerBar.NowPlayingRequested += OpenNowPlaying;
             DesktopQueue.CloseRequested += CloseDesktopQueue;
-            FullscreenQueue.CloseRequested += CloseQueuePage;
+            FullscreenQueue.CloseRequested += () => _navigation.GoBackOrHome();
             _navigation.NavigationRequested += RenderRoute;
-            _navigation.AddGuard(this);
+            _navigation.AddGuard(_dialogService);
             _viewModel.Search.PropertyChanged += OnSearchPropertyChanged;
             _viewModel.Account.PropertyChanged += OnAccountPropertyChanged;
-            AttachAdminEditors();
+            _adminDialogs = new AdminDialogs(
+                _viewModel.Admin,
+                _dialogs,
+                _shellServices.FilePickerService,
+                _viewModel.Background,
+                _viewModel.Shell);
             _viewModel.Player.PropertyChanged += OnWindowTitleChanged;
             Loaded += OnLoaded;
             ActualThemeVariantChanged += (_, _) => ApplySystemBarColor();
@@ -112,6 +126,8 @@ namespace Musify.Native.Shell
         }
 
         public IDialogService DialogService => _dialogService;
+
+        public DialogStack Dialogs => _dialogs;
 
         public ILogger Logger => _composition.Logger;
 
@@ -131,7 +147,7 @@ namespace Musify.Native.Shell
                 return;
 
             _initialized = true;
-            ObserveBottomBarVisibility();
+            NavigationBar.PropertyChanged += OnNavigationBarPropertyChanged;
             _viewModel.Background.Run(_viewModel.Session.InitializeAsync, "Native initialization");
             _viewModel.Background.Run(_viewModel.PlayBack.PrepareAudioAsync, "Prepare audio engine");
         }
@@ -152,26 +168,15 @@ namespace Musify.Native.Shell
         }
 
         void OnBackRequested(object? sender, RoutedEventArgs eventArgs) =>
-            eventArgs.Handled = TryCloseOverlay() || _navigation.GoBack() || TryReturnHome();
+            eventArgs.Handled = TryCloseOverlay() || _navigation.GoBackOrHome();
 
         bool TryCloseOverlay() =>
             OptionSheet.CloseActive()
-            || TryCancelConfirmation()
+            || _dialogs.TryDismiss()
             || TryCloseNowPlaying()
-            || AdminDeletionHosts().Any(host => host.TryDismiss())
             || (PageHost.Content is Control page
                 && page.DataContext is IDismissibleOverlay overlay
                 && overlay.TryDismiss());
-
-        bool TryCancelConfirmation()
-        {
-            if (DialogHost.Content is not ConfirmationPanel confirmation)
-                return false;
-
-            confirmation.Cancel();
-
-            return true;
-        }
 
         bool TryCloseNowPlaying()
         {
@@ -183,39 +188,22 @@ namespace Musify.Native.Shell
             return true;
         }
 
-        bool TryReturnHome() =>
-            _navigation.CurrentRoute != NativeRoute.Home
-            && _navigation.Navigate(NativeRoute.Home, recordHistory: false);
-
         async Task DisposeServicesAsync()
         {
             _navigation.NavigationRequested -= RenderRoute;
             if (_backTopLevel != null)
                 _backTopLevel.BackRequested -= OnBackRequested;
-            _navigation.RemoveGuard(this);
+            _navigation.RemoveGuard(_dialogService);
             _musicContextMenu.Dispose();
 
             CloseNowPlaying();
-            ReleasePage();
-
-            var trackEditor = _activeTrackEditor;
-            if (trackEditor != null)
-            {
-                if (ReferenceEquals(TrackEditorHost.Content, trackEditor))
-                    TrackEditorHost.Content = null;
-                _activeTrackEditor = null;
-                trackEditor.Dispose();
-            }
-
-            DialogHost.Content = null;
-            DialogHost.IsVisible = false;
-            UploadDialogHost.Content = null;
-            SetDialogBackgroundState(isOpen: false);
+            TopBar.SetPageSubtitle(null);
+            CloseRouteDialog();
             _viewModel.Search.PropertyChanged -= OnSearchPropertyChanged;
             _viewModel.Account.PropertyChanged -= OnAccountPropertyChanged;
-            DetachAdminEditors();
+            _adminDialogs.Dispose();
             _viewModel.Player.PropertyChanged -= OnWindowTitleChanged;
-            _shellServices.DialogService.Dispose();
+            _dialogService.Dispose();
             await _composition.DisposeAsync();
         }
 
@@ -277,12 +265,6 @@ namespace Musify.Native.Shell
             RootGrid.Classes.Set(QueueDockedClass, isOpen);
             if (!isOpen)
                 RootGrid.Classes.Set(QueuePageClass, false);
-        }
-
-        void CloseQueuePage()
-        {
-            if (!_navigation.GoBack())
-                TryReturnHome();
         }
 
         void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)

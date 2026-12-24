@@ -77,7 +77,7 @@ namespace Musify.Native.VisualTests.Controls
 
                 fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
                 VisualHarness.Pump(window);
-                var editor = (PlaylistEditorPage)root.FindControl<ContentControl>("DialogHost")!.Content!;
+                var editor = (PlaylistEditorPage)root.Dialogs.Top!;
                 var name = editor.FindControl<TextBox>("NameInput")!;
                 var description = editor.FindControl<TextBox>("DescriptionInput")!;
 

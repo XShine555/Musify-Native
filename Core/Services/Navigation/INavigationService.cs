@@ -24,6 +24,8 @@ namespace Musify.Native.Core.Services.Navigation
 
         bool GoBack();
 
+        bool GoBackOrHome();
+
         void Forget(NavigationTarget target);
 
         void ClearHistory();

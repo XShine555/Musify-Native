@@ -14,7 +14,7 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         TimeProvider time,
         IErrorReporter errors,
         string operation)
-        : AdminListViewModel<TRow>(session, background, time, errors, operation), IAdminDeletionHost
+        : AdminListViewModel<TRow>(session, background, time, errors, operation), IAdminCatalogDialogState
         where TRow : class
         where TEditor : class, IAdminEditor
     {
@@ -23,14 +23,17 @@ namespace Musify.Native.Core.Pages.Admin.Lists
         public AdminActionState Action { get; } = new AdminActionState(session, errors);
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasEditor))]
         public partial TEditor? Editor { get; private set; }
 
         [ObservableProperty]
         public partial AdminDeletionViewModel? Deletion { get; private set; }
 
+        public bool HasEditor => Editor != null;
+
         public bool TryDismiss()
         {
-            if (!Action.HasFailed && Deletion == null && Editor == null)
+            if (!Action.HasFailed && Deletion == null && !HasEditor)
                 return false;
 
             if (Action.IsBusy)

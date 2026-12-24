@@ -1,34 +1,34 @@
-using Avalonia.Controls;
+using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Shared.Components.Dialogs;
 
 namespace Musify.Native.Shell.Services
 {
-    public sealed class AvaloniaDialogService(ContentControl host, IUiDispatcher dispatcher, IDialogBackdrop backdrop)
-        : IDialogService, IDisposable
+    public sealed class AvaloniaDialogService(IDialogStack dialogs, IUiDispatcher dispatcher)
+        : IDialogService, INavigationGuard, IDisposable
     {
-        TaskCompletionSource<bool>? _pending;
+        ConfirmationPanel? _pending;
 
         bool _isDisposed;
 
+        public bool CanNavigate(NativeRoute route) => _pending == null;
+
         public async Task<bool> ConfirmAsync(string message, CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested || _isDisposed || host.Content != null)
+            if (cancellationToken.IsCancellationRequested || _isDisposed || _pending != null)
                 return false;
 
             var confirmation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var panel = new ConfirmationPanel { Message = message };
-            panel.Confirmed += (_, _) => Close(confirmation, isConfirmed: true);
-            panel.Cancelled += (_, _) => Close(confirmation, isConfirmed: false);
+            panel.Confirmed += (_, _) => Close(panel, confirmation, isConfirmed: true);
+            panel.Cancelled += (_, _) => Close(panel, confirmation, isConfirmed: false);
 
-            _pending = confirmation;
-            host.Content = panel;
-            host.IsVisible = true;
-            backdrop.SetDialogBackgroundState(isOpen: true);
+            _pending = panel;
+            dialogs.Show(panel, panel, DialogSize.Card);
             panel.IsOpen = true;
 
             await using var registration = cancellationToken.Register(
-                () => dispatcher.Post(() => Close(confirmation, isConfirmed: false)));
+                () => dispatcher.Post(() => Close(panel, confirmation, isConfirmed: false)));
 
             return await confirmation.Task;
         }
@@ -36,19 +36,16 @@ namespace Musify.Native.Shell.Services
         public void Dispose()
         {
             _isDisposed = true;
-            if (_pending != null)
-                Close(_pending, isConfirmed: false);
+            _pending?.Cancel();
         }
 
-        void Close(TaskCompletionSource<bool> confirmation, bool isConfirmed)
+        void Close(ConfirmationPanel panel, TaskCompletionSource<bool> confirmation, bool isConfirmed)
         {
             if (!confirmation.TrySetResult(isConfirmed))
                 return;
 
             _pending = null;
-            host.Content = null;
-            host.IsVisible = false;
-            backdrop.SetDialogBackgroundState(isOpen: false);
+            dialogs.Close(panel);
         }
     }
 }

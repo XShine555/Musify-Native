@@ -4,9 +4,11 @@ using Musify.Native.Core.Services.Navigation;
 
 namespace Musify.Native.Core.Pages.Admin.Lists
 {
-    public interface IAdminDeletionHost : INotifyPropertyChanged, IDismissibleOverlay
+    public interface IAdminCatalogDialogState : INotifyPropertyChanged, IDismissibleOverlay
     {
         AdminActionState Action { get; }
+
+        bool HasEditor { get; }
 
         AdminDeletionViewModel? Deletion { get; }
 

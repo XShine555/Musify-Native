@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Musify.Native.Pages.Editors;
 
 namespace Musify.Native.Shell
 {
@@ -11,19 +10,11 @@ namespace Musify.Native.Shell
 
         const string PageBrushKey = "Musify.Brush.Background.Base";
 
-        bool ShowsBottomBar =>
-            NavigationBar.IsVisible && !TrackEditorHost.IsVisible && DialogHost.Content is not PlaylistEditorPage;
+        bool ShowsBottomBar => NavigationBar.IsVisible && !_dialogs.CoversPhoneScreen;
 
-        void ObserveBottomBarVisibility()
+        void OnNavigationBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
         {
-            NavigationBar.PropertyChanged += OnBottomBarSurfaceChanged;
-            TrackEditorHost.PropertyChanged += OnBottomBarSurfaceChanged;
-            DialogHost.PropertyChanged += OnBottomBarSurfaceChanged;
-        }
-
-        void OnBottomBarSurfaceChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
-        {
-            if (change.Property == IsVisibleProperty || change.Property == ContentControl.ContentProperty)
+            if (change.Property == IsVisibleProperty)
                 ApplySystemBarColor();
         }
 

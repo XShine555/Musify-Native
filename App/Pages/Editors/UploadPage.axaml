@@ -219,7 +219,7 @@ xmlns:uitext="using:Musify.Native.Core.Localization"
                 </Border>
             </Grid>
         </Grid>
-        <Panel x:Name="UploadDialogs" IsVisible="{Binding HasDialog}">
+        <Panel x:Name="UploadDialogs">
         <dialogs:EditDialog x:Name="DraftEditor" Title="{x:Static uitext:UiText.EditSong}"
                                CloseCommand="{Binding Editor.CloseCommand}" IsVisible="{Binding Editor.IsOpen}">
             <dialogs:EditDialog.Fields>

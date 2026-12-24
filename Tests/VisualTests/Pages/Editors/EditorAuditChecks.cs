@@ -39,10 +39,10 @@ namespace Musify.Native.VisualTests.Pages.Editors
             PageInteractionChecks.Navigate(window, view, 1360, "Library");
             var library = (LibraryPage)view.FindControl<ContentControl>("PageHost")!.Content!;
             Click(window, library.FindControl<Button>("CreateAction")!);
-            var dialog = view.FindControl<ContentControl>("DialogHost")!;
-            var editor = (PlaylistEditorPage)dialog.Content!;
+            var dialog = view.Dialogs;
+            var editor = (PlaylistEditorPage)dialog.Top!;
             Click(window, editor.FindControl<Button>("SaveButton")!);
-            Check(editor.FindControl<TextBlock>("ValidationMessage")!.IsVisible && dialog.IsVisible,
+            Check(editor.FindControl<TextBlock>("ValidationMessage")!.IsVisible && dialog.IsOpen,
                 "Blank playlist validation keeps the dialog open");
 
             var name = editor.FindControl<TextBox>("NameInput")!;
@@ -51,12 +51,12 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Pump(window);
             Click(window, editor.FindControl<Button>("SaveButton")!);
             Wait(window, () => fixture.ViewModel.Shell.HasError && !fixture.ViewModel.Shell.IsLoading);
-            Check(dialog.IsVisible && name.Text == "Created fixture playlist",
+            Check(dialog.IsOpen && name.Text == "Created fixture playlist",
                 "A failed playlist creation keeps the typed draft");
 
             fixture.AllowPlaylistWrites();
             Click(window, editor.FindControl<Button>("SaveButton")!);
-            Wait(window, () => !dialog.IsVisible && !fixture.ViewModel.Shell.IsLoading);
+            Wait(window, () => !dialog.IsOpen && !fixture.ViewModel.Shell.IsLoading);
             Check(fixture.ViewModel.Catalog.Playlists.Any(playlist => playlist.Title == "Created fixture playlist")
                   && !fixture.ViewModel.Shell.HasError,
                 "Successful fixture playlist creation closes the dialog and refreshes the library");
@@ -84,7 +84,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             Click(window, library.FindControl<Button>("MobileCreate")!);
             VisualHarness.Pump(window);
-            var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
+            var editor = (PlaylistEditorPage)view.Dialogs.Top!;
             Check(Equals(editor.FindControl<Grid>("EditorBackdrop")!.Background, pageBackground),
                 "The mobile playlist editor covers the page without a modal backdrop");
 
@@ -101,7 +101,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             fixture.ViewModel.Editors.ReturnCommand.Execute(null);
             fixture.ViewModel.PlaylistEditor.EditCommand.Execute(fixture.ViewModel.Catalog.Playlists[0]);
             VisualHarness.Pump(window);
-            var existing = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
+            var existing = (PlaylistEditorPage)view.Dialogs.Top!;
             Check(existing.GetVisualDescendants().OfType<ToggleButton>()
                     .Single(toggle => toggle.Classes.Contains("playlist-public")).IsEffectivelyVisible,
                 "Editing a playlist on mobile keeps the public switch");
@@ -121,7 +121,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
             VisualHarness.Pump(window);
 
-            var editor = (PlaylistEditorPage)view.FindControl<ContentControl>("DialogHost")!.Content!;
+            var editor = (PlaylistEditorPage)view.Dialogs.Top!;
             Check(editor.FindControl<Button>("ChooseCoverButton")!.Width == 144,
                 "The playlist editor stacks its cover and fields at short desktop heights");
 
@@ -134,7 +134,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             VisualHarness.Pump(window);
-            Check(!view.FindControl<ContentControl>("DialogHost")!.IsVisible,
+            Check(!view.Dialogs.IsOpen,
                 "Escape closes the playlist editor at a short window height");
 
             window.Close();
@@ -176,8 +176,8 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == UiText.EditSong
                                  && button.IsEffectivelyVisible);
             Click(window, edit);
-            var host = view.FindControl<ContentControl>("TrackEditorHost")!;
-            var editor = (TrackEditorPage)host.Content!;
+            var host = view.Dialogs;
+            var editor = (TrackEditorPage)host.Top!;
 
             var title = new string('T', 200);
             var inlineTitle = editor.FindControl<TextBox>("SongTitleInput")!;
@@ -192,24 +192,23 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Wait(window, () => save.IsEnabled);
             Click(window, save);
             Wait(window, () => editor.FindControl<TextBlock>("SongValidationMessage")!.IsVisible);
-            Check(host.IsVisible && editor.FindControl<TextBlock>("SongValidationMessage")!.IsVisible,
+            Check(host.IsOpen && editor.FindControl<TextBlock>("SongValidationMessage")!.IsVisible,
                 "A failed save keeps the song dialog open and displays its error");
 
             window.Width = 390;
             VisualHarness.Pump(window);
-            var mobileEditor = (TrackEditorPage)view.FindControl<ContentControl>("TrackEditorHost")!.Content!;
+            var mobileEditor = (TrackEditorPage)view.Dialogs.Top!;
             var mobileTitle = mobileEditor.FindControl<TextBox>("SongTitleInput")!;
             Check(mobileTitle.Text == title, "Resizing to phone width preserves the unsaved title");
 
             window.Width = 1360;
             VisualHarness.Pump(window);
-            var restoredHost = host;
-            Check(((TrackEditorPage)restoredHost.Content!).FindControl<TextBox>("SongTitleInput")!.Text == title,
+            Check(((TrackEditorPage)host.Top!).FindControl<TextBox>("SongTitleInput")!.Text == title,
                 "Resizing back to desktop preserves the unsaved title in the song dialog");
 
-            var cancel = restoredHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "DesktopCancelButton");
+            var cancel = host.Top!.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "DesktopCancelButton");
             Click(window, cancel);
-            Check(!restoredHost.IsVisible && fixture.ViewModel.Catalog.MyTracks[0].Title != title,
+            Check(!host.IsOpen && fixture.ViewModel.Catalog.MyTracks[0].Title != title,
                 "Pointer cancellation discards the unsaved title and restores the song row");
 
             fixture.AllowTrackUpdates();

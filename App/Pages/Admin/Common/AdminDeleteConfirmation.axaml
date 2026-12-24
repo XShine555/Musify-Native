@@ -5,7 +5,7 @@
              xmlns:lists="using:Musify.Native.Core.Pages.Admin.Lists"
              xmlns:fields="using:Musify.Native.Pages.Admin.Fields"
              x:Class="Musify.Native.Pages.Admin.Common.AdminDeleteConfirmation"
-             x:DataType="lists:IAdminDeletionHost">
+             x:DataType="lists:IAdminCatalogDialogState">
     <Grid Classes="admin-alert-scrim" behaviors:ViewportClasses.IsTracked="True">
         <Border Classes="admin-alert modal-entry">
             <StackPanel Spacing="{StaticResource Musify.Spacing.Small}" KeyboardNavigation.TabNavigation="Cycle">

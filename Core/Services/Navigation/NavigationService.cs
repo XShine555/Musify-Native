@@ -82,6 +82,9 @@ namespace Musify.Native.Core.Services.Navigation
             return true;
         }
 
+        public bool GoBackOrHome() =>
+            GoBack() || (CurrentRoute != NativeRoute.Home && Navigate(NativeRoute.Home, recordHistory: false));
+
         public void Forget(NavigationTarget target)
         {
             _history.RemoveAll(entry => entry == target);

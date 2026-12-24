@@ -65,15 +65,15 @@ namespace Musify.Native.VisualTests.Controls
                 Click(
                     window,
                     Buttons(library).First(button => button.Name == (width > 1024 ? "CreateAction" : "MobileCreate")));
-                var dialog = view.FindControl<ContentControl>("DialogHost")!;
-                Require(dialog.IsVisible, "Pointer opens the playlist dialog");
-                var name = ((PlaylistEditorPage)dialog.Content!).FindControl<TextBox>("NameInput")!;
+                var dialog = view.Dialogs;
+                Require(dialog.IsOpen, "Pointer opens the playlist dialog");
+                var name = ((PlaylistEditorPage)dialog.Top!).FindControl<TextBox>("NameInput")!;
                 Click(window, name);
                 window.KeyTextInput("Unsaved playlist");
                 VisualHarness.Pump(window);
                 Require(name.Text == "Unsaved playlist", "Playlist dialog accepts typed input");
-                Click(window, Buttons(dialog).First(button => button.Content as string == UiText.Cancel));
-                Require(!dialog.IsVisible && Page(view) is LibraryPage, "Cancel returns to the library");
+                Click(window, Buttons(dialog.Top!).First(button => button.Content as string == UiText.Cancel));
+                Require(!dialog.IsOpen && Page(view) is LibraryPage, "Cancel returns to the library");
 
                 Navigate(window, view, width, "Albums");
                 Click(window, Buttons(Page(view)).Single(button => width > 1024

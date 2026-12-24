@@ -328,6 +328,7 @@ namespace Musify.Native.App
             services.AddSingleton<ShellViewModel>();
             services.AddSingleton<IErrorReporter>(provider => provider.GetRequiredService<ShellViewModel>());
             services.AddSingleton<ILoadingScope>(provider => provider.GetRequiredService<ShellViewModel>());
+            services.AddSingleton<ErrorNoticeViewModel>();
             services.AddSingleton<TrackLikes>();
             services.AddSingleton<ITrackLikes>(provider => provider.GetRequiredService<TrackLikes>());
         }

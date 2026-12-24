@@ -1,6 +1,7 @@
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Profile;
+using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.Tests.Support;
 
 namespace Musify.Native.Core.Tests.Pages.Profile
@@ -50,6 +51,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             Assert.False(page.CreatedSongsHeadingVisible);
             Assert.False(page.SeeAllSongsVisible);
             Assert.True(page.AllSongsNavigationVisible);
+            Assert.Equal(PageSubtitles.ForCreatedSongs(host.ViewModel.Profile.ProfileUser?.Name ?? string.Empty), page.Subtitle);
         }
 
         [Fact]

@@ -6,7 +6,7 @@ namespace Musify.Native.Shell.Services
     {
         public ShellServices Create(MainView view)
         {
-            var dialogService = new AvaloniaDialogService(view.DialogHost, uiDispatcher, view);
+            var dialogService = new AvaloniaDialogService(view.Dialogs, uiDispatcher);
             var filePickerService = new AvaloniaFilePickerService(view);
 
             return new ShellServices(dialogService, filePickerService);

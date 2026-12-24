@@ -101,6 +101,22 @@ namespace Musify.Native.VisualTests.Support
 
         internal static void Capture(Window window, string directory, string name)
         {
+            FinishTransitions(window);
+
+            if (window.Content is MainView mainView && mainView.DataContext is MusifyViewModel failed && failed.Shell.HasError)
+                throw new InvalidOperationException(name + ": " + failed.Shell.ErrorMessage);
+
+            Render(window, directory, name);
+        }
+
+        internal static void CaptureError(Window window, string directory, string name)
+        {
+            FinishTransitions(window);
+            Render(window, directory, name);
+        }
+
+        static void FinishTransitions(Window window)
+        {
             window.FocusManager?.Focus(null, NavigationMethod.Unspecified, KeyModifiers.None);
             var transitionStarted = Environment.TickCount64;
             while (Environment.TickCount64 - transitionStarted < 240)
@@ -109,10 +125,10 @@ namespace Musify.Native.VisualTests.Support
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 Thread.Sleep(8);
             }
+        }
 
-            if (window.Content is MainView mainView && mainView.DataContext is MusifyViewModel failed && failed.Shell.HasError)
-                throw new InvalidOperationException(name + ": " + failed.Shell.ErrorMessage);
-
+        static void Render(Window window, string directory, string name)
+        {
             for (var frameIndex = 0; frameIndex < 3; frameIndex++)
             {
                 foreach (var visual in window.GetVisualDescendants())

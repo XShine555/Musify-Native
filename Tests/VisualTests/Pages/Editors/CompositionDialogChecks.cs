@@ -24,32 +24,30 @@ namespace Musify.Native.VisualTests.Pages.Editors
             window.Show();
             VisualHarness.Pump(window);
 
-            var host = view.FindControl<ContentControl>("DialogHost")!;
-            host.Content = new Border();
-            Check(!view.DialogService.ConfirmAsync(
-                    "Occupied",
-                    cancellationToken: CancellationToken.None).CompleteSynchronously(),
-                "An occupied modal prevents a second global confirmation");
-            host.Content = null;
-
+            var host = view.Dialogs;
             var cancelled = view.DialogService.ConfirmAsync(
                 "Cancel this action",
                 cancellationToken: CancellationToken.None);
             VisualHarness.Pump(window);
-            var panel = (ConfirmationPanel)host.Content!;
+            Check(!view.DialogService.ConfirmAsync("Occupied", CancellationToken.None).CompleteSynchronously(),
+                "A pending confirmation prevents a second one");
+            var panel = (ConfirmationPanel)host.Top!;
             Click(panel, UiText.Cancel);
             Check(!cancelled.CompleteSynchronously(), "Cancel resolves the confirmation as false");
             var workspace = view.FindControl<Border>("Workspace")!;
-            Check(host.Content == null && workspace.Effect == null && workspace.IsHitTestVisible,
+            Check(!host.IsOpen && workspace.Effect == null && workspace.IsHitTestVisible,
                 "Closing a confirmation clears its host, blur and input block");
 
             var confirmed = view.DialogService.ConfirmAsync(
                 "Confirm this action",
                 cancellationToken: CancellationToken.None);
             VisualHarness.Pump(window);
-            panel = (ConfirmationPanel)host.Content!;
+            panel = (ConfirmationPanel)host.Top!;
             Click(panel, UiText.Delete);
             Check(confirmed.CompleteSynchronously(), "Confirm resolves the dialog as true");
+
+            CheckStackedDialogs(fixture, view, window);
+            CheckErrorNotice(fixture, view, window);
 
             using var cancellation = new CancellationTokenSource();
             var cancelledByToken = view.DialogService.ConfirmAsync("Cancel by token", cancellation.Token);
@@ -83,6 +81,42 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Dispatcher.UIThread.RunJobs();
             Console.WriteLine(
                 "PASS: Dialog cancellation, modal occupancy, background restoration and idempotent composition ownership.");
+        }
+
+        static void CheckStackedDialogs(VisualFixture fixture, MainView view, Window window)
+        {
+            var workspace = view.FindControl<Border>("Workspace")!;
+            fixture.ViewModel.PlaylistEditor.CreateCommand.Execute(null);
+            VisualHarness.Pump(window);
+            var editor = view.Dialogs.Top;
+            var confirmation = view.DialogService.ConfirmAsync("Over the editor", CancellationToken.None);
+            VisualHarness.Pump(window);
+            Check(view.Dialogs.Top is ConfirmationPanel, "A confirmation opens over an open editor");
+
+            view.Dialogs.TryDismiss();
+            VisualHarness.Pump(window);
+            Check(!confirmation.CompleteSynchronously() && view.Dialogs.Top == editor && workspace.Effect != null,
+                "Dismissing closes only the top dialog and keeps the background blocked");
+
+            view.Dialogs.TryDismiss();
+            VisualHarness.Pump(window);
+            Check(!view.Dialogs.IsOpen && workspace.Effect == null && workspace.IsHitTestVisible,
+                "Dismissing the last dialog returns to the page");
+        }
+
+        static void CheckErrorNotice(VisualFixture fixture, MainView view, Window window)
+        {
+            var notice = view.FindControl<Border>("ErrorNotice")!;
+            Check(!notice.IsVisible, "The error notice is hidden without an error");
+
+            fixture.ViewModel.Shell.ReportMessage(UiText.PlayBackActiveOnAnotherDevice);
+            VisualHarness.Pump(window);
+            Check(notice.IsEffectivelyVisible && notice.Bounds.Width <= window.Width - 32,
+                "A reported error is shown inside the window");
+
+            notice.GetVisualDescendants().OfType<Button>().Single().Command!.Execute(null);
+            VisualHarness.Pump(window);
+            Check(!notice.IsVisible && !fixture.ViewModel.Shell.HasError, "Dismissing the notice clears the error");
         }
 
         static void Click(Control root, string label)
