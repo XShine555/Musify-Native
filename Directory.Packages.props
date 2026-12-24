@@ -28,6 +28,11 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
     <PackageVersion Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+    <PackageVersion Include="Xamarin.AndroidX.Media3.Common" Version="1.10.1.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Media3.DataSource" Version="1.10.1.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Media3.ExoPlayer" Version="1.10.1.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Media3.ExoPlayer.Hls" Version="1.10.1.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Media3.Session" Version="1.10.1.1" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.1" />
   </ItemGroup>

@@ -14,7 +14,9 @@ dotnet run --project Tests/VisualTests/VisualTests.csproj -f net10.0 -- .artifac
 - Add `-p:RuntimeIdentifier=android-arm64` to the Android build when no device is attached, so it does not query ADB. It needs the Android SDK and JDK 21.
 - `dotnet format` checks the touched files against their project; the repository is not yet clean as a whole. Use `dotnet format style` with the same arguments for style rules.
 - A signed development APK: build with `-t:SignAndroidPackage -p:EmbedAssembliesIntoApk=true`. A build does not verify playback, browser authentication, device lifecycle or release signing on a device.
-- Desktop audio uses LibVLC (Windows binaries are packaged; Linux and macOS need their runtime). Android uses the platform media player.
+- Desktop audio uses LibVLC (Windows binaries are packaged; Linux and macOS need their runtime). Android uses Media3: `AndroidMediaPlayBack` plays with ExoPlayer, and `MusifyMediaService` shows the session of `MediaSessionPlayer`, which mirrors the state of Musify and never the engine. The composition belongs to the application, so playback survives the activity.
+- `Player.Listener` methods must all be implemented in C# (`PlayerListener`): the default Java methods are not callable while the minimum version is Android 6.
+- On an x86_64 emulator, a Debug package with embedded assemblies needs `-p:AndroidEnableAssemblyCompression=false`; without it the .NET runtime crashes on launch.
 
 ## Tests
 

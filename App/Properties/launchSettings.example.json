@@ -4,6 +4,7 @@
       "commandName": "Project",
       "environmentVariables": {
         "MUSIFY_Api__BaseAddress": "http://localhost:5111",
+        "MUSIFY_Appearance__Layout": "Responsive",
         "MUSIFY_Auth__Issuer": "http://host.docker.internal:8080",
         "MUSIFY_Auth__ClientId": "<native-public-client-id>",
         "MUSIFY_Auth__RedirectUri": "http://127.0.0.1:17453/callback",

@@ -1,9 +1,7 @@
 using Android.App;
 using Android.Content;
-using Android.Graphics;
-using Android.Media;
-using Android.Media.Session;
 using Android.OS;
+using AndroidX.Media3.Session;
 using Microsoft.Extensions.Logging;
 using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Services.Artwork;
@@ -14,9 +12,7 @@ namespace Musify.Native.Platforms.Android
 {
     public sealed class AndroidMediaSessionPresenter : IMediaSessionPresenter, IDisposable
     {
-        const string SessionTag = "Musify";
-
-        readonly Context _context;
+        readonly Context _context = AndroidApplication.Context;
 
         readonly ArtworkDownloader _downloader;
 
@@ -24,21 +20,13 @@ namespace Musify.Native.Platforms.Android
 
         readonly ILogger<AndroidMediaSessionPresenter> _logger;
 
-        readonly MediaSession _session;
-
-        readonly MediaNotificationFactory _notifications;
-
-        readonly MediaActionReceiver _receiver;
+        readonly MediaSessionPlayer _player;
 
         MediaSessionState? _state;
 
-        Bitmap? _cover;
-
-        CancellationTokenSource? _coverLoad;
+        byte[] _artwork = SessionArtwork.Empty;
 
         bool _isStarted;
-
-        bool _isForeground;
 
         bool _isDisposed;
 
@@ -47,34 +35,45 @@ namespace Musify.Native.Platforms.Android
             BackgroundWork background,
             ILogger<AndroidMediaSessionPresenter> logger)
         {
-            _context = AndroidApplication.Context;
             _downloader = downloader;
             _background = background;
             _logger = logger;
-            _notifications = new MediaNotificationFactory(_context);
-
-            _session = new MediaSession(_context, SessionTag);
-            _session.SetCallback(new MediaSessionCallback(
-                () => PlayRequested?.Invoke(),
-                () => PauseRequested?.Invoke(),
-                () => NextRequested?.Invoke(),
-                () => PreviousRequested?.Invoke(),
-                positionMilliseconds => SeekRequested?.Invoke(positionMilliseconds / 1000d)));
-            ConfigureSessionFlags();
-
-            _receiver = new MediaActionReceiver(OnNotificationAction);
-            RegisterReceiver();
+            _player = new MediaSessionPlayer(
+                Looper.MainLooper ?? throw new InvalidOperationException("The main looper is not available."));
+            Session = CreateSession();
         }
 
-        public event Action? PlayRequested;
+        public event Action? PlayRequested
+        {
+            add => _player.PlayRequested += value;
+            remove => _player.PlayRequested -= value;
+        }
 
-        public event Action? PauseRequested;
+        public event Action? PauseRequested
+        {
+            add => _player.PauseRequested += value;
+            remove => _player.PauseRequested -= value;
+        }
 
-        public event Action? NextRequested;
+        public event Action? NextRequested
+        {
+            add => _player.NextRequested += value;
+            remove => _player.NextRequested -= value;
+        }
 
-        public event Action? PreviousRequested;
+        public event Action? PreviousRequested
+        {
+            add => _player.PreviousRequested += value;
+            remove => _player.PreviousRequested -= value;
+        }
 
-        public event Action<double>? SeekRequested;
+        public event Action<double>? SeekRequested
+        {
+            add => _player.SeekRequested += value;
+            remove => _player.SeekRequested -= value;
+        }
+
+        public MediaSession Session { get; }
 
         public void Show(MediaSessionState state)
         {
@@ -83,32 +82,24 @@ namespace Musify.Native.Platforms.Android
 
             var previous = _state;
             _state = state;
-
             if (!_isStarted && !state.IsPlaying)
                 return;
 
-            _isStarted = true;
-            _session.Active = true;
+            if (previous?.CoverAddress != state.CoverAddress || !_isStarted)
+                LoadArtwork(state.CoverAddress);
 
-            if (previous == null || previous.CoverAddress != state.CoverAddress)
-                LoadCover(state.CoverAddress);
-
-            Publish(state);
+            _player.Show(state, _artwork);
+            StartService();
         }
 
         public void Hide()
         {
             _state = null;
-            _isStarted = false;
-            _isForeground = false;
-            _coverLoad?.Cancel();
-            _cover = EmptyCoverArtwork.Bitmap;
-
-            if (_isDisposed)
+            if (!_isStarted)
                 return;
 
-            _session.Active = false;
-            _notifications.GetManager().Cancel(MediaNotificationFactory.NotificationId);
+            _isStarted = false;
+            _player.Clear();
             _context.StopService(new Intent(_context, typeof(MusifyMediaService)));
         }
 
@@ -119,192 +110,63 @@ namespace Musify.Native.Platforms.Android
 
             Hide();
             _isDisposed = true;
-            _coverLoad?.Dispose();
-            _context.UnregisterReceiver(_receiver);
-            _session.Release();
-            _session.Dispose();
+            Session.Release();
+            _player.Release();
         }
 
-        void Publish(MediaSessionState state)
+        MediaSession CreateSession()
         {
-            _session.SetMetadata(BuildMetadata(state));
-            _session.SetPlaybackState(BuildPlayBackState(state));
+            var builder = new MediaSession.Builder(_context, _player);
+            var launch = _context.PackageManager?.GetLaunchIntentForPackage(_context.PackageName ?? string.Empty);
+            var activity = launch == null
+                ? null
+                : PendingIntent.GetActivity(
+                    _context,
+                    0,
+                    launch,
+                    PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+            if (activity != null)
+                builder.SetSessionActivity(activity);
 
-            var notification = _notifications.Build(state, _cover, _session.SessionToken);
-
-            if (state.IsPlaying)
-            {
-                _notifications.GetManager().Notify(MediaNotificationFactory.NotificationId, notification);
-                StartForeground();
-
-                return;
-            }
-
-            UpdatePausedNotification(notification);
+            return builder.Build() ?? throw new InvalidOperationException("The media session could not be created.");
         }
 
-        void UpdatePausedNotification(Notification notification)
+        void StartService()
         {
-            var manager = _notifications.GetManager();
-            var isPosted = manager.GetActiveNotifications()
-                ?.Any(posted => posted.Id == MediaNotificationFactory.NotificationId) == true;
-
-            if (!isPosted)
-                return;
-
-            manager.Notify(MediaNotificationFactory.NotificationId, notification);
-
-            if (!_isForeground)
-                return;
-
-            _isForeground = false;
-            _context.StartService(new Intent(_context, typeof(MusifyMediaService)).SetAction(MusifyMediaService.ActionDemote));
-        }
-
-        void StartForeground()
-        {
-            if (_isForeground)
+            if (_isStarted)
                 return;
 
             try
             {
-                var intent = new Intent(_context, typeof(MusifyMediaService));
-
-                if (OperatingSystem.IsAndroidVersionAtLeast(26))
-                    _context.StartForegroundService(intent);
-                else
-                    _context.StartService(intent);
-
-                _isForeground = true;
+                _context.StartService(new Intent(_context, typeof(MusifyMediaService)));
+                _isStarted = true;
             }
             catch (Java.Lang.IllegalStateException exception)
             {
-                _logger.LogWarning(exception, "The media playback service could not start in the foreground.");
+                _logger.LogWarning(exception, "The media playback service could not start from the background.");
             }
         }
 
-        MediaMetadata BuildMetadata(MediaSessionState state)
+        void LoadArtwork(string? address)
         {
-            var builder = new MediaMetadata.Builder()
-                .PutString(MediaMetadata.MetadataKeyTitle, state.Title)
-                ?.PutString(MediaMetadata.MetadataKeyArtist, state.Artist)
-                ?.PutLong(MediaMetadata.MetadataKeyDuration, (long)(state.DurationSeconds * 1000))
-                ?? throw new InvalidOperationException("The media metadata could not be created.");
-
-            if (_cover != null)
-            {
-                builder.PutBitmap(MediaMetadata.MetadataKeyAlbumArt, _cover);
-                builder.PutBitmap(MediaMetadata.MetadataKeyArt, _cover);
-                builder.PutBitmap(MediaMetadata.MetadataKeyDisplayIcon, _cover);
-            }
-
-            return builder.Build() ?? throw new InvalidOperationException("The media metadata could not be built.");
+            _artwork = SessionArtwork.Empty;
+            if (address != null)
+                _background.Run(token => LoadArtworkAsync(address, token), "Load media session artwork");
         }
 
-        static PlaybackState BuildPlayBackState(MediaSessionState state)
+        async Task LoadArtworkAsync(string address, CancellationToken cancellationToken)
         {
-            var actions = PlaybackState.ActionPlay | PlaybackState.ActionPause | PlaybackState.ActionPlayPause;
-
-            if (state.CanGoPrevious)
-                actions |= PlaybackState.ActionSkipToPrevious;
-
-            if (state.CanGoNext)
-                actions |= PlaybackState.ActionSkipToNext;
-
-            if (state.CanSeek)
-                actions |= PlaybackState.ActionSeekTo;
-
-            return new PlaybackState.Builder()
-                .SetActions(actions)
-                ?.SetState(
-                    state.IsPlaying ? PlaybackStateCode.Playing : PlaybackStateCode.Paused,
-                    (long)(state.PositionSeconds * 1000),
-                    state.IsPlaying ? 1f : 0f,
-                    SystemClock.ElapsedRealtime())
-                ?.Build()
-                ?? throw new InvalidOperationException("The playback state could not be built.");
-        }
-
-        void LoadCover(string? address)
-        {
-            _coverLoad?.Cancel();
-            _coverLoad?.Dispose();
-            _coverLoad = null;
-            _cover = EmptyCoverArtwork.Bitmap;
-
-            if (address == null)
+            var image = await _downloader.DownloadAsync(address, cancellationToken);
+            if (image == null)
                 return;
 
-            var load = new CancellationTokenSource();
-            _coverLoad = load;
-            _background.Run(token => LoadCoverAsync(address, load.Token, token), "Load media session artwork");
-        }
-
-        async Task LoadCoverAsync(string address, CancellationToken loadToken, CancellationToken applicationLifetime)
-        {
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(loadToken, applicationLifetime);
-            var bytes = await _downloader.DownloadAsync(address, linked.Token);
-
-            if (bytes == null)
-                return;
-
-            var bitmap = await Task.Run(() => BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length), linked.Token);
-
+            var artwork = await Task.Run(() => SessionArtwork.Prepare(image), cancellationToken);
             var state = _state;
-
-            if (bitmap == null || linked.IsCancellationRequested || _isDisposed || state?.CoverAddress != address)
+            if (artwork == null || _isDisposed || state?.CoverAddress != address)
                 return;
 
-            _cover = bitmap;
-            Publish(state);
-        }
-
-        void OnNotificationAction(string action)
-        {
-            switch (action)
-            {
-                case MediaNotificationFactory.ActionPlay:
-                    PlayRequested?.Invoke();
-                    break;
-                case MediaNotificationFactory.ActionPause:
-                    PauseRequested?.Invoke();
-                    break;
-                case MediaNotificationFactory.ActionNext:
-                    NextRequested?.Invoke();
-                    break;
-                case MediaNotificationFactory.ActionPrevious:
-                    PreviousRequested?.Invoke();
-                    break;
-                case MediaNotificationFactory.ActionDismissed:
-                    _isForeground = false;
-                    _context.StopService(new Intent(_context, typeof(MusifyMediaService)));
-                    break;
-            }
-        }
-
-        void RegisterReceiver()
-        {
-            var filter = new IntentFilter();
-            filter.AddAction(MediaNotificationFactory.ActionPlay);
-            filter.AddAction(MediaNotificationFactory.ActionPause);
-            filter.AddAction(MediaNotificationFactory.ActionNext);
-            filter.AddAction(MediaNotificationFactory.ActionPrevious);
-            filter.AddAction(MediaNotificationFactory.ActionDismissed);
-
-            if (OperatingSystem.IsAndroidVersionAtLeast(33))
-                _context.RegisterReceiver(_receiver, filter, ReceiverFlags.NotExported);
-            else
-                _context.RegisterReceiver(_receiver, filter);
-        }
-
-        void ConfigureSessionFlags()
-        {
-            if (OperatingSystem.IsAndroidVersionAtLeast(26))
-                return;
-
-#pragma warning disable CA1422
-            _session.SetFlags(MediaSessionFlags.HandlesMediaButtons | MediaSessionFlags.HandlesTransportControls);
-#pragma warning restore CA1422
+            _artwork = artwork;
+            _player.Show(state, artwork);
         }
     }
 }

@@ -55,6 +55,9 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <Using Remove="Android.App;Android.Widget" />
     <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer.Hls" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.Session" />
     <Compile Remove="Platforms/Desktop/**/*.cs" />
     <Using Include="Musify.Native.Platforms.Android" />
     <AndroidResource Include="Platforms/Android/Resources/drawable/musify.xml" Link="Resources/drawable/musify.xml" />

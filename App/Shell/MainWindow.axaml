@@ -120,14 +120,14 @@
             </StackPanel>
         </Grid>
         <Grid x:Name="ResizeGrips" Grid.RowSpan="2" ColumnDefinitions="6,*,6" RowDefinitions="6,*,6">
-            <Border Grid.Column="0" Grid.Row="0" Background="Transparent" Tag="NorthWest" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="1" Grid.Row="0" Background="Transparent" Tag="North" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="2" Grid.Row="0" Background="Transparent" Tag="NorthEast" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="0" Grid.Row="1" Background="Transparent" Tag="West" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="2" Grid.Row="1" Background="Transparent" Tag="East" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="0" Grid.Row="2" Background="Transparent" Tag="SouthWest" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="1" Grid.Row="2" Background="Transparent" Tag="South" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
-            <Border Grid.Column="2" Grid.Row="2" Background="Transparent" Tag="SouthEast" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed" PointerMoved="OnResizeGripMoved" PointerReleased="OnResizeGripReleased" />
+            <Border Grid.Column="0" Grid.Row="0" Background="Transparent" Tag="{x:Static WindowEdge.NorthWest}" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="1" Grid.Row="0" Background="Transparent" Tag="{x:Static WindowEdge.North}" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="2" Grid.Row="0" Background="Transparent" Tag="{x:Static WindowEdge.NorthEast}" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="0" Grid.Row="1" Background="Transparent" Tag="{x:Static WindowEdge.West}" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="2" Grid.Row="1" Background="Transparent" Tag="{x:Static WindowEdge.East}" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="0" Grid.Row="2" Background="Transparent" Tag="{x:Static WindowEdge.SouthWest}" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="1" Grid.Row="2" Background="Transparent" Tag="{x:Static WindowEdge.South}" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" />
+            <Border Grid.Column="2" Grid.Row="2" Background="Transparent" Tag="{x:Static WindowEdge.SouthEast}" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed" />
         </Grid>
     </Grid>
 </Window>

@@ -1,62 +1,71 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
-using Android.OS;
+using AndroidX.Media3.Session;
+using Musify.Native.Core.Localization;
+using NativeApplication = Musify.Native.App.App;
 
 namespace Musify.Native.Platforms.Android
 {
     [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMediaPlayback)]
-    public sealed class MusifyMediaService : Service
+    public sealed class MusifyMediaService : MediaSessionService
     {
-        public const string ActionDemote = "com.musify.app.action.DEMOTE";
+        const string ChannelId = "musify-playback";
 
-        public override IBinder? OnBind(Intent? intent) => null;
+        MediaSession? _session;
 
-        public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
+        public override void OnCreate()
         {
-            if (intent?.Action == ActionDemote)
-            {
-                Demote();
+            base.OnCreate();
+            CreateChannel();
+            SetMediaNotificationProvider(CreateNotificationProvider());
 
-                return StartCommandResult.NotSticky;
-            }
-
-            Promote();
-
-            return StartCommandResult.NotSticky;
+            _session = FindSession();
+            if (_session == null)
+                StopSelf();
+            else
+                AddSession(_session);
         }
+
+        public override MediaSession? OnGetSession(MediaSession.ControllerInfo? controllerInfo) => _session;
 
         public override void OnDestroy()
         {
-            RemoveForeground();
+            if (_session != null)
+                RemoveSession(_session);
+
+            _session = null;
             base.OnDestroy();
         }
 
-        void Promote()
-        {
-            var factory = new MediaNotificationFactory(this);
-            var posted = factory.GetManager()
-                .GetActiveNotifications()
-                ?.FirstOrDefault(notification => notification.Id == MediaNotificationFactory.NotificationId)
-                ?.Notification;
-            var notification = posted ?? factory.BuildStartup();
+        static MediaSession? FindSession() =>
+            Avalonia.Application.Current is NativeApplication app && app.MediaSession is AndroidMediaSessionPresenter presenter
+                ? presenter.Session
+                : null;
 
-            if (OperatingSystem.IsAndroidVersionAtLeast(29))
-                StartForeground(MediaNotificationFactory.NotificationId, notification, ForegroundService.TypeMediaPlayback);
-            else
-                StartForeground(MediaNotificationFactory.NotificationId, notification);
+        DefaultMediaNotificationProvider CreateNotificationProvider()
+        {
+            var builder = new DefaultMediaNotificationProvider.Builder(this);
+            builder.SetChannelId(ChannelId);
+            var provider = builder.Build()
+                ?? throw new InvalidOperationException("The media notification provider could not be created.");
+            provider.SetSmallIcon(Resource.Drawable.musify);
+
+            return provider;
         }
 
-        void Demote()
+        void CreateChannel()
         {
-            if (OperatingSystem.IsAndroidVersionAtLeast(24))
-                StopForeground(StopForegroundFlags.Detach);
-        }
+            if (!OperatingSystem.IsAndroidVersionAtLeast(26)
+                || GetSystemService(NotificationService) is not NotificationManager manager)
+                return;
 
-        void RemoveForeground()
-        {
-            if (OperatingSystem.IsAndroidVersionAtLeast(24))
-                StopForeground(StopForegroundFlags.Remove);
+            var channel = new NotificationChannel(ChannelId, UiText.PlayBackControlsChannelName, NotificationImportance.Low)
+            {
+                Description = UiText.PlayBackControlsChannelDescription
+            };
+            channel.SetShowBadge(false);
+            manager.CreateNotificationChannel(channel);
         }
     }
 }

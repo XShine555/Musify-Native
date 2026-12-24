@@ -150,7 +150,8 @@ namespace Musify.Native.App
             return new StartupResult.Started(
                 composition,
                 container.GetRequiredService<AppearanceOptions>().Theme,
-                container.GetRequiredService<IAuthenticationRedirectFlow>());
+                container.GetRequiredService<IAuthenticationRedirectFlow>(),
+                container.GetRequiredService<IMediaSessionPresenter>());
         }
 
         public static AppComposition Create(IServiceCollection services) => Compose(BuildContainer(services));

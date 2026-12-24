@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Microsoft.Extensions.Configuration;
 using Musify.Native.Core.Authentication;
+using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Styles;
@@ -19,6 +20,9 @@ namespace Musify.Native.App
 
         public IAuthenticationRedirectFlow? AuthenticationRedirect =>
             _startup is StartupResult.Started started ? started.AuthenticationRedirect : null;
+
+        public IMediaSessionPresenter? MediaSession =>
+            _startup is StartupResult.Started started ? started.MediaSession : null;
 
         public bool AreAnimationsEnabled { get; } = MotionSettings.ReadSystemPreference();
 

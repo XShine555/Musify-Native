@@ -3,7 +3,8 @@
     "BaseAddress": null
   },
   "Appearance": {
-    "Theme": "Dark"
+    "Theme": "Dark",
+    "Layout": "Platform"
   },
   "Auth": {
     "Issuer": null,

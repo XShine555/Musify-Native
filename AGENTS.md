@@ -152,6 +152,8 @@ Apply to new and touched code only. Generated code is never edited by hand. Do n
 ## Platforms
 
 - Android types live in `Platforms/Android`, desktop types in `Platforms/Desktop`. `App.csproj` excludes the other platform's sources.
+- Each platform registers its services in its own `PlatformServices` (`AddPlatformServices`). Shared code never uses `#if ANDROID` or a factory per platform.
+- On Android the composition belongs to the application, not to the activity: `MainView` may be created and disposed several times over one composition, so it releases every subscription in `Dispose`.
 - Shared views and view models never check the platform. Shared XAML never uses a platform-only control, unless it is isolated behind a platform view or service.
 - Condition target-specific package references and compile items on the target framework.
 - A desktop build does not verify Android. The Android build needs a configured Android SDK.
