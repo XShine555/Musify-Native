@@ -5,7 +5,6 @@ namespace Musify.Native.Core.Tests.Pages.Home
     public sealed class HomeViewModelTests(HomeViewModelFixture fixture) : IClassFixture<HomeViewModelFixture>
     {
         [Theory]
-        [InlineData("Home loads mixes without error")]
         [InlineData("Home keeps the ten most recent tracks and first six mixes")]
         [InlineData("Home stats and derived labels reflect loaded history and listening data")]
         [InlineData("Home presents the library's first-three playlist projection")]

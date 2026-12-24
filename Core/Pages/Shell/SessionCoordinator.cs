@@ -244,28 +244,17 @@ namespace Musify.Native.Core.Pages.Shell
                 pendingHome.Dispose();
             }
 
-            var homeTask = LoadHomeAsync(lease);
+            var homeTask = lease.UserId == null ? NoErrorsAsync() : _home.LoadAsync(lease.Token);
             var libraryError = await _catalog.RefreshAsync(lease);
             pendingLibrary.Dispose();
 
             var homeErrors = await homeTask;
             pendingHome.Dispose();
 
-            return homeErrors.Append(libraryError).OfType<Exception>().ToArray();
+            return libraryError == null ? homeErrors : [.. homeErrors, libraryError];
         }
 
-        async Task<IReadOnlyList<Exception?>> LoadHomeAsync(SessionLease lease)
-        {
-            if (lease.UserId == null)
-                return [];
-
-            var request = _home.BeginLoad(lease);
-            var mixesTask = _home.LoadMixesAsync(request, lease);
-            var listeningTask = _home.LoadListeningDataAsync(request, lease);
-            await Task.WhenAll(mixesTask, listeningTask);
-
-            return [await mixesTask, .. await listeningTask];
-        }
+        static Task<IReadOnlyList<Exception>> NoErrorsAsync() => Task.FromResult<IReadOnlyList<Exception>>([]);
 
         async Task RestoreRemoteQueueAsync(SessionLease lease)
         {

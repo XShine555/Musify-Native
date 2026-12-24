@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Musify.Native.Core.Api;
@@ -39,7 +40,7 @@ namespace Musify.Native.Core.Pages.Profile
 
         bool _isFollowingProfile;
 
-        int _requestId;
+        readonly LatestRequest _request;
 
         int _loadingCount;
 
@@ -52,7 +53,8 @@ namespace Musify.Native.Core.Pages.Profile
             ILoadingScope loading,
             IErrorReporter errors,
             IFollowStateSink followStates,
-            ArtistNameDirectory artistNames)
+            ArtistNameDirectory artistNames,
+            TimeProvider time)
         {
             _api = api;
             _session = session;
@@ -63,6 +65,7 @@ namespace Musify.Native.Core.Pages.Profile
             _errors = errors;
             _followStates = followStates;
             _artistNames = artistNames;
+            _request = new LatestRequest(session, time);
             loading.LoadingChanged += NotifyApplicationLoadingChanged;
 
             ToggleFollowCommand = new AsyncRelayCommand(ToggleFollowAsync, CanToggleFollow);
@@ -133,7 +136,6 @@ namespace Musify.Native.Core.Pages.Profile
 
         async Task LoadUserProfileAsync(string userId, Action onRequested, CancellationToken cancellationToken)
         {
-            var requestId = Interlocked.Increment(ref _requestId);
             _errors.Clear();
 
             RequestedUserId = userId;
@@ -141,12 +143,17 @@ namespace Musify.Native.Core.Pages.Profile
             onRequested();
 
             await RunProfileOperationAsync(
-                lease => LoadProfileAsync(userId, requestId, lease),
-                AuthRequirement.Optional,
+                async loadingToken =>
+                {
+                    var result = await _request.RunAsync(
+                        (_, token) => LoadProfileAsync(userId, token), TimeSpan.Zero, loadingToken);
+                    if (result.Error != null)
+                        ExceptionDispatchInfo.Throw(result.Error);
+                },
                 cancellationToken);
         }
 
-        public void InvalidatePendingRequests() => Interlocked.Increment(ref _requestId);
+        public void InvalidatePendingRequests() => _request.Cancel();
 
         public void ClearForViewerChange()
         {
@@ -171,11 +178,10 @@ namespace Musify.Native.Core.Pages.Profile
             ToggleFollowCommand.NotifyCanExecuteChanged();
         }
 
-        async Task LoadProfileAsync(string userId, int requestId, SessionLease lease)
+        async Task LoadProfileAsync(string userId, CancellationToken cancellationToken)
         {
             try
             {
-                var cancellationToken = lease.Token;
                 var profileTask = _api.Users.GetUserProfileAsync(userId, cancellationToken);
                 var tracksTask = PageCollector.CollectAllAsync(
                     (pageNumber, pageSize, token) => _api.Tracks.GetUserTracksAsync(userId, pageNumber, pageSize, token),
@@ -188,8 +194,7 @@ namespace Musify.Native.Core.Pages.Profile
                 await Task.WhenAll(profileTask, tracksTask, albumsTask, summariesTask);
                 var profilePlaylists = await summariesTask;
 
-                if (!IsCurrentRequest(requestId, lease))
-                    return;
+                cancellationToken.ThrowIfCancellationRequested();
 
                 var profile = await profileTask;
                 ProfileUser = profile;
@@ -203,11 +208,7 @@ namespace Musify.Native.Core.Pages.Profile
                 ProfileAlbums.ReplaceAll((await albumsTask).Select(_collectionFactory.CreateAlbum));
                 ProfilePlaylists.ReplaceAll(profilePlaylists);
             }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception) when (IsCurrentRequest(requestId, lease) && ProfileUser?.Id != userId)
+            catch (Exception) when (!cancellationToken.IsCancellationRequested && ProfileUser?.Id != userId)
             {
                 ClearProfile();
                 throw;
@@ -221,18 +222,17 @@ namespace Musify.Native.Core.Pages.Profile
             if (!CanToggleFollow() || profile == null)
                 return;
 
-            var requestId = Volatile.Read(ref _requestId);
             var following = !IsFollowingProfile;
-            await RunProfileOperationAsync(async lease =>
+            await RunProfileOperationAsync(async loadingToken =>
             {
+                using var lease = _session.Capture(AuthRequirement.Required, loadingToken);
                 if (following)
                     await _api.Users.FollowUserAsync(profile.Id, lease.Token);
                 else
                     await _api.Users.UnfollowUserAsync(profile.Id, lease.Token);
 
-                if (!IsCurrentRequest(requestId, lease)
-                    || _session.CurrentUser == null
-                    || ProfileUser?.Id != profile.Id)
+                lease.ThrowIfStale();
+                if (!ReferenceEquals(ProfileUser, profile))
                     return;
 
                 IsFollowingProfile = following;
@@ -242,7 +242,7 @@ namespace Musify.Native.Core.Pages.Profile
                     FollowersCount = Math.Max(0, profile.FollowersCount + (following ? 1 : -1))
                 };
                 _followStates.ShowFollowState(profile.Id, following);
-            }, AuthRequirement.Required, cancellationToken);
+            }, cancellationToken);
         }
 
         bool CanToggleFollow() =>
@@ -252,7 +252,8 @@ namespace Musify.Native.Core.Pages.Profile
             && !IsLoading
             && !_loading.IsLoading;
 
-        async Task RunProfileOperationAsync(Func<SessionLease, Task> operation, AuthRequirement authentication,
+        async Task RunProfileOperationAsync(
+            Func<CancellationToken, Task> operation,
             CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref _loadingCount) == 1)
@@ -261,11 +262,7 @@ namespace Musify.Native.Core.Pages.Profile
             ToggleFollowCommand.NotifyCanExecuteChanged();
             try
             {
-                await _loading.RunAsync(async loadingToken =>
-                {
-                    using var lease = _session.Capture(authentication, loadingToken);
-                    await operation(lease);
-                }, cancellationToken);
+                await _loading.RunAsync(operation, cancellationToken);
             }
             finally
             {
@@ -274,9 +271,6 @@ namespace Musify.Native.Core.Pages.Profile
                 ToggleFollowCommand.NotifyCanExecuteChanged();
             }
         }
-
-        bool IsCurrentRequest(int requestId, SessionLease lease) =>
-            requestId == Volatile.Read(ref _requestId) && lease.IsCurrent;
 
         async Task<IReadOnlyList<CollectionViewModel>> LoadUserPlaylistSummariesAsync(
             string userId, CancellationToken cancellationToken)

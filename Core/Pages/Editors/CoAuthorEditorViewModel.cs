@@ -14,6 +14,12 @@ namespace Musify.Native.Core.Pages.Editors
     public sealed partial class CoAuthorEditorViewModel(
         IMusifyApi api, SessionState session, TimeProvider time, IErrorReporter errors) : ObservableObject
     {
+        static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(250);
+
+        readonly LatestRequest _loadRequest = new LatestRequest(session, time);
+
+        readonly LatestRequest _searchRequest = new LatestRequest(session, time);
+
         IReadOnlyList<CoAuthorChoice> _saved = [];
 
         long _generation;
@@ -23,8 +29,6 @@ namespace Musify.Native.Core.Pages.Editors
         CoAuthorResource _resource;
 
         string? _ownerId;
-
-        int _revision;
 
         [ObservableProperty]
         public partial IReadOnlyList<CoAuthorChoice> Members { get; private set; } = [];
@@ -53,12 +57,15 @@ namespace Musify.Native.Core.Pages.Editors
         [ObservableProperty]
         public partial string Query { get; set; } = string.Empty;
 
+        bool IsOwnerSession => session.IsSignedIn && session.Generation == _generation;
+
         [ObservableProperty]
         public partial bool IsEnabled { get; private set; }
 
         public void Reset(CoAuthorResource resource, Guid? id, string? ownerId, bool isEnabled)
         {
-            _revision++;
+            _loadRequest.Cancel();
+            _searchRequest.Cancel();
             _resource = resource;
             _id = id;
             _ownerId = ownerId;
@@ -77,43 +84,37 @@ namespace Musify.Native.Core.Pages.Editors
         [RelayCommand]
         public async Task LoadAsync(CancellationToken cancellationToken)
         {
-            if (!IsEnabled || !_id.HasValue || IsLoading || IsReady)
+            if (!IsEnabled || !_id.HasValue || IsLoading || IsReady || !IsOwnerSession)
                 return;
 
-            var revision = _revision;
-            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.Generation != _generation || lease.UserId == null)
-                return;
-
+            var id = _id.Value;
             IsLoading = true;
             LoadError = string.Empty;
-            try
-            {
-                var members = await api.CoAuthors.GetMembersAsync(_resource, _id.Value, lease.Token);
-                lease.ThrowIfStale();
-                if (_revision != revision)
-                    return;
 
-                _saved = members.Select(ToChoice).ToArray();
-                Members = _saved;
-                IsReady = true;
-            }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                if (_revision == revision && lease.IsCurrent)
+            var result = await _loadRequest.RunAsync(
+                async (_, token) =>
                 {
-                    errors.Record(exception, "Load co-authors");
-                    LoadError = UiTextFormatter.Format(UiText.CoAuthorsLoadErrorFormat, UserFacingError.Describe(exception));
-                }
-            }
-            finally
-            {
-                if (_revision == revision)
-                    IsLoading = false;
-            }
+                    var members = await api.CoAuthors.GetMembersAsync(_resource, id, token);
+                    token.ThrowIfCancellationRequested();
+
+                    _saved = members.Select(ToChoice).ToArray();
+                    Members = _saved;
+                    IsReady = true;
+                },
+                TimeSpan.Zero,
+                cancellationToken);
+
+            if (!result.IsLatest)
+                return;
+
+            IsLoading = false;
+            if (result.Error == null)
+                return;
+
+            errors.Record(result.Error, "Load co-authors");
+            LoadError = UiTextFormatter.Format(
+                UiText.CoAuthorsLoadErrorFormat,
+                UserFacingError.Describe(result.Error));
         }
 
         partial void OnQueryChanged(string value)
@@ -127,40 +128,34 @@ namespace Musify.Native.Core.Pages.Editors
         async Task SearchAsync(CancellationToken cancellationToken)
         {
             var query = Query.Trim();
-            if (query.Length == 0 || !IsReady)
+            if (query.Length == 0 || !IsReady || !IsOwnerSession)
+            {
+                _searchRequest.Cancel();
                 return;
-
-            var revision = _revision;
-            using var lease = session.Capture(AuthRequirement.Optional, cancellationToken);
-            if (lease.Generation != _generation || lease.UserId == null)
-                return;
+            }
 
             SearchMessage = UiText.SearchingUsers;
-            try
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(250), time, lease.Token);
-                var page = await api.Users.SearchUsersAsync(query, 1, 5, lease.Token);
-                lease.ThrowIfStale();
-                if (_revision != revision || Query.Trim() != query)
-                    return;
 
-                Results = page.Items.Where(user => user.Id != _ownerId
-                    && Members.All(member => member.UserId != user.Id)).ToArray();
-                SearchMessage = Results.Count == 0 ? UiText.NoUsersFound : string.Empty;
-            }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                if (lease.IsCurrent && _revision == revision && Query.Trim() == query)
+            var result = await _searchRequest.RunAsync(
+                async (_, token) =>
                 {
-                    errors.Record(exception, "Search co-authors");
-                    SearchMessage = UiTextFormatter.Format(
-                        UiText.CoAuthorsSearchErrorFormat,
-                        UserFacingError.Describe(exception));
-                }
-            }
+                    var page = await api.Users.SearchUsersAsync(query, 1, 5, token);
+                    token.ThrowIfCancellationRequested();
+
+                    Results = page.Items.Where(user => user.Id != _ownerId
+                        && Members.All(member => member.UserId != user.Id)).ToArray();
+                    SearchMessage = Results.Count == 0 ? UiText.NoUsersFound : string.Empty;
+                },
+                _searchDelay,
+                cancellationToken);
+
+            if (result.Error == null)
+                return;
+
+            errors.Record(result.Error, "Search co-authors");
+            SearchMessage = UiTextFormatter.Format(
+                UiText.CoAuthorsSearchErrorFormat,
+                UserFacingError.Describe(result.Error));
         }
 
         [RelayCommand]

@@ -57,9 +57,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
             using var localLease = session.Capture(
                 AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
-            var request = localHome.BeginLoad(localLease);
-            Check(await localHome.LoadMixesAsync(request, localLease) == null, "Home loads mixes without error");
-            var errors = await localHome.LoadListeningDataAsync(request, localLease);
+            var errors = await localHome.LoadAsync(localLease.Token);
             Check(errors.Count == 0 && localHome.RecentTracks.Count == 10 && localHome.Mixes.Count == 6,
                 "Home keeps the ten most recent tracks and first six mixes");
             Check(localHome.HasHomeContent && localHome.HasRecentTracks && localHome.HasListeningStats
@@ -107,12 +105,10 @@ namespace Musify.Native.Core.Tests.Pages.Home
             using var lease = session.Capture(
                 AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
-            var older = home.BeginLoad(lease);
-            var olderTask = home.LoadListeningDataAsync(older, lease);
+            var olderTask = home.LoadAsync(lease.Token);
             await firstHistory.Task.WaitAsync(TimeSpan.FromSeconds(3));
 
-            var latest = home.BeginLoad(lease);
-            await home.LoadListeningDataAsync(latest, lease);
+            await home.LoadAsync(lease.Token);
             Check(home.RecentTracks.Single().Title == "Current response",
                 "The latest Home request applies its successful history response");
             releaseFirst.SetResult();
@@ -146,17 +142,12 @@ namespace Musify.Native.Core.Tests.Pages.Home
             using var lease = session.Capture(
                 AuthRequirement.Required,
                 cancellationToken: TestContext.Current.CancellationToken);
-            var request = home.BeginLoad(lease);
-            var load = home.LoadListeningDataAsync(request, lease);
+            var load = home.LoadAsync(lease.Token);
             await historyRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
 
             authentication.SetUser(new AuthenticatedUser("next-owner", "Next owner"));
             releaseHistory.SetResult();
-            try
-            {
-                await load;
-            }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested) { }
+            await load;
 
             Check(home.RecentTracks.Count == 0,
                 "A successful delayed response cannot repopulate Home after synchronous account invalidation");

@@ -93,7 +93,8 @@ namespace Musify.Native.Core.Tests.Support
             Browser,
             _session,
             new DirectLoadingScope(),
-            new PlayBackSources());
+            new PlayBackSources(),
+            TimeProvider.System);
 
         public void Dispose() => Catalog.Dispose();
 

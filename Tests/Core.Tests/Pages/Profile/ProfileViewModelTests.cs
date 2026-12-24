@@ -9,7 +9,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
         [InlineData("Newest profile request applies its result")]
         [InlineData("Successful superseded profile response cannot replace the newest result")]
         [InlineData("A failed superseded profile request leaves the newer profile visible")]
-        [InlineData("Superseded profile failure retains the existing global error behavior")]
+        [InlineData("A failed superseded profile request reports nothing")]
         [InlineData("Follow updates profile state, follower count, and search result state")]
         [InlineData("Unfollow restores profile and search result state")]
         [InlineData("Account change queues library and shell updates for UI dispatch")]

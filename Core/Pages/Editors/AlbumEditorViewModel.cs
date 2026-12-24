@@ -55,6 +55,7 @@ namespace Musify.Native.Core.Pages.Editors
             SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsLoading && !_isSaving);
             CreateCommand = new RelayCommand(BeginCreation);
             CancelCommand = new RelayCommand(Cancel);
+            LoadSongsCommand = new AsyncRelayCommand(_catalog.LoadAllOwnedTracksAsync);
             MobileSubmitCommand = new AsyncRelayCommand(SubmitMobileStepAsync);
             MobileBackCommand = new RelayCommand(() => SetChoosingSongs(choosing: false));
 
@@ -75,6 +76,8 @@ namespace Musify.Native.Core.Pages.Editors
         public PendingLoad ContentLoad => _catalog.ContentLoad;
 
         public bool IsLoading => _loading.IsLoading;
+
+        public IAsyncRelayCommand LoadSongsCommand { get; }
 
         public IAsyncRelayCommand SaveCommand { get; }
 
@@ -162,9 +165,6 @@ namespace Musify.Native.Core.Pages.Editors
         public void ShowValidation(string message) => ValidationMessage = message;
 
         public void ClearValidation() => ValidationMessage = string.Empty;
-
-        public Task LoadSongsAsync(CancellationToken cancellationToken) =>
-            _catalog.LoadAllOwnedTracksAsync(cancellationToken);
 
         public void AddSong(TrackViewModel track) => track.IsAlbumTrackSelected = true;
 

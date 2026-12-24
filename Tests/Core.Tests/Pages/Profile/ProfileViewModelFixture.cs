@@ -55,7 +55,7 @@ namespace Musify.Native.Core.Tests.Pages.Profile
             await failingProfile;
             Check(viewModel.Profile.ProfileUser?.Id == "target",
                 "A failed superseded profile request leaves the newer profile visible");
-            Check(viewModel.Shell.HasError, "Superseded profile failure retains the existing global error behavior");
+            Check(!viewModel.Shell.HasError, "A failed superseded profile request reports nothing");
 
             await viewModel.Profile.OpenUserProfileCommand.ExecuteAsync(
                 new UserSummary("target", "Target", null, null, null, IsFollowedByViewer: false));

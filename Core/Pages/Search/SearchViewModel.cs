@@ -20,8 +20,6 @@ namespace Musify.Native.Core.Pages.Search
 
         readonly IMusifyApi _api;
 
-        readonly SessionState _session;
-
         readonly ITrackViewModelFactory _trackFactory;
 
         readonly ICollectionViewModelFactory _collectionFactory;
@@ -48,7 +46,9 @@ namespace Musify.Native.Core.Pages.Search
 
         bool _hasMoreUsers;
 
-        int _searchGeneration;
+        readonly LatestRequest _searchRequest;
+
+        readonly LatestRequest _genresRequest;
 
         string? _committedQuery;
 
@@ -60,13 +60,15 @@ namespace Musify.Native.Core.Pages.Search
             ITrackViewModelFactory trackFactory,
             ICollectionViewModelFactory collectionFactory,
             IErrorReporter errors,
-            PlayBackSources sources)
+            PlayBackSources sources,
+            TimeProvider time)
         {
             _api = api;
-            _session = session;
             _trackFactory = trackFactory;
             _collectionFactory = collectionFactory;
             _errors = errors;
+            _searchRequest = new LatestRequest(session, time);
+            _genresRequest = new LatestRequest(session, time);
             sources.Register(PlayBackSourceKind.SingleTracks, Tracks);
 
             SearchCommand = new AsyncRelayCommand(SearchAsync, () => !IsLoading);
@@ -177,20 +179,18 @@ namespace Musify.Native.Core.Pages.Search
 
         public async Task SearchAsync(CancellationToken cancellationToken)
         {
-            var generation = Interlocked.Increment(ref _searchGeneration);
             var query = NormalizeQuery(Query);
             var genre = SelectedGenre;
 
-            await RunAsync(async token =>
+            await RunAsync(_searchRequest, async token =>
             {
                 var tracksTask = _api.Tracks.SearchTracksAsync(query, genre, 1, MusifyApiHttp.DefaultPageSize, token);
                 var albumsTask = _api.Albums.SearchAlbumsAsync(query, 1, MusifyApiHttp.DefaultPageSize, token);
                 var usersTask = _api.Users.SearchUsersAsync(query, 1, UserSearchPageSize, token);
                 await Task.WhenAll(tracksTask, albumsTask, usersTask);
 
-                if (generation != Volatile.Read(ref _searchGeneration)
-                    || query != NormalizeQuery(Query)
-                    || genre != SelectedGenre)
+                token.ThrowIfCancellationRequested();
+                if (query != NormalizeQuery(Query) || genre != SelectedGenre)
                     return;
 
                 var tracksPage = await tracksTask;
@@ -220,9 +220,10 @@ namespace Musify.Native.Core.Pages.Search
 
         public async Task LoadGenresAsync(CancellationToken cancellationToken)
         {
-            await RunAsync(async token =>
+            await RunAsync(_genresRequest, async token =>
             {
                 var genres = await _api.Tracks.GetPopulatedGenresAsync(token);
+                token.ThrowIfCancellationRequested();
                 Genres.ReplaceAll(genres);
             }, cancellationToken);
         }
@@ -236,7 +237,7 @@ namespace Musify.Native.Core.Pages.Search
             }
         }
 
-        public void InvalidateSessionRequests() => Interlocked.Increment(ref _searchGeneration);
+        public void InvalidateSessionRequests() => _searchRequest.Cancel();
 
         public void ClearViewerState()
         {
@@ -293,16 +294,19 @@ namespace Musify.Native.Core.Pages.Search
         Task LoadMoreAsync<TItem>(
             Func<CancellationToken, Task<Page<TItem>>> fetch,
             Action<Page<TItem>> append,
-            CancellationToken cancellationToken) => RunAsync(async token =>
+            CancellationToken cancellationToken) => RunAsync(_searchRequest, async token =>
         {
-            var generation = Volatile.Read(ref _searchGeneration);
             var page = await fetch(token);
+            token.ThrowIfCancellationRequested();
 
-            if (generation == Volatile.Read(ref _searchGeneration) && IsSearchContextCurrent)
+            if (IsSearchContextCurrent)
                 append(page);
         }, cancellationToken);
 
-        async Task RunAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+        async Task RunAsync(
+            LatestRequest request,
+            Func<CancellationToken, Task> action,
+            CancellationToken cancellationToken)
         {
             if (!IsLoading)
                 _errors.Clear();
@@ -310,19 +314,11 @@ namespace Musify.Native.Core.Pages.Search
             _runningCount++;
             IsLoading = true;
 
-            using var lease = _session.Capture(AuthRequirement.Optional, cancellationToken);
             try
             {
-                await action(lease.Token);
-                lease.ThrowIfStale();
-            }
-            catch (OperationCanceledException) when (lease.Token.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                if (lease.IsCurrent)
-                    _errors.Report(exception);
+                var result = await request.RunAsync((_, token) => action(token), TimeSpan.Zero, cancellationToken);
+                if (result.Error != null)
+                    _errors.Report(result.Error);
             }
             finally
             {
