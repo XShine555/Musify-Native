@@ -32,4 +32,19 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Icon.Secondary}" />
     </Style>
+    <Style Selector="Button.compact-song-main:pointerover /template/ ContentPresenter, Button.compact-song-main:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.compact-song-main">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Border.compact-song-row">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
+    </Style>
+    <Style Selector="Border.compact-song-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
+    </Style>
 </Styles>

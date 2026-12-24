@@ -4,6 +4,7 @@
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:common="using:Musify.Native.Pages.Admin.Common"
              xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:artwork="using:Musify.Native.Shared.Components.Artwork"
              xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
@@ -48,12 +49,7 @@
                                    CompactDescription="{x:Static uitext:UiText.AdminUsersCompactDescription}" />
 
             <Border Classes="admin-search" behaviors:ViewportClasses.IsTracked="True">
-                <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                    <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                    <TextBox x:Name="UserSearch" Grid.Column="1" Classes="search-field" Padding="0" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Background="Transparent"
-                             PlaceholderText="{x:Static uitext:UiText.SearchUsers}" Text="{Binding SearchText, Mode=TwoWay}"
-                             AutomationProperties.Name="{x:Static uitext:UiText.SearchUsers}" />
-                </Grid>
+                <inputs:SearchField x:Name="UserSearch" Placeholder="{x:Static uitext:UiText.SearchUsers}" Text="{Binding SearchText, Mode=TwoWay}" />
             </Border>
 
             <StackPanel Classes="admin-wide" behaviors:ViewportClasses.IsTracked="True">

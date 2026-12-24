@@ -4,6 +4,7 @@
              xmlns:behaviors="using:Musify.Native.Shared.Behaviors"
              xmlns:common="using:Musify.Native.Pages.Admin.Common"
              xmlns:navigation="using:Musify.Native.Shared.Components.Navigation"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
              xmlns:icons="using:Musify.Native.Shared.Components.Icons"
              xmlns:skeletons="using:Musify.Native.Shared.Components.Skeletons"
              xmlns:activity="using:Musify.Native.Core.Pages.Admin.Activity"
@@ -25,12 +26,7 @@
                                    CompactDescription="{x:Static uitext:UiText.AdminActivityCompactDescription}" />
 
             <Border Classes="admin-search" behaviors:ViewportClasses.IsTracked="True">
-                <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                    <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                    <TextBox x:Name="ActivitySearch" Grid.Column="1" Classes="search-field" Padding="0" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Background="Transparent"
-                             PlaceholderText="{x:Static uitext:UiText.SearchActivity}" Text="{Binding SearchText, Mode=TwoWay}"
-                             AutomationProperties.Name="{x:Static uitext:UiText.SearchActivity}" />
-                </Grid>
+                <inputs:SearchField x:Name="ActivitySearch" Placeholder="{x:Static uitext:UiText.SearchActivity}" Text="{Binding SearchText, Mode=TwoWay}" />
             </Border>
 
             <pagesActivity:AdminActivityTable Entries="{Binding Items}" ShowReason="True" AreRowsHidden="{Binding IsPending}" />

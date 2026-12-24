@@ -114,7 +114,7 @@
             <Setter Property="Height" Value="{StaticResource Musify.Size.CollectionControls.Desktop}" />
         </Style>
         <Style Selector="Expander.collection-add-songs"><Setter Property="Margin" Value="0,16,0,0" /></Style>
-        <Style Selector="Grid.collection-table-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
+        <Style Selector="tracks|SongTableHeader.collection-table-header"><Setter Property="Margin" Value="0,0,0,12" /></Style>
         <Style Selector="TextBlock.collection-category">
             <Setter Property="FontSize" Value="{DynamicResource Musify.Typography.FontSize.Caption}" />
             <Setter Property="FontWeight" Value="{DynamicResource Musify.Typography.Weight.Medium}" />
@@ -208,7 +208,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="CornerRadius" Value="0" />
         </Style>
-        <Style Selector="Grid.collection-page.viewport-compact Grid.collection-table-header"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector="Grid.collection-page.viewport-compact tracks|SongTableHeader.collection-table-header"><Setter Property="IsVisible" Value="False" /></Style>
         <Style Selector="ItemsControl.collection-track-list">
             <Setter Property="ItemTemplate" Value="{StaticResource WideTrackRow}" />
         </Style>
@@ -352,14 +352,7 @@
             <Border x:Name="TrackListPanel" Grid.Row="2" Classes="collection-tracks" ClipToBounds="True"
                     IsVisible="{Binding HasTracks}">
                 <Grid x:Name="TableLayout" RowDefinitions="Auto,*">
-                    <Grid x:Name="TableHeader" Classes="collection-table-header" ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40" VerticalAlignment="Top">
-                        <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.Title}" Classes="table-heading" VerticalAlignment="Center" Margin="{StaticResource Musify.Thickness.RowInset}" />
-                        <TextBlock Grid.Column="2" Text="{x:Static uitext:UiText.Album}" Classes="table-heading"
-                                   VerticalAlignment="Center" HorizontalAlignment="Left"
-                                   Margin="{StaticResource Musify.Thickness.TableCellInset}" />
-                        <TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Duration}" Classes="table-heading"
-                                   VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    </Grid>
+                    <tracks:SongTableHeader x:Name="TableHeader" Classes="collection-table-header" VerticalAlignment="Top" />
                     <ScrollViewer x:Name="TracksScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden">
                         <ItemsControl x:Name="TrackList" Classes="collection-track-list" ItemsSource="{Binding DisplayedTracks}">
                             <ItemsControl.ItemsPanel>
@@ -397,16 +390,7 @@
                     </Grid>
                     <Border Classes="collection-tracks">
                         <StackPanel>
-                            <Grid Classes="collection-table-header" ColumnDefinitions="4*,36*,38*,11.5*,10.5*" Height="40">
-                                <TextBlock Grid.Column="1" Text="{x:Static uitext:UiText.Title}" Classes="table-heading"
-                                           VerticalAlignment="Center" Margin="{StaticResource Musify.Thickness.RowInset}" />
-                                <TextBlock Grid.Column="2" Text="{x:Static uitext:UiText.Album}" Classes="table-heading"
-                                           VerticalAlignment="Center" HorizontalAlignment="Left"
-                                           Margin="{StaticResource Musify.Thickness.TableCellInset}" />
-                                <TextBlock Grid.Column="3" Text="{x:Static uitext:UiText.Duration}"
-                                           Classes="table-heading" VerticalAlignment="Center"
-                                           HorizontalAlignment="Center" />
-                            </Grid>
+                            <tracks:SongTableHeader Classes="collection-table-header" />
                             <ItemsControl Classes="skeleton-rows" ItemsSource="{x:Static skeletons:SkeletonRows.Eight}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="x:Int32"><skeletons:SongRowSkeleton /></DataTemplate>

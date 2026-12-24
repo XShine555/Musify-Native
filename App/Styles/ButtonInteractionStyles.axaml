@@ -20,7 +20,6 @@
 
     <Style Selector="Button.bottom-navigation-item:pointerover /template/ ContentPresenter, Button.bottom-navigation-item:pressed /template/ ContentPresenter,
                      Button.profile-button:pointerover /template/ ContentPresenter, Button.profile-button:pressed /template/ ContentPresenter,
-                     Button.music-track:pressed /template/ ContentPresenter,
                      Button.mobile-album-action:pointerover /template/ ContentPresenter,
                      Button.mobile-album-action:pressed /template/ ContentPresenter,
                      Button.search-category:pointerover /template/ ContentPresenter, Button.search-category:pressed /template/ ContentPresenter,
@@ -53,14 +52,12 @@
                      .touch-input Button.track-table-row:pressed /template/ ContentPresenter,
                      .touch-input Button.library-shortcut:pointerover /template/ ContentPresenter,
                      .touch-input Button.library-shortcut:pressed /template/ ContentPresenter,
-                     .touch-input Button.music-track:pointerover /template/ ContentPresenter,
-                     .touch-input Button.music-track:pressed /template/ ContentPresenter,
-                     .touch-input Button.mobile-track-main:pointerover /template/ ContentPresenter,
-                     .touch-input Button.mobile-track-main:pressed /template/ ContentPresenter">
+                     .touch-input Button.compact-song-main:pointerover /template/ ContentPresenter,
+                     .touch-input Button.compact-song-main:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
-    <Style Selector=".touch-input Border.favorite-mobile-row:pointerover">
+    <Style Selector=".touch-input Border.compact-song-row:pointerover">
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Surface}" />
     </Style>
     <Style Selector="Button.recent-track:disabled /template/ ContentPresenter,
@@ -71,8 +68,7 @@
                      Button.search-album:disabled /template/ ContentPresenter,
                      Button.track-table-row:disabled /template/ ContentPresenter,
                      Button.library-shortcut:disabled /template/ ContentPresenter,
-                     Button.music-track:disabled /template/ ContentPresenter,
-                     Button.mobile-track-main:disabled /template/ ContentPresenter">
+                     Button.compact-song-main:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
@@ -80,7 +76,7 @@
         <Setter Property="Background" Value="{DynamicResource Musify.Brush.Background.Hover}" />
         <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType=Button, Tree=Visual}}" />
     </Style>
-    <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.music-track,
+    <Style Selector="Button.bottom-navigation-item, Button.profile-button, Button.music-row-action, Button.compact-song-main,
                      Button.search-category, Button.upload-cover, Button.genre-pill, Button.sidebar-item,
                      Button.table-action">
         <Setter Property="FocusAdorner" Value="{DynamicResource Musify.FocusAdorner}" />

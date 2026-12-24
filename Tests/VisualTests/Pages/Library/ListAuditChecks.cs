@@ -20,6 +20,8 @@ using Musify.Native.Pages.Favorites;
 using Musify.Native.Pages.Library;
 using Musify.Native.Pages.Music;
 using Musify.Native.Pages.Profile;
+using Musify.Native.Shared.Components.Inputs;
+using Musify.Native.Shared.Components.Tracks;
 
 namespace Musify.Native.VisualTests.Pages.Library
 {
@@ -52,7 +54,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             PageInteractionChecks.Navigate(window, view, 1025, "Music");
 
             var page = Page<MusicPage>(view);
-            var search = page.FindControl<TextBox>("SongSearch")!;
+            var search = page.FindControl<SearchField>("SongSearch")!.TextBox;
             Click(window, search);
             window.KeyTextInput("No fixture match");
             Wait(window, () => fixture.ViewModel.Music.HasNoMatchingTracks);
@@ -178,8 +180,8 @@ namespace Musify.Native.VisualTests.Pages.Library
             var scroll = page.FindControl<ScrollViewer>("MobileTracksScroll")!;
             var tracks = page.FindControl<ItemsControl>("MobileTracks")!;
             var lastTrack = fixture.ViewModel.Favorites.DisplayedTracks[^1];
-            VerifyLastRowReachable(window, scroll, () => tracks.GetVisualDescendants().OfType<Grid>()
-                .First(grid => grid.IsEffectivelyVisible && ReferenceEquals(grid.DataContext, lastTrack)));
+            VerifyLastRowReachable(window, scroll, () => tracks.GetVisualDescendants().OfType<CompactSongRow>()
+                .Single(row => row.IsEffectivelyVisible && ReferenceEquals(row.DataContext, lastTrack)));
             Close(window, view);
         }
 

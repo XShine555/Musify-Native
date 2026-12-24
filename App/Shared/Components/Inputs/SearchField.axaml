@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:inputs="using:Musify.Native.Shared.Components.Inputs"
+             xmlns:icons="using:Musify.Native.Shared.Components.Icons"
+             x:Class="Musify.Native.Shared.Components.Inputs.SearchField"
+             x:Name="Root"
+             x:DataType="inputs:SearchField">
+    <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
+        <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}"
+                          Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
+        <TextBox x:Name="Input" Grid.Column="1" Classes="search-field" Padding="0"
+                 FontSize="{StaticResource Musify.Typography.FontSize.Label}" Background="Transparent"
+                 PlaceholderText="{Binding Placeholder, ElementName=Root}"
+                 Text="{Binding Text, ElementName=Root, Mode=TwoWay}"
+                 AutomationProperties.Name="{Binding Placeholder, ElementName=Root}" />
+    </Grid>
+</UserControl>

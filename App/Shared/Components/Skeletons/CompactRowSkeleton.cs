@@ -14,7 +14,15 @@ namespace Musify.Native.Shared.Components.Skeletons
 
         const double MetaHeight = 16;
 
+        const double NumberColumnWidth = 28;
+
+        const double NumberWidth = 12;
+
+        const double ColumnSpacing = 12;
+
         public int LineCount { get; set; } = 2;
+
+        public bool ShowsNumber { get; set; }
 
         public bool IsRound { get; set; }
 
@@ -37,7 +45,34 @@ namespace Musify.Native.Shared.Components.Skeletons
             base.OnAttachedToVisualTree(eventArgs);
         }
 
-        Grid CreateContent()
+        Control CreateContent()
+        {
+            var cells = CreateCells();
+            if (!ShowsNumber)
+                return cells;
+
+            var number = new SkeletonBone
+            {
+                Width = NumberWidth,
+                Height = MetaHeight,
+                VerticalAlignment = VerticalAlignment.Center,
+                Classes = { "line", "center" }
+            };
+            Grid.SetColumn(cells, 1);
+
+            return new Grid
+            {
+                ColumnDefinitions =
+                [
+                    new ColumnDefinition(NumberColumnWidth, GridUnitType.Pixel),
+                    new ColumnDefinition(GridLength.Star)
+                ],
+                ColumnSpacing = ColumnSpacing,
+                Children = { number, cells }
+            };
+        }
+
+        Grid CreateCells()
         {
             var tile = new SkeletonBone
             {
@@ -62,7 +97,7 @@ namespace Musify.Native.Shared.Components.Skeletons
             return new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("32,*,Auto"),
-                ColumnSpacing = 12,
+                ColumnSpacing = ColumnSpacing,
                 Children = { tile, lines, trailing }
             };
         }

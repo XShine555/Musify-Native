@@ -151,14 +151,7 @@
                                         </StackPanel>
                                     </Grid>
                                 </Button>
-                                <Border Grid.Column="1" Classes="queue-drag-handle" behaviors:QueueReorder.IsHandle="True"
-                                        AutomationProperties.Name="{x:Static uitext:UiText.ReorderQueueEntry}">
-                                    <StackPanel Spacing="3" VerticalAlignment="Center" IsHitTestVisible="False">
-                                        <Border Classes="queue-drag-line" />
-                                        <Border Classes="queue-drag-line" />
-                                        <Border Classes="queue-drag-line" />
-                                    </StackPanel>
-                                </Border>
+                                <playBack:QueueDragHandle Grid.Column="1" />
                                 <Button Grid.Column="2" Classes="icon-button"
                                         Command="{Binding #QueueRoot.DataContext.Queue.RemoveQueueEntryCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="{x:Static uitext:UiText.RemoveFromQueue}"

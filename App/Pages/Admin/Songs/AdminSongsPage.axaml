@@ -28,12 +28,7 @@
 
             <WrapPanel x:Name="Filters" Classes="admin-filters" ItemSpacing="{StaticResource Musify.Spacing.Small}" LineSpacing="{StaticResource Musify.Spacing.Small}" behaviors:ViewportClasses.IsTracked="True">
                 <Border x:Name="SongSearchSurface" Classes="admin-search" behaviors:ViewportClasses.IsTracked="True">
-                    <Grid ColumnDefinitions="24,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
-                        <icons:MusifyIcon Kind="Search" Size="{StaticResource Musify.Size.Icon.Default}" Foreground="{DynamicResource Musify.Brush.Text.Secondary}" />
-                        <TextBox x:Name="SongSearch" Grid.Column="1" Classes="search-field" Padding="0" FontSize="{StaticResource Musify.Typography.FontSize.Label}" Background="Transparent"
-                                 PlaceholderText="{x:Static uitext:UiText.SearchSongs}" Text="{Binding SearchText, Mode=TwoWay}"
-                                 AutomationProperties.Name="{x:Static uitext:UiText.SearchSongs}" />
-                    </Grid>
+                    <inputs:SearchField x:Name="SongSearch" Placeholder="{x:Static uitext:UiText.SearchSongs}" Text="{Binding SearchText, Mode=TwoWay}" />
                 </Border>
                 <inputs:SearchableDropdown x:Name="OwnerFilter" Classes="admin-filter"
                                                Label="{x:Static uitext:UiText.FilterByOwner}"

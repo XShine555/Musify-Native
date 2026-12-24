@@ -111,8 +111,7 @@ namespace Musify.Native.VisualTests.Controls
             var host = view.FindControl<ContentControl>("PageHost")!;
             var buttons = host.GetVisualDescendants().OfType<Button>()
                 .Where(button => button.IsEffectivelyVisible && button.Bounds.Width > 80 && button.Bounds.Height > 30 &&
-                                 (button.Classes.Contains("mobile-track-main") || button.Classes.Contains(WholeRowClass) ||
-                                  button.Classes.Contains("music-track") ||
+                                 (button.Classes.Contains("compact-song-main") || button.Classes.Contains(WholeRowClass) ||
                                   (button.Classes.Contains("track-table-row") && button.Classes.Contains("in-row"))))
                 .ToArray();
             if (buttons.Length == 0)

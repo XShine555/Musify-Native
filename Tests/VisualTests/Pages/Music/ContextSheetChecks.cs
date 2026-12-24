@@ -20,7 +20,7 @@ namespace Musify.Native.VisualTests.Pages.Music
 
             PageInteractionChecks.Navigate(window, view, 390, "Music");
             var track = window.GetVisualDescendants().OfType<Button>()
-                .First(button => button.IsEffectivelyVisible && button.Classes.Contains("music-track"));
+                .First(button => button.IsEffectivelyVisible && button.Classes.Contains("compact-song-main"));
             track.RaiseEvent(new ContextRequestedEventArgs());
             Wait(window, () => OptionSheet.IsAnyOpen);
             Settle(window);

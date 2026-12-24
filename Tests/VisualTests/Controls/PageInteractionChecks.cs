@@ -36,7 +36,7 @@ namespace Musify.Native.VisualTests.Controls
                 Wait(window, () => !fixture.ViewModel.Music.IsLoading && fixture.ViewModel.Music.HasTracks);
                 var edit = width > 1024
                     ? Buttons(Page(view)).First(button => AutomationProperties.GetName(button) == UiText.EditSong)
-                    : Buttons(Page(view)).First(button => button.Classes.Contains("music-track"));
+                    : Buttons(Page(view)).First(button => button.Classes.Contains("compact-song-main"));
                 Click(window, edit);
                 Require(
                     view.GetVisualDescendants().OfType<TrackEditorPage>().Any(editor => editor.IsEffectivelyVisible),
