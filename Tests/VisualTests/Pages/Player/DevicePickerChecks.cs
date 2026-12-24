@@ -41,7 +41,7 @@ namespace Musify.Native.VisualTests.Pages.Player
                 "The player shows the remote device label");
             VisualHarness.Capture(window, directory, "native-playing-on-device");
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Console.WriteLine("PASS: Device preview switches between the sample devices without a live service.");
         }
 

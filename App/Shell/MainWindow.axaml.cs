@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Musify.Native.App;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.Shared;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.Shell
 {
@@ -37,11 +38,8 @@ namespace Musify.Native.Shell
         public MainWindow(MainView view)
         {
             InitializeComponent();
-#if !DEBUG
-            MinWidth = Musify.Native.Shared.Behaviors.ViewportClasses.DesktopMinWidth;
-            MinHeight = Musify.Native.Shared.Behaviors.ViewportClasses.DesktopMinHeight;
-#endif
             _view = view;
+            ApplyLimits(view.Composition.ViewportLimits);
             _logger = view.Logger;
             ApplicationHost.Content = view;
             Closing += OnClosing;
@@ -53,6 +51,13 @@ namespace Musify.Native.Shell
                     UpdateCaptionState();
             };
             UpdateCaptionState();
+        }
+
+        void ApplyLimits(ViewportLimits limits)
+        {
+            ViewportClasses.SetLimits(this, limits);
+            MinWidth = Math.Max(MinWidth, limits.MinWidth);
+            MinHeight = Math.Max(MinHeight, limits.MinHeight);
         }
 
         const int DwmwaBorderColor = 34;
@@ -181,7 +186,8 @@ namespace Musify.Native.Shell
         {
             try
             {
-                await _view.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+                _view.Dispose();
+                await _view.Composition.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
             }
             finally
             {

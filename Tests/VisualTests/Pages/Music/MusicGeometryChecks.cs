@@ -107,7 +107,7 @@ namespace Musify.Native.VisualTests.Pages.Music
 
                 VisualHarness.Capture(window, directory, $"native-music-geometry-{width}x844");
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
             }
         }
 

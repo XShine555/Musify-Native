@@ -16,6 +16,8 @@ namespace Musify.Native.Services
 
         public static string LastUser => Path.Combine(_root, "session", "last-user.json");
 
+        public static string Log => Path.Combine(_root, "logs", "musify.log");
+
         public static string ApiCache => Path.Combine(_root, "cache", "api");
 
         public static string ArtworkCache => Path.Combine(_root, "cache", "artwork");

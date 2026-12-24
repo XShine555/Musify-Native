@@ -56,7 +56,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             Report("disabled", slider);
             VisualHarness.Capture(window, directory, "native-progress-track");
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         sealed record RepeatButtonPart(double Width, string Fill);

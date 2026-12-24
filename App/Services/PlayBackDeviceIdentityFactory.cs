@@ -10,21 +10,15 @@ namespace Musify.Native.Services
 
         const string FallbackDeviceName = "Musify";
 
-        public static PlayBackDeviceIdentity Create(ILoggerFactory loggerFactory)
+        public static PlayBackDeviceIdentity Create(
+            PlayBackDeviceDescription device,
+            ILoggerFactory loggerFactory)
         {
             var store = new PlayBackDeviceIdStore(
                 AppDataPaths.DeviceId,
                 loggerFactory.CreateLogger<PlayBackDeviceIdStore>());
 
-#if ANDROID
-            var name = Android.OS.Build.Model;
-            var type = PlayBackDeviceType.Mobile;
-#else
-            var name = Environment.MachineName;
-            var type = PlayBackDeviceType.Desktop;
-#endif
-
-            return new PlayBackDeviceIdentity(store.LoadOrCreate(), NormalizeName(name), type);
+            return new PlayBackDeviceIdentity(store.LoadOrCreate(), NormalizeName(device.Name), device.Type);
         }
 
         static string NormalizeName(string? name)

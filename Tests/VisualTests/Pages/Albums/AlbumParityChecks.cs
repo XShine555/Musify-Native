@@ -61,7 +61,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
 
                 VisualHarness.Capture(window, directory, $"native-album-parity-{width}x844");
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
             }
         }
 

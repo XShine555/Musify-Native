@@ -25,6 +25,8 @@ namespace Musify.Native.Shared.Components.Navigation
 
         IPageSubtitle? _pageSubtitle;
 
+        MusifyViewModel? _observedViewModel;
+
         SearchDebouncer? _searchDebouncer;
 
         public event Action<NativeRoute>? RouteRequested;
@@ -136,6 +138,14 @@ namespace Musify.Native.Shared.Components.Navigation
             _searchDebouncer = ViewModel?.Debouncers.Create(
                 SearchDebouncer.NavigationDelay,
                 () => SearchRequested?.Invoke());
+
+            if (_observedViewModel != null)
+            {
+                _observedViewModel.Account.PropertyChanged -= OnAccountPropertyChanged;
+                _observedViewModel.Browser.PropertyChanged -= OnBrowserPropertyChanged;
+            }
+
+            _observedViewModel = ViewModel;
 
             if (ViewModel != null)
             {

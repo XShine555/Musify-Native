@@ -33,7 +33,7 @@ namespace Musify.Native.VisualTests.Shell
                             Console.WriteLine($"    child {child.GetType().Name} {(child as Control)?.Name} visible={child.IsVisible} h={child.Bounds.Height:0.#}");
 
                     window.Close();
-                    view.DisposeAsync().CompleteSynchronously();
+                    view.Dispose();
                 }
         }
     }

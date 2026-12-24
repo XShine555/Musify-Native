@@ -57,7 +57,7 @@ namespace Musify.Native.Platforms.Android
                 return;
 
             if (global::Avalonia.Application.Current is Musify.Native.App.App app
-                && app.AuthenticationRedirectFlow is AndroidAuthenticationRedirectFlow flow)
+                && app.AuthenticationRedirect is AndroidAuthenticationRedirectFlow flow)
                 flow.HandleCallback(callback);
         }
     }

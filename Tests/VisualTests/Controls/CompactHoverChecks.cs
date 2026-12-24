@@ -133,7 +133,7 @@ namespace Musify.Native.VisualTests.Controls
                 throw new InvalidOperationException($"{page} at {width}px paints a hover background {brush.Color} on its title button.");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void CheckWholeRow(Button row, int width, string page)

@@ -3,11 +3,13 @@ using Musify.Native.App;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Audio;
+using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
+using Musify.Native.Shared.Behaviors;
 
 namespace Musify.Native.VisualTests.Support
 {
@@ -30,6 +32,8 @@ namespace Musify.Native.VisualTests.Support
             services.AddSingleton(playBack);
             services.AddSingleton(authentication);
             services.AddSingleton(remoteQueue);
+            services.AddSingleton(ViewportLimits.Unlimited);
+            services.AddSingleton<IMediaSessionPresenter, NoMediaSessionPresenter>();
             services.AddSingleton<ArtworkDownloader>();
             AppComposition.AddViewModelServices(services);
 

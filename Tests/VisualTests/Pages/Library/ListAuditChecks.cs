@@ -533,7 +533,7 @@ namespace Musify.Native.VisualTests.Pages.Library
         static void Close(Window window, MainView view)
         {
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Dispatcher.UIThread.RunJobs();
         }
 

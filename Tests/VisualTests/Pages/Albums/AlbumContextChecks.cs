@@ -180,7 +180,7 @@ namespace Musify.Native.VisualTests.Pages.Albums
                 "Adding an album to a playlist leaves the album gallery open");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Console.WriteLine(
                 "PASS: Album actions open on click, dismiss on Escape, and add individual tracks to the selected playlist.");
         }

@@ -95,7 +95,7 @@ namespace Musify.Native.VisualTests.Support
                 VisualHarness.Capture(window, directory, $"live-upload-{width}");
 
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
                 Dispatcher.UIThread.RunJobs();
             }
         }

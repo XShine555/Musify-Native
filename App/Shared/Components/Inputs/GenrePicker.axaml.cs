@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Musify.Native.Core.Localization;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Shared.Behaviors;
@@ -51,15 +53,34 @@ namespace Musify.Native.Shared.Components.Inputs
         {
             base.OnDataContextChanged(eventArgs);
 
+            SearchItem.DataContext = ViewModel;
+            NoMatchItem.DataContext = ViewModel;
+            if (this.IsAttachedToVisualTree())
+                Observe(ViewModel);
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+        {
+            base.OnAttachedToVisualTree(eventArgs);
+            Observe(ViewModel);
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs eventArgs)
+        {
+            base.OnDetachedFromVisualTree(eventArgs);
+            Observe(null);
+        }
+
+        void Observe(GenreSelectionViewModel? selection)
+        {
             if (_observed != null)
                 _observed.PropertyChanged -= OnSelectionPropertyChanged;
 
-            _observed = ViewModel;
-            SearchItem.DataContext = ViewModel;
-            NoMatchItem.DataContext = ViewModel;
-            if (_observed != null)
-                _observed.PropertyChanged += OnSelectionPropertyChanged;
+            _observed = selection;
+            if (_observed == null)
+                return;
 
+            _observed.PropertyChanged += OnSelectionPropertyChanged;
             ShowOptions();
             ShowSelection();
         }

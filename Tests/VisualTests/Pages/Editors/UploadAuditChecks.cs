@@ -139,7 +139,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 }
 
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
             }
 
             VerifyFailedDraftRemoval(390, 520);
@@ -221,7 +221,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             Check(!uploadPage.Batch.Drafts.Contains(draft), "Confirm removes the failed draft locally");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void Click(Window window, Control control)

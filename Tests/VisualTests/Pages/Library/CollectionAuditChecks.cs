@@ -115,7 +115,7 @@ namespace Musify.Native.VisualTests.Pages.Library
             Check(!dialog.IsOpen, "Pointer cancels playlist creation dialog");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Console.WriteLine(
                 "PASS: Collection metadata editing, failed-save recovery, track filtering, and playlist dialog confirmations.");
         }

@@ -62,7 +62,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "Successful fixture playlist creation closes the dialog and refreshes the library");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyMobilePlaylistEditorMatchesAlbumEditor(string directory)
@@ -108,7 +108,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             VisualHarness.Capture(window, directory, "native-playlist-edit-390");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyPlaylistAtShortDesktopHeight()
@@ -138,7 +138,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "Escape closes the playlist editor at a short window height");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyAlbumFitsNarrowDesktop()
@@ -158,7 +158,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "Narrow desktop album panels fit the available viewport");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyTrackEditorStateAcrossResponsiveModes(string directory)
@@ -233,7 +233,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "A successful fixture save refreshes the song row and closes its song dialog");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyUploadDraftEditorCanBeCancelled()
@@ -322,7 +322,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "Upload review back returns to Music");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void VerifyMobileAlbumSongSelectionNavigation()
@@ -363,7 +363,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
                 "Cancelling the album flow clears temporary song selection");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void Click(Window window, Control control)

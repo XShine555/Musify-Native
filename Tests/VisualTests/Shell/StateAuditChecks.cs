@@ -69,7 +69,7 @@ namespace Musify.Native.VisualTests.Shell
                 "Cancelling album creation returns to the low window with its player");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void CheckFavoriteRemoval(int width, int height)
@@ -92,7 +92,7 @@ namespace Musify.Native.VisualTests.Shell
             Require(!fixture.ViewModel.Shell.HasError, "Removing a fixture favorite succeeds through pointer input");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void CheckEmptyRoutes(int width, int height, string directory)
@@ -163,7 +163,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, directory, $"empty-recovery-{width}x{height}");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void CheckSearchRecovery(int width, int height, string directory)
@@ -214,7 +214,7 @@ namespace Musify.Native.VisualTests.Shell
             VisualHarness.Capture(window, directory, $"search-recovered-player-{width}x{height}");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         static void Type(Window window, TextBox input, string value)

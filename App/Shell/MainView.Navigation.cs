@@ -74,6 +74,13 @@ namespace Musify.Native.Shell
             return closed;
         }
 
+        void LeaveRouteDialog()
+        {
+            CloseRouteDialog();
+            if (PageViewFactory.IsDialog(_navigation.CurrentRoute))
+                _navigation.GoBack();
+        }
+
         void ApplyPageTransition(NativeRoute pageRoute)
         {
             var isBack = _navigation.LastDirection == NavigationDirection.Back;

@@ -123,7 +123,7 @@ namespace Musify.Native.VisualTests.Controls
                 window.MouseMove(new Point(1, 1), RawInputModifiers.None);
                 window.MouseUp(new Point(1, 1), MouseButton.Left);
                 window.Close();
-                root.DisposeAsync().CompleteSynchronously();
+                root.Dispose();
             }
 
             VerifyButtonAndSelectStates();

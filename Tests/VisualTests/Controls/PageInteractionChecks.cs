@@ -123,7 +123,7 @@ namespace Musify.Native.VisualTests.Controls
                     "Search categories remain clickable");
 
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
                 Console.WriteLine($"PASS: Page navigation, pointer actions, editor cancellation and search at {width}x{height}.");
             }
         }

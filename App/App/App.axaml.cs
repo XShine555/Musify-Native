@@ -8,7 +8,6 @@ using Avalonia.Styling;
 using Microsoft.Extensions.Configuration;
 using Musify.Native.Core.Authentication;
 using Musify.Native.Core.Services.Appearance;
-using Musify.Native.Services;
 using Musify.Native.Shared.Behaviors;
 using Musify.Native.Styles;
 
@@ -16,8 +15,10 @@ namespace Musify.Native.App
 {
     public partial class App : Application
     {
-        public IAuthenticationRedirectFlow AuthenticationRedirectFlow { get; } =
-            AuthenticationRedirectFlowFactory.Create();
+        StartupResult? _startup;
+
+        public IAuthenticationRedirectFlow? AuthenticationRedirect =>
+            _startup is StartupResult.Started started ? started.AuthenticationRedirect : null;
 
         public bool AreAnimationsEnabled { get; } = MotionSettings.ReadSystemPreference();
 
@@ -53,7 +54,7 @@ namespace Musify.Native.App
 
         Window CreateDesktopWindow(IConfiguration configuration)
         {
-            var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
+            var result = Startup(configuration);
 
             if (result is StartupResult.Started started)
             {
@@ -70,7 +71,7 @@ namespace Musify.Native.App
 
         Control CreateMobileRoot(IConfiguration configuration)
         {
-            var result = AppComposition.TryCreate(configuration, AuthenticationRedirectFlow);
+            var result = Startup(configuration);
 
             if (result is StartupResult.Started started)
             {
@@ -83,6 +84,9 @@ namespace Musify.Native.App
 
             throw new InvalidOperationException("Unknown startup result.");
         }
+
+        StartupResult Startup(IConfiguration configuration) =>
+            _startup ??= AppComposition.TryCreate(configuration);
 
         void ApplyTheme(AppearanceTheme theme) =>
             RequestedThemeVariant = theme == AppearanceTheme.Light ? ThemeVariant.Light : ThemeVariant.Dark;

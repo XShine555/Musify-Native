@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -18,6 +19,8 @@ namespace Musify.Native.Shared.Components.Navigation
         public const string CollapsedClass = "collapsed";
 
         NativeRoute _activePage = NativeRoute.Home;
+
+        AccountViewModel? _account;
 
         public event Action<NativeRoute>? PageRequested;
 
@@ -59,8 +62,7 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void UpdateAdministrationLink() =>
             AdministrationLink.IsVisible = !_activePage.IsAdministration()
-                && DataContext is MusifyViewModel viewModel
-                && viewModel.Account.IsAdministrator;
+                && _account?.IsAdministrator == true;
 
         void SetActiveButton(Button button)
         {
@@ -81,16 +83,20 @@ namespace Musify.Native.Shared.Components.Navigation
 
         void OnDataContextChanged(object? sender, EventArgs eventArgs)
         {
-            if (DataContext is MusifyViewModel viewModel)
-            {
-                viewModel.Account.PropertyChanged += (_, change) =>
-                {
-                    if (change.PropertyName == nameof(AccountViewModel.IsAdministrator))
-                        UpdateAdministrationLink();
-                };
-            }
+            if (_account != null)
+                _account.PropertyChanged -= OnAccountPropertyChanged;
+
+            _account = DataContext is MusifyViewModel viewModel ? viewModel.Account : null;
+            if (_account != null)
+                _account.PropertyChanged += OnAccountPropertyChanged;
 
             UpdateAdministrationLink();
+        }
+
+        void OnAccountPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs)
+        {
+            if (eventArgs.PropertyName == nameof(AccountViewModel.IsAdministrator))
+                UpdateAdministrationLink();
         }
 
         public void RestoreCollapsedState(bool isCollapsed) => ApplyCollapsedState(isCollapsed);

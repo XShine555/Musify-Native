@@ -17,6 +17,25 @@ namespace Musify.Native.Core.Tests.Services.Appearance
             Assert.Equal(isValid, result.Succeeded);
         }
 
+        [Theory]
+        [InlineData(AppearanceLayout.Platform, true)]
+        [InlineData(AppearanceLayout.Responsive, true)]
+        [InlineData(AppearanceLayout.Unknown, false)]
+        public void OnlyKnownLayoutsAreAccepted(AppearanceLayout layout, bool isValid)
+        {
+            var result = new AppearanceOptionsValidator().Validate(
+                name: null,
+                new AppearanceOptions { Layout = layout });
+
+            Assert.Equal(isValid, result.Succeeded);
+        }
+
+        [Fact]
+        public void TheDefaultLayoutIsTheOneOfThePlatform()
+        {
+            Assert.Equal(AppearanceLayout.Platform, new AppearanceOptions().Layout);
+        }
+
         [Fact]
         public void TheDefaultThemeIsDark()
         {

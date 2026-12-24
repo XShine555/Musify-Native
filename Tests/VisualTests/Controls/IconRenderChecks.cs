@@ -107,7 +107,7 @@ namespace Musify.Native.VisualTests.Controls
                 throw new InvalidOperationException("Active transport icons do not use the accent color.");
 
             window.Close();
-            root.DisposeAsync().CompleteSynchronously();
+            root.Dispose();
             Console.WriteLine("PASS: Player icons follow volume, favorites, shuffle and repeat states.");
         }
 

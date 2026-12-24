@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Musify.Native;
 using Musify.Native.Core.Localization;
+using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shared.Components.Layout;
 using Musify.Native.Shared.Components.Navigation;
 
@@ -160,7 +161,28 @@ namespace Musify.Native.VisualTests.Shell
                 }
             }
 
+            CheckPlatformLimits(ViewportLimits.Desktop, windowWidth: 800, ViewportClasses.WideClass);
+            CheckPlatformLimits(ViewportLimits.Mobile, windowWidth: 1360, ViewportClasses.CompactClass);
+            CheckPlatformLimits(ViewportLimits.Unlimited, windowWidth: 800, ViewportClasses.CompactClass);
+            CheckPlatformLimits(ViewportLimits.Unlimited, windowWidth: 1360, ViewportClasses.WideClass);
             Console.WriteLine("PASS: Desktop caption layout, native drag roles, minimize/maximize/restore and clean shutdown in both themes.");
+        }
+
+        static void CheckPlatformLimits(ViewportLimits limits, double windowWidth, string expectedClass)
+        {
+            using var fixture = new VisualFixture(VisualState.Filled);
+            var view = new MainView(fixture.Composition);
+            ViewportClasses.SetLimits(view, limits);
+            var window = new Window { Width = windowWidth, Height = 844, Content = view };
+            window.Show();
+            VisualHarness.Pump(window);
+
+            Check(
+                view.FindControl<Grid>("RootGrid")!.Classes.Contains(expectedClass),
+                $"A {windowWidth} px window with {limits} uses {expectedClass}");
+
+            window.Close();
+            view.Dispose();
         }
 
         static void Check(bool condition, string message)

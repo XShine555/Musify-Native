@@ -48,6 +48,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <Compile Remove="Platforms/Android/**/*.cs" />
+    <Using Include="Musify.Native.Platforms.Desktop" />
     <None Update="Musify.Settings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
@@ -55,12 +56,14 @@
     <Using Remove="Android.App;Android.Widget" />
     <PackageReference Include="Avalonia.Android" />
     <Compile Remove="Platforms/Desktop/**/*.cs" />
+    <Using Include="Musify.Native.Platforms.Android" />
     <AndroidResource Include="Platforms/Android/Resources/drawable/musify.xml" Link="Resources/drawable/musify.xml" />
     <AndroidResource Include="Platforms/Android/Resources/drawable/ic_launcher_background.xml" Link="Resources/drawable/ic_launcher_background.xml" />
     <AndroidResource Include="Platforms/Android/Resources/drawable/ic_launcher_foreground.xml" Link="Resources/drawable/ic_launcher_foreground.xml" />
     <AndroidResource Include="Platforms/Android/Resources/mipmap/ic_launcher.xml" Link="Resources/mipmap/ic_launcher.xml" />
     <AndroidResource Include="Platforms/Android/Resources/mipmap-anydpi-v26/ic_launcher.xml" Link="Resources/mipmap-anydpi-v26/ic_launcher.xml" />
-    <AndroidResource Include="Platforms/Android/Resources/xml/network_security_config.xml" Link="Resources/xml/network_security_config.xml" />
+    <AndroidResource Include="Platforms/Android/NetworkSecurity/LocalDevelopment.xml" Link="Resources/xml/network_security_config.xml" Condition="'$(AllowLocalCleartext)' == 'true'" />
+    <AndroidResource Include="Platforms/Android/NetworkSecurity/HttpsOnly.xml" Link="Resources/xml/network_security_config.xml" Condition="'$(AllowLocalCleartext)' != 'true'" />
     <AndroidEnvironment Include="Properties/environment.android.txt" Condition="Exists('Properties/environment.android.txt')" />
   </ItemGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
@@ -71,6 +74,7 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <AllowLocalCleartext Condition="'$(AllowLocalCleartext)' == '' And '$(Configuration)' == 'Debug'">true</AllowLocalCleartext>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release'">
     <RunAOTCompilation>true</RunAOTCompilation>

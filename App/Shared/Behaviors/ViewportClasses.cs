@@ -21,7 +21,7 @@ namespace Musify.Native.Shared.Behaviors
 
         public const double PhoneMaxWidth = 767;
 
-        const double CompactMaxWidth = 1024;
+        public const double CompactMaxWidth = 1024;
 
         const double NarrowMaxWidth = 600;
 
@@ -37,6 +37,11 @@ namespace Musify.Native.Shared.Behaviors
 
         public static readonly AttachedProperty<bool> ForceWideProperty =
             AvaloniaProperty.RegisterAttached<ViewportClasses, AvaloniaObject, bool>("ForceWide");
+
+        public static readonly AttachedProperty<ViewportLimits> LimitsProperty =
+            AvaloniaProperty.RegisterAttached<ViewportClasses, AvaloniaObject, ViewportLimits>(
+                "Limits",
+                ViewportLimits.Unlimited);
 
         static readonly AttachedProperty<IDisposable?> _subscriptionProperty =
             AvaloniaProperty.RegisterAttached<ViewportClasses, Control, IDisposable?>("Subscription");
@@ -58,6 +63,11 @@ namespace Musify.Native.Shared.Behaviors
         public static bool GetIsSource(AvaloniaObject element) => element.GetValue(IsSourceProperty);
 
         public static void SetIsSource(AvaloniaObject element, bool value) => element.SetValue(IsSourceProperty, value);
+
+        public static ViewportLimits GetLimits(AvaloniaObject element) => element.GetValue(LimitsProperty);
+
+        public static void SetLimits(AvaloniaObject element, ViewportLimits value) =>
+            element.SetValue(LimitsProperty, value);
 
         public static bool GetForceWide(AvaloniaObject element) => element.GetValue(ForceWideProperty);
 
@@ -109,8 +119,7 @@ namespace Musify.Native.Shared.Behaviors
                 new AnonymousObserver<Rect>(bounds =>
                     Apply(
                         control,
-                        forceWide ? double.PositiveInfinity : bounds.Width,
-                        forceWide ? double.PositiveInfinity : bounds.Height)));
+                        GetLimits(source).Fit(forceWide ? Size.Infinity : bounds.Size))));
             control.SetValue(_subscriptionProperty, subscription);
         }
 
@@ -120,29 +129,15 @@ namespace Musify.Native.Shared.Behaviors
             control.SetValue(_subscriptionProperty, null);
         }
 
-        public const double DesktopMinWidth = CompactMaxWidth + 1;
-
-        public const double DesktopMinHeight = 600;
-
-#if !DEBUG
-        static Size FitToPlatformLayout(Size size) => OperatingSystem.IsAndroid()
-            ? size.WithWidth(Math.Min(size.Width, CompactMaxWidth))
-            : new Size(Math.Max(size.Width, DesktopMinWidth), Math.Max(size.Height, DesktopMinHeight));
-#endif
-
-        static void Apply(Control control, double width, double height)
+        static void Apply(Control control, Size size)
         {
-#if !DEBUG
-            var platformSize = FitToPlatformLayout(new Size(width, height));
-            width = platformSize.Width;
-            height = platformSize.Height;
-#endif
+            var width = size.Width;
             control.Classes.Set(WideClass, width > CompactMaxWidth);
             control.Classes.Set(CompactClass, width <= CompactMaxWidth);
             control.Classes.Set(LaptopClass, width <= LaptopMaxWidth);
             control.Classes.Set(PhoneClass, width <= PhoneMaxWidth);
             control.Classes.Set(NarrowClass, width <= NarrowMaxWidth);
-            control.Classes.Set(ShortClass, height <= ShortMaxHeight);
+            control.Classes.Set(ShortClass, size.Height <= ShortMaxHeight);
         }
     }
 }

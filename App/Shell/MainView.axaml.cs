@@ -27,7 +27,7 @@ using Musify.Native.Shell.Services;
 
 namespace Musify.Native.Shell
 {
-    public partial class MainView : UserControl, IAsyncDisposable, ITopLevelProvider
+    public partial class MainView : UserControl, IDisposable, ITopLevelProvider
     {
         const string QueueDockedClass = "queue-docked";
 
@@ -60,11 +60,9 @@ namespace Musify.Native.Shell
         readonly IPageTransition? _topLevelTransition =
             MotionSettings.ArePageTransitionsEnabled ? CompositionPageTransition.CrossFade() : null;
 
-        bool _initialized;
-
         Control? _routeDialog;
 
-        Task? _disposeTask;
+        bool _isDisposed;
 
         public MainView(AppComposition composition)
         {
@@ -72,6 +70,7 @@ namespace Musify.Native.Shell
             if (OperatingSystem.IsAndroid())
                 Classes.Add("touch-input");
             _composition = composition;
+            ViewportClasses.SetLimits(this, composition.ViewportLimits);
             _dialogs = new DialogStack(DialogHost);
             _dialogs.Changed += OnDialogsChanged;
             _shellServices = composition.ShellServicesFactory.Create(this);
@@ -119,6 +118,7 @@ namespace Musify.Native.Shell
                 _viewModel.Shell);
             _viewModel.Player.PropertyChanged += OnWindowTitleChanged;
             Loaded += OnLoaded;
+            NavigationBar.PropertyChanged += OnNavigationBarPropertyChanged;
             ActualThemeVariantChanged += (_, _) => ApplySystemBarColor();
 
             RenderRoute(_navigation.CurrentRoute);
@@ -127,13 +127,13 @@ namespace Musify.Native.Shell
 
         public IDialogService DialogService => _dialogService;
 
+        public AppComposition Composition => _composition;
+
         public DialogStack Dialogs => _dialogs;
 
         public ILogger Logger => _composition.Logger;
 
         public void SetCaptionInset(double captionInset) => TopBar.SetCaptionInset(captionInset);
-
-        public ValueTask DisposeAsync() => new ValueTask(_disposeTask ??= DisposeServicesAsync());
 
         TopLevel? ITopLevelProvider.GetTopLevel() => TopLevel.GetTopLevel(this);
 
@@ -143,13 +143,7 @@ namespace Musify.Native.Shell
             AttachBackRequest();
             ApplySystemBarColor();
 
-            if (_initialized)
-                return;
-
-            _initialized = true;
-            NavigationBar.PropertyChanged += OnNavigationBarPropertyChanged;
-            _viewModel.Background.Run(_viewModel.Session.InitializeAsync, "Native initialization");
-            _viewModel.Background.Run(_viewModel.PlayBack.PrepareAudioAsync, "Prepare audio engine");
+            _composition.Start();
         }
 
         TopLevel? _backTopLevel;
@@ -188,8 +182,12 @@ namespace Musify.Native.Shell
             return true;
         }
 
-        async Task DisposeServicesAsync()
+        public void Dispose()
         {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
             _navigation.NavigationRequested -= RenderRoute;
             if (_backTopLevel != null)
                 _backTopLevel.BackRequested -= OnBackRequested;
@@ -198,19 +196,17 @@ namespace Musify.Native.Shell
 
             CloseNowPlaying();
             TopBar.SetPageSubtitle(null);
-            CloseRouteDialog();
+            LeaveRouteDialog();
             _viewModel.Search.PropertyChanged -= OnSearchPropertyChanged;
             _viewModel.Account.PropertyChanged -= OnAccountPropertyChanged;
             _adminDialogs.Dispose();
             _viewModel.Player.PropertyChanged -= OnWindowTitleChanged;
             _dialogService.Dispose();
-            await _composition.DisposeAsync();
+            PageHost.Content = null;
+            DataContext = null;
         }
 
-        void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs)
-        {
-            EventTask.Run(() => DisposeAsync().AsTask(), _composition.Logger, "Native host cleanup");
-        }
+        void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs eventArgs) => Dispose();
 
         void OpenNowPlaying()
         {

@@ -108,7 +108,7 @@ namespace Musify.Native.VisualTests.Pages.Library
                 Check(disabled.Cursor?.ToString() == "Arrow", "Disabled buttons use the arrow cursor");
 
                 window.Close();
-                view.DisposeAsync().CompleteSynchronously();
+                view.Dispose();
             }
 
             Console.WriteLine(

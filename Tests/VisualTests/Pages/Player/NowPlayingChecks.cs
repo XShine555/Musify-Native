@@ -27,7 +27,7 @@ namespace Musify.Native.VisualTests.Pages.Player
             VisualHarness.Pump(window);
             VisualHarness.Capture(window, directory, "native-player-disabled-1360");
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
 
         public static void Run(string directory)
@@ -71,7 +71,7 @@ namespace Musify.Native.VisualTests.Pages.Player
                 throw new InvalidOperationException("Escape did not close Now playing.");
             Console.WriteLine($"PASS: Now playing opens from the player cover and closes with Escape at {width}px.");
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
         }
     }
 }

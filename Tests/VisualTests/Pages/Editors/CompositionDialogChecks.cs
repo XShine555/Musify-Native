@@ -70,7 +70,7 @@ namespace Musify.Native.VisualTests.Pages.Editors
             var disposedRequest = view.DialogService.ConfirmAsync(
                 "Close while pending",
                 cancellationToken: CancellationToken.None);
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Check(!disposedRequest.CompleteSynchronously(),
                 "Disposing the view resolves a pending confirmation as false");
             fixture.Dispose();

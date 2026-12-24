@@ -74,7 +74,7 @@ namespace Musify.Native.VisualTests.Pages.Profile
             Require((string?)followButton.Content == UiText.Follow, "Unfollowing restores the header action label");
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Dispatcher.UIThread.RunJobs();
         }
 
@@ -169,7 +169,7 @@ namespace Musify.Native.VisualTests.Pages.Profile
             }
 
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
             Dispatcher.UIThread.RunJobs();
         }
 

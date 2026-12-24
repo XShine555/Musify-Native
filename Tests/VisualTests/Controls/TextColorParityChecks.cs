@@ -98,7 +98,7 @@ namespace Musify.Native.VisualTests.Controls
             Check(fixture.ViewModel.Music.DisplayedTracks[0].Title == "Something for You",
                 "Choosing Errors with the keyboard applies the status filter");
             window.Close();
-            view.DisposeAsync().CompleteSynchronously();
+            view.Dispose();
 
             var genreSelection = new GenreSelectionViewModel();
             genreSelection.SetOptions([

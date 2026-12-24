@@ -23,6 +23,7 @@ using Musify.Native.Core.Pages.Profile;
 using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
+using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Audio;
 using Musify.Native.Core.PlayBack.Devices;
@@ -34,6 +35,7 @@ using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Caching;
+using Musify.Native.Core.Services.Logging;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -43,6 +45,7 @@ using Musify.Native.Core.ViewModels;
 using Musify.Native.PlayBack;
 using Musify.Native.Services;
 using Musify.Native.Services.Artwork;
+using Musify.Native.Shared.Behaviors;
 using Musify.Native.Shell.Services;
 
 namespace Musify.Native.App
@@ -57,9 +60,15 @@ namespace Musify.Native.App
 
         const long ArtworkCacheMaximumBytes = 256L * 1024 * 1024;
 
+        const long LogMaximumBytes = 1024 * 1024;
+
         readonly ServiceProvider _services;
 
+        readonly BackgroundWork _background;
+
         readonly ILogger<AppComposition> _logger;
+
+        bool _isStarted;
 
         int _disposeStarted;
 
@@ -72,6 +81,8 @@ namespace Musify.Native.App
             IShellServicesFactory shellServicesFactory,
             ILayoutPreferences layoutPreferences,
             ArtworkLoader artworkLoader,
+            ViewportLimits viewportLimits,
+            BackgroundWork background,
             ILogger<AppComposition> logger)
         {
             _services = services;
@@ -82,6 +93,8 @@ namespace Musify.Native.App
             ShellServicesFactory = shellServicesFactory;
             LayoutPreferences = layoutPreferences;
             ArtworkLoader = artworkLoader;
+            ViewportLimits = viewportLimits;
+            _background = background;
             _logger = logger;
         }
 
@@ -101,13 +114,25 @@ namespace Musify.Native.App
 
         public ILayoutPreferences LayoutPreferences { get; }
 
-        public static StartupResult TryCreate(IConfiguration configuration, IAuthenticationRedirectFlow redirectFlow)
+        public ViewportLimits ViewportLimits { get; }
+
+        public void Start()
+        {
+            if (_isStarted)
+                return;
+
+            _isStarted = true;
+            _background.Run(ViewModel.Session.InitializeAsync, "Native initialization");
+            _background.Run(ViewModel.PlayBack.PrepareAudioAsync, "Prepare audio engine");
+        }
+
+        public static StartupResult TryCreate(IConfiguration configuration)
         {
             var services = new ServiceCollection();
             AddAppLogging(services);
             AddShellServices(services);
             var isSignInConfigured = HasSignInSettings(configuration);
-            AddConnectedServices(services, configuration, redirectFlow, isSignInConfigured);
+            AddConnectedServices(services, configuration, isSignInConfigured);
 
             var container = BuildContainer(services);
             var failure = FindConfigurationFailure(container, isSignInConfigured);
@@ -122,7 +147,10 @@ namespace Musify.Native.App
                 "Musify API configured at {ApiAuthority}.",
                 container.GetRequiredService<MusifyApiOptions>().BaseAddress.GetLeftPart(UriPartial.Authority));
 
-            return new StartupResult.Started(composition, container.GetRequiredService<AppearanceOptions>().Theme);
+            return new StartupResult.Started(
+                composition,
+                container.GetRequiredService<AppearanceOptions>().Theme,
+                container.GetRequiredService<IAuthenticationRedirectFlow>());
         }
 
         public static AppComposition Create(IServiceCollection services) => Compose(BuildContainer(services));
@@ -168,7 +196,6 @@ namespace Musify.Native.App
         static void AddConnectedServices(
             IServiceCollection services,
             IConfiguration configuration,
-            IAuthenticationRedirectFlow redirectFlow,
             bool isSignInConfigured)
         {
             AddApiOptions(services, configuration);
@@ -177,10 +204,11 @@ namespace Musify.Native.App
             services.AddSingleton(_ => CreateHttpClient());
             services.AddSingleton(_ => new StorageHttpClient(CreateStorageClient()));
 
-            services.AddSingleton(provider => SecureSessionStoreFactory.Create(
-                provider.GetRequiredService<ILoggerFactory>()));
-
-            services.AddSingleton(redirectFlow);
+            PlatformServices.AddPlatformServices(services);
+            services.AddSingleton(provider =>
+                provider.GetRequiredService<AppearanceOptions>().Layout == AppearanceLayout.Responsive
+                    ? ViewportLimits.Unlimited
+                    : PlatformServices.ViewportLimits);
 
             services.AddSingleton<ILayoutPreferences>(provider => FileLayoutPreferences.Create(
                 provider.GetRequiredService<ILoggerFactory>()));
@@ -225,15 +253,13 @@ namespace Musify.Native.App
                 provider.GetRequiredService<ILoggerFactory>()));
             services.AddSingleton<IMusifyApi>(provider => provider.GetRequiredService<MusifyApiClient>());
             services.AddSingleton(provider => PlayBackDeviceIdentityFactory.Create(
+                provider.GetRequiredService<PlayBackDeviceDescription>(),
                 provider.GetRequiredService<ILoggerFactory>()));
             services.AddSingleton<IPlayBackHubConnection, SignalRPlayBackHubConnection>();
             services.AddSingleton<IPlayBackPresence, PlayBackHubPresence>();
             services.AddSingleton<PlayBackApi>();
             services.AddSingleton<RemoteQueueClient>();
             services.AddSingleton<IRemoteQueue>(provider => provider.GetRequiredService<RemoteQueueClient>());
-            services.AddSingleton(provider => PlayBackFactory.Create(
-                provider.GetRequiredService<ILoggerFactory>(),
-                provider.GetRequiredService<TimeProvider>()));
 
             AddViewModelServices(services);
             services.AddSingleton(provider => new ArtworkDownloader(
@@ -353,10 +379,6 @@ namespace Musify.Native.App
             services.AddSingleton<RemoteQueueEditor>();
             services.AddSingleton<RemotePlayBackDevices>();
             services.AddSingleton<PlayBackCoordinator>();
-            services.AddSingleton(provider => MediaSessionPresenterFactory.Create(
-                provider.GetRequiredService<ILoggerFactory>(),
-                provider.GetRequiredService<ArtworkDownloader>(),
-                provider.GetRequiredService<BackgroundWork>()));
             services.AddSingleton<MediaSessionController>();
             services.AddSingleton<ILibraryPlayBack>(provider => provider.GetRequiredService<PlayBackCoordinator>());
             services.AddSingleton<VolumeControl>();
@@ -425,6 +447,9 @@ namespace Musify.Native.App
             services.AddLogging(builder =>
             {
                 builder.AddDebug();
+                builder.Services.AddSingleton<ILoggerProvider>(provider => new FileLoggerProvider(
+                    new LogFile(AppDataPaths.Log, LogMaximumBytes),
+                    provider.GetRequiredService<TimeProvider>()));
 #if DEBUG
                 builder.AddFilter(typeof(TracingMediaPlayBack).FullName, LogLevel.Debug);
                 builder.AddConsole();
@@ -487,6 +512,8 @@ namespace Musify.Native.App
                     container.GetRequiredService<IShellServicesFactory>(),
                     container.GetRequiredService<ILayoutPreferences>(),
                     container.GetRequiredService<ArtworkLoader>(),
+                    container.GetRequiredService<ViewportLimits>(),
+                    container.GetRequiredService<BackgroundWork>(),
                     logger);
                 isOwnedByComposition = true;
                 logger.LogInformation("Native composition started.");
