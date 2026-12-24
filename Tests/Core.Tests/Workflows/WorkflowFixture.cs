@@ -134,18 +134,18 @@ namespace Musify.Native.Core.Tests.Workflows
             await handler.StreamRequested.Task.WaitAsync(TestContext.Current.CancellationToken);
 
             var playBackReset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnCommandsChanged()
+            void OnCanExecuteChanged(object? sender, EventArgs eventArgs)
             {
                 if (viewModel.Player.CurrentTrack == null && viewModel.Queue.Items.Count == 0)
                     playBackReset.TrySetResult();
             }
 
-            viewModel.PlayBack.CommandsChanged += OnCommandsChanged;
+            viewModel.Player.PlayPauseCommand.CanExecuteChanged += OnCanExecuteChanged;
             await viewModel.Session.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
             delayedStream.SetResult();
             await playTask;
             await playBackReset.Task.WaitAsync(TestContext.Current.CancellationToken);
-            viewModel.PlayBack.CommandsChanged -= OnCommandsChanged;
+            viewModel.Player.PlayPauseCommand.CanExecuteChanged -= OnCanExecuteChanged;
 
             Check(audio.PlayCalls == 0, "Sign-out prevents pending streams from restarting playback");
             Check(viewModel.Library.MyTracks.Count == 0 && viewModel.Library.FavoriteTracks.Count == 0 &&

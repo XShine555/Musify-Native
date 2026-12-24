@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 
@@ -9,6 +10,10 @@ namespace Musify.Native.Core.PlayBack.MediaSession
         const double PositionDriftToleranceSeconds = 2;
 
         readonly PlayBackCoordinator _playBack;
+
+        readonly NowPlaying _nowPlaying;
+
+        readonly PlayBackQueue _queue;
 
         readonly IMediaSessionPresenter _presenter;
 
@@ -26,19 +31,23 @@ namespace Musify.Native.Core.PlayBack.MediaSession
 
         public MediaSessionController(
             PlayBackCoordinator playBack,
+            NowPlaying nowPlaying,
+            PlayBackQueue queue,
             IMediaSessionPresenter presenter,
             IUiDispatcher uiDispatcher,
             BackgroundWork background,
             TimeProvider timeProvider)
         {
             _playBack = playBack;
+            _nowPlaying = nowPlaying;
+            _queue = queue;
             _presenter = presenter;
             _uiDispatcher = uiDispatcher;
             _background = background;
             _timeProvider = timeProvider;
 
-            _playBack.PropertyChanged += OnPlayBackPropertyChanged;
-            _playBack.CommandsChanged += Refresh;
+            _nowPlaying.PropertyChanged += OnNowPlayingPropertyChanged;
+            _nowPlaying.CommandsChanged += Refresh;
             _presenter.PlayRequested += OnPlayRequested;
             _presenter.PauseRequested += OnPauseRequested;
             _presenter.NextRequested += OnNextRequested;
@@ -52,8 +61,8 @@ namespace Musify.Native.Core.PlayBack.MediaSession
                 return;
 
             _isDisposed = true;
-            _playBack.PropertyChanged -= OnPlayBackPropertyChanged;
-            _playBack.CommandsChanged -= Refresh;
+            _nowPlaying.PropertyChanged -= OnNowPlayingPropertyChanged;
+            _nowPlaying.CommandsChanged -= Refresh;
             _presenter.PlayRequested -= OnPlayRequested;
             _presenter.PauseRequested -= OnPauseRequested;
             _presenter.NextRequested -= OnNextRequested;
@@ -62,11 +71,11 @@ namespace Musify.Native.Core.PlayBack.MediaSession
             Hide();
         }
 
-        void OnPlayBackPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => Refresh();
+        void OnNowPlayingPropertyChanged(object? sender, PropertyChangedEventArgs eventArgs) => Refresh();
 
         void Refresh()
         {
-            var track = _playBack.CurrentTrack;
+            var track = _nowPlaying.CurrentTrack;
 
             if (track == null || !_playBack.IsPlayBackOwnedByThisDevice)
             {
@@ -75,15 +84,15 @@ namespace Musify.Native.Core.PlayBack.MediaSession
                 return;
             }
 
-            var hasQueue = _playBack.Queue.Count > 0;
+            var hasQueue = _queue.Tracks.Count > 0;
             var state = new MediaSessionState(
                 track.Title,
                 track.ArtistName,
                 track.Cover?.Large,
-                _playBack.DurationSeconds,
-                _playBack.PositionSeconds,
-                _playBack.IsPlaying,
-                _playBack.CanSeek,
+                _nowPlaying.DurationSeconds,
+                _nowPlaying.PositionSeconds,
+                _nowPlaying.IsPlaying,
+                _nowPlaying.CanSeek,
                 hasQueue,
                 hasQueue);
 
@@ -115,22 +124,22 @@ namespace Musify.Native.Core.PlayBack.MediaSession
             return Math.Abs(current.PositionSeconds - expectedPosition) > PositionDriftToleranceSeconds;
         }
 
-        void OnPlayRequested() => Route(() => !_playBack.IsPlaying && CanToggle, _playBack.TogglePlayBackAsync, "Play");
+        void OnPlayRequested() => Route(() => !_nowPlaying.IsPlaying && CanToggle, _playBack.TogglePlayBackAsync, "Play");
 
-        void OnPauseRequested() => Route(() => _playBack.IsPlaying && CanToggle, _playBack.TogglePlayBackAsync, "Pause");
+        void OnPauseRequested() => Route(() => _nowPlaying.IsPlaying && CanToggle, _playBack.TogglePlayBackAsync, "Pause");
 
         void OnNextRequested() => Route(() => CanSkip, _playBack.PlayNextAsync, "Next track");
 
         void OnPreviousRequested() => Route(() => CanSkip, _playBack.PlayPreviousAsync, "Previous track");
 
         void OnSeekRequested(double positionSeconds) => Route(
-            () => _playBack.CanSeek,
+            () => _nowPlaying.CanSeek,
             cancellationToken => _playBack.SeekAsync(positionSeconds, cancellationToken),
             "Seek");
 
-        bool CanToggle => _playBack.CurrentTrack != null;
+        bool CanToggle => _nowPlaying.CurrentTrack != null;
 
-        bool CanSkip => _playBack.Queue.Count > 0;
+        bool CanSkip => _queue.Tracks.Count > 0;
 
         void Route(Func<bool> isAllowed, Func<CancellationToken, Task> command, string description)
         {

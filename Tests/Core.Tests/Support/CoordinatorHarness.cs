@@ -3,7 +3,9 @@ using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Devices;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.PlayBack.Remote;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
@@ -29,24 +31,63 @@ namespace Musify.Native.Core.Tests.Support
             var loading = new DirectLoadingScope();
             var rows = new TrackRowRegistry();
 
-            Coordinator = new PlayBackCoordinator(
-                api,
-                playBack,
-                session,
+            var uiDispatcher = dispatcher ?? new ImmediateUiDispatcher();
+
+            Player = new TrackPlayer(api, playBack, NowPlaying, session, Background, Reporter, Time);
+            DeviceDirectory = new PlayBackDeviceDirectory(remoteQueue.DeviceId);
+            RemotePlayBack = new RemotePlayBack(
                 remoteQueue,
-                dispatcher ?? new ImmediateUiDispatcher(),
-                Background,
-                Reporter,
-                loading,
+                Player,
+                NowPlaying,
+                Queue,
+                DeviceDirectory,
                 PlayBackSources,
                 new QueueTrackFactory(api, _store, rows),
                 new TrackLikes(session, _store, loading, rows),
+                session,
+                uiDispatcher,
+                Background,
+                Reporter,
+                loading,
                 Time,
-                NullLogger<PlayBackCoordinator>.Instance);
-            Coordinator.RemoteSessionReset += () => RemoteSessionResets++;
+                NullLogger<RemotePlayBack>.Instance);
+            QueueEditor = new RemoteQueueEditor(RemotePlayBack, Queue);
+            Devices = new RemotePlayBackDevices(
+                RemotePlayBack,
+                remoteQueue,
+                DeviceDirectory,
+                session,
+                uiDispatcher,
+                Background,
+                Reporter,
+                loading);
+            Coordinator = new PlayBackCoordinator(
+                playBack,
+                Player,
+                NowPlaying,
+                Queue,
+                new AnonymousPlayBack(Player, NowPlaying, Queue),
+                RemotePlayBack,
+                remoteQueue,
+                session,
+                Background);
         }
 
         public PlayBackCoordinator Coordinator { get; }
+
+        public TrackPlayer Player { get; }
+
+        public NowPlaying NowPlaying { get; } = new NowPlaying();
+
+        public PlayBackQueue Queue { get; } = new PlayBackQueue();
+
+        public RemotePlayBack RemotePlayBack { get; }
+
+        public RemoteQueueEditor QueueEditor { get; }
+
+        public RemotePlayBackDevices Devices { get; }
+
+        public PlayBackDeviceDirectory DeviceDirectory { get; }
 
         public FakeTimeProvider Time { get; }
 
@@ -66,8 +107,6 @@ namespace Musify.Native.Core.Tests.Support
 
         public int ClearErrorCount => Reporter.ClearCount;
 
-        public int RemoteSessionResets { get; private set; }
-
         public static TrackViewModel Row(int id, TrackAudioStatus status, double duration) =>
             new TrackViewModel(
                 TestData.Track(id, owner: "owner", title: null) with { AudioStatus = status, Duration = duration },
@@ -78,6 +117,7 @@ namespace Musify.Native.Core.Tests.Support
 
         public async ValueTask DisposeAsync()
         {
+            Devices.Dispose();
             await Coordinator.DisposeAsync();
             await Background.DisposeAsync();
             _store.Dispose();

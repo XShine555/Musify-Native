@@ -14,10 +14,10 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             rig.PlayBack.Advance(65);
 
-            Assert.Equal(65, rig.Coordinator.PositionSeconds);
-            Assert.Equal(65, rig.Coordinator.SeekPositionSeconds);
-            Assert.Equal("1:05", rig.Coordinator.PositionText);
-            Assert.Equal("3:20", rig.Coordinator.DurationText);
+            Assert.Equal(65, rig.NowPlaying.PositionSeconds);
+            Assert.Equal(65, rig.NowPlaying.SeekPositionSeconds);
+            Assert.Equal("1:05", rig.NowPlaying.PositionText);
+            Assert.Equal("3:20", rig.NowPlaying.DurationText);
         }
 
         [Fact]
@@ -31,8 +31,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             rig.PlayBack.DurationSeconds = 199.7;
             rig.PlayBack.Advance(11);
 
-            Assert.Equal(200, rig.Coordinator.DurationSeconds);
-            Assert.Equal("3:20", rig.Coordinator.DurationText);
+            Assert.Equal(200, rig.NowPlaying.DurationSeconds);
+            Assert.Equal("3:20", rig.NowPlaying.DurationText);
         }
 
         [Fact]
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Empty(rig.PlayBack.PlayedUris);
             Assert.Single(rig.Harness.Errors);
             Assert.True(rig.Harness.ClearErrorCount >= 1);
-            Assert.Same(track, rig.Coordinator.CurrentTrack);
+            Assert.Same(track, rig.NowPlaying.CurrentTrack);
         }
 
         [Fact]
@@ -77,16 +77,16 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
             await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200),
                 CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200));
-            await rig.Coordinator.ToggleShuffleAsync(TestContext.Current.CancellationToken);
-            await rig.Coordinator.ToggleRepeatAsync(TestContext.Current.CancellationToken);
+            await rig.RemotePlayBack.ToggleShuffleAsync(TestContext.Current.CancellationToken);
+            await rig.RemotePlayBack.ToggleRepeatAsync(TestContext.Current.CancellationToken);
 
             await rig.Coordinator.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
 
-            Assert.Empty(rig.Coordinator.Queue);
-            Assert.Empty(rig.Coordinator.Queue);
-            Assert.Null(rig.Coordinator.CurrentTrack);
-            Assert.False(rig.Coordinator.IsShuffle);
-            Assert.False(rig.Coordinator.IsRepeat);
+            Assert.Empty(rig.Queue.Tracks);
+            Assert.Empty(rig.Queue.Tracks);
+            Assert.Null(rig.NowPlaying.CurrentTrack);
+            Assert.False(rig.Queue.IsShuffle);
+            Assert.False(rig.Queue.IsRepeat);
             Assert.True(rig.PlayBack.StopCalls > 0);
         }
 
@@ -117,7 +117,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             rig.PlayBack.RaiseEnded();
             await rig.PlayBack.WaitForPlayCountAsync(2);
 
-            Assert.Equal(second.Id, rig.Coordinator.CurrentTrack?.Id);
+            Assert.Equal(second.Id, rig.NowPlaying.CurrentTrack?.Id);
         }
 
         [Fact]
@@ -127,12 +127,12 @@ namespace Musify.Native.Core.Tests.PlayBack
             var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
             var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
             await rig.PlayAsync(first, second);
-            await rig.Coordinator.ToggleRepeatAsync(TestContext.Current.CancellationToken);
+            await rig.RemotePlayBack.ToggleRepeatAsync(TestContext.Current.CancellationToken);
 
             rig.PlayBack.RaiseEnded();
             await rig.PlayBack.WaitForPlayCountAsync(2);
 
-            Assert.Equal(first.Id, rig.Coordinator.CurrentTrack?.Id);
+            Assert.Equal(first.Id, rig.NowPlaying.CurrentTrack?.Id);
         }
 
         [Fact]
@@ -156,7 +156,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             var uri = Assert.Single(rig.PlayBack.PlayedUris);
             Assert.Contains("ticket-" + second.Id.ToString("N"), uri.AbsoluteUri, StringComparison.Ordinal);
-            Assert.Same(second, rig.Coordinator.CurrentTrack);
+            Assert.Same(second, rig.NowPlaying.CurrentTrack);
             Assert.Empty(rig.Harness.Errors);
         }
 

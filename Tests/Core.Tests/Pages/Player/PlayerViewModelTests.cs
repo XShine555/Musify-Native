@@ -114,7 +114,7 @@ namespace Musify.Native.Core.Tests.Pages.Player
             await host.Authentication.SignOutAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.False(host.ViewModel.Player.IsSignedIn);
-            Assert.False(host.ViewModel.Player.CanTakeOver);
+            Assert.False(host.ViewModel.Player.IsPlayingOnAnotherDevice);
         }
     }
 }

@@ -38,13 +38,12 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            await rig.Devices.RefreshAsync(TestContext.Current.CancellationToken);
 
-            var coordinator = rig.Coordinator;
-            Assert.True(coordinator.Devices.HasActiveDevice);
-            Assert.Equal("Chrome on Windows", coordinator.Devices.ActiveDeviceName);
-            Assert.Equal(UiText.WebPlayer, coordinator.Devices.ActiveDeviceDetail);
-            var other = Assert.Single(coordinator.Devices.OtherDevices);
+            Assert.True(rig.DeviceDirectory.HasActiveDevice);
+            Assert.Equal("Chrome on Windows", rig.DeviceDirectory.ActiveDeviceName);
+            Assert.Equal(UiText.WebPlayer, rig.DeviceDirectory.ActiveDeviceDetail);
+            var other = Assert.Single(rig.DeviceDirectory.OtherDevices);
             Assert.Equal(UiText.ThisDevice, other.Name);
             Assert.Equal("Test desktop", other.Detail);
         }
@@ -57,7 +56,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             server.ActiveDevice = rig.Remote.DeviceId;
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             using var document = JsonDocument.Parse(Assert.Single(server.Commands));
             var operation = document.RootElement.GetProperty("operation");
@@ -73,7 +72,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(rig.Remote.DeviceId, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(rig.Remote.DeviceId, TestContext.Current.CancellationToken);
 
             using var document = JsonDocument.Parse(server.Commands[0]);
             Assert.Equal("TakeOver", document.RootElement.GetProperty("operation").GetProperty("type").GetString());
@@ -87,7 +86,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Empty(server.Commands);
         }
@@ -99,7 +98,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Equal(UiText.NothingToTransfer, Assert.Single(rig.Harness.Errors).Message);
             Assert.Empty(server.Commands);
@@ -111,7 +110,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: null);
             await using var rig = CreateRig(server);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Equal(UiText.NothingToTransfer, Assert.Single(rig.Harness.Errors).Message);
         }
@@ -124,10 +123,10 @@ namespace Musify.Native.Core.Tests.PlayBack
             server.ActiveDevice = rig.Remote.DeviceId;
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Equal(UiText.PlayBackDeviceUnavailable, Assert.Single(rig.Harness.Errors).Message);
-            Assert.Empty(rig.Coordinator.Devices.OtherDevices);
+            Assert.Empty(rig.DeviceDirectory.OtherDevices);
         }
 
         [Fact]
@@ -138,7 +137,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             server.ActiveDevice = rig.Remote.DeviceId;
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.TransferPlayBackAsync(_webDevice, TestContext.Current.CancellationToken);
+            await rig.Devices.TransferAsync(_webDevice, TestContext.Current.CancellationToken);
 
             Assert.Equal(UiText.RemoteQueueChanged, Assert.Single(rig.Harness.Errors).Message);
         }
@@ -149,7 +148,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: _webDevice);
             await using var rig = CreateRig(server);
 
-            Assert.True(rig.Coordinator.IsPlayBackConnectionLost);
+            Assert.True(rig.Devices.IsPlayBackConnectionLost);
         }
 
         [Fact]
@@ -158,11 +157,11 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: _webDevice);
             await using var rig = CreateRig(server);
             var changed = new List<string?>();
-            rig.Coordinator.PropertyChanged += (_, eventArgs) => changed.Add(eventArgs.PropertyName);
+            rig.Devices.PropertyChanged += (_, eventArgs) => changed.Add(eventArgs.PropertyName);
 
-            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            await rig.Devices.RefreshAsync(TestContext.Current.CancellationToken);
 
-            Assert.Contains(nameof(rig.Coordinator.IsPlayBackConnectionLost), changed);
+            Assert.Contains(nameof(rig.Devices.IsPlayBackConnectionLost), changed);
         }
 
         [Fact]
@@ -171,7 +170,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: _webDevice) { IsWebDeviceOnline = false };
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
-            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            await rig.Devices.RefreshAsync(TestContext.Current.CancellationToken);
 
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
 
@@ -186,7 +185,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: _webDevice);
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
-            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            await rig.Devices.RefreshAsync(TestContext.Current.CancellationToken);
             server.KeepsActiveDevice = true;
 
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
@@ -201,7 +200,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var server = new DeviceServer(activeDevice: _webDevice) { IsWebDeviceOnline = false };
             await using var rig = CreateRig(server);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
-            await rig.Coordinator.RefreshDevicesAsync(TestContext.Current.CancellationToken);
+            await rig.Devices.RefreshAsync(TestContext.Current.CancellationToken);
 
             await rig.Coordinator.StartRemotePlayBackAsync(
                 new TrackPlayBackContext(TrackId(1)),

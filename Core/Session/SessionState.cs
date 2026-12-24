@@ -46,6 +46,8 @@ namespace Musify.Native.Core.Session
             }
         }
 
+        public bool IsSignedIn => CurrentUser != null;
+
         public string? AccountId
         {
             get

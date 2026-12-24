@@ -19,9 +19,9 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             var uri = Assert.Single(rig.PlayBack.PlayedUris);
             Assert.StartsWith("https://media.test/manifest.m3u8?t=ticket-", uri.AbsoluteUri, StringComparison.Ordinal);
-            Assert.Equal(track, rig.Coordinator.CurrentTrack);
-            Assert.Same(track, Assert.Single(rig.Coordinator.Queue));
-            Assert.True(rig.Coordinator.IsPlaying);
+            Assert.Equal(track, rig.NowPlaying.CurrentTrack);
+            Assert.Same(track, Assert.Single(rig.Queue.Tracks));
+            Assert.True(rig.NowPlaying.IsPlaying);
         }
 
         [Fact]
@@ -51,7 +51,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.PlayTrackAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Processing, duration: 200), TestContext.Current.CancellationToken);
 
             Assert.Empty(rig.PlayBack.PlayedUris);
-            Assert.Null(rig.Coordinator.CurrentTrack);
+            Assert.Null(rig.NowPlaying.CurrentTrack);
             Assert.DoesNotContain(
                 rig.Server.Requests,
                 request => request.Path.EndsWith("/stream", StringComparison.Ordinal));
@@ -66,13 +66,31 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await rig.Coordinator.PlayNextAsync(TestContext.Current.CancellationToken);
 
-            Assert.False(rig.Coordinator.IsPlaying);
-            Assert.Same(track, rig.Coordinator.CurrentTrack);
+            Assert.False(rig.NowPlaying.IsPlaying);
+            Assert.Same(track, rig.NowPlaying.CurrentTrack);
 
             await rig.Coordinator.PlayPreviousAsync(TestContext.Current.CancellationToken);
 
-            Assert.True(rig.Coordinator.IsPlaying);
+            Assert.True(rig.NowPlaying.IsPlaying);
             Assert.Equal(2, rig.PlayBack.PlayedUris.Count);
+        }
+
+        [Fact]
+        public async Task SigningOutSwitchesFromTheSharedQueueToASingleTrack()
+        {
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: null, dispatcher: null, server: null);
+            var first = CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200);
+            var second = CoordinatorHarness.Row(2, status: TrackAudioStatus.Completed, duration: 200);
+            await rig.PlayAsync(first, second);
+            Assert.Equal(2, rig.Queue.Tracks.Count);
+
+            await rig.Authentication.SignOutAsync(TestContext.Current.CancellationToken);
+            await rig.Coordinator.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
+            await rig.Coordinator.PlayTrackAsync(second, TestContext.Current.CancellationToken);
+
+            Assert.Same(second, Assert.Single(rig.Queue.Tracks));
+            Assert.Same(second, rig.NowPlaying.CurrentTrack);
+            Assert.True(rig.NowPlaying.IsPlaying);
         }
 
         [Fact]
@@ -82,18 +100,18 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
             rig.PlayBack.Advance(10);
 
-            Assert.True(rig.Coordinator.IsPlaying);
+            Assert.True(rig.NowPlaying.IsPlaying);
 
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
 
-            Assert.False(rig.Coordinator.IsPlaying);
-            Assert.Equal("Play", rig.Coordinator.PlayBackActionText);
+            Assert.False(rig.NowPlaying.IsPlaying);
+            Assert.Equal("Play", rig.NowPlaying.PlayBackActionText);
             Assert.Equal(1, rig.PlayBack.PauseCalls);
 
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
 
-            Assert.True(rig.Coordinator.IsPlaying);
-            Assert.Equal("Pause", rig.Coordinator.PlayBackActionText);
+            Assert.True(rig.NowPlaying.IsPlaying);
+            Assert.Equal("Pause", rig.NowPlaying.PlayBackActionText);
             Assert.Equal(1, rig.PlayBack.ResumeCalls);
             Assert.Single(rig.PlayBack.PlayedUris);
         }
@@ -109,7 +127,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(2, rig.PlayBack.PlayedUris.Count);
-            Assert.Same(track, rig.Coordinator.CurrentTrack);
+            Assert.Same(track, rig.NowPlaying.CurrentTrack);
         }
 
         [Fact]

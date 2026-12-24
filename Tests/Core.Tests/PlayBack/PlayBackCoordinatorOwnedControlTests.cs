@@ -36,7 +36,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await session.WaitForCommandsAsync(1);
 
             Assert.Empty(session.Rig.PlayBack.Seeks);
-            Assert.Equal(PlayedSeconds, session.Rig.Coordinator.PositionSeconds);
+            Assert.Equal(PlayedSeconds, session.Rig.NowPlaying.PositionSeconds);
         }
 
         [Fact]
@@ -55,7 +55,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Assert.Equal(1, session.Rig.PlayBack.ResumeCalls);
             Assert.Empty(session.Rig.PlayBack.Seeks);
-            Assert.Equal(PlayedSeconds, session.Rig.Coordinator.PositionSeconds);
+            Assert.Equal(PlayedSeconds, session.Rig.NowPlaying.PositionSeconds);
         }
 
         [Fact]
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await session.Rig.Coordinator.SeekAsync(30, TestContext.Current.CancellationToken);
 
             Assert.Equal(new double[] { 30 }, session.Rig.PlayBack.Seeks);
-            Assert.Equal(30, session.Rig.Coordinator.PositionSeconds);
+            Assert.Equal(30, session.Rig.NowPlaying.PositionSeconds);
             Assert.Equal(0, session.AppliedCommandCount);
             await session.ReleaseRepliesAndWaitForCommandsAsync(1);
         }

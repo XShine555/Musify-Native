@@ -16,7 +16,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = new QueueViewModel(rig.Coordinator);
+            var queue = rig.CreateQueueViewModel();
             handler.Handle = (_, _, _) => Task.FromResult(Respond(Sectioned(rig.Remote.DeviceId)));
 
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
@@ -41,7 +41,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = new QueueViewModel(rig.Coordinator);
+            var queue = rig.CreateQueueViewModel();
             var snapshot = Create(rig.Remote.DeviceId, [1, 2, 3]);
             var items = snapshot.State.Items
                 .Select(item => item with { IsPriority = item.Id == EntryId(2) })
@@ -61,7 +61,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = new QueueViewModel(rig.Coordinator);
+            var queue = rig.CreateQueueViewModel();
             var bodies = Answer(handler, rig.Remote.DeviceId);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
 
@@ -81,7 +81,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = new QueueViewModel(rig.Coordinator);
+            var queue = rig.CreateQueueViewModel();
             var bodies = Answer(handler, rig.Remote.DeviceId);
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
             var track = queue.Upcoming.Single(candidate => candidate.QueueEntryId == EntryId(row));
@@ -96,7 +96,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = new QueueViewModel(rig.Coordinator);
+            var queue = rig.CreateQueueViewModel();
             var snapshot = Sectioned(rig.Remote.DeviceId);
             handler.Handle = (_, _, _) => Task.FromResult(Respond(snapshot));
             await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
@@ -104,7 +104,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             var items = snapshot.State.Items
                 .Select(item => item.Id == EntryId(3) ? item with { Section = PlayBackQueueSection.Manual } : item)
                 .ToArray();
-            rig.Coordinator.ApplyRemoteSnapshot(
+            rig.RemotePlayBack.ApplySnapshot(
                 snapshot with { Version = snapshot.Version + 1, State = snapshot.State with { Items = items } });
 
             Assert.Equal(

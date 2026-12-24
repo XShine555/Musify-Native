@@ -5,9 +5,12 @@ using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.Users;
+using Musify.Native.Core.Pages.Queue;
 using Musify.Native.Core.PlayBack;
+using Musify.Native.Core.PlayBack.Devices;
 using Musify.Native.Core.PlayBack.Hub;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.PlayBack.Remote;
 using Musify.Native.Core.Services.Ui;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
@@ -58,6 +61,20 @@ namespace Musify.Native.Core.Tests.PlayBack
         public CoordinatorHarness Harness { get; }
 
         public PlayBackCoordinator Coordinator => Harness.Coordinator;
+
+        public TrackPlayer Player => Harness.Player;
+
+        public NowPlaying NowPlaying => Harness.NowPlaying;
+
+        public PlayBackQueue Queue => Harness.Queue;
+
+        public RemotePlayBack RemotePlayBack => Harness.RemotePlayBack;
+
+        public RemoteQueueEditor QueueEditor => Harness.QueueEditor;
+
+        public RemotePlayBackDevices Devices => Harness.Devices;
+
+        public PlayBackDeviceDirectory DeviceDirectory => Harness.DeviceDirectory;
 
         public FakeTimeProvider Time => Harness.Time;
 
@@ -115,6 +132,9 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             return Coordinator.PlayTrackAsync(tracks[0], TestContext.Current.CancellationToken);
         }
+
+        public QueueViewModel CreateQueueViewModel() =>
+            new QueueViewModel(Queue, NowPlaying, QueueEditor, RemotePlayBack, Session);
 
         static IReadOnlyList<PlayBackTrack> ResolveTracks(
             IReadOnlyDictionary<Guid, PlayBackTrack> catalog,

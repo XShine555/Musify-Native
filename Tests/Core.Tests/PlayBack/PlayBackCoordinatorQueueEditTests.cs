@@ -20,7 +20,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             var row = CreateRow(3);
 
-            await rig.Coordinator.InsertTrackAsync(row, PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
+            await rig.QueueEditor.InsertTrackAsync(row, PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
 
             using var operation = Operation(bodies.Single());
             Assert.Equal("Insert", operation.RootElement.GetProperty("type").GetString());
@@ -30,7 +30,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(row.Id, context.GetProperty("id").GetGuid());
             Assert.Equal(
                 new[] { TrackId(1), TrackId(3), TrackId(2) },
-                rig.Coordinator.Queue.Select(track => track.Id).ToArray());
+                rig.Queue.Tracks.Select(track => track.Id).ToArray());
             Assert.Empty(rig.PlayBack.PlayedUris);
         }
 
@@ -56,7 +56,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 artistName: null);
             collection.Tracks.ReplaceAll(rows);
 
-            await rig.Coordinator.InsertCollectionAsync(
+            await rig.QueueEditor.InsertCollectionAsync(
                 collection,
                 PlayBackQueuePlacement.End,
                 TestContext.Current.CancellationToken);
@@ -68,7 +68,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(
                 rows.Select(row => row.Id).ToArray(),
                 context.GetProperty("trackIds").EnumerateArray().Select(id => id.GetGuid()).ToArray());
-            Assert.Equal(3, rig.Coordinator.Queue.Count);
+            Assert.Equal(3, rig.Queue.Tracks.Count);
         }
 
         [Fact]
@@ -118,7 +118,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var bodies = Answer(handler, rig.Remote.DeviceId, [1, 2, 3], [1, 3, 2]);
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.MoveQueueEntryNextAsync(rig.Coordinator.Queue[2], TestContext.Current.CancellationToken);
+            await rig.QueueEditor.MoveNextAsync(rig.Queue.Tracks[2], TestContext.Current.CancellationToken);
 
             using var operation = Operation(bodies.Single());
             Assert.Equal("Move", operation.RootElement.GetProperty("type").GetString());
@@ -126,7 +126,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(EntryId(2), operation.RootElement.GetProperty("beforeEntryId").GetGuid());
             Assert.Equal(
                 new[] { TrackId(1), TrackId(3), TrackId(2) },
-                rig.Coordinator.Queue.Select(track => track.Id).ToArray());
+                rig.Queue.Tracks.Select(track => track.Id).ToArray());
         }
 
         [Fact]
@@ -137,7 +137,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             var bodies = Answer(handler, rig.Remote.DeviceId, [1, 2], [1, 2]);
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.MoveQueueEntryNextAsync(rig.Coordinator.Queue[1], TestContext.Current.CancellationToken);
+            await rig.QueueEditor.MoveNextAsync(rig.Queue.Tracks[1], TestContext.Current.CancellationToken);
 
             Assert.Empty(bodies);
         }
@@ -150,12 +150,12 @@ namespace Musify.Native.Core.Tests.PlayBack
             var bodies = Answer(handler, rig.Remote.DeviceId, [1, 2, 3], [1, 3, 2]);
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.MoveQueueEntryToEndAsync(rig.Coordinator.Queue[1], TestContext.Current.CancellationToken);
+            await rig.QueueEditor.MoveToEndAsync(rig.Queue.Tracks[1], TestContext.Current.CancellationToken);
 
             using var operation = Operation(bodies.Single());
             Assert.Equal("MoveToEnd", operation.RootElement.GetProperty("type").GetString());
             Assert.Equal(EntryId(2), operation.RootElement.GetProperty("entryId").GetGuid());
-            Assert.Equal(TrackId(2), rig.Coordinator.Queue[^1].Id);
+            Assert.Equal(TrackId(2), rig.Queue.Tracks[^1].Id);
         }
 
         [Fact]
@@ -166,11 +166,11 @@ namespace Musify.Native.Core.Tests.PlayBack
             var bodies = Answer(handler, rig.Remote.DeviceId, [1, 2, 3], [1]);
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            await rig.Coordinator.ClearUpcomingQueueAsync(TestContext.Current.CancellationToken);
+            await rig.QueueEditor.ClearUpcomingAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal("Clear", OperationType(bodies.Single()));
-            Assert.Equal(new[] { TrackId(1) }, rig.Coordinator.Queue.Select(track => track.Id).ToArray());
-            Assert.Equal(TrackId(1), rig.Coordinator.CurrentTrack?.Id);
+            Assert.Equal(new[] { TrackId(1) }, rig.Queue.Tracks.Select(track => track.Id).ToArray());
+            Assert.Equal(TrackId(1), rig.NowPlaying.CurrentTrack?.Id);
         }
 
         [Fact]
@@ -178,9 +178,9 @@ namespace Musify.Native.Core.Tests.PlayBack
         {
             await using var rig = CoordinatorRig.Create(signedIn: false, queueHandler: null, dispatcher: null, server: null);
 
-            await rig.Coordinator.InsertTrackAsync(CreateRow(1), PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
+            await rig.QueueEditor.InsertTrackAsync(CreateRow(1), PlayBackQueuePlacement.Next, TestContext.Current.CancellationToken);
 
-            Assert.Empty(rig.Coordinator.Queue);
+            Assert.Empty(rig.Queue.Tracks);
             Assert.Empty(rig.PlayBack.PlayedUris);
         }
 

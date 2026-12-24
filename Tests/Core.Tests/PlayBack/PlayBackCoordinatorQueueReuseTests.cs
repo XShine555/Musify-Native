@@ -12,64 +12,64 @@ namespace Musify.Native.Core.Tests.PlayBack
         public async Task SnapshotWithUnchangedEntriesKeepsTheRowsAndRaisesNoQueueEvents()
         {
             await using var rig = await CreateRigAsync([1, 2], current: 2);
-            var rows = rig.Coordinator.Queue.ToArray();
+            var rows = rig.Queue.Tracks.ToArray();
             var changes = new List<NotifyCollectionChangedEventArgs>();
-            rig.Coordinator.Queue.CollectionChanged += (_, change) => changes.Add(change);
+            rig.Queue.Tracks.CollectionChanged += (_, change) => changes.Add(change);
 
-            rig.Coordinator.ApplyRemoteSnapshot(CreateSnapshot(version: 4, [1, 2], current: 2, isPlaying: true));
+            rig.RemotePlayBack.ApplySnapshot(CreateSnapshot(version: 4, [1, 2], current: 2, isPlaying: true));
 
             Assert.Empty(changes);
-            Assert.Equal(rows, rig.Coordinator.Queue);
-            Assert.Same(rows[1], rig.Coordinator.CurrentTrack);
+            Assert.Equal(rows, rig.Queue.Tracks);
+            Assert.Same(rows[1], rig.NowPlaying.CurrentTrack);
         }
 
         [Fact]
         public async Task SnapshotThatAddsAndRemovesEntriesReusesTheSurvivingRows()
         {
             await using var rig = await CreateRigAsync([1, 2, 3], current: 1);
-            var rows = rig.Coordinator.Queue.ToArray();
+            var rows = rig.Queue.Tracks.ToArray();
 
-            rig.Coordinator.ApplyRemoteSnapshot(CreateSnapshot(version: 4, [1, 3, 4], current: 3, isPlaying: false));
+            rig.RemotePlayBack.ApplySnapshot(CreateSnapshot(version: 4, [1, 3, 4], current: 3, isPlaying: false));
 
-            var queue = rig.Coordinator.Queue;
+            var queue = rig.Queue.Tracks;
             Assert.Equal(new[] { TrackId(1), TrackId(3), TrackId(4) }, queue.Select(row => row.Id).ToArray());
             Assert.Same(rows[0], queue[0]);
             Assert.Same(rows[2], queue[1]);
-            Assert.Equal(queue, rig.Coordinator.Queue);
-            Assert.Same(queue[1], rig.Coordinator.CurrentTrack);
+            Assert.Equal(queue, rig.Queue.Tracks);
+            Assert.Same(queue[1], rig.NowPlaying.CurrentTrack);
         }
 
         [Fact]
         public async Task SnapshotThatReordersEntriesMovesTheExistingRows()
         {
             await using var rig = await CreateRigAsync([1, 2, 3], current: 1);
-            var rows = rig.Coordinator.Queue.ToArray();
+            var rows = rig.Queue.Tracks.ToArray();
             var changes = new List<NotifyCollectionChangedEventArgs>();
-            rig.Coordinator.Queue.CollectionChanged += (_, change) => changes.Add(change);
+            rig.Queue.Tracks.CollectionChanged += (_, change) => changes.Add(change);
 
-            rig.Coordinator.ApplyRemoteSnapshot(CreateSnapshot(version: 4, [3, 1, 2], current: 1, isPlaying: false));
+            rig.RemotePlayBack.ApplySnapshot(CreateSnapshot(version: 4, [3, 1, 2], current: 1, isPlaying: false));
 
-            Assert.Equal(new[] { rows[2], rows[0], rows[1] }, rig.Coordinator.Queue);
+            Assert.Equal(new[] { rows[2], rows[0], rows[1] }, rig.Queue.Tracks);
             Assert.All(changes, change => Assert.Equal(NotifyCollectionChangedAction.Move, change.Action));
-            Assert.Equal(rig.Coordinator.Queue, rig.Coordinator.Queue);
+            Assert.Equal(rig.Queue.Tracks, rig.Queue.Tracks);
         }
 
         [Fact]
         public async Task SnapshotWithChangedTrackDataReplacesOnlyThatRow()
         {
             await using var rig = await CreateRigAsync([1, 2], current: 1);
-            var rows = rig.Coordinator.Queue.ToArray();
+            var rows = rig.Queue.Tracks.ToArray();
             var renamed = CreateSnapshot(version: 4, [1, 2], current: 1, isPlaying: false);
             renamed = renamed with
             {
                 Tracks = [renamed.Tracks[0] with { Title = "Renamed" }, renamed.Tracks[1]]
             };
 
-            rig.Coordinator.ApplyRemoteSnapshot(renamed);
+            rig.RemotePlayBack.ApplySnapshot(renamed);
 
-            Assert.NotSame(rows[0], rig.Coordinator.Queue[0]);
-            Assert.Equal("Renamed", rig.Coordinator.Queue[0].Title);
-            Assert.Same(rows[1], rig.Coordinator.Queue[1]);
+            Assert.NotSame(rows[0], rig.Queue.Tracks[0]);
+            Assert.Equal("Renamed", rig.Queue.Tracks[0].Title);
+            Assert.Same(rows[1], rig.Queue.Tracks[1]);
         }
 
         static async Task<CoordinatorRig> CreateRigAsync(IReadOnlyList<int> entries, int current)

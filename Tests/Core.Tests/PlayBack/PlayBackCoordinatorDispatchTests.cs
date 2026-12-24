@@ -37,7 +37,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             Assert.Throws<InvalidDataException>(dispatcher.RunPending);
 
-            Assert.False(rig.Coordinator.IsRepeat);
+            Assert.False(rig.Queue.IsRepeat);
         }
 
         [Fact]
@@ -69,11 +69,11 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, dispatcher.PendingCount);
-            Assert.Empty(rig.Coordinator.Queue);
+            Assert.Empty(rig.Queue.Tracks);
 
             dispatcher.RunPending();
 
-            Assert.Equal(2, rig.Coordinator.Queue.Count);
+            Assert.Equal(2, rig.Queue.Tracks.Count);
         }
 
         [Fact]
@@ -106,14 +106,13 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             rig.Authentication.SetUser(new AuthenticatedUser("second-owner", "Second"));
 
-            Assert.Equal(1, rig.Harness.RemoteSessionResets);
             Assert.Equal(1, dispatcher.PendingCount);
 
             dispatcher.RunPending();
 
-            Assert.Empty(rig.Coordinator.Queue);
-            Assert.Null(rig.Coordinator.CurrentTrack);
-            Assert.False(rig.Coordinator.IsPlaying);
+            Assert.Empty(rig.Queue.Tracks);
+            Assert.Null(rig.NowPlaying.CurrentTrack);
+            Assert.False(rig.NowPlaying.IsPlaying);
         }
 
         [Fact]
@@ -172,7 +171,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 server: null);
             using var cancellation = new CancellationTokenSource();
 
-            rig.Coordinator.StartRemotePolling(cancellation.Token);
+            rig.RemotePlayBack.StartPolling(cancellation.Token);
             await cancellation.CancelAsync();
 
             Assert.Equal(0, requests);
@@ -184,9 +183,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             await using var rig = CoordinatorRig.Create(signedIn: false, queueHandler: null, dispatcher: null, server: null);
 
             Assert.True(rig.Coordinator.IsPlayBackOwnedByThisDevice);
-            Assert.False(rig.Coordinator.IsPlayingOnAnotherDevice);
-            Assert.False(rig.Coordinator.CanTakeOver);
-            Assert.False(rig.Coordinator.CanSeek);
+            Assert.False(rig.RemotePlayBack.IsPlayingOnAnotherDevice);
+            Assert.False(rig.NowPlaying.CanSeek);
         }
     }
 }

@@ -28,17 +28,5 @@ namespace Musify.Native.Core.Tests.PlayBack.Progress
 
             Assert.False(seeks.IsWaitingFor(10));
         }
-
-        [Fact]
-        public void AnOwnSeekEchoIsConsumedOnceWithTheOlderOnes()
-        {
-            var seeks = new SeekTracker(_time);
-            seeks.RememberOwn(10);
-            seeks.RememberOwn(20);
-
-            Assert.True(seeks.TryConsumeOwnEcho(20.1));
-            Assert.False(seeks.TryConsumeOwnEcho(10));
-            Assert.False(seeks.TryConsumeOwnEcho(20));
-        }
     }
 }

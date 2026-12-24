@@ -64,7 +64,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             await session.WaitForQueuedCommandsAsync();
             Assert.DoesNotContain("Ended", session.Operations);
-            Assert.Equal(TrackId(2), session.Rig.Coordinator.CurrentTrack?.Id);
+            Assert.Equal(TrackId(2), session.Rig.NowPlaying.CurrentTrack?.Id);
         }
 
         sealed record Checkpoint(double PositionSeconds, bool IsPlaying);
@@ -125,7 +125,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 _firstCheckpoint.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             public Task WaitForQueuedCommandsAsync() =>
-                Rig.Coordinator.ToggleRepeatAsync(TestContext.Current.CancellationToken);
+                Rig.RemotePlayBack.ToggleRepeatAsync(TestContext.Current.CancellationToken);
 
             public ValueTask DisposeAsync() => Rig.DisposeAsync();
 

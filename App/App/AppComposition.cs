@@ -21,9 +21,11 @@ using Musify.Native.Core.Pages.Search;
 using Musify.Native.Core.Pages.Shell;
 using Musify.Native.Core.PlayBack;
 using Musify.Native.Core.PlayBack.Audio;
+using Musify.Native.Core.PlayBack.Devices;
 using Musify.Native.Core.PlayBack.Hub;
 using Musify.Native.Core.PlayBack.MediaSession;
 using Musify.Native.Core.PlayBack.Queues;
+using Musify.Native.Core.PlayBack.Remote;
 using Musify.Native.Core.Services.Appearance;
 using Musify.Native.Core.Services.Artwork;
 using Musify.Native.Core.Services.Background;
@@ -328,6 +330,15 @@ namespace Musify.Native.App
             services.AddSingleton<PlayBackSources>();
             services.AddSingleton<IPlayBackSourceProvider>(provider => provider.GetRequiredService<PlayBackSources>());
             services.AddSingleton<IQueueTrackFactory, QueueTrackFactory>();
+            services.AddSingleton<NowPlaying>();
+            services.AddSingleton<PlayBackQueue>();
+            services.AddSingleton(
+                provider => new PlayBackDeviceDirectory(provider.GetRequiredService<IRemoteQueue>().DeviceId));
+            services.AddSingleton<TrackPlayer>();
+            services.AddSingleton<AnonymousPlayBack>();
+            services.AddSingleton<RemotePlayBack>();
+            services.AddSingleton<RemoteQueueEditor>();
+            services.AddSingleton<RemotePlayBackDevices>();
             services.AddSingleton<PlayBackCoordinator>();
             services.AddSingleton(provider => MediaSessionPresenterFactory.Create(
                 provider.GetRequiredService<ILoggerFactory>(),

@@ -20,7 +20,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             rig.Time.Advance(TimeSpan.FromSeconds(2));
             rig.PlayBack.Advance(2);
-            await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
+            await rig.Player.FlushListenProgressAsync(TestContext.Current.CancellationToken);
 
             var (listenId, seconds) = Assert.Single(server.ListenProgress);
             Assert.Equal(_listenId, listenId);
@@ -40,7 +40,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             rig.Time.Advance(TimeSpan.FromSeconds(2));
             rig.PlayBack.Advance(2);
-            await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
+            await rig.Player.FlushListenProgressAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(server.ListenProgress);
         }
@@ -59,7 +59,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.Coordinator.TogglePlayBackAsync(TestContext.Current.CancellationToken);
             rig.Time.Advance(TimeSpan.FromSeconds(5));
             rig.PlayBack.Advance(5);
-            await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
+            await rig.Player.FlushListenProgressAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(server.ListenProgress);
         }
@@ -76,7 +76,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
 
             await rig.Coordinator.SeekAsync(50, cancellationToken: TestContext.Current.CancellationToken);
-            await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
+            await rig.Player.FlushListenProgressAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(server.ListenProgress);
         }
@@ -95,7 +95,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             rig.PlayBack.Advance(2);
 
             await rig.Coordinator.ResetPrivateStateAsync(TestContext.Current.CancellationToken);
-            await rig.Coordinator.FlushListenProgressAsync(TestContext.Current.CancellationToken);
+            await rig.Player.FlushListenProgressAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(server.ListenProgress);
         }

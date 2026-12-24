@@ -112,7 +112,7 @@ namespace Musify.Native.Core.Tests.PlayBack
 
             presenter.RaisePause();
             await SettleAsync(() => rig.PlayBack.PauseCalls == 1);
-            Assert.False(rig.Coordinator.IsPlaying);
+            Assert.False(rig.NowPlaying.IsPlaying);
 
             presenter.RaisePause();
             await SettleAsync(() => false);
@@ -134,7 +134,7 @@ namespace Musify.Native.Core.Tests.PlayBack
             presenter.RaiseNext();
             await rig.PlayBack.WaitForPlayCountAsync(2).WaitAsync(TestContext.Current.CancellationToken);
 
-            Assert.Equal("Track 2", rig.Coordinator.CurrentTrack?.Title);
+            Assert.Equal("Track 2", rig.NowPlaying.CurrentTrack?.Title);
         }
 
         [Fact]
@@ -186,6 +186,8 @@ namespace Musify.Native.Core.Tests.PlayBack
             var presenter = new RecordingMediaSessionPresenter();
             using var controller = new MediaSessionController(
                 rig.Coordinator,
+                rig.NowPlaying,
+                rig.Queue,
                 presenter,
                 new ImmediateUiDispatcher(),
                 rig.Harness.Background,
@@ -238,6 +240,8 @@ namespace Musify.Native.Core.Tests.PlayBack
                 presenter,
                 new MediaSessionController(
                     rig.Coordinator,
+                    rig.NowPlaying,
+                    rig.Queue,
                     presenter,
                     new ImmediateUiDispatcher(),
                     rig.Harness.Background,
