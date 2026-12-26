@@ -63,6 +63,12 @@ namespace Musify.Native.Core.Services.Caching
 
         protected override void OnUnreachable() => _connectivity.ReportUnreachable();
 
+        protected override void OnStored(CacheKey key)
+        {
+            if (key.Scope != AnonymousScope && key.Scope != _session.AccountId)
+                _store.DeleteScope(key.Scope);
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing)

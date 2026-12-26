@@ -2,6 +2,7 @@ using Musify.Native.Core.Localization;
 using Musify.Native.Core.Models.CoAuthors;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
+using static Musify.Native.Core.Tests.Support.PropertySignal;
 
 namespace Musify.Native.Core.Tests.Pages.Shell
 {
@@ -37,7 +38,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             host.ViewModel.MusicMenu.BuildCollectionActions(collection, dialogs)
                 .Single(action => action.Label == UiText.DeletePlaylist)
                 .Invoke();
-            await WaitUntilAsync(() => host.ViewModel.Catalog.Playlists.Count == remaining);
+            await WhenAsync(host.ViewModel.Catalog, () => host.ViewModel.Catalog.Playlists.Count == remaining);
 
             Assert.Contains("Mix", Assert.Single(dialogs.Questions), StringComparison.Ordinal);
             Assert.Equal(remaining, host.Server.OwnedPlaylists.Count);
@@ -68,7 +69,7 @@ namespace Musify.Native.Core.Tests.Pages.Shell
                 .Single(action => action.Label == UiText.AddToPlaylist)
                 .Children.Single(playlist => playlist.Label == "Mix")
                 .Invoke();
-            await WaitUntilAsync(() => host.Server.PlaylistTracks[playlistId].Count == 2);
+            await WhenAsync(host.ViewModel.Edits, () => host.ViewModel.Edits.PlaylistActionMessage.Length > 0);
 
             Assert.Contains(host.Server.PlaylistTracks[playlistId], track => track.Title == "Beta");
         }
@@ -87,13 +88,6 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         }
 
         static string[] Labels(IReadOnlyList<MenuAction> actions) => actions.Select(action => action.Label).ToArray();
-
-        static async Task WaitUntilAsync(Func<bool> condition)
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            while (!condition())
-                await Task.Delay(TimeSpan.FromMilliseconds(10), timeout.Token);
-        }
 
         static async Task<ViewModelHost> CreateHostAsync(ResourceRole role)
         {

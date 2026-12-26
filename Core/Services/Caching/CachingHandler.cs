@@ -16,6 +16,10 @@ namespace Musify.Native.Core.Services.Caching
         {
         }
 
+        protected virtual void OnStored(CacheKey key)
+        {
+        }
+
         protected async Task<HttpResponseMessage> SendWithFallbackAsync(
             HttpRequestMessage request,
             CacheKey key,
@@ -100,6 +104,7 @@ namespace Musify.Native.Core.Services.Caching
                 await response.Content.LoadIntoBufferAsync(maximumBodyBytes, cancellationToken).ConfigureAwait(false);
                 var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
                 store.Write(key, body);
+                OnStored(key);
             }
             catch
             {

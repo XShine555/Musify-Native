@@ -32,10 +32,12 @@ namespace Musify.Native.Core.PlayBack.Streams
             if (!config.AllowAnonymousListening)
                 throw new UserMessageException(UiText.SignInToListen);
 
-            if (config.AnonymousFragmentSeconds <= 0)
+            if (config.AnonymousFragmentSeconds < 0)
                 throw new InvalidDataException("The Musify API returned an invalid anonymous playback limit.");
 
-            return config.AnonymousFragmentSeconds;
+            return config.AnonymousFragmentSeconds == 0
+                ? double.PositiveInfinity
+                : config.AnonymousFragmentSeconds;
         }
 
         static Uri BuildAddress(TrackStream stream)

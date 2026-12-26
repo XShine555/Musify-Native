@@ -1,5 +1,7 @@
 using System.Net;
 using Musify.Native.Core.Models.CoAuthors;
+using Musify.Native.Core.Models.Playlists;
+using Musify.Native.Core.Models.Uploads;
 using Musify.Native.Core.Services.Navigation;
 using Musify.Native.Core.Tests.Support;
 using Musify.Native.Core.ViewModels;
@@ -69,6 +71,33 @@ namespace Musify.Native.Core.Tests.Pages.Library
 
             Assert.Equal(canDelete, host.ViewModel.PlaylistAccess.CanDelete(playlist));
             Assert.Equal(canLeave, host.ViewModel.PlaylistAccess.CanLeave(playlist));
+        }
+
+        [Fact]
+        public async Task AChangedCoverKeepsThePreviousOneUntilARefreshFindsTheProcessedOne()
+        {
+            await using var storage = new TestUploadServer();
+            await using var host = await CreateHostAsync(ResourceRole.Owner);
+            host.Server.StorageUploadUrl = storage.UploadUrl;
+            var previous = Assert.Single(host.ViewModel.Catalog.Playlists);
+            using var content = new MemoryStream([1, 2, 3]);
+
+            var outcome = await host.ViewModel.Edits.ChangePlaylistWithCoverAsync(
+                previous.Playlist!.Id,
+                new ChangePlaylistRequest("Mix", Description: null, PlaylistVisibility.Private),
+                new PictureUploadRequest("png", "image/png", content.Length),
+                content,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(outcome.IsSuccess);
+            Assert.False(host.ViewModel.Shell.HasError);
+            Assert.Single(host.Server.Requests, request => request.Method == HttpMethod.Patch);
+            Assert.Equal(previous.Cover, Assert.Single(host.ViewModel.Catalog.Playlists).Cover);
+
+            host.Server.OwnedPlaylists[0] = host.Server.OwnedPlaylists[0] with { LargeImageKeyName = "processed.webp" };
+            await host.ViewModel.Session.RefreshUserDataAsync(TestContext.Current.CancellationToken);
+
+            Assert.NotEqual(previous.Cover, Assert.Single(host.ViewModel.Catalog.Playlists).Cover);
         }
 
         static async Task<ViewModelHost> CreateHostAsync(ResourceRole role)

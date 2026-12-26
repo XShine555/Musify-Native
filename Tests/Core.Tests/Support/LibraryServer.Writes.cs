@@ -166,26 +166,20 @@ namespace Musify.Native.Core.Tests.Support
             }
         }
 
-        HttpResponseMessage ChangeImage(string[] route, string? body)
+        HttpResponseMessage ChangeImage(string[] route)
         {
-            var imageKey = $"pictures/{JsonElement.Parse(body!).GetProperty("imageIntentId").GetGuid():N}";
-
             switch (route)
             {
                 case ["playlists", var playlistId, "image"]:
-                    var playlistIndex = OwnedPlaylists.FindIndex(item => item.Id.ToString("D") == playlistId);
-                    if (playlistIndex < 0)
-                        return Status(HttpStatusCode.NotFound);
-
-                    OwnedPlaylists[playlistIndex] = OwnedPlaylists[playlistIndex] with { MediumImageKeyName = imageKey };
-                    return TestResponses.Json(OwnedPlaylists[playlistIndex], statusCode: HttpStatusCode.OK);
+                    var playlist = OwnedPlaylists.Find(item => item.Id.ToString("D") == playlistId);
+                    return playlist == null
+                        ? Status(HttpStatusCode.NotFound)
+                        : TestResponses.Json(playlist, statusCode: HttpStatusCode.OK);
                 case ["albums", var albumId, "image"]:
-                    var albumIndex = OwnedAlbums.FindIndex(item => item.Id.ToString("D") == albumId);
-                    if (albumIndex < 0)
-                        return Status(HttpStatusCode.NotFound);
-
-                    OwnedAlbums[albumIndex] = OwnedAlbums[albumIndex] with { MediumImageKeyName = imageKey };
-                    return TestResponses.Json(OwnedAlbums[albumIndex], statusCode: HttpStatusCode.OK);
+                    var album = OwnedAlbums.Find(item => item.Id.ToString("D") == albumId);
+                    return album == null
+                        ? Status(HttpStatusCode.NotFound)
+                        : TestResponses.Json(album, statusCode: HttpStatusCode.OK);
                 case ["tracks", var trackId, "image"]:
                     var track = OwnedTracks.Find(item => item.Id.ToString("D") == trackId);
                     return track == null

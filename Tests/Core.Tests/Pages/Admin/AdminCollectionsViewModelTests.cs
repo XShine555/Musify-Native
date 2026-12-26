@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -13,6 +12,7 @@ using Musify.Native.Core.Pages.Admin.Playlists;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
+using static Musify.Native.Core.Tests.Support.PropertySignal;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
 {
@@ -251,28 +251,6 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             $$"""{"items":[{{item}}],"pageNumber":1,"pageSize":25,"pageCount":1,"totalItemCount":1,"hasNextPage":false,"hasPreviousPage":false}""";
 
         static AuthenticatedUser Administrator() => new AuthenticatedUser("100", "Admin") { IsAdministrator = true };
-
-        static async Task WhenAsync(INotifyPropertyChanged source, Func<bool> condition)
-        {
-            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            PropertyChangedEventHandler handler = (_, _) =>
-            {
-                if (condition())
-                    done.TrySetResult();
-            };
-            source.PropertyChanged += handler;
-            try
-            {
-                if (condition())
-                    done.TrySetResult();
-
-                await done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            }
-            finally
-            {
-                source.PropertyChanged -= handler;
-            }
-        }
 
         sealed class InertActions : IAdminCatalogActions
         {

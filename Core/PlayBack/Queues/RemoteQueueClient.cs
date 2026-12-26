@@ -34,6 +34,7 @@ namespace Musify.Native.Core.PlayBack.Queues
             SessionState session,
             PlayBackDeviceIdentity device,
             IPlayBackPresence presence,
+            TimeProvider timeProvider,
             ILogger<RemoteQueueClient> logger)
         {
             _api = api;
@@ -41,7 +42,13 @@ namespace Musify.Native.Core.PlayBack.Queues
             _device = device;
             _presence = presence;
             _logger = logger;
-            _reloadLoop = new RemoteQueueReloadLoop(ReloadAsync, PublishError, presence, session, logger);
+            _reloadLoop = new RemoteQueueReloadLoop(
+                ReloadAsync,
+                PublishError,
+                presence,
+                session,
+                timeProvider,
+                logger);
 
             _session.Changed += OnSessionChanged;
             _presence.DevicesChanged += OnPresenceDevicesChanged;

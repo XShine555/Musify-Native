@@ -111,15 +111,13 @@ namespace Musify.Native.Core.Tests.PlayBack
             Assert.Equal(0, rig.PlayBack.PauseCalls);
 
             presenter.RaisePause();
-            await SettleAsync(() => rig.PlayBack.PauseCalls == 1);
-            Assert.False(rig.NowPlaying.IsPlaying);
-
             presenter.RaisePause();
-            await SettleAsync(() => false);
+            Assert.False(rig.NowPlaying.IsPlaying);
             Assert.Equal(1, rig.PlayBack.PauseCalls);
+            Assert.Equal(0, rig.PlayBack.ResumeCalls);
 
             presenter.RaisePlay();
-            await SettleAsync(() => rig.PlayBack.ResumeCalls == 1);
+            Assert.True(rig.NowPlaying.IsPlaying);
             Assert.Equal(1, rig.PlayBack.ResumeCalls);
         }
 
@@ -146,7 +144,6 @@ namespace Musify.Native.Core.Tests.PlayBack
             await PlayAsync(rig, count: 1);
 
             presenter.RaiseSeek(75);
-            await SettleAsync(() => rig.PlayBack.Seeks.Count == 1);
 
             Assert.Equal([75d], rig.PlayBack.Seeks);
         }
@@ -161,15 +158,15 @@ namespace Musify.Native.Core.Tests.PlayBack
             presenter.RaisePlay();
             presenter.RaiseNext();
             presenter.RaiseSeek(10);
-            await SettleAsync(() => false);
+            await PlayAsync(rig, count: 1);
 
-            Assert.Empty(rig.PlayBack.PlayedUris);
+            Assert.Single(rig.PlayBack.PlayedUris);
             Assert.Empty(rig.PlayBack.Seeks);
             Assert.Equal(0, rig.PlayBack.ResumeCalls);
         }
 
         [Fact]
-        public async Task ASharedQueueOwnedByAnotherDeviceShowsNothingAndIgnoresCommands()
+        public async Task ASharedQueueOwnedByAnotherDeviceShowsNothingAndNeverPlaysHere()
         {
             var handler = new RemoteQueueHandler
             {
@@ -184,20 +181,13 @@ namespace Musify.Native.Core.Tests.PlayBack
                 dispatcher: null,
                 server: null);
             var presenter = new RecordingMediaSessionPresenter();
-            using var controller = new MediaSessionController(
-                rig.Coordinator,
-                rig.NowPlaying,
-                rig.Queue,
-                presenter,
-                new ImmediateUiDispatcher(),
-                rig.Harness.Background,
-                rig.Time);
+            using var controller = CreateController(rig, presenter);
 
             await rig.Remote.RestoreAsync(cancellationToken: TestContext.Current.CancellationToken);
             presenter.RaisePlay();
             presenter.RaiseNext();
             presenter.RaiseSeek(10);
-            await SettleAsync(() => false);
+            await rig.RemotePlayBack.ToggleRepeatAsync(TestContext.Current.CancellationToken);
 
             Assert.Empty(presenter.Shown);
             Assert.Empty(rig.PlayBack.PlayedUris);
@@ -205,7 +195,22 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
-        public async Task TheControlsAreHiddenWhenPlayBackLeavesThisDevice()
+        public async Task TheControlsAreHiddenWhenPlayBackMovesToAnotherDevice()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 1);
+            var published = presenter.Shown.Count;
+
+            ((InMemoryRemoteQueue)rig.Remote).MoveToDevice(_otherDevice);
+
+            Assert.Equal(1, presenter.HideCount);
+            Assert.Equal(published, presenter.Shown.Count);
+        }
+
+        [Fact]
+        public async Task ClosingTheControllerHidesTheControls()
         {
             await using var rig = CreateRig();
             var presenter = new RecordingMediaSessionPresenter();
@@ -215,12 +220,6 @@ namespace Musify.Native.Core.Tests.PlayBack
             controller.Dispose();
 
             Assert.Equal(1, presenter.HideCount);
-        }
-
-        static async Task SettleAsync(Func<bool> isDone)
-        {
-            for (var attempt = 0; attempt < 100 && !isDone(); attempt++)
-                await Task.Delay(TimeSpan.FromMilliseconds(5), TestContext.Current.CancellationToken);
         }
 
         static CoordinatorRig CreateRig() =>

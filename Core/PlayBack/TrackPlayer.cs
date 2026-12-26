@@ -30,13 +30,15 @@ namespace Musify.Native.Core.PlayBack
             new ApiListenProgressSink(api, errors),
             timeProvider);
 
-        Guid? _preparedEntryId;
+        TrackViewModel? _preparedTrack;
 
         double _previewDurationSeconds;
 
         int _disposeStarted;
 
-        public bool IsPrepared(Guid? entryId) => entryId.HasValue && _preparedEntryId == entryId;
+        public bool HasPreparedTrack => _preparedTrack != null;
+
+        public bool IsPrepared(Guid? entryId) => entryId.HasValue && _preparedTrack?.QueueEntryId == entryId;
 
         public Task PrepareAudioAsync(CancellationToken cancellationToken) => engine.PrepareAsync(cancellationToken);
 
@@ -52,8 +54,11 @@ namespace Musify.Native.Core.PlayBack
                 (lease, token) => PlayStreamAsync(track, startPositionSeconds, lease.UserId == null, token),
                 TimeSpan.Zero,
                 cancellationToken);
-            if (result.Error != null)
-                errors.Report(result.Error);
+            if (result.Error == null)
+                return;
+
+            nowPlaying.ShowPosition(startPositionSeconds);
+            errors.Report(result.Error);
         }
 
         public void Resume() => engine.Resume();
@@ -67,8 +72,7 @@ namespace Musify.Native.Core.PlayBack
         public void Seek(double positionSeconds)
         {
             _listenTracker.Interrupt();
-            _seeks.Begin(positionSeconds, nowPlaying.PositionSeconds);
-            nowPlaying.ShowPosition(positionSeconds);
+            ShowRequestedPosition(positionSeconds);
             engine.Seek(positionSeconds);
         }
 
@@ -78,7 +82,7 @@ namespace Musify.Native.Core.PlayBack
 
         public void Unload()
         {
-            _preparedEntryId = null;
+            _preparedTrack = null;
             _seeks.Complete();
             engine.Stop();
             _listenTracker.Interrupt();
@@ -95,9 +99,14 @@ namespace Musify.Native.Core.PlayBack
             nowPlaying.IsPlaying = state.IsPlaying;
             nowPlaying.DurationSeconds = ResolveDurationSeconds(state);
             if (!string.IsNullOrWhiteSpace(state.Error))
+            {
+                DiscardFailedStream();
                 errors.ReportMessage(state.Error);
 
-            if (string.IsNullOrWhiteSpace(state.Error) && _seeks.IsWaitingFor(state.PositionSeconds))
+                return true;
+            }
+
+            if (_seeks.IsWaitingFor(state.PositionSeconds))
                 return false;
 
             _seeks.Complete();
@@ -134,6 +143,8 @@ namespace Musify.Native.Core.PlayBack
             nowPlaying.CurrentTrack = track;
             RequestListenFlush();
             Unload();
+            if (startPositionSeconds > 0)
+                ShowRequestedPosition(startPositionSeconds);
 
             var stream = await _streams.ResolveAsync(track.Id, isAnonymous, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -146,7 +157,20 @@ namespace Musify.Native.Core.PlayBack
             if (startPositionSeconds > 0)
                 Seek(startPositionSeconds);
 
-            _preparedEntryId = track.QueueEntryId;
+            _preparedTrack = track;
+        }
+
+        void DiscardFailedStream()
+        {
+            var lastPositionSeconds = nowPlaying.PositionSeconds;
+            Discard();
+            nowPlaying.ShowPosition(lastPositionSeconds);
+        }
+
+        void ShowRequestedPosition(double positionSeconds)
+        {
+            _seeks.Begin(positionSeconds, nowPlaying.PositionSeconds);
+            nowPlaying.ShowPosition(positionSeconds);
         }
 
         double ResolveDurationSeconds(MediaPlayBackState state)

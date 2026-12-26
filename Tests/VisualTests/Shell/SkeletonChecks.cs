@@ -160,10 +160,11 @@ namespace Musify.Native.VisualTests.Shell
         {
             Settle(window);
             var boneCount = CountBones(window);
-            Console.WriteLine(boneCount > 0
-                ? $"PASS: {name} shows {boneCount} skeleton shapes."
-                : $"FAIL: {name} shows no skeleton while its data is held.");
             VisualHarness.Capture(window, outputDirectory, "skeleton-" + name);
+            if (boneCount == 0)
+                throw new InvalidOperationException($"{name} shows no skeleton while its data is held.");
+
+            Console.WriteLine($"PASS: {name} shows {boneCount} skeleton shapes.");
         }
 
         static void Release(VisualFixture fixture, Window window, string name)
@@ -176,9 +177,11 @@ namespace Musify.Native.VisualTests.Shell
             while (CountBones(window) > 0 && Environment.TickCount64 - started < 5000);
 
             var boneCount = CountBones(window);
-            Console.WriteLine(boneCount == 0
-                ? $"PASS: The {name} skeleton gives way to the content."
-                : $"FAIL: {boneCount} skeleton shapes of {name} stay after its data arrives.");
+            if (boneCount > 0)
+                throw new InvalidOperationException(
+                    $"{boneCount} skeleton shapes of {name} stay after its data arrives.");
+
+            Console.WriteLine($"PASS: The {name} skeleton gives way to the content.");
         }
 
         static void Settle(Window window)

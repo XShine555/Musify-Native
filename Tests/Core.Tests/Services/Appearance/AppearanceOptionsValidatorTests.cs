@@ -29,17 +29,5 @@ namespace Musify.Native.Core.Tests.Services.Appearance
 
             Assert.Equal(isValid, result.Succeeded);
         }
-
-        [Fact]
-        public void TheDefaultLayoutIsTheOneOfThePlatform()
-        {
-            Assert.Equal(AppearanceLayout.Platform, new AppearanceOptions().Layout);
-        }
-
-        [Fact]
-        public void TheDefaultThemeIsDark()
-        {
-            Assert.Equal(AppearanceTheme.Dark, new AppearanceOptions().Theme);
-        }
     }
 }

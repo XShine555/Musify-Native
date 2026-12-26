@@ -1,4 +1,5 @@
 using System.Net;
+using Musify.Native.Core.Models.Users;
 
 namespace Musify.Native.Core.Tests.Services.Caching
 {
@@ -115,7 +116,7 @@ namespace Musify.Native.Core.Tests.Services.Caching
 
             using var online = await rig.GetAsync("users/me");
             isOnline = false;
-            rig.Authentication.SetUser(new Musify.Native.Core.Models.Users.AuthenticatedUser("user-2", "Two"));
+            rig.Authentication.SetUser(new AuthenticatedUser("user-2", "Two"));
 
             await Assert.ThrowsAsync<HttpRequestException>(() => rig.GetAsync("users/me"));
         }
@@ -132,10 +133,51 @@ namespace Musify.Native.Core.Tests.Services.Caching
 
             using var online = await rig.GetAsync("users/me");
             rig.Authentication.SetUser(null);
-            rig.Authentication.SetUser(new Musify.Native.Core.Models.Users.AuthenticatedUser("user-1", "One"));
+            rig.Authentication.SetUser(new AuthenticatedUser("user-1", "One"));
             isOnline = false;
 
             await Assert.ThrowsAsync<HttpRequestException>(() => rig.GetAsync("users/me"));
+        }
+
+        [Fact]
+        public async Task AResponseThatArrivesAfterSigningOutIsNotKept()
+        {
+            var isOnline = true;
+            var response = new TaskCompletionSource<HttpResponseMessage>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var rig = new CachingRig(
+                (_, _) => isOnline ? response.Task : throw new HttpRequestException("offline"),
+                signedIn: true);
+
+            var pending = rig.GetAsync("users/me");
+            rig.Authentication.SetUser(null);
+            response.SetResult(CachingRig.Json("{}"));
+            using var late = await pending;
+            rig.Authentication.SetUser(new AuthenticatedUser("user-1", "One"));
+            isOnline = false;
+
+            await Assert.ThrowsAsync<HttpRequestException>(() => rig.GetAsync("users/me"));
+        }
+
+        [Fact]
+        public async Task AnAnonymousResponseIsKeptWhenTheUserSignsInMeanwhile()
+        {
+            var isOnline = true;
+            var response = new TaskCompletionSource<HttpResponseMessage>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var rig = new CachingRig(
+                (_, _) => isOnline ? response.Task : throw new HttpRequestException("offline"),
+                signedIn: false);
+
+            var pending = rig.GetAsync("tracks/1");
+            rig.Authentication.SetUser(new AuthenticatedUser("user-1", "One"));
+            response.SetResult(CachingRig.Json("{}"));
+            using var late = await pending;
+            rig.Authentication.SetUser(null);
+            isOnline = false;
+            using var cached = await rig.GetAsync("tracks/1");
+
+            Assert.Equal(HttpStatusCode.OK, cached.StatusCode);
         }
 
         [Theory]

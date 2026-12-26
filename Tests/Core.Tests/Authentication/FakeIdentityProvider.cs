@@ -8,9 +8,13 @@ namespace Musify.Native.Core.Tests.Authentication
         const string DiscoveryJson =
             """{"issuer":"https://idp.test/","authorization_endpoint":"https://idp.test/authorize","token_endpoint":"https://idp.test/token","userinfo_endpoint":"https://idp.test/userinfo"}""";
 
-        public (HttpStatusCode Status, string? Error)? TokenError { get; init; }
+        public (HttpStatusCode Status, string? Error)? TokenError { get; set; }
 
-        public string RefreshToken { get; init; } = "refresh-1";
+        public string RefreshToken { get; set; } = "refresh-1";
+
+        public Task? TokenGate { get; set; }
+
+        public int TokenRequestCount { get; private set; }
 
         public string? TokenRequest { get; private set; }
 
@@ -29,8 +33,12 @@ namespace Musify.Native.Core.Tests.Authentication
 
             if (path == "/token")
             {
+                TokenRequestCount++;
                 TokenRequest = await request.Content!.ReadAsStringAsync(cancellationToken);
                 RefreshTokenSent = OAuthTextParser.ParseForm(TokenRequest).GetValueOrDefault("refresh_token");
+
+                if (TokenGate != null)
+                    await TokenGate.WaitAsync(cancellationToken);
 
                 var error = TokenError;
                 if (error != null)
@@ -39,7 +47,7 @@ namespace Musify.Native.Core.Tests.Authentication
                         error.Value.Status);
 
                 return TestResponses.JsonText(
-                    $"{{\"access_token\":\"access-1\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}",
+                    $"{{\"access_token\":\"access-{TokenRequestCount}\",\"refresh_token\":\"{RefreshToken}\",\"expires_in\":300}}",
                     statusCode: HttpStatusCode.OK);
             }
 

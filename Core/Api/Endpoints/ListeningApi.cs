@@ -16,13 +16,13 @@ namespace Musify.Native.Core.Api.Endpoints
         public Task<IReadOnlyList<Track>> GetListeningHistoryAsync(string userId, CancellationToken cancellationToken) =>
             http.GetAsync<IReadOnlyList<Track>>(
                 $"users/{Uri.EscapeDataString(userId)}/listening-history",
-                AuthRequirement.Optional,
+                AuthRequirement.Required,
                 cancellationToken);
 
         public Task<ListeningStats> GetListeningStatsAsync(string userId, CancellationToken cancellationToken) =>
             http.GetAsync<ListeningStats>(
                 $"users/{Uri.EscapeDataString(userId)}/listening-stats",
-                AuthRequirement.Optional,
+                AuthRequirement.Required,
                 cancellationToken);
 
         public Task RecordListeningProgressAsync(

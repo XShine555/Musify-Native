@@ -1,14 +1,13 @@
-using System.ComponentModel;
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Musify.Native.Core.Api;
-using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.Pages.Admin.Editing;
 using Musify.Native.Core.Services.Background;
 using Musify.Native.Core.Session;
 using Musify.Native.Core.Tests.Support;
+using static Musify.Native.Core.Tests.Support.PropertySignal;
 
 namespace Musify.Native.Core.Tests.Pages.Admin
 {
@@ -34,6 +33,10 @@ namespace Musify.Native.Core.Tests.Pages.Admin
 
         readonly HttpClient _http;
 
+        readonly SessionState _session;
+
+        readonly MusifyApiClient _api;
+
         readonly BackgroundWork _background = new BackgroundWork(NullLogger<BackgroundWork>.Instance);
 
         public AdminCollectionSongsViewModelTests()
@@ -48,29 +51,84 @@ namespace Musify.Native.Core.Tests.Pages.Admin
                     _ => null
                 }
             };
+            var authentication = new TestAuthentication(
+                new AuthenticatedUser("100", "Admin") { IsAdministrator = true });
             _http = new HttpClient(server);
+            _session = new SessionState(authentication, NullLogger<SessionState>.Instance);
+            _api = TestApi.CreateApi(_http, authentication);
         }
 
         public async ValueTask DisposeAsync()
         {
             await _background.DisposeAsync();
+            _session.Dispose();
             _http.Dispose();
         }
 
         [Fact]
         public async Task TheEditorListsTheCollectionAndOffersOnlySongsItDoesNotHave()
         {
-            var administrator = new AuthenticatedUser("100", "Admin") { IsAdministrator = true };
-            using var session = new SessionState(new TestAuthentication(administrator), NullLogger<SessionState>.Instance);
-            var api = new MusifyApiClient(
-                _http,
-                TestApi.StorageClient,
-                new MusifyApiOptions { BaseAddress = new Uri("https://musify.test/api/") },
-                new TestAuthentication(administrator),
-                NullLoggerFactory.Instance);
+            var songs = await OpenAsync();
+
+            Assert.Equal("Songs, 1", songs.LabelText);
+            Assert.Equal("Remove Midnight Echo from the playlist", songs.Songs[0].RemoveLabel);
+            Assert.False(songs.AddOptions[0].IsEnabled);
+            Assert.Equal("Golden Hour, Leo", songs.AddOptions[1].Label);
+        }
+
+        [Fact]
+        public async Task ChoosingASongAddsItAndStopsOfferingIt()
+        {
+            var songs = await OpenAsync();
+
+            songs.SelectedAddOption = songs.AddOptions[1];
+
+            Assert.Equal(["Midnight Echo", "Golden Hour"], songs.Songs.Select(song => song.Title));
+            Assert.Equal("No songs to add", Assert.Single(songs.AddOptions).Label);
+        }
+
+        [Fact]
+        public async Task ARemovedSongIsOfferedAgain()
+        {
+            var songs = await OpenAsync();
+
+            songs.RemoveCommand.Execute(songs.Songs[0]);
+
+            Assert.Equal("Songs, 0", songs.LabelText);
+            Assert.Equal("Midnight Echo, Admin", songs.AddOptions[1].Label);
+        }
+
+        [Fact]
+        public async Task TheFilterShowsOnlyMatchingSongs()
+        {
+            var songs = await OpenAsync();
+            songs.SelectedAddOption = songs.AddOptions[1];
+
+            songs.SongFilter = " golden ";
+
+            Assert.Equal("Search songs in this playlist", songs.SongSearchLabel);
+            Assert.Equal(["Golden Hour"], songs.VisibleSongs.Select(song => song.Title));
+            Assert.False(songs.HasNoFilterMatches);
+        }
+
+        [Fact]
+        public async Task AddingASongClearsAFilterWithoutMatches()
+        {
+            var songs = await OpenAsync();
+            songs.SongFilter = "nothing";
+            Assert.True(songs.HasNoFilterMatches);
+
+            songs.SelectedAddOption = songs.AddOptions[1];
+
+            Assert.False(songs.HasNoFilterMatches);
+            Assert.Equal(["Midnight Echo", "Golden Hour"], songs.VisibleSongs.Select(song => song.Title));
+        }
+
+        async Task<AdminCollectionSongsViewModel> OpenAsync()
+        {
             var songs = new AdminCollectionSongsViewModel(
-                api,
-                session,
+                _api,
+                _session,
                 _background,
                 new FakeTimeProvider(),
                 new RecordingErrorReporter(),
@@ -80,48 +138,7 @@ namespace Musify.Native.Core.Tests.Pages.Admin
             songs.Open();
             await WhenAsync(songs, () => songs.HasSongs && songs.AddOptions.Count == 2);
 
-            Assert.Equal("Songs, 1", songs.LabelText);
-            Assert.Equal("Remove Midnight Echo from the playlist", songs.Songs[0].RemoveLabel);
-            Assert.False(songs.AddOptions[0].IsEnabled);
-            Assert.Equal("Golden Hour, Leo", songs.AddOptions[1].Label);
-
-            songs.SelectedAddOption = songs.AddOptions[1];
-            Assert.Equal(["Midnight Echo", "Golden Hour"], songs.Songs.Select(song => song.Title));
-            Assert.Equal("No songs to add", Assert.Single(songs.AddOptions).Label);
-
-            songs.RemoveCommand.Execute(songs.Songs[0]);
-            Assert.Equal("Songs, 1", songs.LabelText);
-            Assert.Equal("Midnight Echo, Admin", songs.AddOptions[1].Label);
-
-            Assert.Equal("Search songs in this playlist", songs.SongSearchLabel);
-            songs.SongFilter = " golden ";
-            Assert.Equal(["Golden Hour"], songs.VisibleSongs.Select(song => song.Title));
-            songs.SongFilter = "nothing";
-            Assert.True(songs.HasNoFilterMatches);
-            songs.SelectedAddOption = songs.AddOptions[1];
-            Assert.Equal(["Golden Hour", "Midnight Echo"], songs.VisibleSongs.Select(song => song.Title));
-        }
-
-        static async Task WhenAsync(INotifyPropertyChanged source, Func<bool> condition)
-        {
-            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            PropertyChangedEventHandler handler = (_, _) =>
-            {
-                if (condition())
-                    done.TrySetResult();
-            };
-            source.PropertyChanged += handler;
-            try
-            {
-                if (condition())
-                    done.TrySetResult();
-
-                await done.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            }
-            finally
-            {
-                source.PropertyChanged -= handler;
-            }
+            return songs;
         }
     }
 }

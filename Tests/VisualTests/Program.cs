@@ -1,23 +1,14 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
-using Musify.Native.Platforms.Desktop;
-using Musify.Native.VisualTests.Controls;
-using Musify.Native.VisualTests.Pages.Admin;
-using Musify.Native.VisualTests.Pages.Albums;
-using Musify.Native.VisualTests.Pages.Editors;
-using Musify.Native.VisualTests.Pages.Library;
-using Musify.Native.VisualTests.Pages.Music;
-using Musify.Native.VisualTests.Pages.Player;
-using Musify.Native.VisualTests.Pages.Profile;
 using Musify.Native.VisualTests.Platforms.Desktop;
-using Musify.Native.VisualTests.Shell;
-using Musify.Native.VisualTests.Support;
 
 namespace Musify.Native.VisualTests
 {
     static class Program
     {
+        const string AllModes = "all";
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -25,6 +16,16 @@ namespace Musify.Native.VisualTests
             var outputDirectory = Path.GetFullPath(args.FirstOrDefault() ??
                 Path.Combine(workspaceRoot.Parent!.FullName, ".artifacts", "native-parity"));
             Directory.CreateDirectory(outputDirectory);
+
+            var modes = VisualModes.Create(workspaceRoot.FullName);
+            var modeName = args.ElementAtOrDefault(1) ?? VisualModes.Routes;
+            var mode = FindMode(modes, modeName, args, workspaceRoot.FullName);
+            if (mode == null && modeName != AllModes)
+            {
+                Console.WriteLine($"FAIL: '{modeName}' is not a mode. Use {AllModes}, live, <width> <state> or one of: "
+                    + string.Join(", ", modes.Select(item => item.Name)) + ".");
+                return 1;
+            }
 
             AppBuilder.Configure<VisualApplication>()
                 .UseSkia()
@@ -35,207 +36,70 @@ namespace Musify.Native.VisualTests
                 })
                 .SetupWithoutStarting();
 
+            var isPassed = TryRun(new VisualMode("startup", _ => RunStartupChecks()), outputDirectory);
+            isPassed &= mode == null ? RunAll(modes, outputDirectory) : TryRun(mode, outputDirectory);
+            Console.WriteLine(isPassed ? $"All checks passed. Captures: {outputDirectory}" : "Some checks failed.");
+
+            return isPassed ? 0 : 1;
+        }
+
+        static VisualMode? FindMode(
+            IReadOnlyList<VisualMode> modes,
+            string name,
+            string[] args,
+            string workspaceRoot)
+        {
+            if (name == "live")
+                return VisualModes.CreateLive(workspaceRoot);
+
+            if (args.Length >= 3
+                && int.TryParse(name, CultureInfo.InvariantCulture, out var width)
+                && Enum.TryParse<VisualState>(args[2], ignoreCase: true, out var state))
+                return VisualModes.CreateCapture(width, state);
+
+            return modes.FirstOrDefault(mode => mode.Name == name);
+        }
+
+        static void RunStartupChecks()
+        {
             Task.Run(WindowsDpapiSessionStoreChecks.RunAsync).CompleteSynchronously();
             CompositionDialogChecks.Run();
             ArtworkLoadingChecks.RunAsync().CompleteSynchronously();
+        }
 
-            if (args.Length >= 2 && args[1] == "devices")
+        static bool RunAll(IReadOnlyList<VisualMode> modes, string outputDirectory)
+        {
+            var failed = new List<string>();
+            foreach (var mode in modes)
             {
-                DevicePickerChecks.Run(outputDirectory);
-                return 0;
+                Console.WriteLine($"Mode: {mode.Name}");
+                var modeDirectory = Path.Combine(outputDirectory, mode.Name);
+                Directory.CreateDirectory(modeDirectory);
+                if (!TryRun(mode, modeDirectory))
+                    failed.Add(mode.Name);
             }
 
-            if (args.Length >= 2 && args[1] == "text-colors")
-            {
-                TextColorParityChecks.Run(outputDirectory);
-                return 0;
-            }
+            Console.WriteLine($"Modes passed: {modes.Count - failed.Count} of {modes.Count}.");
+            if (failed.Count > 0)
+                Console.WriteLine($"Modes failed: {string.Join(", ", failed)}.");
 
-            if (args.Length >= 2 && args[1] == "text-raster")
-            {
-                TextRasterChecks.Run(outputDirectory);
-                return 0;
-            }
+            return failed.Count == 0;
+        }
 
-            if (args.Length >= 2 && args[1] == "interactions")
+        static bool TryRun(VisualMode mode, string outputDirectory)
+        {
+            try
             {
-                InteractionChecks.Run(outputDirectory);
-                return 0;
-            }
+                mode.Run(outputDirectory);
 
-            if (args.Length >= 2 && args[1] == "window")
+                return true;
+            }
+            catch (Exception exception)
             {
-                DesktopWindowChecks.Run(outputDirectory);
-                return 0;
-            }
+                Console.WriteLine($"FAIL: {mode.Name}: {exception}");
 
-            if (args.Length >= 2 && args[1] == "icons")
-            {
-                IconRenderChecks.Run(outputDirectory, workspaceRoot.FullName);
-                return 0;
+                return false;
             }
-
-            if (args.Length >= 3 && args[1] == "scroll-extent")
-            {
-                ScrollExtentChecks.Run(Enum.Parse<VisualState>(args[2], ignoreCase: true));
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "compact-hover")
-            {
-                CompactHoverChecks.Run();
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "progress-track")
-            {
-                ProgressTrackChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "now-playing")
-            {
-                NowPlayingChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "skeletons")
-            {
-                SkeletonChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "queue")
-            {
-                QueueChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "pages")
-            {
-                PageInteractionChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "editors")
-            {
-                EditorAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "virtualization")
-            {
-                VirtualizationChecks.Run();
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "lists")
-            {
-                ListAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "catalog")
-            {
-                CatalogAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "album-parity")
-            {
-                AlbumParityChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "context-sheet")
-            {
-                ContextSheetChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "album-context")
-            {
-                AlbumContextChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "library-profile")
-            {
-                LibraryProfileParityChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "music-geometry")
-            {
-                MusicGeometryChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "layout-port")
-            {
-                LayoutPortChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "admin")
-            {
-                AdminAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "states")
-            {
-                StateAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "profile")
-            {
-                ProfileAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "collections")
-            {
-                CollectionAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "upload")
-            {
-                UploadAuditChecks.Run(outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 2 && args[1] == "live")
-            {
-                LivePageReplay.Run(
-                    Path.Combine(workspaceRoot.FullName, ".artifacts", "page-audit", "api-snapshot.json"),
-                    outputDirectory);
-                return 0;
-            }
-
-            if (args.Length >= 3)
-            {
-                var width = int.Parse(args[1], CultureInfo.InvariantCulture);
-                var state = Enum.Parse<VisualState>(args[2], ignoreCase: true);
-                if (state == VisualState.Filled)
-                    RouteCaptureChecks.CaptureFilledRoutes(width, outputDirectory);
-                else
-                    RouteCaptureChecks.CaptureState(width, state, outputDirectory);
-                return 0;
-            }
-
-            foreach (var width in new[] { 390, 768, 1025, 1200, 1360 })
-            {
-                RouteCaptureChecks.CaptureState(width, VisualState.Anonymous, outputDirectory);
-                RouteCaptureChecks.CaptureState(width, VisualState.Empty, outputDirectory);
-                RouteCaptureChecks.CaptureFilledRoutes(width, outputDirectory);
-            }
-
-            QueueChecks.Run(outputDirectory);
-            Console.WriteLine($"Rendered Native parity captures to {outputDirectory}");
-            return 0;
         }
 
         static DirectoryInfo FindNativeRoot()

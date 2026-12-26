@@ -33,6 +33,8 @@ namespace Musify.Native.Core.Tests.Support
 
         public bool AllowsAnonymousListening { get; set; } = true;
 
+        public int AnonymousFragmentSeconds { get; set; } = 30;
+
         public string StorageUploadUrl { get; set; } = "https://storage.test/object";
 
         public bool LikeResult { get; set; } = true;
@@ -108,7 +110,7 @@ namespace Musify.Native.Core.Tests.Support
             if (request.Method == HttpMethod.Put)
                 return Update(segments.Skip(1).ToArray(), body);
             if (request.Method == HttpMethod.Patch)
-                return ChangeImage(segments.Skip(1).ToArray(), body);
+                return ChangeImage(segments.Skip(1).ToArray());
             if (request.Method == HttpMethod.Delete)
                 return Remove(segments.Skip(1).ToArray());
             return Status(HttpStatusCode.MethodNotAllowed);
@@ -168,7 +170,8 @@ namespace Musify.Native.Core.Tests.Support
             {
                 case ["config", "playback"]:
                     return TestResponses.Json(
-                        new PlayBackPublicConfig(AllowsAnonymousListening, 30), statusCode: HttpStatusCode.OK);
+                        new PlayBackPublicConfig(AllowsAnonymousListening, AnonymousFragmentSeconds),
+                        statusCode: HttpStatusCode.OK);
                 case ["likes"]:
                     return TestResponses.Page<Track>(Likes, totalCount: null, pageNumber: 1, hasNextPage: false);
                 case ["tracks", "users", var user]:

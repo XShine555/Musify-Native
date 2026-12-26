@@ -182,7 +182,7 @@ namespace Musify.Native.Core.PlayBack.Remote
                 {
                     await RunAsync(
                         setPlaying,
-                        (snapshot, token) => ResumeUnpreparedTrackAsync(currentTrack, snapshot, token),
+                        (_, token) => ResumeUnpreparedTrackAsync(currentTrack, token),
                         cancellationToken);
                     return;
                 }
@@ -237,12 +237,13 @@ namespace Musify.Native.Core.PlayBack.Remote
 
         public void OnEngineStateChanged(MediaPlayBackState state)
         {
+            var entryId = CurrentEntryId;
+            var isPrepared = _player.IsPrepared(entryId);
             if (!_remoteQueue.OwnsPlayBack || !_player.TryObserve(state))
                 return;
 
-            var entryId = CurrentEntryId;
-            if (entryId.HasValue && _player.IsPrepared(entryId))
-                _checkpoints.Observe(entryId.Value, state);
+            if (entryId.HasValue && isPrepared)
+                _checkpoints.Observe(entryId.Value, state with { PositionSeconds = _nowPlaying.PositionSeconds });
         }
 
         public async Task OnEngineEndedAsync(CancellationToken cancellationToken)
@@ -353,12 +354,9 @@ namespace Musify.Native.Core.PlayBack.Remote
                 _checkpoints.Begin(track.QueueEntryId.Value, _nowPlaying.IsPlaying);
         }
 
-        Task ResumeUnpreparedTrackAsync(
-            TrackViewModel track,
-            PlayBackSnapshot snapshot,
-            CancellationToken cancellationToken)
+        Task ResumeUnpreparedTrackAsync(TrackViewModel track, CancellationToken cancellationToken)
         {
-            var position = snapshot.State.PositionSeconds;
+            var position = _nowPlaying.PositionSeconds;
             var isAtTheEnd = position >= Math.Max(0, track.Track.Duration - TrackEndToleranceSeconds);
 
             return StartTrackAsync(track, isAtTheEnd ? 0 : position, cancellationToken);

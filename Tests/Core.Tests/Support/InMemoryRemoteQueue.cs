@@ -26,6 +26,8 @@ namespace Musify.Native.Core.Tests.Support
 
         public Func<PlayBackContext, IReadOnlyList<PlayBackTrack>> ResolveTracks { get; set; } = _ => [];
 
+        public bool RejectsCheckpoints { get; set; }
+
         public Guid DeviceId { get; } = Guid.NewGuid();
 
         public PlayBackSnapshot? Snapshot => _snapshot;
@@ -60,6 +62,16 @@ namespace Musify.Native.Core.Tests.Support
             remove { }
         }
 
+        public void MoveToDevice(Guid deviceId)
+        {
+            _snapshot = _snapshot with
+            {
+                Version = _snapshot.Version + 1,
+                State = _snapshot.State with { ActiveDeviceId = deviceId }
+            };
+            SnapshotChanged?.Invoke();
+        }
+
         public Task<PlayBackSnapshot> RestoreAsync(CancellationToken cancellationToken) => Task.FromResult(_snapshot);
 
         public Task<PlayBackSnapshot> ReloadAsync(CancellationToken cancellationToken) => Task.FromResult(_snapshot);
@@ -80,8 +92,9 @@ namespace Musify.Native.Core.Tests.Support
             Guid expectedEntryId,
             double positionSeconds,
             bool isPlaying,
-            CancellationToken cancellationToken) =>
-            ExecuteAsync(new CheckpointPlayBackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
+            CancellationToken cancellationToken) => RejectsCheckpoints
+            ? Task.FromResult(false)
+            : ExecuteAsync(new CheckpointPlayBackOperation(expectedEntryId, positionSeconds, isPlaying), cancellationToken);
 
         public Task<IReadOnlyList<PlayBackDevice>> GetDevicesAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PlayBackDevice>>([]);

@@ -20,6 +20,9 @@ namespace Musify.Native.Core.PlayBack
             if (!nowPlaying.IsPlaying && nowPlaying.PositionSeconds <= 0)
                 return PlayTrackAsync(currentTrack, cancellationToken);
 
+            if (!nowPlaying.IsPlaying && !player.HasPreparedTrack)
+                return player.PlayAsync(currentTrack, nowPlaying.PositionSeconds, cancellationToken);
+
             if (nowPlaying.IsPlaying)
                 player.Pause();
             else

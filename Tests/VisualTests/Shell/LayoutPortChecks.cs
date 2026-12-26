@@ -281,7 +281,7 @@ namespace Musify.Native.VisualTests.Shell
         static void Check(bool condition, string message)
         {
             if (!condition)
-                Console.WriteLine("FAIL: " + message);
+                throw new InvalidOperationException(message);
         }
     }
 }

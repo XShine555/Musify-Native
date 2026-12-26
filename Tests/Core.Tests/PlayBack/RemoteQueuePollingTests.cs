@@ -2,60 +2,50 @@ using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Musify.Native.Core.Api.Http;
 using Musify.Native.Core.Errors;
-using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.Users;
 using Musify.Native.Core.PlayBack.Queues;
 using Musify.Native.Core.Tests.Support;
-using static Musify.Native.Core.Tests.PlayBack.PlayBackSnapshotFactory;
 
 namespace Musify.Native.Core.Tests.PlayBack
 {
     public sealed class RemoteQueuePollingTests
     {
+        static readonly TimeSpan _interval = TimeSpan.FromSeconds(5);
+
         [Fact]
         public async Task PollingReportsAnOutageOnceAndKeepsReloadingUntilCancelled()
         {
+            const int failedPolls = 2;
+            const int polls = 4;
             var requests = 0;
-            var reachedFour = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var handler = new RemoteQueueHandler
             {
-                Handle = (_, _, _) =>
-                {
-                    requests++;
-                    if (requests == 4)
-                        reachedFour.TrySetResult();
-
-                    return Task.FromResult(
-                        requests <= 2
-                            ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
-                            : Respond(
-                                Create(
-                                    requests,
-                                    [1],
-                                    1,
-                                    null,
-                                    isPlaying: false,
-                                    positionSeconds: 0,
-                                    positionRevision: 0,
-                                    shuffle: false,
-                                    repeat: PlayBackRepeatMode.Off)));
-                },
+                Handle = (_, _, _) => Task.FromResult(++requests <= failedPolls
+                    ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                    : RemoteQueueSnapshots.Respond(RemoteQueueSnapshots.Create(requests, null)))
             };
-
             using var http = new HttpClient(handler);
+            var time = new SignalingTimeProvider();
             var authentication = new TestAuthentication(new AuthenticatedUser("owner", "Owner"));
-            await using var remote = TestRemoteQueue.Create(http, authentication);
+            await using var remote = TestRemoteQueue.Create(http, authentication, time);
             var errors = new List<Exception>();
             remote.Error += errors.Add;
             using var cancellation = new CancellationTokenSource();
 
-            var polling = remote.StartPollingAsync(TimeSpan.FromMilliseconds(5), cancellation.Token);
-            await reachedFour.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            var polling = remote.StartPollingAsync(_interval, cancellation.Token);
+            for (var poll = 0; poll < polls; poll++)
+            {
+                await time.WaitForTimerAsync(TestContext.Current.CancellationToken);
+                Assert.Equal(poll, requests);
+                time.Advance(_interval);
+            }
+
+            await time.WaitForTimerAsync(TestContext.Current.CancellationToken);
             await cancellation.CancelAsync();
             await polling.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             Assert.IsType<MusifyApiException>(Assert.Single(errors));
-            Assert.NotNull(remote.Snapshot);
+            Assert.Equal(polls, remote.Snapshot?.Version);
         }
 
         [Fact]

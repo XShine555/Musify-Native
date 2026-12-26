@@ -117,8 +117,12 @@ namespace Musify.Native.Core.Tests.Support
             Report();
         }
 
-        public void ReportError(string message) =>
-            StateChanged?.Invoke(new MediaPlayBackState(IsPlaying, PositionSeconds, DurationSeconds, message));
+        public void ReportError(string message)
+        {
+            IsPlaying = false;
+            PositionSeconds = 0;
+            StateChanged?.Invoke(new MediaPlayBackState(IsPlaying: false, 0, 0, message));
+        }
 
         public void RaiseEnded() => Ended?.Invoke();
 

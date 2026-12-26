@@ -10,6 +10,7 @@ namespace Musify.Native.Core.PlayBack.Queues
         Action<Exception> reportError,
         IPlayBackPresence presence,
         SessionState session,
+        TimeProvider timeProvider,
         ILogger logger) : IDisposable
     {
         const int ConnectedIntervalMultiplier = 6;
@@ -69,7 +70,7 @@ namespace Musify.Native.Core.PlayBack.Queues
                 try
                 {
                     var delay = presence.IsConnected ? interval * ConnectedIntervalMultiplier : interval;
-                    await _reloadRequested.WaitAsync(delay, linked.Token).ConfigureAwait(false);
+                    await WaitForReloadAsync(delay, linked.Token).ConfigureAwait(false);
                     await reload(linked.Token).ConfigureAwait(false);
                     hasReportedFailure = false;
                 }
@@ -90,6 +91,21 @@ namespace Musify.Native.Core.PlayBack.Queues
                     hasReportedFailure = true;
                     reportError(exception);
                 }
+            }
+        }
+
+        async Task WaitForReloadAsync(TimeSpan delay, CancellationToken cancellationToken)
+        {
+            using var due = new CancellationTokenSource(delay, timeProvider);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, due.Token);
+
+            try
+            {
+                await _reloadRequested.WaitAsync(linked.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogDebug("The playback queue reload is due.");
             }
         }
     }

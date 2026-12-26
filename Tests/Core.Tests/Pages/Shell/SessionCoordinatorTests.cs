@@ -1,6 +1,7 @@
 using Musify.Native.Core.Models.Tracks;
 using Musify.Native.Core.Tests.PlayBack;
 using Musify.Native.Core.Tests.Support;
+using static Musify.Native.Core.Tests.Support.PropertySignal;
 
 namespace Musify.Native.Core.Tests.Pages.Shell
 {
@@ -15,10 +16,13 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             await using var host = CreateHost(server, dispatcher: null);
 
             var initialization = host.InitializeAsync();
-            await WaitUntilAsync(() => host.ViewModel.Catalog.IsContentLoaded && !host.ViewModel.Home.ContentLoad.IsPending);
+            var library = host.ViewModel.Catalog.ContentLoad;
+            var home = host.ViewModel.Home.ContentLoad;
+            await WhenAsync(library, () => !library.IsPending);
+            await WhenAsync(home, () => !home.IsPending);
 
             Assert.False(initialization.IsCompleted);
-            Assert.False(host.ViewModel.Catalog.ContentLoad.IsPending);
+            Assert.True(host.ViewModel.Catalog.IsContentLoaded);
             Assert.Single(host.ViewModel.Catalog.FavoriteTracks);
 
             searchGate.SetResult();
@@ -61,12 +65,5 @@ namespace Musify.Native.Core.Tests.Pages.Shell
             remoteQueue: new InMemoryRemoteQueue(),
             playBack: null,
             dispatcher);
-
-        static async Task WaitUntilAsync(Func<bool> condition)
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            while (!condition())
-                await Task.Delay(TimeSpan.FromMilliseconds(10), timeout.Token);
-        }
     }
 }

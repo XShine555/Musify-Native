@@ -114,16 +114,18 @@ namespace Musify.Native.Core.Tests.Authentication
 
         async Task CheckCancellationAsync()
         {
+            using var cancellation = new CancellationTokenSource();
             var redirectFlow = new FakeRedirectFlow(async (_, _, cancellationToken) =>
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                await cancellation.CancelAsync();
+                cancellationToken.ThrowIfCancellationRequested();
+
                 return _options.RedirectUri;
             });
 
             var handler = new FakeIdentityProvider();
             using var httpClient = new HttpClient(handler);
             var service = AuthenticationServiceFactory.Create(httpClient, _options, new MemorySessionStore(), redirectFlow);
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
             var canceledWithoutExchange = false;
             try
             {

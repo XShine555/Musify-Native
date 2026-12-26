@@ -40,6 +40,33 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task AnAnonymousLimitOfZeroPlaysTheWholeTrack()
+        {
+            var server = new LibraryServer { AnonymousFragmentSeconds = 0 };
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false, queueHandler: null, dispatcher: null, server);
+
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
+
+            Assert.Empty(rig.Harness.Errors);
+            Assert.Equal([0d], rig.PlayBack.PreviewDurations);
+            Assert.Equal(200, rig.NowPlaying.DurationSeconds);
+        }
+
+        [Fact]
+        public async Task ANegativeAnonymousLimitIsRejected()
+        {
+            var server = new LibraryServer { AnonymousFragmentSeconds = -1 };
+            await using var rig = CoordinatorRig.Create(
+                signedIn: false, queueHandler: null, dispatcher: null, server);
+
+            await rig.PlayAsync(CoordinatorHarness.Row(1, status: TrackAudioStatus.Completed, duration: 200));
+
+            Assert.IsType<InvalidDataException>(Assert.Single(rig.Harness.Errors));
+            Assert.Empty(rig.PlayBack.PlayedUris);
+        }
+
+        [Fact]
         public async Task UnplayableRowsAreNotStartedOrRequested()
         {
             await using var rig = CoordinatorRig.Create(
