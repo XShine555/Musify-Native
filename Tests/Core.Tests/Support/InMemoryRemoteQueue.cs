@@ -131,7 +131,6 @@ namespace Musify.Native.Core.Tests.Support
         {
             ShufflePlayBackSetting shuffle => state with { Shuffle = shuffle.Shuffle },
             RepeatPlayBackSetting repeat => state with { Repeat = repeat.Repeat },
-            AutoplayPlayBackSetting autoplay => state with { IsAutoplayEnabled = autoplay.Autoplay },
             _ => state
         };
 

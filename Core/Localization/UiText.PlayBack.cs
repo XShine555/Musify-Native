@@ -93,10 +93,6 @@ namespace Musify.Native.Core.Localization
 
         public const string Autoplay = "Autoplay";
 
-        public const string AutoplayDisabledDescription = "Playback stops when your music ends.";
-
-        public const string AutoplayEnabledDescription = "Similar songs keep playing when your music ends.";
-
         public const string NextFromFavorites = "Next from: Favorites";
 
         public const string NextFromFormat = "Next from: {0}";

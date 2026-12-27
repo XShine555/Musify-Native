@@ -132,7 +132,6 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.DataTemplates>
                         <DataTemplate x:DataType="queue:UpcomingSectionHeader"><playBack:QueueSectionHeader /></DataTemplate>
-                        <DataTemplate x:DataType="queue:UpcomingAutoplayHeader"><playBack:QueueAutoplayHeader /></DataTemplate>
                         <DataTemplate x:DataType="vm:TrackViewModel">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}" Margin="0,0,0,12">
                                 <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0">

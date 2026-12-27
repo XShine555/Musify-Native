@@ -23,9 +23,6 @@ namespace Musify.Native.Core.PlayBack.Queues
         public partial string? ContextTitle { get; private set; }
 
         [ObservableProperty]
-        public partial bool? IsAutoplayEnabled { get; private set; }
-
-        [ObservableProperty]
         public partial bool IsShuffle { get; private set; }
 
         [ObservableProperty]
@@ -41,7 +38,6 @@ namespace Musify.Native.Core.PlayBack.Queues
         {
             Context = snapshot.State.Context;
             ContextTitle = snapshot.ContextTitle;
-            IsAutoplayEnabled = snapshot.State.IsAutoplayEnabled;
 
             var hasKeptRows = tracks.Intersect(Tracks, ReferenceEqualityComparer.Instance).Any();
             if (hasKeptRows)
@@ -63,7 +59,6 @@ namespace Musify.Native.Core.PlayBack.Queues
         {
             Context = null;
             ContextTitle = null;
-            IsAutoplayEnabled = null;
             IsShuffle = false;
             IsRepeat = false;
             _currentIndex = -1;

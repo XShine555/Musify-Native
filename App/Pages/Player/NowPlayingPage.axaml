@@ -202,7 +202,6 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.DataTemplates>
                             <DataTemplate x:DataType="queue:UpcomingSectionHeader"><playBack:QueueSectionHeader /></DataTemplate>
-                            <DataTemplate x:DataType="queue:UpcomingAutoplayHeader"><playBack:QueueAutoplayHeader /></DataTemplate>
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid Height="72" ColumnDefinitions="*,Auto">
                                     <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0"

@@ -128,7 +128,7 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         public QueueViewModel CreateQueueViewModel() =>
-            new QueueViewModel(Queue, NowPlaying, QueueEditor, RemotePlayBack, Session);
+            new QueueViewModel(Queue, NowPlaying, QueueEditor, Session);
 
         static IReadOnlyList<PlayBackTrack> ResolveTracks(
             IReadOnlyDictionary<Guid, PlayBackTrack> catalog,

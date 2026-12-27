@@ -32,7 +32,6 @@ namespace Musify.Native.Core.Tests.Pages.Queue
                 ],
                 queue.UpcomingRows.Select(Describe));
             Assert.Equal("1 song added to the queue", queue.UpcomingSummary);
-            Assert.True(queue.IsAutoplayEnabled);
             Assert.True(queue.ClearUpcomingCommand.CanExecute(null));
         }
 
@@ -56,7 +55,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         }
 
         [Fact]
-        public async Task AServerWithoutSectionsShowsPriorityEntriesAsManualAndNoAutoplay()
+        public async Task AServerWithoutSectionsShowsPriorityEntriesAsManual()
         {
             var handler = new RemoteQueueHandler();
             await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
@@ -72,24 +71,6 @@ namespace Musify.Native.Core.Tests.Pages.Queue
             Assert.Equal(
                 [UiText.NextInQueue, "Queued track 2", UiText.NextUp, "Queued track 3"],
                 queue.UpcomingRows.Select(Describe));
-            Assert.False(queue.ToggleAutoplayCommand.CanExecute(null));
-        }
-
-        [Fact]
-        public async Task TogglingAutoplaySendsTheOppositeSetting()
-        {
-            var handler = new RemoteQueueHandler();
-            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
-            var queue = rig.CreateQueueViewModel();
-            var bodies = Answer(handler, rig.Remote.DeviceId);
-            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
-
-            await queue.ToggleAutoplayCommand.ExecuteAsync(null);
-
-            using var document = JsonDocument.Parse(bodies.Single());
-            var change = document.RootElement.GetProperty("operation").GetProperty("changes")[0];
-            Assert.Equal("Autoplay", change.GetProperty("type").GetString());
-            Assert.False(change.GetProperty("autoplay").GetBoolean());
         }
 
         [Theory]
@@ -134,7 +115,6 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         static string Describe(object row) => row switch
         {
             UpcomingSectionHeader header => header.Title,
-            UpcomingAutoplayHeader => UiText.Autoplay,
             TrackViewModel track => track.Title,
             _ => throw new InvalidOperationException("Unexpected queue row.")
         };
@@ -173,8 +153,7 @@ namespace Musify.Native.Core.Tests.Pages.Queue
                 State = snapshot.State with
                 {
                     Items = items,
-                    Context = new AlbumPlayBackContext(Guid.NewGuid()),
-                    IsAutoplayEnabled = true
+                    Context = new AlbumPlayBackContext(Guid.NewGuid())
                 }
             };
         }

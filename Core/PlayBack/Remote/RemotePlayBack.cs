@@ -231,10 +231,6 @@ namespace Musify.Native.Core.PlayBack.Remote
             return ChangeSettingAsync(new RepeatPlayBackSetting(repeat), cancellationToken);
         }
 
-        public Task ToggleAutoplayAsync(CancellationToken cancellationToken) => _queue.IsAutoplayEnabled.HasValue
-            ? ChangeSettingAsync(new AutoplayPlayBackSetting(!_queue.IsAutoplayEnabled.Value), cancellationToken)
-            : Task.CompletedTask;
-
         public void OnEngineStateChanged(MediaPlayBackState state)
         {
             var entryId = CurrentEntryId;

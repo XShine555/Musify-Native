@@ -7,7 +7,6 @@ using Avalonia.VisualTree;
 using Musify.Native.Core.Models.PlayBack;
 using Musify.Native.Core.Models.PlayBack.Contexts;
 using Musify.Native.Core.Models.PlayBack.Operations;
-using Musify.Native.Core.Models.PlayBack.Settings;
 using Musify.Native.Core.ViewModels;
 using Musify.Native.Pages.Player;
 using Musify.Native.Shared.Components.PlayBack;
@@ -37,11 +36,9 @@ namespace Musify.Native.VisualTests.Pages.Player
             WaitForMotion(window);
 
             var panel = view.GetVisualDescendants().OfType<QueuePanel>().Single(candidate => candidate.IsEffectivelyVisible);
-            var headers = panel.GetVisualDescendants().OfType<QueueSectionHeader>()
-                .Select(header => header.FindControl<TextBlock>("SectionTitle")!.Text)
-                .ToArray();
-            Check(headers.SequenceEqual(["Next in queue", "Next from: Night drive"]),
-                $"The queue shows its section titles at {width}px, found '{string.Join(", ", headers)}'");
+            var titles = GetVisibleTitles(panel);
+            Check(titles.Take(2).SequenceEqual(["Next in queue", "Next from: Night drive"]),
+                $"The queue shows its section titles at {width}px, found '{string.Join(", ", titles)}'");
             VisualHarness.Capture(window, directory, $"native-queue-sections-{width}");
 
             DragAbove(window, panel, "Context 2", "Manual 1");
@@ -50,18 +47,19 @@ namespace Musify.Native.VisualTests.Pages.Player
 
             panel.FindControl<ScrollViewer>("QueueScrollViewer")!.ScrollToEnd();
             VisualHarness.Pump(window);
-            var autoplay = panel.GetVisualDescendants().OfType<QueueAutoplayHeader>().Single()
-                .FindControl<ToggleButton>("AutoplaySwitch")!;
-            Check(autoplay.IsChecked == true, "The autoplay switch follows the queue");
-            VisualHarness.Click(autoplay);
-            VisualHarness.WaitUntilIdle(fixture.ViewModel);
-            Check(queue.Operations.OfType<SettingsPlayBackOperation>()
-                    .Any(operation => operation.Changes.Contains(new AutoplayPlayBackSetting(Autoplay: false))),
-                "The autoplay switch sends its setting");
+            Check(GetVisibleTitles(panel).Contains("Autoplay"), $"The similar songs have their own title at {width}px");
+            Check(!panel.GetVisualDescendants().OfType<ToggleButton>().Any(toggle => toggle.Classes.Contains("musify-switch")),
+                $"The queue has no switch at {width}px");
 
-            Console.WriteLine($"PASS: Queue sections, reordering and the autoplay switch work at {width}px.");
+            Console.WriteLine($"PASS: Queue sections and reordering work at {width}px.");
             VisualHarness.Close(window, view);
         }
+
+        // The list only creates the rows that fit.
+        static string?[] GetVisibleTitles(QueuePanel panel) =>
+            panel.GetVisualDescendants().OfType<QueueSectionHeader>()
+                .Select(header => header.FindControl<TextBlock>("SectionTitle")!.Text)
+                .ToArray();
 
         static void RunNowPlaying(string directory)
         {
@@ -123,10 +121,7 @@ namespace Musify.Native.VisualTests.Pages.Player
                 UpdatedAt: null,
                 PositionSeconds: 0,
                 PositionRevision: 0,
-                IsPlaying: false)
-            {
-                IsAutoplayEnabled = true
-            };
+                IsPlaying: false);
 
             return new PlayBackSnapshot(1, state, rows.Select(row => row.Track).ToArray()) { ContextTitle = "Night drive" };
         }
