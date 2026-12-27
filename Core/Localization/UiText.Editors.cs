@@ -119,6 +119,8 @@ namespace Musify.Native.Core.Localization
 
         public const string SongTitle = "Song title";
 
+        public const string SongsOverSizeLimitFormat = "Songs can be up to 100 MB. Not added: {0}";
+
         public const string SongTitleLengthValidation = "The song title must have 200 characters or fewer.";
 
         public const string SpecifyWhetherTheSongContainsExplicit =

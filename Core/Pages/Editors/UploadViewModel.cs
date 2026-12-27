@@ -12,6 +12,8 @@ namespace Musify.Native.Core.Pages.Editors
 {
     public sealed partial class UploadViewModel : ObservableObject, IDismissibleOverlay
     {
+        const long MaximumAudioSizeBytes = 100L * 1024 * 1024;
+
         readonly GenreCatalog _genres;
 
         readonly IErrorReporter _errors;
@@ -140,6 +142,8 @@ namespace Musify.Native.Core.Pages.Editors
             if (filePicker == null || Batch.IsBusy)
                 return;
 
+            var oversizedNames = new List<string>();
+
             try
             {
                 await foreach (var asset in filePicker.PickAudioFilesAsync(cancellationToken))
@@ -147,7 +151,16 @@ namespace Musify.Native.Core.Pages.Editors
                     if (cancellationToken.IsCancellationRequested)
                         break;
 
-                    Batch.Add(asset);
+                    if (asset.SizeBytes <= MaximumAudioSizeBytes)
+                    {
+                        Batch.Add(asset);
+                        continue;
+                    }
+
+                    oversizedNames.Add(asset.Name);
+                    ShowError(UiTextFormatter.Format(
+                        UiText.SongsOverSizeLimitFormat,
+                        string.Join(", ", oversizedNames)));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

@@ -82,6 +82,27 @@ namespace Musify.Native.Core.Tests.Pages.Editors
         }
 
         [Fact]
+        public async Task SongsOverTheSizeLimitAreNamedAndLeftOut()
+        {
+            const long maximumBytes = 100L * 1024 * 1024;
+            await using var host = await CreateHostAsync();
+            var upload = host.ViewModel.CreateUpload();
+            var picker = new ScriptedFilePicker(
+                [
+                    TestUploads.Audio("live.mp3", maximumBytes + 1),
+                    TestUploads.Audio("limit.mp3", maximumBytes),
+                    TestUploads.Audio("concert.mp3", maximumBytes + 1)
+                ],
+                failure: null);
+
+            await upload.AddFilesCommand.ExecuteAsync(picker);
+
+            Assert.Equal("limit.mp3", Assert.Single(upload.Batch.Drafts).Audio.Name);
+            Assert.True(upload.IsErrorVisible);
+            Assert.Equal("Songs can be up to 100 MB. Not added: live.mp3, concert.mp3", upload.ErrorMessage);
+        }
+
+        [Fact]
         public async Task PublishingThroughTheLibraryCreatesTheSongAndMarksTheDraftUploaded()
         {
             await using var storage = new TestUploadServer();
