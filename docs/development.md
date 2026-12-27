@@ -39,7 +39,7 @@ The default run captures every route at 390, 768, 1025, 1200 and 1360 px (95 PNG
 | `scroll-extent`, `compact-hover`, `progress-track` | Scroll extents (printed, not checked), hover states, range tracks |
 | `skeletons` | Every loading skeleton, captured while its data is held back, at 390 and 1200 px |
 | `now-playing` | The full-screen player at 390, 768 and 1360 px |
-| `queue` | The queue panel at every width, its sections and reordering across them |
+| `queue` | The queue panel at every width, its sections, pressing a row to play it, and dragging rows across sections by the handle or the row |
 | `pages`, `editors`, `lists`, `catalog`, `states` | Navigation, dialogs, editors, long lists, search, errors |
 | `devices` | The device picker marks the current device and moves playback to the chosen one |
 | `context-sheet` | The song menu as a sheet on phones |

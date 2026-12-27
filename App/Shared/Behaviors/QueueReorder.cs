@@ -1,133 +1,99 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.VisualTree;
-using Musify.Native.Core.Pages.Player;
-using Musify.Native.Core.Pages.Queue;
-using Musify.Native.Core.ViewModels;
+using Avalonia.Interactivity;
 
 namespace Musify.Native.Shared.Behaviors
 {
+    /// <summary>
+    /// Starts the drag of a queue row. The handle starts it at once with any pointer. The rest of the row waits for the
+    /// mouse to move, so that a click still plays the song, and leaves the finger to scroll the list.
+    /// </summary>
     public static class QueueReorder
     {
-        const int DraggedZIndex = 10;
+        const double MouseDragThreshold = 6;
 
         public static readonly AttachedProperty<bool> IsHandleProperty =
             AvaloniaProperty.RegisterAttached<Control, Control, bool>("IsHandle");
 
-        static DragSession? _session;
+        public static readonly AttachedProperty<bool> IsRowProperty =
+            AvaloniaProperty.RegisterAttached<Control, Control, bool>("IsRow");
+
+        static Point? _pressedAt;
 
         static QueueReorder()
         {
             IsHandleProperty.Changed.AddClassHandler<Control>(OnIsHandleChanged);
+            IsRowProperty.Changed.AddClassHandler<Control>(OnIsRowChanged);
         }
 
         public static bool GetIsHandle(Control control) => control.GetValue(IsHandleProperty);
 
         public static void SetIsHandle(Control control, bool value) => control.SetValue(IsHandleProperty, value);
 
+        public static bool GetIsRow(Control control) => control.GetValue(IsRowProperty);
+
+        public static void SetIsRow(Control control, bool value) => control.SetValue(IsRowProperty, value);
+
         static void OnIsHandleChanged(Control handle, AvaloniaPropertyChangedEventArgs change)
         {
-            handle.PointerPressed -= OnPressed;
-            handle.PointerMoved -= OnMoved;
-            handle.PointerReleased -= OnReleased;
-            handle.PointerCaptureLost -= OnCaptureLost;
+            handle.PointerPressed -= OnHandlePressed;
+
+            if (change.GetNewValue<bool>())
+                handle.PointerPressed += OnHandlePressed;
+        }
+
+        static void OnIsRowChanged(Control row, AvaloniaPropertyChangedEventArgs change)
+        {
+            row.RemoveHandler(InputElement.PointerPressedEvent, OnRowPressed);
+            row.RemoveHandler(InputElement.PointerMovedEvent, OnRowMoved);
+            row.RemoveHandler(InputElement.PointerReleasedEvent, OnRowReleased);
 
             if (!change.GetNewValue<bool>())
                 return;
 
-            handle.PointerPressed += OnPressed;
-            handle.PointerMoved += OnMoved;
-            handle.PointerReleased += OnReleased;
-            handle.PointerCaptureLost += OnCaptureLost;
+            // The row is a button, which takes the pointer events for itself after the tunnel.
+            row.AddHandler(InputElement.PointerPressedEvent, OnRowPressed, RoutingStrategies.Tunnel);
+            row.AddHandler(InputElement.PointerMovedEvent, OnRowMoved, RoutingStrategies.Tunnel);
+            row.AddHandler(InputElement.PointerReleasedEvent, OnRowReleased, RoutingStrategies.Tunnel);
         }
 
-        static void OnPressed(object? sender, PointerPressedEventArgs eventArgs)
+        static void OnHandlePressed(object? sender, PointerPressedEventArgs eventArgs)
         {
-            if (sender is not Control handle || handle.DataContext is not TrackViewModel track)
-                return;
-
-            var list = handle.FindAncestorOfType<ItemsControl>();
-            var row = handle.FindAncestorOfType<ContentPresenter>();
-            if (list == null || row == null || row.Bounds.Height <= 0)
-                return;
-
-            _session = new DragSession(list, row, track, eventArgs.GetPosition(list).Y);
-            row.ZIndex = DraggedZIndex;
-            eventArgs.Pointer.Capture(handle);
-            eventArgs.Handled = true;
+            if (sender is Control handle && QueueDrag.TryStart(handle, eventArgs, eventArgs.GetPosition(null)))
+                eventArgs.Handled = true;
         }
 
-        static void OnMoved(object? sender, PointerEventArgs eventArgs)
+        static void OnRowPressed(object? sender, PointerPressedEventArgs eventArgs)
         {
-            var session = _session;
-            if (session == null)
-                return;
+            var isMouseDrag = eventArgs.Pointer.Type == PointerType.Mouse
+                && eventArgs.GetCurrentPoint(null).Properties.IsLeftButtonPressed;
 
-            var offsetY = eventArgs.GetPosition(session.List).Y - session.StartY;
-            session.Row.RenderTransform = new TranslateTransform(0, offsetY);
-            eventArgs.Handled = true;
+            _pressedAt = isMouseDrag ? eventArgs.GetPosition(null) : null;
         }
 
-        static void OnReleased(object? sender, PointerReleasedEventArgs eventArgs)
+        static void OnRowMoved(object? sender, PointerEventArgs eventArgs)
         {
-            var session = _session;
-            if (session == null)
+            if (sender is not Control row || !_pressedAt.HasValue)
                 return;
 
-            var offsetY = eventArgs.GetPosition(session.List).Y - session.StartY;
-            Finish(session);
-            eventArgs.Pointer.Capture(null);
-            eventArgs.Handled = true;
-
-            if (session.List.DataContext is not NowPlayingViewModel viewModel)
-                return;
-
-            var targetIndex = FindTargetIndex(session, viewModel.Queue.Upcoming, offsetY);
-            if (targetIndex < 0 || targetIndex == viewModel.Queue.Upcoming.IndexOf(session.Track))
-                return;
-
-            var request = new UpcomingMoveRequest(session.Track, targetIndex);
-            if (viewModel.Queue.MoveUpcomingCommand.CanExecute(request))
-                viewModel.Queue.MoveUpcomingCommand.Execute(request);
-        }
-
-        static int FindTargetIndex(DragSession session, IList<TrackViewModel> tracks, double offsetY)
-        {
-            var draggedIndex = tracks.IndexOf(session.Track);
-            var draggedCenterY = session.Row.Bounds.Center.Y + offsetY;
-            var otherRows = session.List.GetRealizedContainers()
-                .Where(row => row != session.Row && row.DataContext is TrackViewModel)
-                .OrderBy(row => row.Bounds.Y)
-                .ToList();
-
-            var previousRow = otherRows.LastOrDefault(row => row.Bounds.Center.Y < draggedCenterY);
-            if (previousRow?.DataContext is TrackViewModel previousTrack)
+            // The release never came, for example because another window took the focus.
+            if (!eventArgs.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
             {
-                var previousIndex = tracks.IndexOf(previousTrack);
-                return previousIndex < draggedIndex ? previousIndex + 1 : previousIndex;
+                _pressedAt = null;
+                return;
             }
 
-            return otherRows.FirstOrDefault()?.DataContext is TrackViewModel nextTrack
-                ? Math.Min(tracks.IndexOf(nextTrack), draggedIndex)
-                : -1;
+            var pressedAt = _pressedAt.Value;
+            var distance = eventArgs.GetPosition(null) - pressedAt;
+            if (Math.Abs(distance.X) < MouseDragThreshold && Math.Abs(distance.Y) < MouseDragThreshold)
+                return;
+
+            _pressedAt = null;
+            if (QueueDrag.TryStart(row, eventArgs, pressedAt))
+                eventArgs.Handled = true;
         }
 
-        static void OnCaptureLost(object? sender, PointerCaptureLostEventArgs eventArgs)
-        {
-            if (_session != null)
-                Finish(_session);
-        }
-
-        static void Finish(DragSession session)
-        {
-            session.Row.RenderTransform = null;
-            session.Row.ZIndex = 0;
-            _session = null;
-        }
-
-        sealed record DragSession(ItemsControl List, ContentPresenter Row, TrackViewModel Track, double StartY);
+        static void OnRowReleased(object? sender, PointerReleasedEventArgs eventArgs) => _pressedAt = null;
     }
 }

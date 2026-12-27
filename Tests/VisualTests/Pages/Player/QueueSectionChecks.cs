@@ -17,6 +17,10 @@ namespace Musify.Native.VisualTests.Pages.Player
 {
     static class QueueSectionChecks
     {
+        const int MaximumScrollAttempts = 200;
+
+        const int ScrollAttemptMilliseconds = 10;
+
         public static void Run(string directory)
         {
             foreach (var width in new[] { 390, 1360 })
@@ -41,9 +45,30 @@ namespace Musify.Native.VisualTests.Pages.Player
                 $"The queue shows its section titles at {width}px, found '{string.Join(", ", titles)}'");
             VisualHarness.Capture(window, directory, $"native-queue-sections-{width}");
 
-            DragAbove(window, panel, "Context 2", "Manual 1");
-            Check(queue.Operations.OfType<MovePlayBackOperation>().Any(),
-                $"Dragging a context row above a manual one sends a move at {width}px");
+            DragAbove(window, panel, "Context 2", "Manual 1", FindHandle);
+            CheckMove(queue, "Context 2", "Manual 1", $"with the handle at {width}px");
+            panel.FindControl<ScrollViewer>("QueueScrollViewer")!.Offset = new Vector(0, 40);
+            VisualHarness.Pump(window);
+            DragAbove(window, panel, "Context 2", "Manual 1", FindRow, () =>
+            {
+                Check(OverlayLayer.GetOverlayLayer(panel)!.Children.OfType<Border>()
+                    .Any(line => line.Classes.Contains("queue-drop-line") && line.IsVisible),
+                    $"A line shows where the row would land at {width}px");
+                var ghost = OverlayLayer.GetOverlayLayer(panel)!.Children.OfType<Image>().Single();
+                var row = FindRow(panel, "Manual 1");
+                Check(Math.Abs(GetCenter(ghost, window).Y - row.TranslatePoint(default, window)!.Value.Y) < row.Bounds.Height / 2,
+                    $"The picture of the row follows the pointer at {width}px");
+                VisualHarness.Capture(window, directory, $"native-queue-drag-{width}");
+            });
+            CheckMove(queue, "Context 2", "Manual 1", $"from the row at {width}px");
+            Check(!OverlayLayer.GetOverlayLayer(panel)!.Children.OfType<Border>().Any(line => line.Classes.Contains("queue-drop-line")),
+                $"The drop removes the line at {width}px");
+            Check(!queue.Operations.OfType<SelectPlayBackOperation>().Any(), $"Dragging a row does not play it at {width}px");
+
+            Click(window, FindRow(panel, "Context 1"));
+            VisualHarness.WaitUntilIdle(fixture.ViewModel);
+            Check(queue.Operations.OfType<SelectPlayBackOperation>().Single().EntryId == FindEntryId(queue, "Context 1"),
+                $"Pressing a row jumps to its song at {width}px");
 
             panel.FindControl<ScrollViewer>("QueueScrollViewer")!.ScrollToEnd();
             VisualHarness.Pump(window);
@@ -83,22 +108,68 @@ namespace Musify.Native.VisualTests.Pages.Player
             VisualHarness.Close(window, view);
         }
 
-        static void DragAbove(Window window, QueuePanel panel, string movedTitle, string targetTitle)
+        static void CheckMove(DevicePreviewQueue queue, string movedTitle, string targetTitle, string how)
         {
-            var handle = FindHandle(panel, movedTitle);
-            var target = FindHandle(panel, targetTitle);
-            var start = handle.TranslatePoint(new Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), window)!.Value;
-            var end = target.TranslatePoint(new Point(target.Bounds.Width / 2, 0), window)!.Value;
+            var move = queue.Operations.OfType<MovePlayBackOperation>().LastOrDefault();
+            Check(move?.EntryId == FindEntryId(queue, movedTitle) && move.BeforeEntryId == FindEntryId(queue, targetTitle),
+                $"Dragging a context row above a manual one sends its move {how}");
+            queue.Operations.Clear();
+        }
 
+        static Guid FindEntryId(DevicePreviewQueue queue, string title)
+        {
+            var trackId = queue.Snapshot.Tracks.Single(track => track.Title == title).Id;
+
+            return queue.Snapshot.State.Items.Single(entry => entry.TrackId == trackId).Id;
+        }
+
+        static void DragAbove(
+            Window window,
+            QueuePanel panel,
+            string movedTitle,
+            string targetTitle,
+            Func<QueuePanel, string, Control> findGrip,
+            Action? beforeDrop = null)
+        {
+            var scrollViewer = panel.FindControl<ScrollViewer>("QueueScrollViewer")!;
+            var start = GetCenter(findGrip(panel, movedTitle), window);
             window.MouseDown(start, MouseButton.Left);
-            window.MouseMove(end);
+
+            // Holding the row at the top edge scrolls the list back to its start.
+            window.MouseMove(scrollViewer.TranslatePoint(new Point(scrollViewer.Bounds.Width / 2, 1), window)!.Value, RawInputModifiers.LeftMouseButton);
+            for (var attempt = 0; attempt < MaximumScrollAttempts && scrollViewer.Offset.Y > 0; attempt++)
+            {
+                Thread.Sleep(ScrollAttemptMilliseconds);
+                VisualHarness.Pump(window);
+            }
+
+            Check(scrollViewer.Offset.Y == 0, "Holding a dragged row at the top edge scrolls the queue");
+            var target = FindRow(panel, targetTitle);
+            var end = target.TranslatePoint(new Point(target.Bounds.Width / 2, 2), window)!.Value;
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            VisualHarness.Pump(window);
+            beforeDrop?.Invoke();
             window.MouseUp(end, MouseButton.Left);
             VisualHarness.Pump(window);
         }
 
-        static Border FindHandle(QueuePanel panel, string title) =>
-            panel.GetVisualDescendants().OfType<Border>().First(border =>
-                border.Classes.Contains("queue-drag-handle") && border.DataContext is TrackViewModel track && track.Title == title);
+        static void Click(Window window, Control control)
+        {
+            var center = GetCenter(control, window);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+        }
+
+        static Point GetCenter(Control control, Window window) =>
+            control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+
+        static Control FindHandle(QueuePanel panel, string title) => FindInRow<Border>(panel, title, "queue-drag-handle");
+
+        static Control FindRow(QueuePanel panel, string title) => FindInRow<Button>(panel, title, "track-table-row");
+
+        static TControl FindInRow<TControl>(QueuePanel panel, string title, string className) where TControl : Control =>
+            panel.GetVisualDescendants().OfType<TControl>().First(control =>
+                control.Classes.Contains(className) && control.DataContext is TrackViewModel track && track.Title == title);
 
         static PlayBackSnapshot CreateSnapshot()
         {

@@ -205,7 +205,7 @@
                             <DataTemplate x:DataType="vm:TrackViewModel">
                                 <Grid Height="72" ColumnDefinitions="*,Auto">
                                     <Button Classes="track-table-row" Command="{Binding PlayCommand}" Padding="0"
-                                            HorizontalContentAlignment="Stretch">
+                                            HorizontalContentAlignment="Stretch" behaviors:QueueReorder.IsRow="True">
                                         <Grid ColumnDefinitions="48,*" ColumnSpacing="{StaticResource Musify.Spacing.ExtraSmall}">
                                             <Border Grid.Column="0" Width="{StaticResource Musify.Size.Table.CoverSize}" Height="{StaticResource Musify.Size.Table.CoverSize}" CornerRadius="{StaticResource Musify.Radius.Small}" ClipToBounds="True"
                                                     Margin="8,0,0,0"

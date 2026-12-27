@@ -89,6 +89,10 @@ namespace Musify.Native.VisualTests.Support
         {
             Operations.Add(operation);
 
+            // Accepted without reordering the preview.
+            if (operation is MovePlayBackOperation)
+                return Task.FromResult(true);
+
             if (operation is not TransferPlayBackOperation transfer || _devices.All(device => device.Id != transfer.TargetDeviceId))
                 return Task.FromResult(false);
 
