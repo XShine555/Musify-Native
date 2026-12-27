@@ -783,6 +783,7 @@ namespace Musify.Native.VisualTests.Support
 
             static Mix MixOf(int id, string title, string? subtitle) => new Mix(
                 GuidFor(id),
+                MixKind.Unknown,
                 title,
                 subtitle,
                 0,

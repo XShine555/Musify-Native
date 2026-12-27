@@ -103,6 +103,8 @@ namespace Musify.Native.Core.Localization
 
         public const string NextFromYourLibrary = "Next from: Your library";
 
+        public const string NextFromYourMix = "Next from: Your mix";
+
         public const string NextInQueue = "Next in queue";
 
         public const string NextUp = "Next up";

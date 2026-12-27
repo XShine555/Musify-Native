@@ -104,6 +104,7 @@ namespace Musify.Native.Core.Tests.Pages.Library
         {
             var mix = new Mix(
                 Guid.Parse("40000000-0000-0000-0000-000000000001"),
+                MixKind.Daily,
                 "Daily",
                 Subtitle: null,
                 ItemCount: 1,

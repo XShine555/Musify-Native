@@ -222,8 +222,8 @@ namespace Musify.Native.Core.Pages.Home
 
         void ShowMixes(IReadOnlyList<Mix> mixes) =>
             Mixes.ReplaceAll(mixes.Take(HomeMixCount).Select(mix => new CollectionViewModel(
-                mix.Title,
-                mix.Subtitle,
+                MixText.Title(mix),
+                MixText.Subtitle(mix),
                 mix.ItemCount,
                 _collectionActions,
                 mix: mix,

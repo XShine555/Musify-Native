@@ -23,6 +23,7 @@ namespace Musify.Native.Core.Api.Contracts
             typeof(JsonStringEnumConverter<CoAuthorStatus>),
             typeof(JsonStringEnumConverter<ResourceRole>),
             typeof(UnknownTolerantEnumConverter<CoAuthorResource>),
+            typeof(UnknownTolerantEnumConverter<MixKind>),
             typeof(UnknownTolerantEnumConverter<NotificationType>),
             typeof(JsonStringEnumConverter<LifeCycleStatus>),
             typeof(JsonStringEnumConverter<UserRole>),

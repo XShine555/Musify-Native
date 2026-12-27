@@ -29,6 +29,7 @@ namespace Musify.Native.Core.Tests.Pages.Home
             var tracks = Enumerable.Range(1, 11).Select(index => TrackOf(index, $"Recent {index}")).ToArray();
             var mixes = Enumerable.Range(0, 7).Select(index => new Mix(
                 Guid.Parse($"20000000-0000-0000-0000-{index + 1:000000000000}"),
+                MixKind.Unknown,
                 $"Mix {index + 1}", "Daily mix", index == 0 ? 0 : index, [])).ToArray();
             using var http = new HttpClient(new HomeHandler(tracks, mixes));
             var api = new MusifyApiClient(

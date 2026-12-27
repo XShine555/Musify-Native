@@ -4,7 +4,15 @@ namespace Musify.Native.Core.Localization
     {
         public const string ADifferentMixEveryDay = "A different mix every day.";
 
+        public const string DailyMixSubtitle = "Your most played songs, with a few surprises from your library.";
+
+        public const string DailyMixTitle = "Your daily mix";
+
         public const string DiscoverYourNextSong = "Discover your next song.";
+
+        public const string DiscoveryMixSubtitle = "Songs from your library you haven't played yet.";
+
+        public const string DiscoveryMixTitle = "Discovery";
 
         public const string ExploreNewMusicAndFindSomethingYouLove = "Explore new music and find something you love.";
 

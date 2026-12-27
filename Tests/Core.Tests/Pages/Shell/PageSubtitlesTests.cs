@@ -30,7 +30,13 @@ namespace Musify.Native.Core.Tests.Pages.Shell
         [Fact]
         public void MixUsesTheMixSubtitle()
         {
-            var mix = new Mix(Guid.Parse("40000000-0000-0000-0000-000000000001"), "Daily", null, 0, []);
+            var mix = new Mix(
+                Guid.Parse("40000000-0000-0000-0000-000000000001"),
+                MixKind.Daily,
+                "Daily",
+                Subtitle: null,
+                ItemCount: 0,
+                Items: []);
             var collection = CreateCollection(playlist: null, album: null, mix);
 
             Assert.Equal(UiText.MixSubtitle, PageSubtitles.ForCollection(collection));

@@ -37,6 +37,25 @@ namespace Musify.Native.Core.Tests.Pages.Queue
         }
 
         [Fact]
+        public async Task AMixIsNamedWithTheTextOfTheAppAndNotOfTheServer()
+        {
+            var handler = new RemoteQueueHandler();
+            await using var rig = CoordinatorRig.Create(signedIn: true, queueHandler: handler, dispatcher: null, server: null);
+            var queue = rig.CreateQueueViewModel();
+            var snapshot = Sectioned(rig.Remote.DeviceId);
+            var mix = snapshot with
+            {
+                ContextTitle = "Descubrimiento",
+                State = snapshot.State with { Context = new MixPlayBackContext(Guid.NewGuid()) }
+            };
+            handler.Handle = (_, _, _) => Task.FromResult(Respond(mix));
+
+            await rig.Remote.RestoreAsync(TestContext.Current.CancellationToken);
+
+            Assert.Contains(UiText.NextFromYourMix, queue.UpcomingRows.Select(Describe));
+        }
+
+        [Fact]
         public async Task AServerWithoutSectionsShowsPriorityEntriesAsManualAndNoAutoplay()
         {
             var handler = new RemoteQueueHandler();

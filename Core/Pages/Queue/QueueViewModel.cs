@@ -219,6 +219,9 @@ namespace Musify.Native.Core.Pages.Queue
 
         string DescribeContext()
         {
+            if (_queue.Context is MixPlayBackContext)
+                return UiText.NextFromYourMix;
+
             if (!string.IsNullOrEmpty(_queue.ContextTitle))
                 return UiTextFormatter.Format(UiText.NextFromFormat, _queue.ContextTitle);
 

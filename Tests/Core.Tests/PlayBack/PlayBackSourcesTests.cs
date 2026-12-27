@@ -75,7 +75,7 @@ namespace Musify.Native.Core.Tests.PlayBack
                 string.Empty,
                 1,
                 new InertViewModelActions(),
-                mix: new Mix(Guid.NewGuid(), "Mix", Subtitle: null, ItemCount: 1, Items: []),
+                mix: new Mix(Guid.NewGuid(), MixKind.Unknown, "Mix", Subtitle: null, ItemCount: 1, Items: []),
                 playlist: null,
                 album: null,
                 cover: null,
