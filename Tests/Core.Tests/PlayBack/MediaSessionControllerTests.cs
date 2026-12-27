@@ -210,6 +210,26 @@ namespace Musify.Native.Core.Tests.PlayBack
         }
 
         [Fact]
+        public async Task RequestsAreIgnoredWhilePlayBackIsOnAnotherDevice()
+        {
+            await using var rig = CreateRig();
+            var presenter = new RecordingMediaSessionPresenter();
+            using var controller = CreateController(rig, presenter);
+            await PlayAsync(rig, count: 2);
+            var remote = (InMemoryRemoteQueue)rig.Remote;
+            remote.MoveToDevice(_otherDevice);
+            var untouched = remote.Snapshot;
+
+            presenter.RaisePause();
+            presenter.RaisePlay();
+            presenter.RaiseNext();
+            presenter.RaisePrevious();
+            presenter.RaiseSeek(75);
+
+            Assert.Same(untouched, remote.Snapshot);
+        }
+
+        [Fact]
         public async Task ClosingTheControllerHidesTheControls()
         {
             await using var rig = CreateRig();

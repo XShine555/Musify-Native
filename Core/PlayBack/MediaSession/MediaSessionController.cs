@@ -145,7 +145,7 @@ namespace Musify.Native.Core.PlayBack.MediaSession
         {
             _uiDispatcher.Post(() =>
             {
-                if (_isDisposed || !isAllowed())
+                if (_isDisposed || !_playBack.IsPlayBackOwnedByThisDevice || !isAllowed())
                     return;
 
                 _background.Run(command, "Media session command: " + description);
