@@ -228,8 +228,6 @@ namespace Musify.Native.Core.Tests.Support
                     return Profiles.TryGetValue(user, out var profile)
                         ? TestResponses.Json(profile, statusCode: HttpStatusCode.OK)
                         : Status(HttpStatusCode.NotFound);
-                case ["users", _, "is-following"]:
-                    return TestResponses.Json(false, statusCode: HttpStatusCode.OK);
                 case ["playlists", var playlist]:
                     var foundPlaylist = OwnedPlaylists.FirstOrDefault(item => item.Id.ToString("D") == playlist);
                     return foundPlaylist != null
